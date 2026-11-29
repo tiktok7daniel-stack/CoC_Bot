@@ -7,6 +7,10 @@
     <a href="#latest-bot-demo">Click for Demo Video</a>
 </p>
 
+## Clash Royale Stage 1
+
+See the [Stage 1 handoff](docs/royale-stage1.md) for training restart, checkpoint evaluation, and dry-run preview in the separate self-play lab.
+
 ## Automated Features (Both Villages)
 * Resource collection 💰
 * Hero upgrades 👑
