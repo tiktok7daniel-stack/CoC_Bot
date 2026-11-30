@@ -5,8 +5,8 @@ from pathlib import Path
 
 RUNNER = Path(__file__).resolve().parents[1] / "run_offline_eval.sh"
 SCRIPTS = ["mission006_experiments.py", "mission011_sim.py", "mission013.py", "mission014.py", "mission015.py",
-           "mission016.py", "mission018.py", "mission019_native.py", "mission013_yogurt_eval.py"]
-TESTS = ["test_sim_numerics.py", "test_sim_a2.py", "test_runner.py"]
+           "mission016.py", "mission018.py", "mission019_native.py", "mission013_yogurt_eval.py", "mission020_state.py"]
+TESTS = ["test_sim_numerics.py", "test_sim_a2.py", "test_runner.py", "test_research_view.py"]
 
 
 @unittest.skipIf(shutil.which("bash") is None, "bash not available")

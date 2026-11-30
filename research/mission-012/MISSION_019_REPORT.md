@@ -29,7 +29,7 @@ No user computer is attached to this session. Everything Task 2 asks for is cove
 ## Task 3 — Offline measurements
 I reused the M013 tooling rather than repeating the measurements. The detector on the Yogurt v2 test split reproduced the earlier result exactly: **mAP50 0.2858, recall@0.45 0.2207**. This is the cloud copy of v8, sha `b9c39616…`, which is not the user's model.
 
-The user's fine-tuned model has not been measured; that is **BLOCKED** until the script runs on the Windows PC. There, `run_offline_eval.ps1 -Runtime -Yogurt <dir>` runs the same script on the same 108 images. A model hash different from `b9c39616…` marks it as the user's own model.
+The user's fine-tuned model has not been measured; that is **BLOCKED** until the script runs on the Windows PC. There, `run_offline_eval.ps1 -Runtime -Yogurt <dir>` runs the same script on the same 108 images. (Correction, M020: a different hash only shows the bytes differ; it does not establish ownership or training provenance.)
 
 ## Task 4 — Native simulator (DONE on a Linux build)
 I built the engine from the vendored source (`third_party/clash_royale_env/build.py`, 36 s; source-tree sha `e6cf179b…`, 76 files). The resulting `.so` is **not committed**: it is not the shipped Windows `.pyd`.

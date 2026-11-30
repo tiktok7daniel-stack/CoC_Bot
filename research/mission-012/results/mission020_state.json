@@ -1,0 +1,71 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "policy_py_sha256": "499736782ef87f9d97c53a1e34da41f8cad3c93baf59afad6ec70bc0dc7b4c46",
+    "board_net_py_sha256": "c2d8c6be77630cf4178d362b479ab402ec9b460783abde8a3a4341d2e5a5a0e1",
+    "policy_json_sha256": "1ec3e68c0b94b371b4ded37044ade25a9f3442a9974efa95dd06c1093bfeacdb"
+  },
+  "checks": {
+    "policy_float_len": {
+      "got": 45,
+      "expected_n_float": 45,
+      "pass": true
+    },
+    "policy_id_len": {
+      "got": 14,
+      "expected": 14,
+      "pass": true
+    },
+    "policy_floats_in_0_1": {
+      "pass": true
+    },
+    "policy_hand_order_invariant": {
+      "pass": true
+    },
+    "policy_event_beyond_horizon_dropped": {
+      "pass": true
+    },
+    "policy_unknown_card_maps_to_1": {
+      "pass": true
+    },
+    "policy_time_clamped": {
+      "pass": true
+    },
+    "policy_hand_cards_known": {
+      "unknown": [],
+      "pass": true
+    },
+    "board_token_shape": {
+      "got": [
+        24,
+        8
+      ],
+      "expected": [
+        24,
+        8
+      ],
+      "pass": true
+    },
+    "board_sorted_our_half_first": {
+      "pass": true
+    },
+    "board_age_clamped": {
+      "pass": true
+    },
+    "board_padding_zero": {
+      "pass": true
+    },
+    "board_mirror_involution": {
+      "pass": true
+    },
+    "board_truncates_to_NB": {
+      "pass": true
+    }
+  },
+  "summary": {
+    "checks": 14,
+    "passed": 14
+  },
+  "scope": "input-encoding invariants on synthetic moments; says nothing about decision quality"
+}

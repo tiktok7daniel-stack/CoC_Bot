@@ -45,7 +45,7 @@ if (Test-Path $md) {
 } else { $inv.user_models = "missing: $md" }
 $inv.engine_builds = @(Get-ChildItem "assets/royale/engine/clash_royale_env*" -ErrorAction SilentlyContinue |
   ForEach-Object { [ordered]@{ file = $_.Name; sha256 = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower() } })
-$inv.note = "cloud reference: cr_detector_v8.onnx sha256 b9c39616... (Mission 013); a different hash = the user's own fine-tuned model"
+$inv.note = "cloud reference: cr_detector_v8.onnx sha256 b9c39616... (Mission 013); a different hash only shows the bytes differ; it does not establish who trained the model or on what data"
 $inv | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $Out "inventory.json")
 Record "inventory (read-only)" "PASS" 0 ""
 

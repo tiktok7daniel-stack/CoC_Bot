@@ -28,6 +28,8 @@ run "A2 + replay membership (M018)"         "$PY" -B $S/mission018.py . "$OUT/m0
 run "regression tests (sim A/B)"            "$PY" -B -m unittest $T/test_sim_numerics.py
 run "regression tests (sim A2)"             "$PY" -B -m unittest $T/test_sim_a2.py
 run "regression tests (runner)"             "$PY" -B -m unittest $T/test_runner.py
+run "regression tests (research view)"     "$PY" -B -m unittest $T/test_research_view.py
+run "state representation (M020)"           "$PY" -B $S/mission020_state.py . "$OUT/m020_state.json"
 
 if ls assets/royale/engine/clash_royale_env* >/dev/null 2>&1; then
   run "native engine validation (M019)"     "$PY" -B $S/mission019_native.py . "$OUT/m019_native.json"
