@@ -1,0 +1,392 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "onnxruntime": "1.29.0",
+    "numpy": "2.5.3",
+    "available_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "cpu_count": 4
+  },
+  "models": {
+    "units_M_480x352.onnx": {
+      "status": "FUNCTIONAL",
+      "sha256": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+      "bytes": 30896276,
+      "inputs": [
+        [
+          "images",
+          [
+            1,
+            3,
+            480,
+            352
+          ],
+          "tensor(float16)"
+        ]
+      ],
+      "outputs": [
+        [
+          "output0",
+          [
+            1,
+            300,
+            6
+          ]
+        ]
+      ],
+      "configured_providers": [
+        "CPUExecutionProvider"
+      ],
+      "metadata": {
+        "task": "detect",
+        "license": "AGPL-3.0 License (https://ultralytics.com/license)",
+        "imgsz": "[480, 352]",
+        "version": "8.2.84",
+        "date": "2024-08-31T22:13:32.616945",
+        "description": "Ultralytics YOLOv10m model trained on datasets/data.yaml"
+      },
+      "load_ms": 313.9,
+      "latency_ms_cpu_random_input": {
+        "p50": 73.035,
+        "p95": 92.339,
+        "p99": 98.516,
+        "n": 30
+      },
+      "peak_rss_growth_mb": 228.7,
+      "note": "random-but-valid input; latency only, no accuracy"
+    },
+    "side.onnx": {
+      "status": "FUNCTIONAL",
+      "sha256": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+      "bytes": 68762,
+      "inputs": [
+        [
+          "input.1",
+          [
+            1,
+            16,
+            16,
+            3
+          ],
+          "tensor(float)"
+        ]
+      ],
+      "outputs": [
+        [
+          "25",
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "configured_providers": [
+        "CPUExecutionProvider"
+      ],
+      "metadata": {},
+      "load_ms": 8.7,
+      "latency_ms_cpu_random_input": {
+        "p50": 0.034,
+        "p95": 0.067,
+        "p99": 0.154,
+        "n": 30
+      },
+      "peak_rss_growth_mb": 0.0,
+      "note": "random-but-valid input; latency only, no accuracy"
+    },
+    "policy.onnx": {
+      "status": "FUNCTIONAL",
+      "sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+      "bytes": 4113511,
+      "inputs": [
+        [
+          "x",
+          [
+            "b",
+            45
+          ],
+          "tensor(float)"
+        ],
+        [
+          "ids",
+          [
+            "b",
+            15
+          ],
+          "tensor(int64)"
+        ]
+      ],
+      "outputs": [
+        [
+          "play",
+          [
+            1
+          ]
+        ],
+        [
+          "card",
+          [
+            1,
+            125
+          ]
+        ],
+        [
+          "tile",
+          [
+            1,
+            576
+          ]
+        ]
+      ],
+      "configured_providers": [
+        "CPUExecutionProvider"
+      ],
+      "metadata": {},
+      "load_ms": 15.9,
+      "latency_ms_cpu_random_input": {
+        "p50": 0.066,
+        "p95": 0.11,
+        "p99": 0.146,
+        "n": 30
+      },
+      "peak_rss_growth_mb": 0.0,
+      "note": "random-but-valid input; latency only, no accuracy"
+    },
+    "board.onnx": {
+      "status": "FUNCTIONAL",
+      "sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+      "bytes": 1269561,
+      "inputs": [
+        [
+          "glob",
+          [
+            "b",
+            11
+          ],
+          "tensor(float)"
+        ],
+        [
+          "tok",
+          [
+            "b",
+            24,
+            8
+          ],
+          "tensor(float)"
+        ],
+        [
+          "tokid",
+          [
+            "b",
+            24
+          ],
+          "tensor(int64)"
+        ],
+        [
+          "hand",
+          [
+            "b",
+            4
+          ],
+          "tensor(int64)"
+        ],
+        [
+          "cand",
+          [
+            "b"
+          ],
+          "tensor(int64)"
+        ]
+      ],
+      "outputs": [
+        [
+          "play",
+          [
+            1
+          ]
+        ],
+        [
+          "card",
+          [
+            1,
+            125
+          ]
+        ],
+        [
+          "tile",
+          [
+            1,
+            576
+          ]
+        ]
+      ],
+      "configured_providers": [
+        "CPUExecutionProvider"
+      ],
+      "metadata": {},
+      "load_ms": 29.0,
+      "latency_ms_cpu_random_input": {
+        "p50": 0.425,
+        "p95": 0.526,
+        "p99": 0.557,
+        "n": 30
+      },
+      "peak_rss_growth_mb": 0.0,
+      "note": "random-but-valid input; latency only, no accuracy"
+    },
+    "cr_detector_v8.onnx (cloud copy of SudhishNeel v8)": {
+      "status": "FUNCTIONAL",
+      "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+      "bytes": 13765903,
+      "inputs": [
+        [
+          "images",
+          [
+            1,
+            3,
+            800,
+            800
+          ],
+          "tensor(float)"
+        ]
+      ],
+      "outputs": [
+        [
+          "output0",
+          [
+            1,
+            178,
+            13125
+          ]
+        ]
+      ],
+      "configured_providers": [
+        "CPUExecutionProvider"
+      ],
+      "metadata": {
+        "description": "Ultralytics cr_detector_v8 model trained on /tmp/work/v8/data.yaml",
+        "version": "8.4.215",
+        "license": "AGPL-3.0 License (https://ultralytics.com/license)",
+        "task": "detect",
+        "date": "2026-11-22T17:24:21.041895+00:00",
+        "imgsz": "[800, 800]"
+      },
+      "load_ms": 44.4,
+      "latency_ms_cpu_random_input": {
+        "p50": 71.707,
+        "p95": 86.969,
+        "p99": 92.908,
+        "n": 30
+      },
+      "peak_rss_growth_mb": 0.0,
+      "note": "random-but-valid input; latency only, no accuracy"
+    }
+  },
+  "simulator": {
+    "dt_sweep": {
+      "0.4": {
+        "giant_hp": 1210.0,
+        "giant_xy": [
+          13.435,
+          15.2192
+        ],
+        "units": 9,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "state_sha256": "e9ca080148978166",
+        "giant_hp_rel_diff_vs_dt0.025": 0.1635
+      },
+      "0.2": {
+        "giant_hp": 1125.0,
+        "giant_xy": [
+          13.5188,
+          15.0978
+        ],
+        "units": 9,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "state_sha256": "57ca854e13338695",
+        "giant_hp_rel_diff_vs_dt0.025": 0.0817
+      },
+      "0.1": {
+        "giant_hp": 1125.0,
+        "giant_xy": [
+          13.4952,
+          15.018
+        ],
+        "units": 9,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "state_sha256": "ab303152119c464b",
+        "giant_hp_rel_diff_vs_dt0.025": 0.0817
+      },
+      "0.05": {
+        "giant_hp": 1040.0,
+        "giant_xy": [
+          13.4811,
+          14.9729
+        ],
+        "units": 9,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "state_sha256": "6c7fa493007f1237",
+        "giant_hp_rel_diff_vs_dt0.025": 0.0
+      },
+      "0.025": {
+        "giant_hp": 1040.0,
+        "giant_xy": [
+          13.4992,
+          14.9627
+        ],
+        "units": 9,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "state_sha256": "2b95e269e34b8375",
+        "giant_hp_rel_diff_vs_dt0.025": 0.0
+      }
+    },
+    "default_dt": "Arena.run_to(dt=0.4) default; sim.DT = 0.25",
+    "cross_process_reproducible": {
+      "hashes": [
+        "e9ca080148978166",
+        "e9ca080148978166",
+        "e9ca080148978166"
+      ],
+      "identical": true,
+      "same_as_in_process_dt0.4": true
+    }
+  }
+}

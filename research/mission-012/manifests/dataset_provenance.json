@@ -46,7 +46,15 @@
         "readable_images": 1137,
         "annotations": 4311,
         "classes": 107,
-        "note": "after archive cleanup"
+        "note": "after archive cleanup",
+        "original_images": 1289,
+        "unreadable_images": 152,
+        "split_readable": {
+          "train": 799,
+          "valid": 230,
+          "test": 108
+        },
+        "license_reported": "CC BY 4.0"
       },
       "acquired_via": "Google Drive (ChatGPT)",
       "license": "unverified (Roboflow export: check the dataset's Universe licence and attribution)",
@@ -55,7 +63,11 @@
       "annotation_completeness": "unverified",
       "in_our_training": "unknown (name not in the PC training sources list)",
       "candidate_training_overlap": "unknown",
-      "claude_access": "BLOCKED: no Drive connector/auth in this session, no file links or IDs given, files not uploaded to the session"
+      "claude_access": "BLOCKED (Mission 013): Drive returns the 'Google Drive: Sign-in' page; files not shared publicly",
+      "drive_file_ids": [
+        "1_01HDf0bYaTzQ5Lk4lJ6jbajvyhYlIev (Yogurt v2)",
+        "164k-2ZuNemOV_UyRdqZ8-BzF9KvyZLjS (secondary)"
+      ]
     }
   ],
   "our_training_sources": "see docs/audit/MISSION_008_DATA_INTEGRITY.md (from inbox/training/clash.json)",
