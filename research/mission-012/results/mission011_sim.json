@@ -1,0 +1,146 @@
+{
+  "B1_dt_sensitivity": {
+    "status": "PASS",
+    "towers_dt04": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "towers_dt01": [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    "units_dt04": [
+      [
+        "cannon",
+        "us",
+        8.5,
+        8.5,
+        74
+      ],
+      [
+        "giant",
+        "them",
+        13.43,
+        15.22,
+        1210
+      ],
+      [
+        "musketeer",
+        "us",
+        14.14,
+        12.46,
+        282
+      ]
+    ],
+    "units_dt01": [
+      [
+        "cannon",
+        "us",
+        8.5,
+        8.5,
+        74
+      ],
+      [
+        "giant",
+        "them",
+        13.5,
+        15.02,
+        1125
+      ],
+      [
+        "musketeer",
+        "us",
+        14.13,
+        12.36,
+        282
+      ]
+    ],
+    "identical": false,
+    "note": "reports divergence; not a pass/fail of fidelity"
+  },
+  "B2_speed_knight": {
+    "status": "PASS",
+    "measured_tiles_s": 1.0,
+    "cards_json_tiles_s": 1.0,
+    "deploy_ms": 1000
+  },
+  "B2_speed_hog_rider": {
+    "status": "PASS",
+    "measured_tiles_s": 2.0,
+    "cards_json_tiles_s": 2.0,
+    "deploy_ms": 1000
+  },
+  "B2_speed_giant": {
+    "status": "PASS",
+    "measured_tiles_s": 0.75,
+    "cards_json_tiles_s": 0.75,
+    "deploy_ms": 1000
+  },
+  "B2_speed_minions": {
+    "status": "PASS",
+    "measured_tiles_s": 1.5,
+    "cards_json_tiles_s": 1.5,
+    "deploy_ms": 1000
+  },
+  "B3_river_knight": {
+    "status": "PASS",
+    "river_x_positions": [
+      14.226,
+      14.231,
+      14.235,
+      14.24,
+      14.245,
+      14.25,
+      14.255,
+      14.26
+    ],
+    "crossed": true,
+    "air": false
+  },
+  "B3_river_minions": {
+    "status": "PASS",
+    "river_x_positions": [
+      11.949,
+      12.015,
+      12.081,
+      12.147,
+      12.213,
+      12.279
+    ],
+    "crossed": true,
+    "air": true
+  },
+  "B4_tower_range": {
+    "status": "PASS",
+    "hp_frac_at_7_0": 0.422,
+    "hp_frac_at_8_5": 1.0,
+    "tower": [
+      3.5,
+      5.0
+    ],
+    "princess_range": 7.5
+  },
+  "B5_card_coverage": {
+    "status": "INFO",
+    "cards": 123,
+    "spells": 22,
+    "non_spell_without_hp": 4,
+    "examples_without_hp": [
+      "electro_wizard",
+      "ice_wizard",
+      "rune_giant",
+      "spirit_empress"
+    ],
+    "unsupported_by_design": [
+      "spells are not simulated as area effects by Arena.play (see play())"
+    ]
+  }
+}

@@ -1,0 +1,579 @@
+{
+  "scope": "saved RGB image to observation; excludes capture, game inputs and decision",
+  "small_only": false,
+  "frame_count": 1,
+  "passes": 25,
+  "input_resolutions": {
+    "1280x2275": 1
+  },
+  "runtime_accelerated": false,
+  "available_providers": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "configured_providers": {
+    "large": {
+      "kind": "cpu",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "status": "SESSION"
+    },
+    "units": {
+      "kind": "cpu",
+      "providers": [
+        "CPUExecutionProvider"
+      ],
+      "status": "SESSION"
+    }
+  },
+  "models": {
+    "large": {
+      "path": "/root/.CoC_Bot/models/cr_detector_v8.onnx",
+      "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+      "status": "PRESENT"
+    },
+    "large_classes": {
+      "path": "/root/.CoC_Bot/models/cr_detector_v8.json",
+      "sha256": "8d3f3d4d25d3990341bac1a3483f91ddaeb0d43a742a977ff37bdbd90dafa8d8",
+      "status": "PRESENT"
+    },
+    "fast": {
+      "path": "/root/.CoC_Bot/models/cr_detector_fast.onnx",
+      "sha256": null,
+      "status": "MISSING"
+    },
+    "fast_classes": {
+      "path": "/root/.CoC_Bot/models/cr_detector_fast.json",
+      "sha256": null,
+      "status": "MISSING"
+    },
+    "units": {
+      "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/m6/assets/royale/models/units_M_480x352.onnx",
+      "sha256": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+      "status": "PRESENT"
+    },
+    "side": {
+      "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/m6/assets/royale/models/side.onnx",
+      "sha256": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+      "status": "PRESENT"
+    }
+  },
+  "vision_sources": {
+    "small-current-frame": 25
+  },
+  "warmup": {
+    "samples": 1,
+    "sync_result_samples": 1,
+    "async_or_skipped_samples": 0,
+    "unavailable_detector_samples": 0,
+    "detector_modes": {
+      "sync": 1
+    },
+    "stages_ms": {
+      "big_ms": {
+        "n": 1,
+        "p50": 308.8,
+        "p95": 308.8,
+        "p99": 308.8
+      },
+      "frame_age_ms": {
+        "n": 1,
+        "p50": 619.6,
+        "p95": 619.6,
+        "p99": 619.6
+      },
+      "hand_ms": {
+        "n": 1,
+        "p50": 3.4,
+        "p95": 3.4,
+        "p99": 3.4
+      },
+      "models_ms": {
+        "n": 1,
+        "p50": 248.1,
+        "p95": 248.1,
+        "p99": 248.1
+      },
+      "prep_ms": {
+        "n": 1,
+        "p50": 32.6,
+        "p95": 32.6,
+        "p99": 32.6
+      },
+      "total_ms": {
+        "n": 1,
+        "p50": 619.6,
+        "p95": 619.6,
+        "p99": 619.6
+      },
+      "track_ms": {
+        "n": 1,
+        "p50": 26.7,
+        "p95": 26.7,
+        "p99": 26.7
+      }
+    },
+    "stages_ms_by_source": {
+      "combined-current-frame": {
+        "big_ms": {
+          "n": 1,
+          "p50": 308.8,
+          "p95": 308.8,
+          "p99": 308.8
+        },
+        "frame_age_ms": {
+          "n": 1,
+          "p50": 619.6,
+          "p95": 619.6,
+          "p99": 619.6
+        },
+        "hand_ms": {
+          "n": 1,
+          "p50": 3.4,
+          "p95": 3.4,
+          "p99": 3.4
+        },
+        "models_ms": {
+          "n": 1,
+          "p50": 248.1,
+          "p95": 248.1,
+          "p99": 248.1
+        },
+        "prep_ms": {
+          "n": 1,
+          "p50": 32.6,
+          "p95": 32.6,
+          "p99": 32.6
+        },
+        "total_ms": {
+          "n": 1,
+          "p50": 619.6,
+          "p95": 619.6,
+          "p99": 619.6
+        },
+        "track_ms": {
+          "n": 1,
+          "p50": 26.7,
+          "p95": 26.7,
+          "p99": 26.7
+        }
+      }
+    },
+    "big_ms_sync_result_samples": {
+      "n": 1,
+      "p50": 308.8,
+      "p95": 308.8,
+      "p99": 308.8
+    },
+    "warnings": [
+      "all: 1 samples < 20, p95 is not meaningful",
+      "all: 1 samples < 100, p99 is not meaningful",
+      "combined-current-frame: 1 samples < 20, p95 is not meaningful",
+      "combined-current-frame: 1 samples < 100, p99 is not meaningful"
+    ]
+  },
+  "samples": 25,
+  "sync_result_samples": 0,
+  "async_or_skipped_samples": 25,
+  "unavailable_detector_samples": 0,
+  "detector_modes": {
+    "async-or-skipped": 25
+  },
+  "stages_ms": {
+    "big_ms": {
+      "n": 25,
+      "p50": 0.1,
+      "p95": 0.2,
+      "p99": 0.7
+    },
+    "frame_age_ms": {
+      "n": 25,
+      "p50": 196.6,
+      "p95": 224.8,
+      "p99": 315.3
+    },
+    "hand_ms": {
+      "n": 25,
+      "p50": 0.1,
+      "p95": 0.1,
+      "p99": 0.1
+    },
+    "models_ms": {
+      "n": 25,
+      "p50": 185.4,
+      "p95": 211.2,
+      "p99": 303.2
+    },
+    "prep_ms": {
+      "n": 25,
+      "p50": 8.2,
+      "p95": 12.2,
+      "p99": 16.8
+    },
+    "total_ms": {
+      "n": 25,
+      "p50": 196.6,
+      "p95": 224.8,
+      "p99": 315.3
+    },
+    "track_ms": {
+      "n": 25,
+      "p50": 3.4,
+      "p95": 6.4,
+      "p99": 7.2
+    }
+  },
+  "stages_ms_by_source": {
+    "small-current-frame": {
+      "big_ms": {
+        "n": 25,
+        "p50": 0.1,
+        "p95": 0.2,
+        "p99": 0.7
+      },
+      "frame_age_ms": {
+        "n": 25,
+        "p50": 196.6,
+        "p95": 224.8,
+        "p99": 315.3
+      },
+      "hand_ms": {
+        "n": 25,
+        "p50": 0.1,
+        "p95": 0.1,
+        "p99": 0.1
+      },
+      "models_ms": {
+        "n": 25,
+        "p50": 185.4,
+        "p95": 211.2,
+        "p99": 303.2
+      },
+      "prep_ms": {
+        "n": 25,
+        "p50": 8.2,
+        "p95": 12.2,
+        "p99": 16.8
+      },
+      "total_ms": {
+        "n": 25,
+        "p50": 196.6,
+        "p95": 224.8,
+        "p99": 315.3
+      },
+      "track_ms": {
+        "n": 25,
+        "p50": 3.4,
+        "p95": 6.4,
+        "p99": 7.2
+      }
+    }
+  },
+  "big_ms_sync_result_samples": {
+    "n": 0,
+    "p50": null,
+    "p95": null,
+    "p99": null
+  },
+  "warnings": [
+    "all: 25 samples < 100, p99 is not meaningful",
+    "small-current-frame: 25 samples < 100, p99 is not meaningful"
+  ],
+  "detector_calls": {
+    "status": "MEASURED",
+    "warmup_calls": 1,
+    "measured_calls": 13,
+    "successful_calls": 13,
+    "failed_calls": 0,
+    "incomplete_calls": 0,
+    "incomplete_warmup_calls": 0,
+    "latency_ms_successful": {
+      "n": 13,
+      "p50": 148.1,
+      "p95": 362.3,
+      "p99": 362.3
+    },
+    "warnings": [
+      "detector: 13 successful calls < 20, p95 is not meaningful",
+      "detector: 13 successful calls < 100, p99 is not meaningful"
+    ]
+  },
+  "measurements": [
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 5.0,
+      "big_ms": 0.7,
+      "models_ms": 303.2,
+      "hand_ms": 0.1,
+      "track_ms": 6.4,
+      "total_ms": 315.3,
+      "frame_age_ms": 315.3
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 12.2,
+      "big_ms": 0.1,
+      "models_ms": 189.8,
+      "hand_ms": 0.0,
+      "track_ms": 2.8,
+      "total_ms": 205.0,
+      "frame_age_ms": 205.0
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 7.7,
+      "big_ms": 0.1,
+      "models_ms": 172.4,
+      "hand_ms": 0.1,
+      "track_ms": 2.7,
+      "total_ms": 182.9,
+      "frame_age_ms": 182.9
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.2,
+      "big_ms": 0.1,
+      "models_ms": 185.4,
+      "hand_ms": 0.1,
+      "track_ms": 2.9,
+      "total_ms": 196.6,
+      "frame_age_ms": 196.6
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.1,
+      "big_ms": 0.1,
+      "models_ms": 180.1,
+      "hand_ms": 0.1,
+      "track_ms": 3.2,
+      "total_ms": 189.5,
+      "frame_age_ms": 189.5
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 9.7,
+      "big_ms": 0.1,
+      "models_ms": 180.1,
+      "hand_ms": 0.1,
+      "track_ms": 3.3,
+      "total_ms": 193.4,
+      "frame_age_ms": 193.4
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.6,
+      "big_ms": 0.1,
+      "models_ms": 178.7,
+      "hand_ms": 0.1,
+      "track_ms": 3.6,
+      "total_ms": 191.0,
+      "frame_age_ms": 191.0
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.6,
+      "big_ms": 0.1,
+      "models_ms": 170.4,
+      "hand_ms": 0.0,
+      "track_ms": 2.8,
+      "total_ms": 181.9,
+      "frame_age_ms": 181.9
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.4,
+      "big_ms": 0.1,
+      "models_ms": 148.2,
+      "hand_ms": 0.1,
+      "track_ms": 3.5,
+      "total_ms": 158.3,
+      "frame_age_ms": 158.3
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 9.2,
+      "big_ms": 0.1,
+      "models_ms": 193.5,
+      "hand_ms": 0.1,
+      "track_ms": 3.6,
+      "total_ms": 206.4,
+      "frame_age_ms": 206.4
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.6,
+      "big_ms": 0.1,
+      "models_ms": 201.1,
+      "hand_ms": 0.1,
+      "track_ms": 3.6,
+      "total_ms": 211.4,
+      "frame_age_ms": 211.4
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 16.8,
+      "big_ms": 0.1,
+      "models_ms": 199.0,
+      "hand_ms": 0.1,
+      "track_ms": 4.3,
+      "total_ms": 220.3,
+      "frame_age_ms": 220.3
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.2,
+      "big_ms": 0.1,
+      "models_ms": 191.3,
+      "hand_ms": 0.1,
+      "track_ms": 3.4,
+      "total_ms": 201.0,
+      "frame_age_ms": 201.0
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.6,
+      "big_ms": 0.2,
+      "models_ms": 191.0,
+      "hand_ms": 0.1,
+      "track_ms": 3.7,
+      "total_ms": 201.6,
+      "frame_age_ms": 201.6
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 9.2,
+      "big_ms": 0.1,
+      "models_ms": 190.1,
+      "hand_ms": 0.1,
+      "track_ms": 3.5,
+      "total_ms": 203.0,
+      "frame_age_ms": 203.0
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 10.0,
+      "big_ms": 0.1,
+      "models_ms": 211.2,
+      "hand_ms": 0.1,
+      "track_ms": 3.3,
+      "total_ms": 224.8,
+      "frame_age_ms": 224.8
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.2,
+      "big_ms": 0.1,
+      "models_ms": 197.4,
+      "hand_ms": 0.1,
+      "track_ms": 3.6,
+      "total_ms": 209.4,
+      "frame_age_ms": 209.4
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.4,
+      "big_ms": 0.1,
+      "models_ms": 198.9,
+      "hand_ms": 0.1,
+      "track_ms": 3.2,
+      "total_ms": 210.7,
+      "frame_age_ms": 210.7
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.1,
+      "big_ms": 0.1,
+      "models_ms": 173.2,
+      "hand_ms": 0.0,
+      "track_ms": 3.8,
+      "total_ms": 185.3,
+      "frame_age_ms": 185.3
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 6.3,
+      "big_ms": 0.1,
+      "models_ms": 208.3,
+      "hand_ms": 0.1,
+      "track_ms": 4.2,
+      "total_ms": 219.0,
+      "frame_age_ms": 219.0
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.5,
+      "big_ms": 0.1,
+      "models_ms": 166.6,
+      "hand_ms": 0.1,
+      "track_ms": 2.8,
+      "total_ms": 178.1,
+      "frame_age_ms": 178.1
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 7.2,
+      "big_ms": 0.1,
+      "models_ms": 154.8,
+      "hand_ms": 0.0,
+      "track_ms": 2.7,
+      "total_ms": 164.8,
+      "frame_age_ms": 164.8
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 8.3,
+      "big_ms": 0.1,
+      "models_ms": 174.7,
+      "hand_ms": 0.1,
+      "track_ms": 7.2,
+      "total_ms": 190.4,
+      "frame_age_ms": 190.4
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 7.4,
+      "big_ms": 0.2,
+      "models_ms": 171.2,
+      "hand_ms": 0.0,
+      "track_ms": 2.7,
+      "total_ms": 181.5,
+      "frame_age_ms": 181.5
+    },
+    {
+      "source": "small-current-frame",
+      "detector_mode": "async-or-skipped",
+      "prep_ms": 11.2,
+      "big_ms": 0.1,
+      "models_ms": 149.7,
+      "hand_ms": 0.0,
+      "track_ms": 3.3,
+      "total_ms": 164.4,
+      "frame_age_ms": 164.4
+    }
+  ]
+}

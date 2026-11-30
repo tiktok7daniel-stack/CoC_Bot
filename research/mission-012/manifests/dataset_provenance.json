@@ -1,0 +1,39 @@
+{
+  "datasets": [
+    {
+      "id": "clash-royale-shhjz/clash-royale-qv2ap",
+      "url": "https://universe.roboflow.com/clash-royale-shhjz/clash-royale-qv2ap",
+      "license": "CC BY 4.0 (Roboflow Universe metadata)",
+      "images": 3624,
+      "classes": 134,
+      "in_our_training": false,
+      "candidate_training_overlap": "unknown",
+      "downloaded": false,
+      "blocker": "no Roboflow API key in the environment"
+    },
+    {
+      "id": "inkgamesarrow/clash-royale-ddiwe",
+      "license": "CC BY 4.0",
+      "images": 2183,
+      "classes": 314,
+      "in_our_training": false,
+      "candidate_training_overlap": "unknown",
+      "downloaded": false
+    },
+    {
+      "id": "SudhishNeel/clash-royale-detection",
+      "url": "https://huggingface.co/datasets/SudhishNeel/clash-royale-detection",
+      "license": "other (no terms)",
+      "note": "synthetic_arena config used by trainer.py; bundles/ per YouTube video id (75 videos); SPEC: whole matches held out",
+      "downloaded": false
+    },
+    {
+      "id": "KataCR Clash-Royale-Detection-Dataset",
+      "url": "https://github.com/wty-yy/Clash-Royale-Detection-Dataset",
+      "license": "MIT (labels); frames from YouTube",
+      "in_our_training": true,
+      "note": "6,966 real + 8,000 generated on the user's PC"
+    }
+  ],
+  "our_training_sources": "see docs/audit/MISSION_008_DATA_INTEGRITY.md (from inbox/training/clash.json)"
+}

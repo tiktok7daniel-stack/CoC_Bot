@@ -1,0 +1,140 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "onnxruntime": "1.29.0",
+    "numpy": "2.5.3",
+    "available_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "experiments": {
+    "E2_policy_functional": {
+      "status": "PASS",
+      "model": "assets/royale/policy.onnx",
+      "sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+      "output_shapes": {
+        "play": [
+          8
+        ],
+        "card": [
+          8,
+          125
+        ],
+        "tile": [
+          8,
+          576
+        ]
+      },
+      "deterministic": true,
+      "finite": true,
+      "batch_consistent": true,
+      "note": "random-but-valid inputs; functional only, says nothing about play quality"
+    },
+    "E2_board_functional": {
+      "status": "PASS",
+      "model": "assets/royale/board.onnx",
+      "sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+      "output_shapes": {
+        "play": [
+          8
+        ],
+        "card": [
+          8,
+          125
+        ],
+        "tile": [
+          8,
+          576
+        ]
+      },
+      "deterministic": true,
+      "finite": true,
+      "batch_consistent": true,
+      "note": "random-but-valid inputs; functional only, says nothing about play quality"
+    },
+    "E2_policy_ask_wrapper": {
+      "status": "PASS",
+      "play_probability": 0.725,
+      "cards": {
+        "hog_rider": 0.1444,
+        "musketeer": 0.7338,
+        "the_log": 0.0764,
+        "fireball": 0.0454
+      },
+      "note": "valid probability output through the runtime wrapper; not a quality measure"
+    },
+    "E2_policy_published_metrics": {
+      "status": "NOT RUN",
+      "published_test": {
+        "play": 0.7705,
+        "card_top1": 0.5407,
+        "card_top3": 0.9163,
+        "card_in_hand": 0.5407,
+        "tile_top1": 0.21,
+        "tile_within1": 0.4179
+      },
+      "moments": 13724044,
+      "made": "2026-11-21",
+      "note": "reproduction needs IL_Replay (download not authorized); split is moment-level (leakage, Mission 004/005B)"
+    },
+    "E2_board_published_metrics": {
+      "status": "NOT RUN",
+      "published_test": {
+        "play": 0.784,
+        "card_in_hand": 0.523,
+        "tile_top1": 0.1995,
+        "tile_within1": 0.3991
+      },
+      "moments": 5384173,
+      "made": "2026-11-21",
+      "note": "reproduction needs IL_Replay (download not authorized); split is moment-level (leakage, Mission 004/005B)"
+    },
+    "E3_sim_determinism": {
+      "status": "PASS",
+      "units_after_12s": 9,
+      "identical": true,
+      "towers": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "E3_sim_hog_damages_tower": {
+      "status": "PASS",
+      "tower_damage": [
+        0.089,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "hog_alive": true,
+      "note": "plausibility only; the sim header says it is 'enough to compare placements, not a copy of the game'"
+    },
+    "E3_sim_building_pull": {
+      "status": "PASS",
+      "towers_with_cannon": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "towers_without": [
+        0.9114285714285715,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "note": "a defensive building should not leave towers worse off than no defence"
+    }
+  }
+}

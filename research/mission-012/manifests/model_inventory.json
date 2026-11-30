@@ -1,0 +1,109 @@
+{
+  "generated": "2026-11-30",
+  "base_commit": "d758bd4972b539c82dbb3691942631887c4fa881",
+  "models": [
+    {
+      "name": "units_M_480x352.onnx",
+      "path": "assets/royale/models/units_M_480x352.onnx",
+      "availability": "REPOSITORY",
+      "bytes": 30896276,
+      "sha256": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+      "origin": "ClashRoyaleBuildABot",
+      "license": "code MIT; ONNX metadata AGPL-3.0 (Ultralytics YOLOv10m) - unresolved",
+      "note": ""
+    },
+    {
+      "name": "side.onnx",
+      "path": "assets/royale/models/side.onnx",
+      "availability": "REPOSITORY",
+      "bytes": 68762,
+      "sha256": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+      "origin": "ClashRoyaleBuildABot",
+      "license": "MIT (code)",
+      "note": ""
+    },
+    {
+      "name": "policy.onnx",
+      "path": "assets/royale/policy.onnx",
+      "availability": "REPOSITORY",
+      "bytes": 4113511,
+      "sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+      "origin": "build_royale_policy.py on IL_Replay",
+      "license": "project",
+      "note": "published test metrics use a moment-level split (leakage)"
+    },
+    {
+      "name": "board.onnx",
+      "path": "assets/royale/board.onnx",
+      "availability": "REPOSITORY",
+      "bytes": 1269561,
+      "sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+      "origin": "build_royale_board.py on IL_Replay",
+      "license": "project",
+      "note": "same leakage note"
+    },
+    {
+      "name": "cr_detector_v8.onnx (cloud container copy)",
+      "path": "~/.CoC_Bot/models/cr_detector_v8.onnx",
+      "availability": "CONTAINER ONLY - not published",
+      "bytes": 13765903,
+      "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+      "origin": "ONNX export of SudhishNeel v8",
+      "license": "license: other (no terms)",
+      "note": "not the user's fine-tuned model"
+    },
+    {
+      "name": "cr_detector_v8.pt (cloud container copy)",
+      "path": "~/.CoC_Bot/models/cr_detector_v8.pt",
+      "availability": "CONTAINER ONLY - not published",
+      "bytes": 6965162,
+      "sha256": "af0046fcd640965f0527e798615824928bf6e7360fe1d17b09e51b0492391cfa",
+      "origin": "byte-identical to HF SudhishNeel/clash-royale-detector v8/best.pt",
+      "license": "license: other (no terms)",
+      "note": ""
+    },
+    {
+      "name": "user fine-tuned detector",
+      "path": "%USERPROFILE%/.CoC_Bot/royale_train/runs/finetune/weights/best.pt",
+      "availability": "LOCAL ONLY (user PC)",
+      "sha256": null,
+      "note": "mAP50 0.918 on a contaminated val (Mission 008)"
+    },
+    {
+      "name": "SudhishNeel v8/best.pt",
+      "path": "https://huggingface.co/SudhishNeel/clash-royale-detector/blob/main/v8/best.pt",
+      "availability": "EXTERNAL (HF), pickle, not executed",
+      "bytes": 6965162,
+      "sha256": "af0046fcd640965f0527e798615824928bf6e7360fe1d17b09e51b0492391cfa",
+      "license": "other (no terms)",
+      "source_of_sha256": "HF API siblings[].lfs.sha256"
+    },
+    {
+      "name": "SudhishNeel v9/best.pt",
+      "path": "https://huggingface.co/SudhishNeel/clash-royale-detector/blob/main/v9/best.pt",
+      "availability": "EXTERNAL (HF), pickle, not executed",
+      "bytes": 6972266,
+      "sha256": "279dc72f39760fc791bb58b3c4dc9a70cd7f72090c5d17b2226ba3a98da49138",
+      "license": "other (no terms)",
+      "source_of_sha256": "HF API siblings[].lfs.sha256"
+    },
+    {
+      "name": "SudhishNeel v10/best.pt",
+      "path": "https://huggingface.co/SudhishNeel/clash-royale-detector/blob/main/v10/best.pt",
+      "availability": "EXTERNAL (HF), pickle, not executed",
+      "bytes": 22661610,
+      "sha256": "d0e19e806a834719a4e51f7405641048549e3c2871887306e51b21dde37b3ae2",
+      "license": "other (no terms)",
+      "source_of_sha256": "HF API siblings[].lfs.sha256"
+    },
+    {
+      "name": "SudhishNeel crop_classifier/model.pt",
+      "path": "https://huggingface.co/SudhishNeel/clash-royale-detector/blob/main/crop_classifier/model.pt",
+      "availability": "EXTERNAL (HF), pickle, not executed",
+      "bytes": 88542374,
+      "sha256": "0a3b5189e0b3f639dc4b57ba96aaea8d2783263900ce5417f58a3939aa333ade",
+      "license": "other (no terms)",
+      "source_of_sha256": "HF API siblings[].lfs.sha256"
+    }
+  ]
+}
