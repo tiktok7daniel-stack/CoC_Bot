@@ -1,0 +1,35 @@
+{
+  "scope": "Read-only inspection of stored Linux restore evidence; no new model or native-engine run",
+  "archive_location": "Conversation attachments (not committed)",
+  "archives": [
+    {
+      "file": "strict_restore_gate.zip",
+      "sha256": "e24bb7e22d52c9ab2db2c69b3def4a254fa6daf1d4461e705c0235e8a7fc8b8b"
+    },
+    {
+      "file": "offline_restore_validation.zip",
+      "sha256": "a1c3893418217d927ac0807aadd9dec6eb3286fb286d96207874b85f28c2609b"
+    },
+    {
+      "file": "research_device_preflight.zip",
+      "sha256": "17e34bcf49c1ba0450527eca3aa6c1d9084e3eed71cf55226f81ca1b25b4538f"
+    }
+  ],
+  "result": {
+    "status": "BLOCKED",
+    "counts": {
+      "PASS": 7,
+      "FAIL": 0,
+      "BLOCKED": 1
+    },
+    "exit": 2,
+    "known_cause": "Missing royale.learn in handover; child exited 1 after 16 PASS lines",
+    "source_result_git_blob": "c549166348585e64f9e568cfd69a44e52c0518f4"
+  },
+  "verification": {
+    "unit_tests_passed": 12,
+    "manifest_files_verified": 12,
+    "reproduced_result_byte_identical": true
+  },
+  "decision": "Preserve as offline research evidence, not full integration certification. Independent rights-cleared evaluation and Windows validation remain blocked. No production change."
+}
