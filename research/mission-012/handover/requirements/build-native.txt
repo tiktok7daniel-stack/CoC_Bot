@@ -1,0 +1,3 @@
+pybind11==3.0.1
+setuptools==80.9.0
+# plus a C++20 compiler: g++ >= 11 (or clang >= 14), Python development headers (python3.X-dev)

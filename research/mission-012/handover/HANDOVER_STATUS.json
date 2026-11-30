@@ -1,0 +1,70 @@
+{
+  "handover": "v1",
+  "mission": "022",
+  "source_repo": "tiktok7daniel-stack/CoC_Bot",
+  "research_branch": "research/mission-012",
+  "base_commit": "d818525e8cb2f824459d56ab90491f24af5ce878",
+  "production_commit_unchanged": "d758bd4",
+  "included": {
+    "models": [
+      "policy.onnx",
+      "board.onnx",
+      "policy.json",
+      "board.json",
+      "policy_weights.npz",
+      "policy_anchor.npz",
+      "board_weights.npz",
+      "board_anchor.npz",
+      "side.onnx"
+    ],
+    "runtime_wheels": "onnxruntime 1.23.2, numpy 2.2.6, pillow 11.3.0 (+deps) for cp310-cp313 manylinux x86_64; pybind11 3.0.1 + setuptools 80.9.0 for building",
+    "native_engine": "vendored C++ source (MIT) + prebuilt Linux x86_64 .so for cp311/cp312/cp313 (needs glibc >= 2.32, libstdc++ from GCC 13+)",
+    "research": "Missions 001-021 reports, results, manifests, scripts, sim variants, tests, research_cli"
+  },
+  "blocked": [
+    {
+      "file": "units_M_480x352.onnx",
+      "sha256": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+      "bytes": 30896276,
+      "status": "BLOCKED",
+      "reason": "code MIT (BuildABot) but the ONNX metadata carries an Ultralytics AGPL-3.0 stamp - unresolved; publicly at CoC_Bot assets/royale/models/ (fetch there if you accept the terms)"
+    },
+    {
+      "file": "cr_detector_v8.onnx / .pt / .json",
+      "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd (onnx)",
+      "status": "BLOCKED",
+      "reason": "SudhishNeel v8: licence 'other' with no terms; never redistribute; the .pt is a pickle (never execute)"
+    },
+    {
+      "file": "user's fine-tuned detector",
+      "status": "BLOCKED",
+      "reason": "only on the user's Windows PC; not available to this session"
+    },
+    {
+      "file": "coc_vision.onnx, hand classifier",
+      "status": "OUT OF SCOPE",
+      "reason": "Clash of Clans / PC-only models, not part of the royale research"
+    },
+    {
+      "file": "Windows .pyd engine builds",
+      "status": "NOT INCLUDED",
+      "reason": "MIT but Windows-only; in CoC_Bot assets/royale/engine/ (public)"
+    }
+  ],
+  "compatibility": {
+    "verified": "offline install + smoke tests on Linux x86_64 glibc 2.39, Python 3.11 / 3.12 / 3.13",
+    "untested": "Python 3.10 (wheels shipped, no interpreter here; no prebuilt engine - build from source), aarch64, macOS, Windows, older glibc"
+  },
+  "open_research": [
+    "user detector on Yogurt (Windows PC)",
+    "shipped .pyd engine checks (Windows)",
+    "board training membership (needs build args + one authorized download)",
+    "agent strength (>=200 side-swapped matches)",
+    "real-game fidelity (needs ground truth; no game client allowed)"
+  ],
+  "not_included_on_purpose": [
+    "datasets (Yogurt v2 is on the user's Google Drive)",
+    "credentials / private config",
+    "docs/SYSTEM_AR.md"
+  ]
+}

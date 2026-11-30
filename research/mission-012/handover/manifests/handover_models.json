@@ -1,0 +1,124 @@
+{
+  "included": [
+    {
+      "file": "policy.onnx",
+      "sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+      "bytes": 4113511,
+      "source": "imitation policy (card / play / tile) trained by the project's build_royale_policy.py on VanguardX101/IL_Replay",
+      "io": "inputs x[b,45] float32, ids[b,15] int64 -> play[b], card[b,125], tile[b,576]",
+      "licence": "project (user-built). Training data licence: not stated on the dataset card",
+      "runtime": "onnxruntime>=1.17 CPU (verified 1.23.2)",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "board.onnx",
+      "sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+      "bytes": 1269561,
+      "source": "arena Transformer trained by build_royale_board.py on IL_Replay",
+      "io": "glob[b,11] f32, tok[b,24,8] f32, tokid[b,24] i64, hand[b,4] i64, cand[b] i64 -> play, card[b,125], tile[b,576]",
+      "licence": "project (user-built). Training data licence: not stated",
+      "runtime": "onnxruntime>=1.17 CPU (verified 1.23.2)",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "policy.json",
+      "sha256": "1ec3e68c0b94b371b4ded37044ade25a9f3442a9974efa95dd06c1093bfeacdb",
+      "bytes": 2172,
+      "source": "policy metadata: vocab, n_float, horizon, author-reported (leaky) test metrics",
+      "io": "json",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "board.json",
+      "sha256": "8e46d4b09d49c34bc91d2172ab818acd04486c790c1a7ec30a8339e56e742c06",
+      "bytes": 2065,
+      "source": "board metadata: vocab, author-reported metrics",
+      "io": "json",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "policy_weights.npz",
+      "sha256": "d9d6c5aaedf2b7ab2f3d25cf6f8b5a2507e7af888e2c8188ab23a5f8496f34aa",
+      "bytes": 3828279,
+      "source": "numpy export of policy weights (npz = numpy arrays, load with allow_pickle=False)",
+      "io": "npz",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "policy_anchor.npz",
+      "sha256": "aad69aa28a7f8852eef6b11593f9b9b3bac7d19126595f9894ba61d2bdb35f6c",
+      "bytes": 2207178,
+      "source": "policy anchor arrays",
+      "io": "npz",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "board_weights.npz",
+      "sha256": "5362dd24c6471f4f48e51bc708f03fc78c8494f4155d03466646f0bce61fa10b",
+      "bytes": 1121361,
+      "source": "numpy export of board weights",
+      "io": "npz",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "board_anchor.npz",
+      "sha256": "f1e49f9250e81f8db9397dd184647bc5427d2308615f50e5f3925a7cd68ecbdc",
+      "bytes": 2063405,
+      "source": "board anchor arrays",
+      "io": "npz",
+      "licence": "project",
+      "runtime": "python/numpy",
+      "status": "INCLUDED"
+    },
+    {
+      "file": "side.onnx",
+      "sha256": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+      "bytes": 68762,
+      "source": "team-side classifier from ClashRoyaleBuildABot (commit 6ad4bf9)",
+      "io": "input.1[1,16,16,3] f32 -> side logits",
+      "licence": "MIT (Peter Batchelor)",
+      "runtime": "onnxruntime>=1.17 CPU (verified 1.23.2)",
+      "status": "INCLUDED"
+    }
+  ],
+  "blocked": [
+    {
+      "file": "units_M_480x352.onnx",
+      "sha256": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+      "bytes": 30896276,
+      "status": "BLOCKED",
+      "reason": "code MIT (BuildABot) but the ONNX metadata carries an Ultralytics AGPL-3.0 stamp - unresolved; publicly at CoC_Bot assets/royale/models/ (fetch there if you accept the terms)"
+    },
+    {
+      "file": "cr_detector_v8.onnx / .pt / .json",
+      "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd (onnx)",
+      "status": "BLOCKED",
+      "reason": "SudhishNeel v8: licence 'other' with no terms; never redistribute; the .pt is a pickle (never execute)"
+    },
+    {
+      "file": "user's fine-tuned detector",
+      "status": "BLOCKED",
+      "reason": "only on the user's Windows PC; not available to this session"
+    },
+    {
+      "file": "coc_vision.onnx, hand classifier",
+      "status": "OUT OF SCOPE",
+      "reason": "Clash of Clans / PC-only models, not part of the royale research"
+    },
+    {
+      "file": "Windows .pyd engine builds",
+      "status": "NOT INCLUDED",
+      "reason": "MIT but Windows-only; in CoC_Bot assets/royale/engine/ (public)"
+    }
+  ]
+}
