@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "base_commit": "64eeacc5109f54ca01cce2c1f22c75da4d920eac",
+  "production_reference": "d758bd4972b539c82dbb3691942631887c4fa881",
+  "scope": "Independent offline research; no client or production changes",
+  "artifacts": [
+    {
+      "file": "research_missions_023_024.zip",
+      "sha256": "445ad41a5008d71d2b8eed3f5322cb73f367d969c3bd53e3455dc0252f1e579f"
+    },
+    {
+      "file": "research_mission_025.zip",
+      "sha256": "1a23215e950406b0e372f6b035d8ffae6cf94f7df0f5fff30b8cc1bab3ca1b0e"
+    },
+    {
+      "file": "research_mission_026.zip",
+      "sha256": "695783fb31b7df06fbd53ee0f426e3d30a8a216868b141b14268f219244d10d0"
+    },
+    {
+      "file": "engineering_research_checkpoint.zip",
+      "sha256": "237ec113bb1690faa36f25a11b1ea4e6cff97618b1feb02b1b7272215ce70631"
+    }
+  ],
+  "artifact_location": "Conversation attachments; archives not committed to GitHub",
+  "experiments": [
+    {
+      "mission": 23,
+      "script_sha256": "b053fadbe1f549de47b742f1c5b7aaf0d2539a5a31f583af9a3c0d929123e194",
+      "result_sha256": "138ad13faf0b034f583d0d060bba4d4dad0d9a8ebfdc98fe7d6c48441de16924"
+    },
+    {
+      "mission": 24,
+      "script_sha256": "7226fd2dff9c40096c6c7315a7ce0cf9ad82a6fb3c7ab6b19b94092aa44a9bca",
+      "result_sha256": "4c82399ced77506f83c2da75a55fc3441585d9c580a60eaa614232be17c84e0b"
+    },
+    {
+      "mission": 25,
+      "script_sha256": "acd9059b5a8e4267da8a34fa9847d8e4caa2d911305b03fad14f489e2a92e1e1",
+      "result_sha256": "d8e7201e7e9fadf77bdde7823a5be0568b8ae1558b97197ba3c253b382c13940",
+      "stored_repeat_identical": true
+    },
+    {
+      "mission": 26,
+      "script_sha256": "e23321d2b960da5ad4fb3eeb234ee900b57525635a4c5020d5ea969bead7439f",
+      "result_sha256": "95d8693e35c28e08b28f4825ae6589c4adbe671ee66bc93154313235aee13900",
+      "stored_repeat_identical": true
+    }
+  ],
+  "dataset": {
+    "name": "Yogurt v2 readable derivative",
+    "sha256": "60fdc5a79256b64f5c73060afa910f025008c7b208e63367f2fc630f73827415",
+    "train": {
+      "images": 799,
+      "annotations": 3010,
+      "classes": 107
+    },
+    "valid": {
+      "images": 230,
+      "annotations": 873,
+      "classes": 100
+    },
+    "test": {
+      "images": 108,
+      "annotations": 428,
+      "classes": 95,
+      "classes_at_least_20_instances": 0
+    },
+    "explicit_group_ids": 0,
+    "status": "EXPLORATORY_ONLY"
+  },
+  "new_execution": "No new model or simulator execution in this checkpoint; local artifact hashes inspected and published records consolidated."
+}
