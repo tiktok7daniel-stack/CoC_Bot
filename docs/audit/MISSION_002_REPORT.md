@@ -164,3 +164,37 @@ Full diff: `git diff` in the primary checkout (102 lines).
   - The production gate path (push to production → publish) has not been exercised. It will be on the first authorized production push.
   - The 3 pre-existing clean-checkout failures (§11) are still deferred.
   - The validation branch is kept for review.
+
+## 13. Production integration
+**Commits pushed** (a normal fast-forward `d5d90d2..5d97c78`; remote was still `d5d90d2` before the push, no divergence):
+
+| SHA | Content |
+|---|---|
+| `286107b67d26cc80b302d02a0966c810f70af86e` | the **exact validated commit**, fast-forwarded (same SHA as the validation branch): `scripts/test_royale_vision.py`, `.github/workflows/royale_engine.yml` |
+| `5d97c78eebcf9c5d2358c27e827e7cfe6ce1e989` | `docs/audit/` × 5 (reports only; `docs/SYSTEM_AR.md` excluded) |
+
+**Production CI:** https://github.com/tiktok7daniel-stack/CoC_Bot/actions/runs/46398253500 (push on `5d97c78`, conclusion success)
+
+| Job | Result |
+|---|---|
+| build 3.10 / 3.11 / 3.12 / 3.13 | success (Build, Check it loads) |
+| checks | success: real-engine checks (engine + spells), vision tests, TensorRT install/load, DirectML ORT |
+| training-smoke | success (existing job) |
+| commit (publication) | **success: published** |
+
+**Publication check:**
+- Bot commit `a48848b65cbf84660a010eaef0a5797f5253e112`, author `github-actions[bot]`, parent `5d97c78` (the validated revision).
+- It changes **only** `assets/royale/engine/clash_royale_env.cp310–cp313-win_amd64.pyd` (same sizes, rebuilt bytes).
+- Log: `5d97c78..a48848b HEAD -> ccr-d344ab20-onpy71`, a fast-forward with no force and no rebase. The same-revision check passed (the branch tip was `5d97c78` at publish time).
+
+**Final production HEAD:** `a48848b` (engines) → `5d97c78` (docs) → `286107b` (fix) → `d5d90d2`.
+
+**Remaining risks:**
+- The GitHub warning that Node 20 actions (`checkout@v4`, `download-artifact@v4`) are forced onto Node 24. Nothing failed, but a version bump should be planned.
+- A failing `training-smoke` now blocks engine publication. This is intentional.
+
+**Deferred:** the clean-checkout failures in `test_royale_deck_catalog.py`, `tests/test_phase2_stability.py::test_preflight_adb_check` and `tests/test_ui_phase2.py::test_preflight_adb_check` (same `configs` import; not in CI).
+
+**Rollback:** `git revert a48848b 5d97c78 286107b` (normal revert commits, no history rewrite). Reverting only `286107b` restores the old gate and the old failing tests.
+
+The validation branch `ci-validate/mission-002` is kept, as instructed.
