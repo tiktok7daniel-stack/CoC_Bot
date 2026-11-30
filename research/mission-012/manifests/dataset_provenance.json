@@ -33,7 +33,31 @@
       "license": "MIT (labels); frames from YouTube",
       "in_our_training": true,
       "note": "6,966 real + 8,000 generated on the user's PC"
+    },
+    {
+      "id": "Yogurt v2 (Roboflow export, COCO)",
+      "files_reported": [
+        "Clash Royale.v3i.coco.zip",
+        "Clash Royale troop detection.v2i.coco.zip"
+      ],
+      "selected": "preliminary research dataset (ChatGPT)",
+      "status": "CHATGPT-REPORTED, NOT INDEPENDENTLY VERIFIED",
+      "reported_by_chatgpt": {
+        "readable_images": 1137,
+        "annotations": 4311,
+        "classes": 107,
+        "note": "after archive cleanup"
+      },
+      "acquired_via": "Google Drive (ChatGPT)",
+      "license": "unverified (Roboflow export: check the dataset's Universe licence and attribution)",
+      "source_url": "unknown (not provided)",
+      "archive_sha256": "unknown (archives not available to Claude)",
+      "annotation_completeness": "unverified",
+      "in_our_training": "unknown (name not in the PC training sources list)",
+      "candidate_training_overlap": "unknown",
+      "claude_access": "BLOCKED: no Drive connector/auth in this session, no file links or IDs given, files not uploaded to the session"
     }
   ],
-  "our_training_sources": "see docs/audit/MISSION_008_DATA_INTEGRITY.md (from inbox/training/clash.json)"
+  "our_training_sources": "see docs/audit/MISSION_008_DATA_INTEGRITY.md (from inbox/training/clash.json)",
+  "model_inventory_note": "model_inventory.json unchanged (hashes preserved)"
 }
