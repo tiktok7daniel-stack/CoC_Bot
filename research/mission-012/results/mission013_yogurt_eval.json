@@ -1,0 +1,445 @@
+{
+  "model_sha256_prefix": "b9c39616c68c0908 (cloud ONNX of SudhishNeel v8; not the user's fine-tuned model)",
+  "dataset": "Yogurt v2 test split (yogurt-yulfi/clash-royale-troop-detection-gafzy, CC BY 4.0)",
+  "images_evaluated": 108,
+  "shared_classes_with_gt": 44,
+  "gt_instances_scored": 222,
+  "gt_instances_unmapped": 206,
+  "unmapped_gt_by_class": {
+    "barbarians": 17,
+    "phoenix": 11,
+    "skeletons": 10,
+    "recruits": 10,
+    "mwitch": 8,
+    "piggies": 8,
+    "muskeeter": 8,
+    "marcher": 6,
+    "zappies": 6,
+    "bats": 5,
+    "ramrider": 5,
+    "nwitch": 5,
+    "wb": 5,
+    "dart": 5,
+    "sking": 5,
+    "minion_horde": 4,
+    "goblins": 4,
+    "sbarrel": 4,
+    "egolem": 4,
+    "barbhut": 4,
+    "skeleton_dragons": 4,
+    "ballon": 4,
+    "egiant": 4,
+    "heal": 4,
+    "mknight": 3,
+    "elite_barbs": 3,
+    "ghost": 3,
+    "archers": 3,
+    "goblin_cage_brawler": 3,
+    "mminer": 3,
+    "pump": 3,
+    "valkyrae": 3,
+    "snowball": 3,
+    "healer": 2,
+    "spears": 2,
+    "skarmy": 2,
+    "log": 2,
+    "drill": 2,
+    "monster": 2,
+    "fmachine": 2,
+    "barrel": 2,
+    "espirit": 2,
+    "cann_cart": 2,
+    "edrag": 2,
+    "btower": 1,
+    "xbow": 1,
+    "aq": 1,
+    "barb_barrel": 1,
+    "pups": 1,
+    "gobhut": 1,
+    "fire": 1
+  },
+  "mAP50_shared_classes_macro": 0.2858,
+  "recall@0.45_micro": 0.2207,
+  "per_class": {
+    "baby-dragon": {
+      "gt": 13,
+      "ap50": 0.4714,
+      "recall@0.45": 0.4615,
+      "precision@0.45_lower_bound": 0.8571,
+      "dets@0.45": 7
+    },
+    "ice-golem": {
+      "gt": 10,
+      "ap50": 0.3118,
+      "recall@0.45": 0.3,
+      "precision@0.45_lower_bound": 0.75,
+      "dets@0.45": 4
+    },
+    "knight": {
+      "gt": 10,
+      "ap50": 0.35,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "hog-rider": {
+      "gt": 9,
+      "ap50": 0.1162,
+      "recall@0.45": 0.1111,
+      "precision@0.45_lower_bound": 0.2,
+      "dets@0.45": 5
+    },
+    "hunter": {
+      "gt": 9,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "fisherman": {
+      "gt": 9,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "bandit": {
+      "gt": 8,
+      "ap50": 0.0312,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": 0.0,
+      "dets@0.45": 3
+    },
+    "ice-wizard": {
+      "gt": 8,
+      "ap50": 0.2603,
+      "recall@0.45": 0.125,
+      "precision@0.45_lower_bound": 0.3333,
+      "dets@0.45": 3
+    },
+    "rage": {
+      "gt": 8,
+      "ap50": 0.8438,
+      "recall@0.45": 0.625,
+      "precision@0.45_lower_bound": 0.8333,
+      "dets@0.45": 6
+    },
+    "pekka": {
+      "gt": 8,
+      "ap50": 0.625,
+      "recall@0.45": 0.625,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 5
+    },
+    "princess": {
+      "gt": 7,
+      "ap50": 0.5714,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "inferno-dragon": {
+      "gt": 7,
+      "ap50": 0.3143,
+      "recall@0.45": 0.1429,
+      "precision@0.45_lower_bound": 0.3333,
+      "dets@0.45": 3
+    },
+    "lumberjack": {
+      "gt": 7,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "cannon": {
+      "gt": 7,
+      "ap50": 0.3815,
+      "recall@0.45": 0.5714,
+      "precision@0.45_lower_bound": 0.4444,
+      "dets@0.45": 9
+    },
+    "wizard": {
+      "gt": 7,
+      "ap50": 0.1429,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "firecracker": {
+      "gt": 6,
+      "ap50": 0.2143,
+      "recall@0.45": 0.3333,
+      "precision@0.45_lower_bound": 0.4,
+      "dets@0.45": 5
+    },
+    "fireball": {
+      "gt": 5,
+      "ap50": 0.04,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": 0.0,
+      "dets@0.45": 3
+    },
+    "tombstone": {
+      "gt": 5,
+      "ap50": 1.0,
+      "recall@0.45": 1.0,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 5
+    },
+    "sparky": {
+      "gt": 5,
+      "ap50": 0.6,
+      "recall@0.45": 0.4,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 2
+    },
+    "bomb": {
+      "gt": 5,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "lava-hound": {
+      "gt": 5,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "prince": {
+      "gt": 4,
+      "ap50": 0.25,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "goblin-giant": {
+      "gt": 4,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "witch": {
+      "gt": 4,
+      "ap50": 1.0,
+      "recall@0.45": 0.25,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 1
+    },
+    "miner": {
+      "gt": 4,
+      "ap50": 0.25,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "goblinstein": {
+      "gt": 4,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "ice-spirit": {
+      "gt": 4,
+      "ap50": 0.5521,
+      "recall@0.45": 0.25,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 1
+    },
+    "electro-wizard": {
+      "gt": 3,
+      "ap50": 0.25,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "graveyard": {
+      "gt": 3,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": 0.0,
+      "dets@0.45": 1
+    },
+    "mini-pekka": {
+      "gt": 3,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "goblin-cage": {
+      "gt": 3,
+      "ap50": 0.8667,
+      "recall@0.45": 1.0,
+      "precision@0.45_lower_bound": 0.6,
+      "dets@0.45": 5
+    },
+    "bowler": {
+      "gt": 3,
+      "ap50": 0.3333,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "giant": {
+      "gt": 3,
+      "ap50": 0.8333,
+      "recall@0.45": 1.0,
+      "precision@0.45_lower_bound": 0.6,
+      "dets@0.45": 5
+    },
+    "dark-prince": {
+      "gt": 3,
+      "ap50": 0.3,
+      "recall@0.45": 1.0,
+      "precision@0.45_lower_bound": 0.2727,
+      "dets@0.45": 11
+    },
+    "tesla": {
+      "gt": 3,
+      "ap50": 0.0833,
+      "recall@0.45": 0.3333,
+      "precision@0.45_lower_bound": 0.25,
+      "dets@0.45": 4
+    },
+    "executioner": {
+      "gt": 3,
+      "ap50": 0.3333,
+      "recall@0.45": 0.3333,
+      "precision@0.45_lower_bound": 0.5,
+      "dets@0.45": 2
+    },
+    "royal-giant": {
+      "gt": 3,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "mega-minion": {
+      "gt": 2,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "golden-knight": {
+      "gt": 2,
+      "ap50": 0.25,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "giant-skeleton": {
+      "gt": 2,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "arrows": {
+      "gt": 1,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "golem": {
+      "gt": 1,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "inferno-tower": {
+      "gt": 1,
+      "ap50": 0.0,
+      "recall@0.45": 0.0,
+      "precision@0.45_lower_bound": null,
+      "dets@0.45": 0
+    },
+    "battle-ram": {
+      "gt": 1,
+      "ap50": 1.0,
+      "recall@0.45": 1.0,
+      "precision@0.45_lower_bound": 1.0,
+      "dets@0.45": 1
+    }
+  },
+  "latency_ms_cpu_per_image": {
+    "p50": 109.1,
+    "p95": 151.6,
+    "n": 108
+  },
+  "yogurt_classes_unmapped": [
+    "aq",
+    "archers",
+    "ballon",
+    "barb_barrel",
+    "barbarians",
+    "barbhut",
+    "barrel",
+    "bats",
+    "btower",
+    "cann_cart",
+    "cards",
+    "course",
+    "dart",
+    "drill",
+    "edrag",
+    "egiant",
+    "egolem",
+    "elite_barbs",
+    "espirit",
+    "fire",
+    "fmachine",
+    "ggang",
+    "ghost",
+    "gobhut",
+    "goblin_cage_brawler",
+    "goblins",
+    "golemites",
+    "heal",
+    "healer",
+    "log",
+    "marcher",
+    "minion_horde",
+    "minions",
+    "mknight",
+    "mminer",
+    "monster",
+    "muskeeter",
+    "mwitch",
+    "nwitch",
+    "phoenix",
+    "piggies",
+    "pump",
+    "pups",
+    "ramrider",
+    "recruits",
+    "sbarrel",
+    "skarmy",
+    "skeleton_dragons",
+    "skeletons",
+    "sking",
+    "snowball",
+    "spears",
+    "three_muskeeters",
+    "valkyrae",
+    "wb",
+    "xbow",
+    "zappies"
+  ],
+  "limitations": [
+    "labels incomplete (author): precision is a lower bound",
+    "group-box classes (plural names) not scored",
+    "training overlap with SudhishNeel/YouTube data UNKNOWN: not an independent generalisation result",
+    "landscape screenshots with black bars; content box crop + app's tile-grid arena fallback",
+    "only 108 images; many classes have < 5 instances",
+    "CPU only"
+  ]
+}

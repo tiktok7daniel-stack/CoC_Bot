@@ -41,7 +41,7 @@
         "Clash Royale troop detection.v2i.coco.zip"
       ],
       "selected": "preliminary research dataset (ChatGPT)",
-      "status": "CHATGPT-REPORTED, NOT INDEPENDENTLY VERIFIED",
+      "status": "VERIFIED BY CLAUDE (Mission 013)",
       "reported_by_chatgpt": {
         "readable_images": 1137,
         "annotations": 4311,
@@ -57,17 +57,57 @@
         "license_reported": "CC BY 4.0"
       },
       "acquired_via": "Google Drive (ChatGPT)",
-      "license": "unverified (Roboflow export: check the dataset's Universe licence and attribution)",
-      "source_url": "unknown (not provided)",
-      "archive_sha256": "unknown (archives not available to Claude)",
+      "license": "CC BY 4.0 (README.dataset.txt in the archive)",
+      "source_url": "https://universe.roboflow.com/yogurt-yulfi/clash-royale-troop-detection-gafzy",
+      "archive_sha256": "94adaf37df246c37393b4e3131c0006a0af49ee6760524c82934acfc122c238e",
       "annotation_completeness": "unverified",
       "in_our_training": "unknown (name not in the PC training sources list)",
       "candidate_training_overlap": "unknown",
-      "claude_access": "BLOCKED (Mission 013): Drive returns the 'Google Drive: Sign-in' page; files not shared publicly",
+      "claude_access": "OK (sharing fixed)",
       "drive_file_ids": [
         "1_01HDf0bYaTzQ5Lk4lJ6jbajvyhYlIev (Yogurt v2)",
         "164k-2ZuNemOV_UyRdqZ8-BzF9KvyZLjS (secondary)"
-      ]
+      ],
+      "roboflow_version": "Clash Royale troop detection - v2 2025-12-06",
+      "archive_bytes": 250823973,
+      "verified": {
+        "listed_images": 1289,
+        "readable": {
+          "train": 799,
+          "valid": 230,
+          "test": 108
+        },
+        "corrupt_crc": {
+          "train": 105,
+          "valid": 28,
+          "test": 19
+        },
+        "annotations_on_readable": {
+          "train": 3010,
+          "valid": 873,
+          "test": 428,
+          "total": 4311
+        },
+        "categories": 108,
+        "image_sizes": "2560x1440 / 1920x1080 landscape, portrait game inside black bars",
+        "matches_chatgpt_report": true
+      },
+      "annotation_quality": "author: 'Annotations are not very accurate'; visibly incomplete (towers and many units unlabelled); plural classes are group boxes"
+    },
+    {
+      "id": "clash-royale-shhjz/clash-royale-qv2ap v3 (Drive id 164k-2ZuNemOV_UyRdqZ8-BzF9KvyZLjS)",
+      "license": "CC BY 4.0 (archive README)",
+      "archive_sha256": "6c09607f12650d6910524f8ec18f6ed3d7fb3e2482eb5491a3503150ef45653a",
+      "archive_bytes": 236950621,
+      "verified": {
+        "splits": "test 2495 readable + 374 corrupt; valid 800; no train",
+        "annotations_on_readable": {
+          "test": 9646,
+          "valid": 2821
+        }
+      },
+      "status": "UNUSABLE FOR EVALUATION",
+      "reason": "its 13 categories are Roboflow README text lines (no card names); images resized to 640x640 and at least some horizontally mirrored"
     }
   ],
   "our_training_sources": "see docs/audit/MISSION_008_DATA_INTEGRITY.md (from inbox/training/clash.json)",

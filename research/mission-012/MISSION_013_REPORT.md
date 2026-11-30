@@ -71,3 +71,52 @@ Fixed scenario: their Hog Rider (3,20) and Giant (14,22) vs our Cannon (8,8) and
    - class mapping to the 174 names (unsupported and unmapped classes listed, absent classes = NOT EVALUATED);
    - mAP50 / mAP50-95 / per-class P/R for the v8 ONNX and the units model, using identical preprocessing.
 2. **Simulator:** before trusting `royale.sim` placement scores, evaluate in a separate research change whether the brain's simulator calls use the coarse default dt. Measure the decision changes on fixed fixtures; do not change production yet.
+
+---
+## 6. Update: datasets unblocked (sharing fixed) — measured results
+**Archives (downloaded through the public Drive endpoint after sharing was enabled):**
+
+| Archive | SHA-256 | Bytes | CRC check | Licence (from the archive README) |
+|---|---|---|---|---|
+| Yogurt v2 = `yogurt-yulfi/clash-royale-troop-detection-gafzy` v2 | `94adaf37…c238e` | 250,823,973 | 152 corrupt entries | CC BY 4.0 |
+| qv2ap v3 = `clash-royale-shhjz/clash-royale-qv2ap` v3 | `6c09607f…5653a` | 236,950,621 | 374 corrupt entries | CC BY 4.0 |
+
+**Yogurt: ChatGPT's numbers independently verified, all exact:**
+- 1,289 listed images; 1,137 readable (train 799 / valid 230 / test 108); 152 corrupt.
+- 4,311 annotations on readable images (3,010 / 873 / 428); 108 categories, i.e. 107 + the Roboflow super-category.
+- Images are 2560×1440 / 1920×1080 landscape, with the portrait game inside black bars.
+- 0 degenerate boxes; 7 images without boxes.
+- **Quality:** the author writes "Annotations are not very accurate". Inspection shows **incomplete labels**: towers and many units are unlabelled. Plural classes (`barbarians`, `skeletons`, `minions`…) are **group boxes**.
+
+**qv2ap v3: unusable.** Its 13 categories are the Roboflow README's text lines, not card names. Images are resized to 640×640, and the sample is horizontally mirrored. No train split.
+
+**Evaluation (`scripts/mission013_yogurt_eval.py`, exit 0):**
+- Model: v8 ONNX `b9c39616…` (cloud copy of SudhishNeel v8, **not** the user's model), through the app's own `strong_eyes.detect`.
+- Data: Yogurt **test** split, 108 images, CPU.
+
+| Metric | Value |
+|---|---|
+| shared classes (exact normalised name match) with ground truth | **44** |
+| GT instances scored / not mappable | **222 / 206** (unmapped: abbreviations such as `mwitch`, `marcher`, group classes such as `barbarians`, `skeletons`, misspellings such as `muskeeter`) |
+| **mAP50, shared classes (macro)** | **0.286** |
+| recall at the app threshold 0.45 (micro) | **0.221** |
+| best classes | rage AP 0.84, pekka 0.63, princess 0.57, baby-dragon 0.47 |
+| classes at AP 0 | hunter, fisherman, lumberjack, among others |
+| CPU latency per image | p50 109 ms / p95 152 ms |
+
+Full per-class results: `results/mission013_yogurt_eval.json`.
+
+**What this does and does not show:**
+- **It is a measured accuracy on real third-party gameplay frames**, the first one in this project.
+- It is **not** an independent generalisation estimate:
+  - training overlap with SudhishNeel's YouTube-derived data is **UNKNOWN**;
+  - labels are incomplete, so precision is a lower bound, and missing labels also make recall uncertain;
+  - 206 of 428 GT boxes could not be scored (class naming / group boxes);
+  - most classes have fewer than 10 instances, so per-class APs are very noisy.
+- **Preprocessing:** after the black bars were removed, the app's own `detect()` **calibrated an arena box from the towers** of the first suitable image and reused it for same-size crops (its normal behaviour). It wrote `~/.CoC_Bot/models/cr_arena_box.json` in the container; I **removed** it afterwards (it did not exist before).
+- It is not comparable to SudhishNeel's "phone-frame mAP50 0.839" (different data, classes and protocol), nor to the user's 0.918 (contaminated val, different model).
+
+**Revised recommendation:**
+1. Treat 0.286 / 0.221 as a **weak lower-bound baseline** for v8 on third-party frames.
+2. The next useful evidence is the same script on the **user's fine-tuned model** (Windows), on the same 108 images, for a like-for-like comparison.
+3. An alias table (reviewed by a person) for the 206 unmapped boxes would raise coverage. Group-box classes need box-merging rules or must stay excluded.
