@@ -1,5 +1,12 @@
 {
-  "model_sha256_prefix": "b9c39616c68c0908 (cloud ONNX of SudhishNeel v8; not the user's fine-tuned model)",
+  "model": {
+    "path": "/root/.CoC_Bot/models/cr_detector_v8.onnx",
+    "sha256": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+    "class_map": "/root/.CoC_Bot/models/cr_detector_v8.json",
+    "class_map_sha256": "8d3f3d4d25d3990341bac1a3483f91ddaeb0d43a742a977ff37bdbd90dafa8d8",
+    "note": "identity read from the evaluated file at run time"
+  },
+  "annotations_sha256": "d1bcbffdc3a1e0a9758e3abe1addf3d2fab0ff8689f11a4aecc450325e26e9af",
   "dataset": "Yogurt v2 test split (yogurt-yulfi/clash-royale-troop-detection-gafzy, CC BY 4.0)",
   "images_evaluated": 108,
   "shared_classes_with_gt": 44,
@@ -371,8 +378,8 @@
     }
   },
   "latency_ms_cpu_per_image": {
-    "p50": 109.1,
-    "p95": 151.6,
+    "p50": 118.0,
+    "p95": 151.0,
     "n": 108
   },
   "yogurt_classes_unmapped": [

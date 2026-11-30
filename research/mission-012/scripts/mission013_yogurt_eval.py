@@ -6,7 +6,7 @@ Method: black side bars removed (content box), the portrait frame goes through t
 VOC all-point AP. Only classes whose Yogurt name equals a v8 name after normalisation are scored ("shared classes").
 Yogurt classes that do not map are listed, never silently counted. Labels are known to be incomplete
 (the dataset author: "Annotations are not very accurate"), so precision is a LOWER bound and FP counts are inflated."""
-import json, re, sys, time, collections
+import hashlib, json, re, sys, tempfile, time, collections
 from pathlib import Path
 import numpy as np
 from PIL import Image
@@ -16,6 +16,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from royale import strong_eyes as se
 
 se.ensure()
+# Mission 014: identity derived from the evaluated artifacts (was hard-coded); calibration isolated in a temp dir
+MODEL_SHA = hashlib.sha256(Path(se.ONNX).read_bytes()).hexdigest()
+NAMES_SHA = hashlib.sha256(Path(se.NAMES).read_bytes()).hexdigest()
+DATA_SHA = hashlib.sha256((YD / "test/_annotations.coco.json").read_bytes()).hexdigest()
+_calib_dir = tempfile.TemporaryDirectory(prefix="m013-calib-")
+se.CALIB = Path(_calib_dir.name) / "arena.json"
 names = set(json.loads(Path(se.NAMES).read_text()).values())
 norm = lambda s: re.sub(r"[\s_]+", "-", s.strip().lower())
 j = json.loads((YD / "test/_annotations.coco.json").read_text())
@@ -73,7 +79,9 @@ for cls, g in gts.items():
 
 scored = {k: v for k, v in per.items()}
 tot_gt = sum(v["gt"] for v in scored.values())
-res = {"model_sha256_prefix": "b9c39616c68c0908 (cloud ONNX of SudhishNeel v8; not the user's fine-tuned model)",
+res = {"model": {"path": str(se.ONNX), "sha256": MODEL_SHA, "class_map": str(se.NAMES), "class_map_sha256": NAMES_SHA,
+                 "note": "identity read from the evaluated file at run time"},
+       "annotations_sha256": DATA_SHA,
        "dataset": "Yogurt v2 test split (yogurt-yulfi/clash-royale-troop-detection-gafzy, CC BY 4.0)",
        "images_evaluated": n_img, "shared_classes_with_gt": len(scored), "gt_instances_scored": tot_gt,
        "gt_instances_unmapped": sum(unmapped_gt.values()), "unmapped_gt_by_class": dict(unmapped_gt.most_common()),
