@@ -7,9 +7,19 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests"))
+from contextlib import ExitStack
+from tracked_configs import tracked_configs
 
+# gui_server imports configs at load time: a clean checkout uses the tracked template for this test module only
+_CONFIGS = ExitStack()
+_CONFIGS.enter_context(tracked_configs())
 from gui_server.gui_server import app
 from royale import catalog_selection, deck_catalog as catalog, replay_evidence as evidence
+
+
+def tearDownModule():
+    _CONFIGS.close()
 
 
 class DeckCatalogTests(unittest.TestCase):

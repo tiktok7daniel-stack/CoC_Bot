@@ -11,6 +11,8 @@ from unittest.mock import MagicMock, patch
 # Add src to path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tracked_configs import tracked_configs  # noqa: E402  (clean checkouts have no private configs.py)
 
 
 class TestHandClassifierFallback(unittest.TestCase):
@@ -208,7 +210,7 @@ class TestPreflightChecks(unittest.TestCase):
         """ADB check should handle missing ADB gracefully."""
         from royale.preflight import _check_adb
 
-        with patch('utils.emulator_adb', return_value=None), patch('shutil.which', return_value=None):
+        with tracked_configs(), patch('utils.emulator_adb', return_value=None), patch('shutil.which', return_value=None):
             result = _check_adb()
             self.assertTrue(result.ok)
             self.assertTrue(any("ADB executable not found" in w for w in result.warnings))

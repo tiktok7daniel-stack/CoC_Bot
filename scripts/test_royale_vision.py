@@ -22,28 +22,8 @@ def check(name, ok, info=""):
 
 
 # ------------------------------------------------------------------ tracker
-import contextlib
-
-
-@contextlib.contextmanager
-def _tracked_configs():
-    """Tests must not need the machine's own src/configs.py (gitignored, absent in CI): when neither configs nor
-    configs_build can be imported, the tracked src/configs.template.py stands in as `configs` for the test only.
-    sys.modules is restored afterwards (modules first imported under the stand-in are dropped again)."""
-    import importlib.util
-    if importlib.util.find_spec("configs") or importlib.util.find_spec("configs_build"):
-        yield
-        return
-    before = set(sys.modules)
-    spec = importlib.util.spec_from_file_location("configs", ROOT / "src" / "configs.template.py")
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    sys.modules["configs"] = mod
-    try:
-        yield
-    finally:
-        for name in set(sys.modules) - before:
-            del sys.modules[name]
+sys.path.insert(0, str(ROOT / "tests"))
+from tracked_configs import tracked_configs as _tracked_configs  # shared helper: never unloads numpy/cv2 (Mission 003)
 
 
 def test_tracker():

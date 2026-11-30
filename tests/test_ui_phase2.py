@@ -15,6 +15,8 @@ import ast
 # Add project root and src to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'src'))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from tracked_configs import tracked_configs  # noqa: E402  (clean checkouts have no private configs.py)
 
 # Set offscreen platform for headless Qt
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
@@ -189,7 +191,8 @@ class TestUiPhase2Preflight(unittest.TestCase):
     def test_preflight_adb_check(self):
         """ADB check should handle missing ADB gracefully."""
         from royale.preflight import _check_adb
-        result = _check_adb()
+        with tracked_configs():
+            result = _check_adb()
         self.assertIsInstance(result.ok, bool)
 
     def test_preflight_resources_check(self):
