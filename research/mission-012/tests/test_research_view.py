@@ -22,7 +22,7 @@ class ResearchViewTest(unittest.TestCase):
         self.assertTrue(self.V["linkage_ok"])
         for e in self.items:
             if e["status"] == "MEASURED" and e["name"] != "provenance manifest":
-                self.assertIn("experiment", e, e["name"]); self.assertTrue(e["experiment"]["script_sha256"], e["name"])
+                self.assertIn("experiment", e, e["name"]); self.assertTrue(e["experiment"]["script_sha256_current"], e["name"])
                 self.assertIn("result_file", e, e["name"]); self.assertIn("environment", e, e["name"])
 
     def test_statuses_are_from_the_fixed_set(self):
@@ -45,6 +45,25 @@ class ResearchViewTest(unittest.TestCase):
     def test_published_policy_metrics_not_measured(self):
         for e in self.items:
             if "published_metrics" in e["name"]: self.assertEqual(e["status"], "BLOCKED")
+
+    def test_provenance_is_explicit(self):
+        txt = json.dumps(self.V)
+        self.assertNotIn("inputs verified unchanged", txt)
+        for e in self.items:
+            if "experiment" in e:
+                ex = e["experiment"]; self.assertIn("script_sha256_recorded_at_execution", ex)
+                if ex["script_unchanged_since_execution"] is not True: self.assertIn("script at execution time", e["provenance"]["unverified"])
+            if e["status"] == "MEASURED": self.assertTrue(e["provenance"]["unverified"], e["name"])
+
+    def test_functional_is_not_quality(self):
+        q = [e["name"] for e in self.items if e["evidence_class"] == "quality_measured"]
+        self.assertEqual(q, ["cloud cr_detector_v8 on Yogurt v2 test"])
+        for e in self.items:
+            if "published_metrics" in e["name"]: self.assertEqual(e["evidence_class"], "author_reported")
+
+    def test_membership_uncertainty_preserved(self):
+        b = [e for e in self.items if e["name"] == "training membership: board.onnx"][0]
+        self.assertEqual(b["status"], "BLOCKED"); self.assertIn("ONLY IF", b["reason"])
 
     def test_changed_model_becomes_stale(self):
         d = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, d, True)

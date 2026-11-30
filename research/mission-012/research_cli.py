@@ -6,7 +6,9 @@
 
 Every displayed number carries: the experiment script (+ its current SHA-256), the result file (+ SHA-256), the model
 checksum it was measured on, the environment recorded by that run, and a status:
-  MEASURED  - produced by the named experiment, inputs verified unchanged
+  MEASURED  - produced by the named experiment and the model checksum it recorded matches the file now.
+              This does NOT verify the script, data or dependencies at execution time: each item lists
+              provenance.verified and provenance.unverified explicitly.
   STALE     - produced, but a referenced model/script changed since (re-run needed)
   MISSING   - the experiment could run here but has no result yet
   BLOCKED   - cannot be run in this environment / without an external decision (reason given)
@@ -37,13 +39,25 @@ def load(d, *names):
     return None, None
 
 
-def item(name, status, value=None, *, script=None, result=None, model=None, env=None, note=None, reason=None):
-    e = {"name": name, "status": status}
+def item(name, status, value=None, *, script=None, result=None, model=None, env=None, note=None, reason=None, evidence="functional"):
+    """evidence: functional | quality_measured | author_reported | none - functional success is never model quality."""
+    e = {"name": name, "status": status, "evidence_class": evidence if status in ("MEASURED", "STALE") or evidence == "author_reported" else "none"}
     if value is not None: e["value"] = value
-    if script: e["experiment"] = {"script": str(Path(script).relative_to(ROOT)), "script_sha256": sha(script)}
+    if script:
+        rec = (env or {}).get("script_sha256") if isinstance(env, dict) else None
+        e["experiment"] = {"script": str(Path(script).relative_to(ROOT)), "script_sha256_current": sha(script),
+                           "script_sha256_recorded_at_execution": rec or "NOT RECORDED (pre-M021 experiment)",
+                           "script_unchanged_since_execution": (rec == sha(script)) if rec else "UNKNOWN"}
     if result: e["result_file"] = {"path": str(Path(result).relative_to(ROOT)) if str(result).startswith(str(ROOT)) else str(result), "sha256": sha(result)}
     if model is not None: e["model"] = model
     e["environment"] = env if env else "NOT RECORDED by this experiment"
+    ver, unv = [], []
+    m = model or {}
+    for k, v in ([("model", m)] if "verified" in m else [(k, v) for k, v in m.items() if isinstance(v, dict) and "verified" in v]):
+        (ver if v["verified"] else unv).append(f"{k} checksum")
+    if script: (ver if e["experiment"]["script_unchanged_since_execution"] is True else unv).append("script at execution time")
+    if status in ("MEASURED", "STALE"): unv += ["input data / dependency versions (only as recorded in environment)"]
+    e["provenance"] = {"verified": ver, "unverified": unv}
     if note: e["note"] = note
     if reason: e["reason"] = reason
     return e
@@ -97,7 +111,7 @@ def build(rd):
         sec.append(item("cloud cr_detector_v8 on Yogurt v2 test", status_for(mc),
                         {"mAP50_shared_classes_macro": y["mAP50_shared_classes_macro"], "recall@0.45_micro": y["recall@0.45_micro"],
                          "images": y["images_evaluated"], "gt_scored": y["gt_instances_scored"], "gt_unmapped": y["gt_instances_unmapped"]},
-                        script=SCRIPTS / "mission013_yogurt_eval.py", result=py, model=mc, env=y.get("env"),
+                        script=SCRIPTS / "mission013_yogurt_eval.py", result=py, model=mc, env=y.get("env"), evidence="quality_measured",
                         note="preliminary: training overlap with Yogurt unknown, labels incomplete, 44 shared classes only; "
                              "dataset annotations sha256 " + str(y.get("annotations_sha256"))[:16]))
     else:
@@ -122,7 +136,7 @@ def build(rd):
             mc = model_check(ROOT / d["model"], d["sha256"]) if "sha256" in d and "model" in d else None
             if d["status"] == "NOT RUN":
                 sec.append(item(k, "BLOCKED", {"author_published": d.get("published_test")}, script=SCRIPTS / "mission006_experiments.py", result=p6,
-                                env=m6.get("env"), reason="published accuracy is a moment-level split (leakage); policy trained on all 52 IL_Replay parts - "
+                                env=m6.get("env"), evidence="author_reported", reason="published accuracy is a moment-level split (leakage); policy trained on all 52 IL_Replay parts - "
                                                           "no unseen games (M018). Shown as author-reported, NOT measured by us"))
             else:
                 sec.append(item(k, status_for(mc) if mc else "MEASURED", {x: v for x, v in d.items() if x not in ("model", "sha256")},
@@ -130,6 +144,21 @@ def build(rd):
                                 note="functional validity (shapes, probabilities, determinism); not decision quality"))
     else:
         sec.append(item("policy/board functional", "MISSING", script=SCRIPTS / "mission006_experiments.py"))
+    d21, p21 = load(rd, "m021_diag.json", "mission021_diag.json")
+    if d21:
+        mc21 = {"policy.onnx": model_check(ROOT / "assets/royale/policy.onnx", d21["env"]["policy_onnx_sha256"]),
+                "board.onnx": model_check(ROOT / "assets/royale/board.onnx", d21["env"]["board_onnx_sha256"])}
+        ok = all(v["verified"] for v in mc21.values())
+        sec.append(item("policy/board/native diagnostics: consistency, determinism, failure handling (M021)", "MEASURED" if ok else "STALE",
+                        dict(d21["summary"], observations={k: v.get("observed", v.get("outputs_nonfinite")) for k, v in d21["checks"].items() if v["pass"] is None}),
+                        script=SCRIPTS / "mission021_diag.py", result=p21, model=mc21, env=d21["env"],
+                        note="synthetic inputs; functional evidence only - model quality NOT established"))
+    else:
+        sec.append(item("policy/board/native diagnostics (M021)", "MISSING", script=SCRIPTS / "mission021_diag.py"))
+    sec.append(item("training membership: policy.onnx", "BLOCKED", reason="default build uses all 52 IL_Replay parts; the actual CLI arguments were not recorded, "
+                    "so membership is inferred from code defaults, not observed. No unseen games under that assumption"))
+    sec.append(item("training membership: board.onnx", "BLOCKED", reason="UNCERTAIN: parts 000012-000049 and 000051 are unseen ONLY IF the build used its "
+                    "defaults (not recorded in board.json). Independent evaluation would need that confirmed plus one authorized download"))
     S["policy_board"] = sec
 
     # 5. simulators ---------------------------------------------------------------------------------------------------
@@ -182,6 +211,7 @@ def build(rd):
 
     allit = [e for s in S.values() for e in s]
     V["counts"] = {k: sum(e["status"] == k for e in allit) for k in ("MEASURED", "STALE", "MISSING", "BLOCKED")}
+    V["evidence_classes"] = {k: sum(e["evidence_class"] == k for e in allit) for k in ("functional", "quality_measured", "author_reported", "none")}
     V["linkage_ok"] = all(e["status"] not in ("MEASURED", "STALE") or ("experiment" in e or "result_file" in e) for e in allit)
     return V
 
@@ -189,13 +219,13 @@ def build(rd):
 def md(V):
     L = [f"# Offline research view\n", f"Counts: {V['counts']}  ·  linkage complete: {V['linkage_ok']}  ·  generated on {V['generated_env']['platform']}\n"]
     for s, items in V["sections"].items():
-        L.append(f"\n## {s}\n\n| status | item | value | experiment (sha) | model sha (verified) |\n|---|---|---|---|---|")
+        L.append(f"\n## {s}\n\n| status | item | value | experiment (script sha) | model sha (verified) |\n|---|---|---|---|---|")
         for e in items:
             ex = e.get("experiment", {}); m = e.get("model") or {}
             ms = m.get("sha256_recorded") or (m.get("sim.py") or {}).get("sha256_recorded") or m.get("policy_json_sha256_recorded") or ""
             mv = m.get("verified", (m.get("sim.py") or {}).get("verified", ""))
             val = json.dumps(e.get("value"))[:160] if "value" in e else e.get("reason", "")
-            L.append(f"| **{e['status']}** | {e['name']} | {val.replace('|', '/')} | {ex.get('script', '')} ({(ex.get('script_sha256') or '')[:10]}) | {ms[:10]} {mv} |")
+            L.append(f"| **{e['status']}** | {e['name']} | {val.replace('|', '/')} | {ex.get('script', '')} (now {(ex.get('script_sha256_current') or '')[:10]}, exec {str(ex.get('script_sha256_recorded_at_execution'))[:10]}) | {ms[:10]} {mv} |")
     return "\n".join(L) + "\n"
 
 

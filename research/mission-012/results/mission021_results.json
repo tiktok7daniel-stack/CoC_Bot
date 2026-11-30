@@ -1,0 +1,1333 @@
+{
+  "mission": "021",
+  "base_commit": "9f09de9",
+  "production_unchanged": "d758bd4",
+  "corrections": [
+    "script hash split into current vs recorded-at-execution (pre-M021 experiments: NOT RECORDED)",
+    "MEASURED no longer claims unchanged inputs; per-item provenance.verified / provenance.unverified",
+    "evidence_class per item: functional | quality_measured | author_reported | none",
+    "training membership of policy/board shown as BLOCKED with the uncertainty stated"
+  ],
+  "diagnostics": {
+    "summary": {
+      "verdict_checks": 15,
+      "passed": 15,
+      "observations": 5
+    },
+    "checks": {
+      "policy_probabilities_valid": {
+        "pass": true
+      },
+      "policy_hand_order_invariant": {
+        "pass": true
+      },
+      "policy_playable_mask_is_renormalised_subset": {
+        "pass": true
+      },
+      "policy_unknown_playable_dropped": {
+        "pass": true
+      },
+      "policy_repeat_deterministic": {
+        "pass": true
+      },
+      "policy_tile_in_own_half": {
+        "pass": true,
+        "tile": [
+          7,
+          8
+        ]
+      },
+      "policy_tile_unknown_card_none": {
+        "pass": true
+      },
+      "policy_responds_to_elixir_input": {
+        "pass": true,
+        "play_by_my_elixir": {
+          "0.0": 0.3672,
+          "3.0": 0.6343,
+          "6.0": 0.7085,
+          "10.0": 0.8964
+        },
+        "note": "the input changes the output; direction/size are descriptive, not a quality claim"
+      },
+      "policy_failure_handling": {
+        "pass": null,
+        "observed": {
+          "nan_time": "NON-FINITE output (no input guard)",
+          "inf_elixir": "NON-FINITE output (no input guard)",
+          "neg_elixir": "finite output",
+          "huge_time": "finite output"
+        },
+        "note": "observation, not a verdict: the wrapper has no explicit input validation; the bot's caller supplies clamped values"
+      },
+      "policy_batch_vs_single_max_abs_dev": {
+        "pass": true,
+        "max_abs_dev": 0.0
+      },
+      "policy_all_outputs_finite": {
+        "pass": true
+      },
+      "policy_rerun_bitwise_identical": {
+        "pass": true
+      },
+      "policy_nan_input_propagation": {
+        "pass": null,
+        "outputs_nonfinite": true,
+        "note": "observation: NaN inputs are the caller's responsibility"
+      },
+      "policy_out_of_vocab_id": {
+        "pass": null,
+        "observed": "raised InvalidArgument"
+      },
+      "board_batch_vs_single_max_abs_dev": {
+        "pass": true,
+        "max_abs_dev": 0.0
+      },
+      "board_all_outputs_finite": {
+        "pass": true
+      },
+      "board_rerun_bitwise_identical": {
+        "pass": true
+      },
+      "board_nan_input_propagation": {
+        "pass": null,
+        "outputs_nonfinite": true,
+        "note": "observation: NaN inputs are the caller's responsibility"
+      },
+      "board_out_of_vocab_id": {
+        "pass": null,
+        "observed": "raised InvalidArgument"
+      },
+      "native_failure_handling": {
+        "pass": true,
+        "observed": {
+          "deck_too_short": "exit 1: ValueError: GameManager: invalid AI deck -- deck must have exactly 8 cards (got 3)",
+          "card_id_out_of_range": "exit 1: ValueError: GameManager: invalid AI deck -- slot 0: card id 9999 is not a registered card",
+          "action_off_board": "stepped done=False units=6",
+          "nan_coordinates": "stepped units=9",
+          "zero_ticks": "stepped done=False",
+          "bad_slot": "stepped units=6"
+        },
+        "note": "pass = no hang and no crash signal; a clean Python exception counts as handled"
+      }
+    },
+    "env": {
+      "python": "3.13.18",
+      "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+      "onnxruntime": "1.29.0",
+      "numpy": "2.5.3",
+      "policy_onnx_sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+      "board_onnx_sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+      "policy_py_sha256": "499736782ef87f9d97c53a1e34da41f8cad3c93baf59afad6ec70bc0dc7b4c46",
+      "script_sha256": "f2056a65d0e65e80fa7be07011b1f01a92cea76a0644560cc145bb9d8bac07aa"
+    }
+  },
+  "tests": "tests/test_research_view.py 11 OK, tests/test_runner.py 3 OK",
+  "windows_package": "WINDOWS_RUN.md + run_offline_eval.ps1",
+  "checklist": "VALIDATION_CHECKLIST.md",
+  "research_view": {
+    "generated_env": {
+      "python": "3.13.18",
+      "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+    },
+    "results_dir": "research/mission-012/results (published)",
+    "sections": {
+      "model_inventory": [
+        {
+          "name": "model units_M_480x352.onnx",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "FUNCTIONAL",
+            "bytes": 30896276,
+            "inputs": [
+              [
+                "images",
+                [
+                  1,
+                  3,
+                  480,
+                  352
+                ],
+                "tensor(float16)"
+              ]
+            ],
+            "outputs": [
+              [
+                "output0",
+                [
+                  1,
+                  300,
+                  6
+                ]
+              ]
+            ]
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013.py",
+            "script_sha256_current": "06aba7fd3fb2d863fa8ae2c82682814de5244c86a1e94145ed4de58253fcdf80",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_results.json",
+            "sha256": "1787ebbbf117cef9b64ffbc5d998400a0eaeb8f7410e323c6988ceb592388389"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/models/units_M_480x352.onnx",
+            "sha256_recorded": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+            "sha256_now": "4cf422370650b1d18647cffc05e02bf75fdc2fbdb1f8ef983f4b8d6f8ea908b3",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ],
+            "cpu_count": 4
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "license/metadata as embedded in the file; provenance in manifests/model_inventory.json"
+        },
+        {
+          "name": "model side.onnx",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "FUNCTIONAL",
+            "bytes": 68762,
+            "inputs": [
+              [
+                "input.1",
+                [
+                  1,
+                  16,
+                  16,
+                  3
+                ],
+                "tensor(float)"
+              ]
+            ],
+            "outputs": [
+              [
+                "25",
+                [
+                  1,
+                  2
+                ]
+              ]
+            ]
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013.py",
+            "script_sha256_current": "06aba7fd3fb2d863fa8ae2c82682814de5244c86a1e94145ed4de58253fcdf80",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_results.json",
+            "sha256": "1787ebbbf117cef9b64ffbc5d998400a0eaeb8f7410e323c6988ceb592388389"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/models/side.onnx",
+            "sha256_recorded": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+            "sha256_now": "686bc75eae2ddc872b556534aeac8b4f5c6e891df76eef12e9fc91d406ab2583",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ],
+            "cpu_count": 4
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "license/metadata as embedded in the file; provenance in manifests/model_inventory.json"
+        },
+        {
+          "name": "model policy.onnx",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "FUNCTIONAL",
+            "bytes": 4113511,
+            "inputs": [
+              [
+                "x",
+                [
+                  "b",
+                  45
+                ],
+                "tensor(float)"
+              ],
+              [
+                "ids",
+                [
+                  "b",
+                  15
+                ],
+                "tensor(int64)"
+              ]
+            ],
+            "outputs": [
+              [
+                "play",
+                [
+                  1
+                ]
+              ],
+              [
+                "card",
+                [
+                  1,
+                  125
+                ]
+              ],
+              [
+                "tile",
+                [
+                  1,
+                  576
+                ]
+              ]
+            ]
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013.py",
+            "script_sha256_current": "06aba7fd3fb2d863fa8ae2c82682814de5244c86a1e94145ed4de58253fcdf80",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_results.json",
+            "sha256": "1787ebbbf117cef9b64ffbc5d998400a0eaeb8f7410e323c6988ceb592388389"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/policy.onnx",
+            "sha256_recorded": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+            "sha256_now": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ],
+            "cpu_count": 4
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "license/metadata as embedded in the file; provenance in manifests/model_inventory.json"
+        },
+        {
+          "name": "model board.onnx",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "FUNCTIONAL",
+            "bytes": 1269561,
+            "inputs": [
+              [
+                "glob",
+                [
+                  "b",
+                  11
+                ],
+                "tensor(float)"
+              ],
+              [
+                "tok",
+                [
+                  "b",
+                  24,
+                  8
+                ],
+                "tensor(float)"
+              ],
+              [
+                "tokid",
+                [
+                  "b",
+                  24
+                ],
+                "tensor(int64)"
+              ],
+              [
+                "hand",
+                [
+                  "b",
+                  4
+                ],
+                "tensor(int64)"
+              ],
+              [
+                "cand",
+                [
+                  "b"
+                ],
+                "tensor(int64)"
+              ]
+            ],
+            "outputs": [
+              [
+                "play",
+                [
+                  1
+                ]
+              ],
+              [
+                "card",
+                [
+                  1,
+                  125
+                ]
+              ],
+              [
+                "tile",
+                [
+                  1,
+                  576
+                ]
+              ]
+            ]
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013.py",
+            "script_sha256_current": "06aba7fd3fb2d863fa8ae2c82682814de5244c86a1e94145ed4de58253fcdf80",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_results.json",
+            "sha256": "1787ebbbf117cef9b64ffbc5d998400a0eaeb8f7410e323c6988ceb592388389"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/board.onnx",
+            "sha256_recorded": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+            "sha256_now": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ],
+            "cpu_count": 4
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "license/metadata as embedded in the file; provenance in manifests/model_inventory.json"
+        },
+        {
+          "name": "model cr_detector_v8.onnx (cloud copy of SudhishNeel v8)",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "FUNCTIONAL",
+            "bytes": 13765903,
+            "inputs": [
+              [
+                "images",
+                [
+                  1,
+                  3,
+                  800,
+                  800
+                ],
+                "tensor(float)"
+              ]
+            ],
+            "outputs": [
+              [
+                "output0",
+                [
+                  1,
+                  178,
+                  13125
+                ]
+              ]
+            ]
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013.py",
+            "script_sha256_current": "06aba7fd3fb2d863fa8ae2c82682814de5244c86a1e94145ed4de58253fcdf80",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_results.json",
+            "sha256": "1787ebbbf117cef9b64ffbc5d998400a0eaeb8f7410e323c6988ceb592388389"
+          },
+          "model": {
+            "path": "/root/.CoC_Bot/models/cr_detector_v8.onnx",
+            "sha256_recorded": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+            "sha256_now": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ],
+            "cpu_count": 4
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "license/metadata as embedded in the file; provenance in manifests/model_inventory.json"
+        },
+        {
+          "name": "provenance manifest",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "entries": 3
+          },
+          "result_file": {
+            "path": "research/mission-012/manifests/model_inventory.json",
+            "sha256": "15e663f0ff57b6c1c7da57b28bf607b518d822e7a4222600ca5b70ee23c2cf56"
+          },
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "documentary evidence collected in M004/M007/M008"
+        },
+        {
+          "name": "user fine-tuned detector (Windows PC)",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "file only on the user's PC; a SHA-256 different from the cloud copy shows only that the bytes differ - it does NOT establish who trained it or on what data (needs the training run record)"
+        }
+      ],
+      "recorded_image_eval": [
+        {
+          "name": "cloud cr_detector_v8 on Yogurt v2 test",
+          "status": "MEASURED",
+          "evidence_class": "quality_measured",
+          "value": {
+            "mAP50_shared_classes_macro": 0.2858,
+            "recall@0.45_micro": 0.2207,
+            "images": 108,
+            "gt_scored": 222,
+            "gt_unmapped": 206
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission013_yogurt_eval.py",
+            "script_sha256_current": "63401bc8742e0b55ab67fa6a49c65d3f87c404095ca6eb92d9ad4cc58fbd86e6",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission013_yogurt_eval.json",
+            "sha256": "66b6ac9a77c4af8df5b61ab1e44546edab577f61132cc3b3f03475c8d8eeed78"
+          },
+          "model": {
+            "path": "/root/.CoC_Bot/models/cr_detector_v8.onnx",
+            "sha256_recorded": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+            "sha256_now": "b9c39616c68c090809f3f80b9b9e7669654c0660178d6824fc17effeeddedcdd",
+            "verified": true
+          },
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "preliminary: training overlap with Yogurt unknown, labels incomplete, 44 shared classes only; dataset annotations sha256 d1bcbffdc3a1e0a9"
+        },
+        {
+          "name": "user fine-tuned detector on Yogurt v2 test",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "model on the Windows PC; run_offline_eval.ps1 -Runtime -Yogurt"
+        }
+      ],
+      "state_representation": [
+        {
+          "name": "policy/board input-encoding invariants",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "checks": 14,
+            "passed": 14
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission020_state.py",
+            "script_sha256_current": "3e514c8243dd6615fc2700b0061ed4c0e5bfe4c249270c27c8858f6f793bfc77",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission020_state.json",
+            "sha256": "fc1c6ed699f1c883886b3453579c0574e0a1e6331857e0ef32782af580f579ba"
+          },
+          "model": {
+            "policy_json_sha256_recorded": "1ec3e68c0b94b371b4ded37044ade25a9f3442a9974efa95dd06c1093bfeacdb",
+            "sha256_now": "1ec3e68c0b94b371b4ded37044ade25a9f3442a9974efa95dd06c1093bfeacdb"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "policy_py_sha256": "499736782ef87f9d97c53a1e34da41f8cad3c93baf59afad6ec70bc0dc7b4c46",
+            "board_net_py_sha256": "c2d8c6be77630cf4178d362b479ab402ec9b460783abde8a3a4341d2e5a5a0e1",
+            "policy_json_sha256": "1ec3e68c0b94b371b4ded37044ade25a9f3442a9974efa95dd06c1093bfeacdb"
+          },
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "synthetic moments; encoding correctness only, not decision quality"
+        }
+      ],
+      "policy_board": [
+        {
+          "name": "E2_policy_functional",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "PASS",
+            "output_shapes": {
+              "play": [
+                8
+              ],
+              "card": [
+                8,
+                125
+              ],
+              "tile": [
+                8,
+                576
+              ]
+            },
+            "deterministic": true,
+            "finite": true,
+            "batch_consistent": true,
+            "note": "random-but-valid inputs; functional only, says nothing about play quality"
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission006_experiments.py",
+            "script_sha256_current": "ff545ffea1894ce0d2ea5b01e05bd12f6cf1788f0fda44c3f50e36b312bf92b9",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission006_results.json",
+            "sha256": "555483e7f83cd42f71a303eccf20d5adf0a598a48d62d72c542dfe2b72faddba"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/policy.onnx",
+            "sha256_recorded": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+            "sha256_now": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ]
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "functional validity (shapes, probabilities, determinism); not decision quality"
+        },
+        {
+          "name": "E2_board_functional",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "PASS",
+            "output_shapes": {
+              "play": [
+                8
+              ],
+              "card": [
+                8,
+                125
+              ],
+              "tile": [
+                8,
+                576
+              ]
+            },
+            "deterministic": true,
+            "finite": true,
+            "batch_consistent": true,
+            "note": "random-but-valid inputs; functional only, says nothing about play quality"
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission006_experiments.py",
+            "script_sha256_current": "ff545ffea1894ce0d2ea5b01e05bd12f6cf1788f0fda44c3f50e36b312bf92b9",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission006_results.json",
+            "sha256": "555483e7f83cd42f71a303eccf20d5adf0a598a48d62d72c542dfe2b72faddba"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/board.onnx",
+            "sha256_recorded": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+            "sha256_now": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+            "verified": true
+          },
+          "environment": {
+            "python": "3.13.18",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ]
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "functional validity (shapes, probabilities, determinism); not decision quality"
+        },
+        {
+          "name": "E2_policy_ask_wrapper",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "status": "PASS",
+            "play_probability": 0.725,
+            "cards": {
+              "hog_rider": 0.1444,
+              "musketeer": 0.7338,
+              "the_log": 0.0764,
+              "fireball": 0.0454
+            },
+            "note": "valid probability output through the runtime wrapper; not a quality measure"
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission006_experiments.py",
+            "script_sha256_current": "ff545ffea1894ce0d2ea5b01e05bd12f6cf1788f0fda44c3f50e36b312bf92b9",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission006_results.json",
+            "sha256": "555483e7f83cd42f71a303eccf20d5adf0a598a48d62d72c542dfe2b72faddba"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ]
+          },
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "functional validity (shapes, probabilities, determinism); not decision quality"
+        },
+        {
+          "name": "E2_policy_published_metrics",
+          "status": "BLOCKED",
+          "evidence_class": "author_reported",
+          "value": {
+            "author_published": {
+              "play": 0.7705,
+              "card_top1": 0.5407,
+              "card_top3": 0.9163,
+              "card_in_hand": 0.5407,
+              "tile_top1": 0.21,
+              "tile_within1": 0.4179
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission006_experiments.py",
+            "script_sha256_current": "ff545ffea1894ce0d2ea5b01e05bd12f6cf1788f0fda44c3f50e36b312bf92b9",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission006_results.json",
+            "sha256": "555483e7f83cd42f71a303eccf20d5adf0a598a48d62d72c542dfe2b72faddba"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ]
+          },
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time"
+            ]
+          },
+          "reason": "published accuracy is a moment-level split (leakage); policy trained on all 52 IL_Replay parts - no unseen games (M018). Shown as author-reported, NOT measured by us"
+        },
+        {
+          "name": "E2_board_published_metrics",
+          "status": "BLOCKED",
+          "evidence_class": "author_reported",
+          "value": {
+            "author_published": {
+              "play": 0.784,
+              "card_in_hand": 0.523,
+              "tile_top1": 0.1995,
+              "tile_within1": 0.3991
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission006_experiments.py",
+            "script_sha256_current": "ff545ffea1894ce0d2ea5b01e05bd12f6cf1788f0fda44c3f50e36b312bf92b9",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission006_results.json",
+            "sha256": "555483e7f83cd42f71a303eccf20d5adf0a598a48d62d72c542dfe2b72faddba"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "available_providers": [
+              "AzureExecutionProvider",
+              "CPUExecutionProvider"
+            ]
+          },
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time"
+            ]
+          },
+          "reason": "published accuracy is a moment-level split (leakage); policy trained on all 52 IL_Replay parts - no unseen games (M018). Shown as author-reported, NOT measured by us"
+        },
+        {
+          "name": "policy/board/native diagnostics: consistency, determinism, failure handling (M021)",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "verdict_checks": 15,
+            "passed": 15,
+            "observations": {
+              "policy_failure_handling": {
+                "nan_time": "NON-FINITE output (no input guard)",
+                "inf_elixir": "NON-FINITE output (no input guard)",
+                "neg_elixir": "finite output",
+                "huge_time": "finite output"
+              },
+              "policy_nan_input_propagation": true,
+              "policy_out_of_vocab_id": "raised InvalidArgument",
+              "board_nan_input_propagation": true,
+              "board_out_of_vocab_id": "raised InvalidArgument"
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission021_diag.py",
+            "script_sha256_current": "f2056a65d0e65e80fa7be07011b1f01a92cea76a0644560cc145bb9d8bac07aa",
+            "script_sha256_recorded_at_execution": "f2056a65d0e65e80fa7be07011b1f01a92cea76a0644560cc145bb9d8bac07aa",
+            "script_unchanged_since_execution": true
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission021_diag.json",
+            "sha256": "b5d34db54f9cc8cdc1cfd4863e4e74ecc67fc238e3a3b2eb841e25f2200942db"
+          },
+          "model": {
+            "policy.onnx": {
+              "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/policy.onnx",
+              "sha256_recorded": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+              "sha256_now": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+              "verified": true
+            },
+            "board.onnx": {
+              "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/board.onnx",
+              "sha256_recorded": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+              "sha256_now": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+              "verified": true
+            }
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "onnxruntime": "1.29.0",
+            "numpy": "2.5.3",
+            "policy_onnx_sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+            "board_onnx_sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+            "policy_py_sha256": "499736782ef87f9d97c53a1e34da41f8cad3c93baf59afad6ec70bc0dc7b4c46",
+            "script_sha256": "f2056a65d0e65e80fa7be07011b1f01a92cea76a0644560cc145bb9d8bac07aa"
+          },
+          "provenance": {
+            "verified": [
+              "policy.onnx checksum",
+              "board.onnx checksum",
+              "script at execution time"
+            ],
+            "unverified": [
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "synthetic inputs; functional evidence only - model quality NOT established"
+        },
+        {
+          "name": "training membership: policy.onnx",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "default build uses all 52 IL_Replay parts; the actual CLI arguments were not recorded, so membership is inferred from code defaults, not observed. No unseen games under that assumption"
+        },
+        {
+          "name": "training membership: board.onnx",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "UNCERTAIN: parts 000012-000049 and 000051 are unseen ONLY IF the build used its defaults (not recorded in board.json). Independent evaluation would need that confirmed plus one authorized download"
+        }
+      ],
+      "simulators": [
+        {
+          "name": "Python sim BASE/A/A2: mutual kill, hit count, convergence",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "mutual_kill": {
+              "BASE": {
+                "order0": [
+                  false,
+                  false
+                ],
+                "order1": [
+                  false,
+                  false
+                ],
+                "symmetric": true
+              },
+              "A": {
+                "order0": [
+                  true,
+                  false
+                ],
+                "order1": [
+                  false,
+                  true
+                ],
+                "symmetric": false
+              },
+              "A2": {
+                "order0": [
+                  false,
+                  false
+                ],
+                "order1": [
+                  false,
+                  false
+                ],
+                "symmetric": true
+              }
+            },
+            "hit_count": {
+              "BASE": {
+                "0.4": 9,
+                "0.2": 8,
+                "0.1": 8,
+                "0.05": 9,
+                "0.025": 9
+              },
+              "A": {
+                "0.4": 9,
+                "0.2": 9,
+                "0.1": 9,
+                "0.05": 9,
+                "0.025": 9
+              },
+              "A2": {
+                "0.4": 9,
+                "0.2": 9,
+                "0.1": 9,
+                "0.05": 9,
+                "0.025": 9
+              },
+              "expected": 9
+            },
+            "convergence_dt0.4_exact": {
+              "BASE_dt0.4": 2,
+              "A_dt0.4": 6,
+              "A2_dt0.4": 6,
+              "B_dt0.4": 6
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission018.py",
+            "script_sha256_current": "e72f81da6f65a9e6794aac9a75ad9adf253c26267df4a578a2e8b77fc25f8ed1",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission018_results.json",
+            "sha256": "ca8630edd002e0b1d1bcd9c493692a1418af52ac2cbc09cb9a33694069e8f6a0"
+          },
+          "model": {
+            "sim.py": {
+              "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/src/royale/sim.py",
+              "sha256_recorded": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+              "sha256_now": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+              "verified": true
+            }
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "BASE_sha256": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+            "A_sha256": "6a85bdd2255ee88cbe06cd1f6fb05751fd7da72c9bdf992302b2c58136319de6",
+            "A2_sha256": "acc5fbb81ef02e4e3290c56506c58057b5d6298436a6884361845c3fcc877500",
+            "B_sha256": "88e0c07a02ee3523259a5bcdcb7da807759627856905e2e35de0c34bbff55ecc"
+          },
+          "provenance": {
+            "verified": [
+              "sim.py checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          }
+        },
+        {
+          "name": "Python sim termination on invalid dt",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "BASE": {
+              "dt_0": "HANG (killed after 10 s)",
+              "dt_negative": "HANG (killed after 10 s)",
+              "dt_nan": "RETURNED t=12.0",
+              "dt_inf": "RETURNED t=12.0",
+              "dt_tiny": "RETURNED t=12.0",
+              "dt_huge": "RETURNED t=12.0",
+              "t_in_past": "RETURNED t=5.0",
+              "t_nan": "RETURNED t=0.0"
+            },
+            "A": {
+              "dt_0": "RAISED ValueError",
+              "dt_negative": "RAISED ValueError",
+              "dt_nan": "RAISED ValueError",
+              "dt_inf": "RAISED ValueError",
+              "dt_tiny": "RETURNED t=12.0",
+              "dt_huge": "RETURNED t=12.0",
+              "t_in_past": "RETURNED t=5.0",
+              "t_nan": "RAISED ValueError"
+            },
+            "B": {
+              "dt_0": "RAISED ValueError",
+              "dt_negative": "RAISED ValueError",
+              "dt_nan": "RAISED ValueError",
+              "dt_inf": "RAISED ValueError",
+              "dt_tiny": "RETURNED t=12.0",
+              "dt_huge": "RETURNED t=12.0",
+              "t_in_past": "RETURNED t=5.0",
+              "t_nan": "RAISED ValueError"
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission016.py",
+            "script_sha256_current": "8e2db86bbf540456a40e5eef725e413500094740c3b63a4d59a1a7c82b0a6dfc",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission016_results.json",
+            "sha256": "06f55f738e19e9c61e58b906829628ac604dd00bc53c67bf18b9c3853141e06c"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "BASE_sha256": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+            "A_sha256": "6a85bdd2255ee88cbe06cd1f6fb05751fd7da72c9bdf992302b2c58136319de6",
+            "B_sha256": "88e0c07a02ee3523259a5bcdcb7da807759627856905e2e35de0c34bbff55ecc"
+          },
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "BASE hangs on dt <= 0 (known, research variants guard it)"
+        },
+        {
+          "name": "native engine: selftest + determinism + repo tests",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "selftest": true,
+            "in_process": {
+              "same_seed_identical": true,
+              "different_seed_differs": true
+            },
+            "cross_process_identical": true,
+            "repo_engine_tests": {
+              "exit": 0,
+              "pass_lines": 45,
+              "fail_lines": 0
+            }
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission019_native.py",
+            "script_sha256_current": "6238820446dd9eac2e89927a8e993cc3f0b500550cfaab35b07f0df9c9ee6ee2",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission019_native.json",
+            "sha256": "0ac393730affe91519fe6bbe39a22f45c089ac7cac7a7773d46daaeb10626039"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/engine/clash_royale_env.cpython-313-x86_64-linux-gnu.so",
+            "sha256_recorded": "5ec668a27dbde89d1a707038a5602cd984218109aca954cefc328cc83e5428fb",
+            "sha256_now": "5ec668a27dbde89d1a707038a5602cd984218109aca954cefc328cc83e5428fb",
+            "verified": true,
+            "source_tree_sha256": "e6cf179bcda6e34cbbc98fe1fa2513780cb5ee913eea24ef6471148f4b6901c4"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "loaded_build": "clash_royale_env.cpython-313-x86_64-linux-gnu.so"
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "Linux g++ build of the vendored source, not the shipped MSVC .pyd"
+        },
+        {
+          "name": "native engine: IDLE match cost (no actions)",
+          "status": "MEASURED",
+          "evidence_class": "functional",
+          "value": {
+            "metric": "idle_match_wall_ms (both sides pass every step)",
+            "ms_per_idle_match": 4.18,
+            "n": 20,
+            "all_terminate": true
+          },
+          "experiment": {
+            "script": "research/mission-012/scripts/mission019_native.py",
+            "script_sha256_current": "6238820446dd9eac2e89927a8e993cc3f0b500550cfaab35b07f0df9c9ee6ee2",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "result_file": {
+            "path": "research/mission-012/results/mission019_native.json",
+            "sha256": "0ac393730affe91519fe6bbe39a22f45c089ac7cac7a7773d46daaeb10626039"
+          },
+          "model": {
+            "path": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/engine/clash_royale_env.cpython-313-x86_64-linux-gnu.so",
+            "sha256_recorded": "5ec668a27dbde89d1a707038a5602cd984218109aca954cefc328cc83e5428fb",
+            "sha256_now": "5ec668a27dbde89d1a707038a5602cd984218109aca954cefc328cc83e5428fb",
+            "verified": true,
+            "source_tree_sha256": "e6cf179bcda6e34cbbc98fe1fa2513780cb5ee913eea24ef6471148f4b6901c4"
+          },
+          "environment": {
+            "python": "3.13.18",
+            "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+            "loaded_build": "clash_royale_env.cpython-313-x86_64-linux-gnu.so"
+          },
+          "provenance": {
+            "verified": [
+              "model checksum"
+            ],
+            "unverified": [
+              "script at execution time",
+              "input data / dependency versions (only as recorded in environment)"
+            ]
+          },
+          "note": "engine stepping cost with NO agent - must not be read as active-agent match performance or decision latency"
+        },
+        {
+          "name": "active-agent match performance (win rate, decision latency)",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "needs benchmark_royale_matches.py with real agents, >= 200 side-swapped seeded matches (M017 criteria); not run"
+        },
+        {
+          "name": "simulator fidelity vs the real game",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": []
+          },
+          "reason": "no ground-truth game traces without a game client (excluded)"
+        }
+      ],
+      "reproducibility": [
+        {
+          "name": "offline runner (all experiments + regression suites)",
+          "status": "MISSING",
+          "evidence_class": "none",
+          "experiment": {
+            "script": "research/mission-012/run_offline_eval.sh",
+            "script_sha256_current": "8fd337c9b1bfafc409967d891a11b575fc5f1f99aa0deaf41a8965c2b7bfe571",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time"
+            ]
+          },
+          "reason": "use: research_cli.py run"
+        },
+        {
+          "name": "Windows entry point run_offline_eval.ps1",
+          "status": "BLOCKED",
+          "evidence_class": "none",
+          "experiment": {
+            "script": "research/mission-012/run_offline_eval.ps1",
+            "script_sha256_current": "ed750acc1aa1ca9b217113aa8317f832ade3b401a3380a495626d762e5c3b9e8",
+            "script_sha256_recorded_at_execution": "NOT RECORDED (pre-M021 experiment)",
+            "script_unchanged_since_execution": "UNKNOWN"
+          },
+          "environment": "NOT RECORDED by this experiment",
+          "provenance": {
+            "verified": [],
+            "unverified": [
+              "script at execution time"
+            ]
+          },
+          "reason": "no Windows machine attached; not executed"
+        }
+      ]
+    },
+    "counts": {
+      "MEASURED": 16,
+      "STALE": 0,
+      "MISSING": 1,
+      "BLOCKED": 9
+    },
+    "evidence_classes": {
+      "functional": 15,
+      "quality_measured": 1,
+      "author_reported": 2,
+      "none": 8
+    },
+    "linkage_ok": true
+  }
+}

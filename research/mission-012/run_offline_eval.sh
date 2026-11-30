@@ -29,6 +29,7 @@ run "regression tests (sim A/B)"            "$PY" -B -m unittest $T/test_sim_num
 run "regression tests (sim A2)"             "$PY" -B -m unittest $T/test_sim_a2.py
 run "regression tests (runner)"             "$PY" -B -m unittest $T/test_runner.py
 run "regression tests (research view)"     "$PY" -B -m unittest $T/test_research_view.py
+run "component diagnostics (M021)"          "$PY" -B $S/mission021_diag.py . "$OUT/m021_diag.json"
 run "state representation (M020)"           "$PY" -B $S/mission020_state.py . "$OUT/m020_state.json"
 
 if ls assets/royale/engine/clash_royale_env* >/dev/null 2>&1; then

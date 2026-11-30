@@ -60,6 +60,8 @@ Step "regression tests (sim A2)"     @("-B", "-m", "unittest", "$T/test_sim_a2.p
 if ($Runtime) {
   Step "policy/board functional (M006)" @("-B", "$S/mission006_experiments.py", ".", "$Out/m006.json")
   Step "model inventory + dt sweep (M013)" @("-B", "$S/mission013.py", ".", "$Out/m013.json")
+  Step "component diagnostics (M021)" @("-B", "$S/mission021_diag.py", ".", "$Out/m021_diag.json")
+  Step "state representation (M020)" @("-B", "$S/mission020_state.py", ".", "$Out/m020_state.json")
   if ($inv.engine_builds.Count -gt 0) { Step "native engine validation (M019)" @("-B", "$S/mission019_native.py", ".", "$Out/m019_native.json") }
   else { Skip "native engine validation (M019)" "assets/royale/engine/clash_royale_env*.pyd" }
   $det = Join-Path $md "cr_detector_v8.onnx"
@@ -68,10 +70,12 @@ if ($Runtime) {
   elseif (-not (Test-Path $det)) { Skip "detector on Yogurt test (M013)" $det }
   else { Step "detector on Yogurt test (M013)" @("-B", "$S/mission013_yogurt_eval.py", ".", $Yogurt, "$Out/m013_yogurt.json") }
 } else {
-  foreach ($n in "policy/board functional (M006)", "model inventory + dt sweep (M013)", "native engine validation (M019)", "detector on Yogurt test (M013)") {
+  foreach ($n in "policy/board functional (M006)", "model inventory + dt sweep (M013)", "component diagnostics (M021)", "state representation (M020)", "native engine validation (M019)", "detector on Yogurt test (M013)") {
     Skip $n "-Runtime switch (loads models / may write provider caches)" }
 }
 
+[ordered]@{ counts = @{}; aggregate = "PENDING"; steps = $steps } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8 (Join-Path $Out "summary.json")
+Step "unified research view" @("-B", "research/mission-012/research_cli.py", "view", "--results", $Out, "--out", $Out)
 $c = [ordered]@{ PASS = @($steps | Where-Object { $_.status -eq "PASS" }).Count; FAIL = $fails
                  SKIPPED = @($steps | Where-Object { $_.status -eq "SKIPPED" }).Count }
 [ordered]@{ counts = $c; aggregate = $(if ($fails) { "FAIL" } else { "PASS" }); steps = $steps } |

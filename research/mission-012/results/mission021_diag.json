@@ -1,0 +1,115 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "onnxruntime": "1.29.0",
+    "numpy": "2.5.3",
+    "policy_onnx_sha256": "cbf341f4a1f283f24e0665b2443b9bc4a922d8b4e8000efbb5a48cb6db8c4aa1",
+    "board_onnx_sha256": "3013feb8f5c2b5ff1a18fa3f0713bc3afb14b46843da473f760be19701cbb514",
+    "policy_py_sha256": "499736782ef87f9d97c53a1e34da41f8cad3c93baf59afad6ec70bc0dc7b4c46",
+    "script_sha256": "f2056a65d0e65e80fa7be07011b1f01a92cea76a0644560cc145bb9d8bac07aa"
+  },
+  "evidence_class": "functional (synthetic inputs); model quality NOT established",
+  "checks": {
+    "policy_probabilities_valid": {
+      "pass": true
+    },
+    "policy_hand_order_invariant": {
+      "pass": true
+    },
+    "policy_playable_mask_is_renormalised_subset": {
+      "pass": true
+    },
+    "policy_unknown_playable_dropped": {
+      "pass": true
+    },
+    "policy_repeat_deterministic": {
+      "pass": true
+    },
+    "policy_tile_in_own_half": {
+      "pass": true,
+      "tile": [
+        7,
+        8
+      ]
+    },
+    "policy_tile_unknown_card_none": {
+      "pass": true
+    },
+    "policy_responds_to_elixir_input": {
+      "pass": true,
+      "play_by_my_elixir": {
+        "0.0": 0.3672,
+        "3.0": 0.6343,
+        "6.0": 0.7085,
+        "10.0": 0.8964
+      },
+      "note": "the input changes the output; direction/size are descriptive, not a quality claim"
+    },
+    "policy_failure_handling": {
+      "pass": null,
+      "observed": {
+        "nan_time": "NON-FINITE output (no input guard)",
+        "inf_elixir": "NON-FINITE output (no input guard)",
+        "neg_elixir": "finite output",
+        "huge_time": "finite output"
+      },
+      "note": "observation, not a verdict: the wrapper has no explicit input validation; the bot's caller supplies clamped values"
+    },
+    "policy_batch_vs_single_max_abs_dev": {
+      "pass": true,
+      "max_abs_dev": 0.0
+    },
+    "policy_all_outputs_finite": {
+      "pass": true
+    },
+    "policy_rerun_bitwise_identical": {
+      "pass": true
+    },
+    "policy_nan_input_propagation": {
+      "pass": null,
+      "outputs_nonfinite": true,
+      "note": "observation: NaN inputs are the caller's responsibility"
+    },
+    "policy_out_of_vocab_id": {
+      "pass": null,
+      "observed": "raised InvalidArgument"
+    },
+    "board_batch_vs_single_max_abs_dev": {
+      "pass": true,
+      "max_abs_dev": 0.0
+    },
+    "board_all_outputs_finite": {
+      "pass": true
+    },
+    "board_rerun_bitwise_identical": {
+      "pass": true
+    },
+    "board_nan_input_propagation": {
+      "pass": null,
+      "outputs_nonfinite": true,
+      "note": "observation: NaN inputs are the caller's responsibility"
+    },
+    "board_out_of_vocab_id": {
+      "pass": null,
+      "observed": "raised InvalidArgument"
+    },
+    "native_failure_handling": {
+      "pass": true,
+      "observed": {
+        "deck_too_short": "exit 1: ValueError: GameManager: invalid AI deck -- deck must have exactly 8 cards (got 3)",
+        "card_id_out_of_range": "exit 1: ValueError: GameManager: invalid AI deck -- slot 0: card id 9999 is not a registered card",
+        "action_off_board": "stepped done=False units=6",
+        "nan_coordinates": "stepped units=9",
+        "zero_ticks": "stepped done=False",
+        "bad_slot": "stepped units=6"
+      },
+      "note": "pass = no hang and no crash signal; a clean Python exception counts as handled"
+    }
+  },
+  "summary": {
+    "verdict_checks": 15,
+    "passed": 15,
+    "observations": 5
+  }
+}
