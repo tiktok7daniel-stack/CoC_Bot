@@ -1,0 +1,143 @@
+{
+  "mission": "019",
+  "base_commit": "174f3ab",
+  "production_unchanged": "d758bd4",
+  "task1_runner": {
+    "bash": "run_offline_eval.sh",
+    "powershell": "run_offline_eval.ps1",
+    "linux_end_to_end": {
+      "counts": {
+        "PASS": 12,
+        "FAIL": 0,
+        "SKIPPED": 0
+      },
+      "aggregate": "PASS",
+      "steps": [
+        {
+          "step": "policy/board functional + sim (M006)",
+          "status": "PASS",
+          "seconds": 1,
+          "detail": ""
+        },
+        {
+          "step": "sim mechanics (M011)",
+          "status": "PASS",
+          "seconds": 0,
+          "detail": ""
+        },
+        {
+          "step": "model inventory + dt sweep (M013)",
+          "status": "PASS",
+          "seconds": 5,
+          "detail": ""
+        },
+        {
+          "step": "sim validation (M014)",
+          "status": "PASS",
+          "seconds": 1,
+          "detail": ""
+        },
+        {
+          "step": "variants A/B numerics (M015)",
+          "status": "PASS",
+          "seconds": 3,
+          "detail": ""
+        },
+        {
+          "step": "final validation (M016)",
+          "status": "PASS",
+          "seconds": 31,
+          "detail": ""
+        },
+        {
+          "step": "A2 + replay membership (M018)",
+          "status": "PASS",
+          "seconds": 4,
+          "detail": ""
+        },
+        {
+          "step": "regression tests (sim A/B)",
+          "status": "PASS",
+          "seconds": 7,
+          "detail": ""
+        },
+        {
+          "step": "regression tests (sim A2)",
+          "status": "PASS",
+          "seconds": 2,
+          "detail": ""
+        },
+        {
+          "step": "regression tests (runner)",
+          "status": "PASS",
+          "seconds": 1,
+          "detail": ""
+        },
+        {
+          "step": "native engine validation (M019)",
+          "status": "PASS",
+          "seconds": 1,
+          "detail": ""
+        },
+        {
+          "step": "detector on Yogurt test (M013)",
+          "status": "PASS",
+          "seconds": 24,
+          "detail": ""
+        }
+      ]
+    },
+    "regression_tests": "tests/test_runner.py: 3 OK (all-pass exit 0, failure -> exit 1 and later steps still run, missing deps reported)"
+  },
+  "task2_windows": {
+    "status": "BLOCKED",
+    "reason": "no user computer attached to the session (list_computer_folders empty); covered by run_offline_eval.ps1 inventory stage"
+  },
+  "task3_offline_measurements": {
+    "status": "reused M013 tooling; reproduced on Linux CPU",
+    "yogurt_test_v8_cloud": {
+      "mAP50_shared_classes_macro": 0.2858,
+      "recall@0.45_micro": 0.2207
+    },
+    "user_model": "BLOCKED (on the Windows PC only; PS1 -Runtime -Yogurt measures it with the same script)"
+  },
+  "task4_native_engine": {
+    "build": "Linux .so built from vendored source (third_party/clash_royale_env/build.py), NOT committed; not the shipped Windows .pyd",
+    "source_tree_sha256": "e6cf179bcda6e34cbbc98fe1fa2513780cb5ee913eea24ef6471148f4b6901c4",
+    "selftest": true,
+    "determinism_in_process": {
+      "same_seed_identical": true,
+      "different_seed_differs": true
+    },
+    "determinism_cross_process": {
+      "hashes": [
+        "6ef9604fd5580062",
+        "6ef9604fd5580062",
+        "6ef9604fd5580062"
+      ],
+      "identical": true,
+      "equals_in_process": true
+    },
+    "idle_matches": {
+      "n": 20,
+      "all_terminate": true,
+      "mean_steps": 360.0,
+      "ms_per_match": 4.18,
+      "symmetric_idle_outcomes": [
+        "[3, 3]"
+      ]
+    },
+    "repo_engine_tests": {
+      "exit": 0,
+      "tail": [
+        "PASS crown-aware search does not charge again for an already lost tower",
+        "",
+        "ALL PASSED"
+      ],
+      "pass_lines": 45,
+      "fail_lines": 0
+    },
+    "measurement_integrity_note": "first run hashed repr(UnitView) which contains memory addresses -> false non-determinism; fixed to hash field values before publishing"
+  },
+  "native_detail": "results/mission019_native.json"
+}

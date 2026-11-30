@@ -1,0 +1,129 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39"
+  },
+  "engine_builds_present": [
+    {
+      "file": "clash_royale_env.cp310-win_amd64.pyd",
+      "sha256": "564b9e5ca89d1213d863f11828f70b1ceaeac86a2b320e0f98d49f7084316bc6"
+    },
+    {
+      "file": "clash_royale_env.cp311-win_amd64.pyd",
+      "sha256": "803a26f49756d7881ae3e4a4f31bd08894494784f8a933ed74803f4fa3269763"
+    },
+    {
+      "file": "clash_royale_env.cp312-win_amd64.pyd",
+      "sha256": "1fea1fc781dbbf9f338b7ec6938b795dd9edc454900a9e76c57092797bd10768"
+    },
+    {
+      "file": "clash_royale_env.cp313-win_amd64.pyd",
+      "sha256": "bbce23e601a3ffff339a5960cf0bbdf1356e6d11dd631bd71fbecebbf2b9bf06"
+    },
+    {
+      "file": "clash_royale_env.cpython-313-x86_64-linux-gnu.so",
+      "sha256": "5ec668a27dbde89d1a707038a5602cd984218109aca954cefc328cc83e5428fb"
+    }
+  ],
+  "engine_source_tree_sha256": "e6cf179bcda6e34cbbc98fe1fa2513780cb5ee913eea24ef6471148f4b6901c4",
+  "engine_source_files": 76,
+  "loaded_from": "/tmp/claude-0/-home-user/934606d9-01a3-544a-94ba-139a012683a7/scratchpad/res12/assets/royale/engine/clash_royale_env.cpython-313-x86_64-linux-gnu.so",
+  "selftest": true,
+  "determinism_in_process": {
+    "same_seed_identical": true,
+    "different_seed_differs": true,
+    "runs": [
+      {
+        "steps": 180,
+        "done": true,
+        "towers_alive": [
+          2,
+          3
+        ],
+        "trace": "6ef9604fd5580062",
+        "units_end": 10
+      },
+      {
+        "steps": 180,
+        "done": true,
+        "towers_alive": [
+          2,
+          3
+        ],
+        "trace": "6ef9604fd5580062",
+        "units_end": 10
+      },
+      {
+        "steps": 191,
+        "done": true,
+        "towers_alive": [
+          2,
+          1
+        ],
+        "trace": "7d6f56fccf629bbe",
+        "units_end": 11
+      }
+    ]
+  },
+  "determinism_cross_process": {
+    "hashes": [
+      "6ef9604fd5580062",
+      "6ef9604fd5580062",
+      "6ef9604fd5580062"
+    ],
+    "identical": true,
+    "equals_in_process": true
+  },
+  "idle_matches": {
+    "n": 20,
+    "all_terminate": true,
+    "mean_steps": 360.0,
+    "ms_per_match": 4.18,
+    "symmetric_idle_outcomes": [
+      "[3, 3]"
+    ],
+    "rows": [
+      {
+        "seed": 100,
+        "steps_to_done": 360,
+        "done": true,
+        "towers": [
+          3,
+          3
+        ],
+        "timeout_loser": -1
+      },
+      {
+        "seed": 101,
+        "steps_to_done": 360,
+        "done": true,
+        "towers": [
+          3,
+          3
+        ],
+        "timeout_loser": -1
+      },
+      {
+        "seed": 102,
+        "steps_to_done": 360,
+        "done": true,
+        "towers": [
+          3,
+          3
+        ],
+        "timeout_loser": -1
+      }
+    ]
+  },
+  "repo_engine_tests": {
+    "exit": 0,
+    "tail": [
+      "PASS crown-aware search does not charge again for an already lost tower",
+      "",
+      "ALL PASSED"
+    ],
+    "pass_lines": 45,
+    "fail_lines": 0
+  },
+  "status": "MEASURED"
+}
