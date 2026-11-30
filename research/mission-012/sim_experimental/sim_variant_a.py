@@ -240,6 +240,10 @@ class Arena:
                 self.units.append(nu)
 
     def run_to(self, t, dt=0.4):
+        if not (isinstance(dt, (int, float)) and math.isfinite(dt) and dt > 0):     # [A16] invalid step: refuse
+            raise ValueError(f"run_to: dt must be a finite positive number, got {dt!r}")
+        if not (isinstance(t, (int, float)) and math.isfinite(t)):                 # [A16] invalid target time
+            raise ValueError(f"run_to: t must be finite, got {t!r}")
         while self.t < t:
             for p in [p for p in self.pending if p[0] <= self.t]:
                 self.pending.remove(p)

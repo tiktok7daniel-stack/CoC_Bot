@@ -1,0 +1,682 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "BASE_sha256": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+    "A_sha256": "6a85bdd2255ee88cbe06cd1f6fb05751fd7da72c9bdf992302b2c58136319de6",
+    "B_sha256": "88e0c07a02ee3523259a5bcdcb7da807759627856905e2e35de0c34bbff55ecc"
+  },
+  "M3_first_hit_delay": {
+    "BASE": {
+      "0.4": {
+        "first_hit_s": 2.8,
+        "analytic_s": 2.3,
+        "delay_s": 0.5
+      },
+      "0.2": {
+        "first_hit_s": 2.6,
+        "analytic_s": 2.3,
+        "delay_s": 0.3
+      },
+      "0.1": {
+        "first_hit_s": 2.5,
+        "analytic_s": 2.3,
+        "delay_s": 0.2
+      },
+      "0.05": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.025": {
+        "first_hit_s": 2.325,
+        "analytic_s": 2.3,
+        "delay_s": 0.025
+      }
+    },
+    "A": {
+      "0.4": {
+        "first_hit_s": 2.8,
+        "analytic_s": 2.3,
+        "delay_s": 0.5
+      },
+      "0.2": {
+        "first_hit_s": 2.6,
+        "analytic_s": 2.3,
+        "delay_s": 0.3
+      },
+      "0.1": {
+        "first_hit_s": 2.5,
+        "analytic_s": 2.3,
+        "delay_s": 0.2
+      },
+      "0.05": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.025": {
+        "first_hit_s": 2.325,
+        "analytic_s": 2.3,
+        "delay_s": 0.025
+      }
+    },
+    "B": {
+      "0.4": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.2": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.1": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.05": {
+        "first_hit_s": 2.4,
+        "analytic_s": 2.3,
+        "delay_s": 0.1
+      },
+      "0.025": {
+        "first_hit_s": 2.325,
+        "analytic_s": 2.3,
+        "delay_s": 0.025
+      }
+    }
+  },
+  "M4_order_dependence": {
+    "BASE": {
+      "order0": {
+        "us_alive": false,
+        "them_alive": false
+      },
+      "order1": {
+        "us_alive": false,
+        "them_alive": false
+      }
+    },
+    "A": {
+      "order0": {
+        "us_alive": true,
+        "them_alive": false
+      },
+      "order1": {
+        "us_alive": false,
+        "them_alive": true
+      }
+    },
+    "note": "both knights ready (cd 0), 1 HP each; a symmetric model would kill both or neither in one step"
+  },
+  "M5_building_expiry": {
+    "method": "run_to stride equal to dt (corrected; the first version polled at 0.025 s and was invalid)",
+    "rows": {
+      "BASE": {
+        "0.4": {
+          "removed_at_s": 30.4,
+          "late_by_s": 0.4
+        },
+        "0.2": {
+          "removed_at_s": 30.2,
+          "late_by_s": 0.2
+        },
+        "0.1": {
+          "removed_at_s": 30.1,
+          "late_by_s": 0.1
+        },
+        "0.05": {
+          "removed_at_s": 30.05,
+          "late_by_s": 0.05
+        },
+        "0.025": {
+          "removed_at_s": 30.025,
+          "late_by_s": 0.025
+        }
+      },
+      "A": {
+        "0.4": {
+          "removed_at_s": 30.4,
+          "late_by_s": 0.4
+        },
+        "0.2": {
+          "removed_at_s": 30.2,
+          "late_by_s": 0.2
+        },
+        "0.1": {
+          "removed_at_s": 30.1,
+          "late_by_s": 0.1
+        },
+        "0.05": {
+          "removed_at_s": 30.05,
+          "late_by_s": 0.05
+        },
+        "0.025": {
+          "removed_at_s": 30.025,
+          "late_by_s": 0.025
+        }
+      },
+      "B": {
+        "0.4": {
+          "removed_at_s": 30.4,
+          "late_by_s": 0.4
+        },
+        "0.2": {
+          "removed_at_s": 30.2,
+          "late_by_s": 0.2
+        },
+        "0.1": {
+          "removed_at_s": 30.1,
+          "late_by_s": 0.1
+        },
+        "0.05": {
+          "removed_at_s": 30.05,
+          "late_by_s": 0.05
+        },
+        "0.025": {
+          "removed_at_s": 30.025,
+          "late_by_s": 0.025
+        }
+      }
+    },
+    "life_s": 30.0
+  },
+  "simultaneous_spells": {
+    "BASE": {
+      "knight_hp_after_two_spells": 277.0
+    },
+    "A": {
+      "knight_hp_after_two_spells": 277.0
+    },
+    "B": {
+      "knight_hp_after_two_spells": 277.0
+    },
+    "expected_hp": 277.0,
+    "note": "expected = sim Knight hp0 - fireball damage - arrows damage (both land within the window)"
+  },
+  "termination": {
+    "BASE": {
+      "dt_0": "HANG (killed after 10 s)",
+      "dt_negative": "HANG (killed after 10 s)",
+      "dt_nan": "RETURNED t=12.0",
+      "dt_inf": "RETURNED t=12.0",
+      "dt_tiny": "RETURNED t=12.0",
+      "dt_huge": "RETURNED t=12.0",
+      "t_in_past": "RETURNED t=5.0",
+      "t_nan": "RETURNED t=0.0"
+    },
+    "A": {
+      "dt_0": "RAISED ValueError",
+      "dt_negative": "RAISED ValueError",
+      "dt_nan": "RAISED ValueError",
+      "dt_inf": "RAISED ValueError",
+      "dt_tiny": "RETURNED t=12.0",
+      "dt_huge": "RETURNED t=12.0",
+      "t_in_past": "RETURNED t=5.0",
+      "t_nan": "RAISED ValueError"
+    },
+    "B": {
+      "dt_0": "RAISED ValueError",
+      "dt_negative": "RAISED ValueError",
+      "dt_nan": "RAISED ValueError",
+      "dt_inf": "RAISED ValueError",
+      "dt_tiny": "RETURNED t=12.0",
+      "dt_huge": "RETURNED t=12.0",
+      "t_in_past": "RETURNED t=5.0",
+      "t_nan": "RAISED ValueError"
+    }
+  },
+  "convergence": {
+    "S1": {
+      "BASE_dt0.4": {
+        "equals_reference": false,
+        "ms": 1.25
+      },
+      "BASE_dt0.2": {
+        "equals_reference": false,
+        "ms": 2.39
+      },
+      "BASE_dt0.1": {
+        "equals_reference": false,
+        "ms": 4.48
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 8.8
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 18.87
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 1.53
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 2.58
+      },
+      "A_dt0.1": {
+        "equals_reference": true,
+        "ms": 4.98
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 9.34
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 17.59
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 5.79
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 5.73
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 5.58
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 5.58
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 11.12
+      },
+      "BASE_equals_A_at_fine_dt": true
+    },
+    "S2": {
+      "BASE_dt0.4": {
+        "equals_reference": false,
+        "ms": 0.5
+      },
+      "BASE_dt0.2": {
+        "equals_reference": false,
+        "ms": 0.91
+      },
+      "BASE_dt0.1": {
+        "equals_reference": false,
+        "ms": 1.77
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 3.55
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 6.83
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.51
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 0.9
+      },
+      "A_dt0.1": {
+        "equals_reference": true,
+        "ms": 1.75
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 3.49
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 7.24
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 3.55
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 3.64
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 3.83
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 3.8
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 7.68
+      },
+      "BASE_equals_A_at_fine_dt": true
+    },
+    "S3": {
+      "BASE_dt0.4": {
+        "equals_reference": false,
+        "ms": 0.61
+      },
+      "BASE_dt0.2": {
+        "equals_reference": true,
+        "ms": 1.11
+      },
+      "BASE_dt0.1": {
+        "equals_reference": true,
+        "ms": 2.07
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.13
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 8.1
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.55
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 1.15
+      },
+      "A_dt0.1": {
+        "equals_reference": false,
+        "ms": 1.85
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.31
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 8.35
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 4.13
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 4.02
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 4.06
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.15
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 7.92
+      },
+      "BASE_equals_A_at_fine_dt": true
+    },
+    "S4": {
+      "BASE_dt0.4": {
+        "equals_reference": false,
+        "ms": 0.73
+      },
+      "BASE_dt0.2": {
+        "equals_reference": false,
+        "ms": 1.28
+      },
+      "BASE_dt0.1": {
+        "equals_reference": false,
+        "ms": 2.51
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.82
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 9.47
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.68
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 1.31
+      },
+      "A_dt0.1": {
+        "equals_reference": true,
+        "ms": 2.61
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.56
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 8.9
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 4.26
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 4.28
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 4.24
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.23
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 8.59
+      },
+      "BASE_equals_A_at_fine_dt": true
+    },
+    "S5": {
+      "BASE_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.82
+      },
+      "BASE_dt0.2": {
+        "equals_reference": true,
+        "ms": 1.25
+      },
+      "BASE_dt0.1": {
+        "equals_reference": true,
+        "ms": 3.19
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 6.12
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 12.49
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.86
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 1.1
+      },
+      "A_dt0.1": {
+        "equals_reference": true,
+        "ms": 2.13
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.19
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 8.01
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 4.06
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 3.92
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 3.92
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.03
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 7.77
+      },
+      "BASE_equals_A_at_fine_dt": true
+    },
+    "S6": {
+      "BASE_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.46
+      },
+      "BASE_dt0.2": {
+        "equals_reference": true,
+        "ms": 0.76
+      },
+      "BASE_dt0.1": {
+        "equals_reference": true,
+        "ms": 1.71
+      },
+      "BASE_dt0.05": {
+        "equals_reference": true,
+        "ms": 2.77
+      },
+      "BASE_dt0.025": {
+        "equals_reference": true,
+        "ms": 5.57
+      },
+      "A_dt0.4": {
+        "equals_reference": true,
+        "ms": 0.48
+      },
+      "A_dt0.2": {
+        "equals_reference": true,
+        "ms": 0.89
+      },
+      "A_dt0.1": {
+        "equals_reference": true,
+        "ms": 1.98
+      },
+      "A_dt0.05": {
+        "equals_reference": true,
+        "ms": 4.8
+      },
+      "A_dt0.025": {
+        "equals_reference": true,
+        "ms": 10.58
+      },
+      "B_dt0.4": {
+        "equals_reference": true,
+        "ms": 4.5
+      },
+      "B_dt0.2": {
+        "equals_reference": true,
+        "ms": 4.48
+      },
+      "B_dt0.1": {
+        "equals_reference": true,
+        "ms": 3.27
+      },
+      "B_dt0.05": {
+        "equals_reference": true,
+        "ms": 2.78
+      },
+      "B_dt0.025": {
+        "equals_reference": true,
+        "ms": 6.94
+      },
+      "BASE_equals_A_at_fine_dt": true
+    }
+  },
+  "convergence_summary": {
+    "BASE_dt0.4": {
+      "scenarios_equal_reference": 2,
+      "mean_ms": 0.73
+    },
+    "BASE_dt0.2": {
+      "scenarios_equal_reference": 3,
+      "mean_ms": 1.28
+    },
+    "BASE_dt0.1": {
+      "scenarios_equal_reference": 3,
+      "mean_ms": 2.62
+    },
+    "BASE_dt0.05": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 5.03
+    },
+    "BASE_dt0.025": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 10.22
+    },
+    "A_dt0.4": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 0.77
+    },
+    "A_dt0.2": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 1.32
+    },
+    "A_dt0.1": {
+      "scenarios_equal_reference": 5,
+      "mean_ms": 2.55
+    },
+    "A_dt0.05": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 5.11
+    },
+    "A_dt0.025": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 10.11
+    },
+    "B_dt0.4": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 4.38
+    },
+    "B_dt0.2": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 4.34
+    },
+    "B_dt0.1": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 4.15
+    },
+    "B_dt0.05": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 4.09
+    },
+    "B_dt0.025": {
+      "scenarios_equal_reference": 6,
+      "mean_ms": 8.34
+    }
+  },
+  "determinism": {
+    "outputs": [
+      "{\"A\": \"5643f920ffb4cf6e\", \"B\": \"5643f920ffb4cf6e\", \"BASE\": \"5643f920ffb4cf6e\"}",
+      "{\"A\": \"5643f920ffb4cf6e\", \"B\": \"5643f920ffb4cf6e\", \"BASE\": \"5643f920ffb4cf6e\"}",
+      "{\"A\": \"5643f920ffb4cf6e\", \"B\": \"5643f920ffb4cf6e\", \"BASE\": \"5643f920ffb4cf6e\"}"
+    ],
+    "identical": true
+  }
+}
