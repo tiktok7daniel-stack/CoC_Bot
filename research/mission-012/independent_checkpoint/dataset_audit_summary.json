@@ -1,0 +1,45 @@
+{
+  "scope": "Offline dataset integrity; no new model inference",
+  "test_rerun": {
+    "benchmark_admission": {
+      "passed": 7,
+      "failed": 0
+    },
+    "evidence_reconciliation": {
+      "passed": 4,
+      "failed": 0
+    }
+  },
+  "source_blobs_verified_against_local": true,
+  "archive_index": [
+    {
+      "file": "benchmark_admission.zip",
+      "sha256": "f4b4897dbabab89b425567bf9853b83eb74468bd2489ef616d95619b09bf0328",
+      "result_sha256": "96a6bfd63db44c6742ef2c81b26042a5dda4af7ea6897fb013935d0b0c7c8a13"
+    },
+    {
+      "file": "evaluation_evidence_reconciliation.zip",
+      "sha256": "646db13c06da96f7582398381ceed95be1f770fceeedfe648d6a54742f027975",
+      "result_sha256": "2630de0df9939c7ee70acd3caaf8f447e139d606197240ddf027789cc74a6467"
+    }
+  ],
+  "admission": {
+    "status": "BLOCKED",
+    "test_classes": 95,
+    "test_classes_with_min_20_instances": 0,
+    "explicit_groups": 0,
+    "cross_split_exact_image_hashes": 0,
+    "pooled_classes_with_min_20_instances": 84
+  },
+  "reconciliation": {
+    "retained_images": 1137,
+    "removed_unreadable": 152,
+    "retained_annotations": 4311,
+    "changed_retained_records": 0,
+    "mapped_gt": 222,
+    "unmapped_gt": 206,
+    "historical_map50": 0.2858,
+    "historical_recall": 0.2207
+  },
+  "limits": "Original experiment image manifest missing; rights, source-group authenticity, label quality and training independence not established. Structural gate is not proof of independence. Full results remain in archives."
+}

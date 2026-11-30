@@ -1,0 +1,3 @@
+# Dataset tools
+
+Run each suite from its own directory with `python -B -m unittest -v` (Python 3.11+). For benchmark_admission use `python -B audit.py CLEANED.zip --out results.json`. For evidence_reconciliation use `python -B audit.py ORIGINAL.zip CLEANED.zip mission013_yogurt_eval.json --out results.json`. Both suites were rerun locally before publication, 11/11 passed. The exact four Git blob identities match the local tested files. The full archive results are indexed in dataset_audit_summary.json. No model or dataset binary is committed. These tools are read-only and do not establish model quality or rights. No further structural audits are needed absent new evidence.
