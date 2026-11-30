@@ -8,3 +8,11 @@ opencv-python-headless==5.1.0.95
 onnxruntime==1.32.0
 flask==3.1.3
 PySide6==6.12.0
+# Project modules the tests import (utils -> log, gui_server, preflight) need these at import time; found by running
+# the suite in an isolated venv with only this file installed (Mission 003). Windows/3.12 wheels verified on PyPI,
+# pyminitouch is a pure-Python sdist only.
+loguru==0.8.0
+APScheduler==3.11.3
+portalocker==4.4.2
+uiautomator2==3.7.1
+pyminitouch==0.3.3
