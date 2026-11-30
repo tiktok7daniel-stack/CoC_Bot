@@ -253,3 +253,44 @@ GitHub-hosted runners are always current, so the runner minimum matters only for
 - Transitive packages are not pinned. The direct pins limit drift, and the job prints `pip freeze`.
 - Node 20 action migration is still backlog.
 - The ResourceWarning "4 uncollectable objects" at interpreter shutdown is pre-existing and harmless.
+
+## 15. Production integration
+**Commits pushed** — a normal fast-forward `2d72b9c..5134c62`; the remote was still `2d72b9c` before the push:
+
+| SHA | Content |
+|---|---|
+| `0319d48bd888b9ba1bd167f5a0d1d541d082439d` | exact validated implementation commit (same SHA) |
+| `74cfd8198774b4638963aeea795a5200ceb3111f` | exact validated dependency correction (same SHA) |
+| `5134c6212318581dd6390b2b1eed746e13558d73` | this report only |
+
+Before integration, the 8 implementation files were byte-identical to `74cfd81`.
+
+**Production CI:** https://github.com/tiktok7daniel-stack/CoC_Bot/actions/runs/46417045383 (push on `5134c62`, conclusion success)
+
+| Job | Result |
+|---|---|
+| build 3.10 / 3.11 / 3.12 / 3.13 | success |
+| checks (engine, spells, vision, TensorRT, DirectML) | success |
+| training-smoke | success |
+| unit-tests | success — pinned install incl. "Successfully built pyminitouch"; replay_benchmark Ran 3, minion_giant Ran 2, deck_catalog Ran 7, `tests/` **Ran 115 OK, 0 skipped** |
+| commit (publication) | **success — published** |
+
+**Publication check:**
+- The bot commit `db05c58` has parent `5134c62` (the validated revision).
+- It changes only `assets/royale/engine/clash_royale_env.cp310–cp313-win_amd64.pyd`.
+- Log: `5134c62..db05c58 HEAD -> ccr-d344ab20-onpy71`, a plain fast-forward: no force, no rebase, and the same-revision check passed.
+- All four mandatory jobs succeeded first (`needs: [build, checks, training-smoke, unit-tests]`).
+
+**Final production HEAD:** `db05c58` → `5134c62` → `74cfd81` → `0319d48` → `2d72b9c`.
+
+**Backlog (not done):**
+- Migrate GitHub Actions from Node 20 to node24 majors.
+- Lock transitive test dependencies.
+- Further fixture improvements, only if future evidence requires them.
+
+**Remaining risks:**
+- Unpinned transitive test packages.
+- Node 20 deprecation.
+- `unit-tests` adds Windows CI time and can now block engine publication (intended).
+
+**Rollback:** `git revert db05c58 5134c62 74cfd81 0319d48` (normal reverts, no history rewrite).
