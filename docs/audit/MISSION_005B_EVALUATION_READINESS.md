@@ -367,3 +367,51 @@ The full diff is in the review handoff (`git diff 898691c 472435b`).
 - `detector_calls` times calls of the Python function `strong_eyes.detect` (wall-clock, including pre/post-processing and any thread contention).
 - It is **not** verified GPU inference execution. Whether a call ran on TensorRT/CUDA/DirectML is only indicated by the session's `configured_providers`. Operator-level placement is not observed.
 - All numbers in this report are CPU-only measurements from a Linux container.
+
+---
+## 12. Production integration and recovery
+
+**Original integration failure:**
+- The first attempt ran stash → fast-forward → docs commit → push in one shell line. Some steps were joined with `;` instead of `&&`.
+- `git stash push` did not cover `tests/test_profile_summary.py`, an intent-to-add entry. The fast-forward to `472435b` then failed with `Entry 'tests/test_profile_summary.py' not uptodate. Cannot merge`.
+- The following documentation commit and push still ran. Production moved `898691c → c749fe6` with **only** this report, no code.
+- That push touched only `docs/`, so no workflow ran. It was a normal non-force push; nothing was published or overwritten.
+- **Root cause:** an unconditional command chain plus a stash that did not include intent-to-add files.
+- I stopped and reported. Option A (a normal merge) was approved.
+
+**Recovery:**
+- Done in a separate clean worktree at the verified remote HEAD, one verified step at a time, with no stash, reset or clean.
+- Verified before merging: production `c749fe661734d5c0c8e1e2f23c2b85dc48afff34` (report only); validated `472435b5620e8421c03454adf51c9a060fbaff43` (the 2 code files only); common ancestor `898691cd85cdae25fa28dc0f42c4865959164b36`.
+- Merge commit **`94e6504b65f36334ff1899e2f7e916370b60e367`**:
+  - parents `c749fe6` + `472435b`, so the exact validated SHA is in history;
+  - both code files byte-identical to `472435b`;
+  - `docs/` identical to `c749fe6`;
+  - changed vs production: only the 2 code files;
+  - `docs/SYSTEM_AR.md` not present.
+- Remote rechecked right before the push (`c749fe6`). Normal push `c749fe6..94e6504`.
+
+**Production CI:** https://github.com/tiktok7daniel-stack/CoC_Bot/actions/runs/46438103996 (push on `94e6504`, conclusion success)
+
+| Job | Result |
+|---|---|
+| build 3.10 / 3.11 / 3.12 / 3.13 | success |
+| checks | success |
+| training-smoke | success |
+| unit-tests | success: replay 3, minion 2, deck_catalog 7, `tests/` **Ran 129, OK, 0 skipped**, 14 profiler tests included |
+| commit (publication) | **success: published** |
+
+**Publication:**
+- Bot commit `fdf0c7b`, parent `94e6504` (the validated merge revision).
+- It changes only `assets/royale/engine/clash_royale_env.cp310–cp313-win_amd64.pyd`.
+- Log `94e6504..fdf0c7b HEAD -> ccr-d344ab20-onpy71`: a fast-forward, no force, no rebase.
+
+**Final production HEAD** (before this closure commit): `fdf0c7b` → `94e6504` → (`c749fe6`, `472435b`) → `898691c`.
+
+**Frozen limitations (evaluation infrastructure):**
+- async vs cadence-skip are not separable;
+- internally swallowed detector errors look like success;
+- background latency includes contention;
+- configured providers ≠ verified operator execution;
+- limited sample counts.
+
+**Rollback:** `git revert fdf0c7b` and `git revert -m 1 94e6504` (normal reverts, no history rewrite).
