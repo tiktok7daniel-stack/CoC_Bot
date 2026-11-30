@@ -1,0 +1,1672 @@
+{
+  "env": {
+    "python": "3.13.18",
+    "platform": "Linux-6.18.44-fc-v880-x86_64-with-glibc2.39",
+    "sim_sha256": "10e7abe206c27aa74366915d4cde41304c281d2232af8331b79ca463a9834578",
+    "variant_a_sha256": "c9ec9c6d3134c53bfa7d2b489e05fba4dd3883d9aa3db4a9ab16a9c3e8d2c90a"
+  },
+  "convergence": {
+    "S1": {
+      "reference_A_dt0.003125": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0.0,
+      "BASE_dt0.4": {
+        "them": 1210.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 170.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.12
+      },
+      "A_dt0.4": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.16
+      },
+      "B_dt0.4": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.18
+      },
+      "BASE_dt0.2": {
+        "them": 1125.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 85.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.09
+      },
+      "A_dt0.2": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.19
+      },
+      "B_dt0.2": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.11
+      },
+      "BASE_dt0.1": {
+        "them": 1125.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 85.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.07
+      },
+      "A_dt0.1": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.18
+      },
+      "B_dt0.1": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.15
+      },
+      "BASE_dt0.05": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 7.91
+      },
+      "A_dt0.05": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.29
+      },
+      "B_dt0.05": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.52
+      },
+      "BASE_dt0.025": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 16.75
+      },
+      "A_dt0.025": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 17.72
+      },
+      "B_dt0.025": {
+        "them": 1040.0,
+        "us": 356.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 13.14
+      }
+    },
+    "S2": {
+      "reference_A_dt0.003125": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0.0,
+      "BASE_dt0.4": {
+        "them": 137.0,
+        "us": 137.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 158.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.54
+      },
+      "A_dt0.4": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.52
+      },
+      "B_dt0.4": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.74
+      },
+      "BASE_dt0.2": {
+        "them": 137.0,
+        "us": 137.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 158.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.04
+      },
+      "A_dt0.2": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.08
+      },
+      "B_dt0.2": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.8
+      },
+      "BASE_dt0.1": {
+        "them": 137.0,
+        "us": 137.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 158.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.93
+      },
+      "A_dt0.1": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.08
+      },
+      "B_dt0.1": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.86
+      },
+      "BASE_dt0.05": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.9
+      },
+      "A_dt0.05": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.0
+      },
+      "B_dt0.05": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.82
+      },
+      "BASE_dt0.025": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 7.63
+      },
+      "A_dt0.025": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.3
+      },
+      "B_dt0.025": {
+        "them": 58.0,
+        "us": 58.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 7.97
+      }
+    },
+    "S3": {
+      "reference_A_dt0.003125": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0.0,
+      "BASE_dt0.4": {
+        "them": 0,
+        "us": 621.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 62.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.59
+      },
+      "A_dt0.4": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.54
+      },
+      "B_dt0.4": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.06
+      },
+      "BASE_dt0.2": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.1
+      },
+      "A_dt0.2": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.15
+      },
+      "B_dt0.2": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.6
+      },
+      "BASE_dt0.1": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.96
+      },
+      "A_dt0.1": {
+        "them": 0,
+        "us": 497.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 62.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.52
+      },
+      "B_dt0.1": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.7
+      },
+      "BASE_dt0.05": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 6.92
+      },
+      "A_dt0.05": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 6.6
+      },
+      "B_dt0.05": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 6.18
+      },
+      "BASE_dt0.025": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 11.77
+      },
+      "A_dt0.025": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 12.02
+      },
+      "B_dt0.025": {
+        "them": 0,
+        "us": 559.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 10.01
+      }
+    },
+    "S4": {
+      "reference_A_dt0.003125": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0.0,
+      "BASE_dt0.4": {
+        "them": 745.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.94,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 62.0,
+        "tower_err": 0.03,
+        "ms_per_12s_run": 0.76
+      },
+      "A_dt0.4": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.12
+      },
+      "B_dt0.4": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.32
+      },
+      "BASE_dt0.2": {
+        "them": 745.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.94,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 62.0,
+        "tower_err": 0.03,
+        "ms_per_12s_run": 1.27
+      },
+      "A_dt0.2": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.29
+      },
+      "B_dt0.2": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.27
+      },
+      "BASE_dt0.1": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.94,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.03,
+        "ms_per_12s_run": 2.56
+      },
+      "A_dt0.1": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.45
+      },
+      "B_dt0.1": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.72
+      },
+      "BASE_dt0.05": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 6.85
+      },
+      "A_dt0.05": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.99
+      },
+      "B_dt0.05": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.83
+      },
+      "BASE_dt0.025": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 10.66
+      },
+      "A_dt0.025": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 10.03
+      },
+      "B_dt0.025": {
+        "them": 683.0,
+        "us": 0,
+        "towers": [
+          1.0,
+          0.97,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 10.02
+      }
+    },
+    "S5_pekka_vs_giant": {
+      "reference_A_dt0.003125": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0.0,
+      "BASE_dt0.4": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.52
+      },
+      "A_dt0.4": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.67
+      },
+      "B_dt0.4": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.99
+      },
+      "BASE_dt0.2": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.03
+      },
+      "A_dt0.2": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.31
+      },
+      "B_dt0.2": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.03
+      },
+      "BASE_dt0.1": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.17
+      },
+      "A_dt0.1": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.08
+      },
+      "B_dt0.1": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.15
+      },
+      "BASE_dt0.05": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.56
+      },
+      "A_dt0.05": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.34
+      },
+      "B_dt0.05": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 4.11
+      },
+      "BASE_dt0.025": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 8.21
+      },
+      "A_dt0.025": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 14.34
+      },
+      "B_dt0.025": {
+        "them": 892.0,
+        "us": 1469.0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0.0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 11.35
+      }
+    },
+    "S6_musketeer_duel": {
+      "reference_A_dt0.003125": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "BASE_dt0.003125": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "reference_agreement_hp_abs": 0,
+      "BASE_dt0.4": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.46
+      },
+      "A_dt0.4": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.48
+      },
+      "B_dt0.4": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.17
+      },
+      "BASE_dt0.2": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.89
+      },
+      "A_dt0.2": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 0.89
+      },
+      "B_dt0.2": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.85
+      },
+      "BASE_dt0.1": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.65
+      },
+      "A_dt0.1": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 1.65
+      },
+      "B_dt0.1": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.75
+      },
+      "BASE_dt0.05": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.86
+      },
+      "A_dt0.05": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 3.49
+      },
+      "B_dt0.05": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 2.79
+      },
+      "BASE_dt0.025": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.97
+      },
+      "A_dt0.025": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 6.67
+      },
+      "B_dt0.025": {
+        "them": 0,
+        "us": 0,
+        "towers": [
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ],
+        "abs_hp_err": 0,
+        "tower_err": 0.0,
+        "ms_per_12s_run": 5.58
+      }
+    }
+  },
+  "aggregate": {
+    "BASE_dt0.4": {
+      "mean_abs_hp_err": 75.33,
+      "max_tower_err": 0.03,
+      "mean_ms_per_run": 0.67
+    },
+    "BASE_dt0.2": {
+      "mean_abs_hp_err": 50.83,
+      "max_tower_err": 0.03,
+      "mean_ms_per_run": 1.24
+    },
+    "BASE_dt0.1": {
+      "mean_abs_hp_err": 40.5,
+      "max_tower_err": 0.03,
+      "mean_ms_per_run": 2.56
+    },
+    "BASE_dt0.05": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 5.5
+    },
+    "BASE_dt0.025": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 10.17
+    },
+    "A_dt0.4": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 0.75
+    },
+    "A_dt0.2": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 1.32
+    },
+    "A_dt0.1": {
+      "mean_abs_hp_err": 10.33,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 2.66
+    },
+    "A_dt0.05": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 5.29
+    },
+    "A_dt0.025": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 11.51
+    },
+    "B_dt0.4": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 4.74
+    },
+    "B_dt0.2": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 4.94
+    },
+    "B_dt0.1": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 5.06
+    },
+    "B_dt0.05": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 5.04
+    },
+    "B_dt0.025": {
+      "mean_abs_hp_err": 0.0,
+      "max_tower_err": 0.0,
+      "mean_ms_per_run": 9.68
+    }
+  },
+  "regression": {
+    "hit_count": {
+      "0.4": {
+        "expected": 9,
+        "BASE": 9,
+        "A": 9,
+        "hit_s": 1.2
+      },
+      "0.2": {
+        "expected": 9,
+        "BASE": 8,
+        "A": 9,
+        "hit_s": 1.2
+      },
+      "0.1": {
+        "expected": 9,
+        "BASE": 8,
+        "A": 9,
+        "hit_s": 1.2
+      },
+      "0.05": {
+        "expected": 9,
+        "BASE": 9,
+        "A": 9,
+        "hit_s": 1.2
+      },
+      "0.025": {
+        "expected": 9,
+        "BASE": 9,
+        "A": 9,
+        "hit_s": 1.2
+      }
+    },
+    "deploy": {
+      "0.4": {
+        "BASE_walked": 1.6595,
+        "A_walked": 1.8439
+      },
+      "0.2": {
+        "BASE_walked": 1.6595,
+        "A_walked": 1.8439
+      },
+      "0.1": {
+        "BASE_walked": 1.7517,
+        "A_walked": 1.8439
+      },
+      "0.05": {
+        "BASE_walked": 1.8439,
+        "A_walked": 1.8439
+      },
+      "0.025": {
+        "BASE_walked": 1.8439,
+        "A_walked": 1.8439
+      },
+      "expected_walked": "speed 1.0 t/s x (3.0 - deploy 1.0) = 2.0 tiles (before any path bend)"
+    },
+    "determinism": {
+      "BASE": {
+        "distinct_hashes": 1
+      },
+      "A": {
+        "distinct_hashes": 1
+      }
+    },
+    "consistency": {
+      "BASE": {
+        "violations_60s_all_scenarios": 0
+      },
+      "A": {
+        "violations_60s_all_scenarios": 0
+      }
+    }
+  }
+}
