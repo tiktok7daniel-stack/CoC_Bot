@@ -1,0 +1,40 @@
+{
+  "base_commit": "9c49805f4ac41ecf90e60986980142914085dec3",
+  "production_reference": "d758bd4972b539c82dbb3691942631887c4fa881",
+  "archive_location": "Conversation attachments, not in Git",
+  "archives": [
+    {
+      "file": "research_mission_027.zip",
+      "sha256": "e69b7e9360a2da0c9fd53010b036813aac6679f75741045a36c01c63199234cd"
+    },
+    {
+      "file": "research_mission_028.zip",
+      "sha256": "731739476a0946c1dba270b7d87c2949ab45ea7a3d1c9d719d5de97192ced639"
+    },
+    {
+      "file": "research_mission_029.zip",
+      "sha256": "53d52c974faf8f41a52434f0f7187ababda84f04833d3b5d26851187e3a36383"
+    },
+    {
+      "file": "research_mission_030.zip",
+      "sha256": "14d7ff70ed56419986007f6b78682bf72bdeec484cac18de7ede8c567c10c301"
+    }
+  ],
+  "aggregate_results_sha256": "3a4ee83783798c5869ba3a3e215fdc251ce0fab3bd848331ad2b21f2af02fb16",
+  "aggregate_script_sha256": "b1ae8b53894443a1e971800272a83c9ddc8f3b3a3b3e55c87e05065f19c66ae4",
+  "validation": {
+    "historical_tests_passed": 18,
+    "new_tests_passed": 6,
+    "repeat_json_identical": true,
+    "raw_model_execution": false
+  },
+  "combined": {
+    "games": 440,
+    "board_wins": 255,
+    "policy_wins": 185,
+    "equal_deck_weight_score": 0.55875,
+    "game_weighted_score": 0.5795454545454546,
+    "deck_groups": 20
+  },
+  "status": "SYNTHETIC_COMPARISON_PHASE_CLOSED; external evidence and device validation required; both frozen models retained"
+}
