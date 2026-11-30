@@ -1,0 +1,46 @@
+{
+  "perception": {
+    "same_test_set_and_preprocessing": true,
+    "metrics": [
+      "mAP50 shared classes",
+      "full-coverage AP (unsupported=0, absent=NOT EVALUATED)",
+      "recall@0.45",
+      "per-class n"
+    ],
+    "min_instances_per_reported_class": 20,
+    "overlap_status_required": true,
+    "formats_allowed": [
+      "onnx",
+      "safetensors"
+    ],
+    "licence_cleared_before_adoption": true
+  },
+  "imitation": {
+    "split": "game-level held-out (no game in train and test)",
+    "metrics": [
+      "card top-1",
+      "card top-3",
+      "tile within-1"
+    ],
+    "confidence_interval": "95%",
+    "no_retraining_for_evaluation": true
+  },
+  "simulation": {
+    "coarse_equals_fine_reference_on_all_regression_scenarios": true,
+    "mutual_kill_symmetry": true,
+    "terminates_or_raises_on_all_inputs": true,
+    "max_cpu_vs_base": 2.0,
+    "deterministic_across_processes": true
+  },
+  "decision": {
+    "min_side_swapped_seeded_matches": 200,
+    "metric": "win rate with 95% CI",
+    "claim_difference_only_if_ci_excludes": 0.5
+  },
+  "general": {
+    "inputs_pinned_by_sha256": true,
+    "results_json_on_research_branch": true,
+    "no_single_image_or_author_reported_decisions": true,
+    "no_official_client_or_live_play": true
+  }
+}

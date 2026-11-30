@@ -1,0 +1,207 @@
+{
+  "base_commit": "12b4ab7e1cad32a948454ad3dcf3045da405590f",
+  "decisions": [
+    {
+      "layer": "perception",
+      "component": "v8 detector (SudhishNeel lineage; user fine-tune)",
+      "decision": "RESEARCH",
+      "evidence": [
+        "M007/M008: base = SudhishNeel v8 sha256 af0046fc...",
+        "M008: user val contaminated (~72% synthetic, estimate)",
+        "M013: Yogurt test mAP50 0.286 / recall 0.221 (preliminary)"
+      ],
+      "open_issues": [
+        "licence other (no terms)",
+        "user model not evaluated on independent data"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "units_M_480x352.onnx (BuildABot)",
+      "decision": "KEEP",
+      "evidence": [
+        "functional, 73 ms CPU (M013)",
+        "used as fallback"
+      ],
+      "open_issues": [
+        "AGPL stamp in ONNX metadata; no accuracy measured"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "hand classifier (cr_hand_cls)",
+      "decision": "RESEARCH",
+      "evidence": [
+        "99.5% self-reported on own test pictures (health report)"
+      ],
+      "open_issues": [
+        "local only; no independent test"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "side.onnx + team_color",
+      "decision": "KEEP",
+      "evidence": [
+        "unit tests on synthetic + one real frame (vision suite 107 checks)"
+      ],
+      "open_issues": [
+        "no large-scale accuracy"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "SudhishNeel v9/v10 + DINOv2",
+      "decision": "BLOCKED",
+      "evidence": [
+        "M009: pickle-only, licence other"
+      ],
+      "open_issues": [
+        "need ONNX/safetensors + permission"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "RF-DETR / Roboflow models",
+      "decision": "BLOCKED",
+      "evidence": [
+        "M009: hosted only / Omo not verifiable"
+      ],
+      "open_issues": [
+        "no local weights; uploads not allowed"
+      ]
+    },
+    {
+      "layer": "perception",
+      "component": "KataCR weights",
+      "decision": "BLOCKED",
+      "evidence": [
+        "M007/M009: Google Drive pickles"
+      ],
+      "open_issues": [
+        "safe format + licence for frames"
+      ]
+    },
+    {
+      "layer": "state",
+      "component": "UnitTracker (Kalman+Hungarian)",
+      "decision": "KEEP",
+      "evidence": [
+        "tracker tests in vision suite (M001-M006)"
+      ],
+      "open_issues": [
+        "no ground-truth tracking dataset"
+      ]
+    },
+    {
+      "layer": "temporal_memory",
+      "component": "tracker history + memory.py replay heat",
+      "decision": "RESEARCH",
+      "evidence": [
+        "functional tests (test_replay_heat)"
+      ],
+      "open_issues": [
+        "never evaluated against outcomes"
+      ]
+    },
+    {
+      "layer": "imitation",
+      "component": "policy.onnx",
+      "decision": "RESEARCH",
+      "evidence": [
+        "M006/M014: functional, deterministic; elixir probe monotonic",
+        "published card top-1 0.541 from moment-level split (leakage)"
+      ],
+      "open_issues": [
+        "needs game-level held-out evaluation"
+      ]
+    },
+    {
+      "layer": "imitation",
+      "component": "board.onnx",
+      "decision": "RESEARCH",
+      "evidence": [
+        "M006: functional",
+        "published tile top-1 0.200 (leaky)"
+      ],
+      "open_issues": [
+        "same"
+      ]
+    },
+    {
+      "layer": "simulation",
+      "component": "royale.sim BASE",
+      "decision": "KEEP",
+      "evidence": [
+        "M014-M016: deterministic, stable; dt 0.4 biased; hangs on dt<=0"
+      ],
+      "open_issues": [
+        "bot dependency; keep as reference until a reviewed change"
+      ]
+    },
+    {
+      "layer": "simulation",
+      "component": "Variant A",
+      "decision": "RESEARCH",
+      "evidence": [
+        "M015/M016: 6/6 scenarios exact at dt 0.4, +5% CPU, input guard"
+      ],
+      "open_issues": [
+        "M4 mutual-kill order dependence"
+      ]
+    },
+    {
+      "layer": "simulation",
+      "component": "Variant B",
+      "decision": "KEEP",
+      "evidence": [
+        "M016: 6/6 at all dt, ~6x CPU"
+      ],
+      "open_issues": [
+        "reference only (cost)"
+      ]
+    },
+    {
+      "layer": "simulation",
+      "component": "native engine clash_royale_env",
+      "decision": "RESEARCH",
+      "evidence": [
+        "CI functional tests pass on Windows"
+      ],
+      "open_issues": [
+        "strength/fidelity unmeasured; Windows-only here"
+      ]
+    },
+    {
+      "layer": "agents",
+      "component": "FirstLight CR / Zero",
+      "decision": "BLOCKED",
+      "evidence": [
+        "M014: engine built by modifying Null's Royale client"
+      ],
+      "open_issues": [
+        "excluded by project rules"
+      ]
+    },
+    {
+      "layer": "offline_eval",
+      "component": "profiler, mission013 eval, mission014-016 sim tests, replay/match benchmarks",
+      "decision": "KEEP",
+      "evidence": [
+        "M005B, M013-M016 published + reproducible"
+      ],
+      "open_issues": []
+    },
+    {
+      "layer": "offline_eval",
+      "component": "trainer val metric as quality evidence",
+      "decision": "REPLACE",
+      "evidence": [
+        "M008: contaminated split"
+      ],
+      "open_issues": [
+        "keep the trainer; stop citing its val as quality"
+      ]
+    }
+  ]
+}
