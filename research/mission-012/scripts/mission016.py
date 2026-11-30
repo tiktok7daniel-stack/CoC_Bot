@@ -61,11 +61,11 @@ for label, mod in MODS.items():
         a = mod.Arena(); a.play("us", "cannon", 8, 8)
         life = [u for u in a.units if u.name == "cannon"][0].life
         gone, t = None, 0.0
-        while t < life + 5 and gone is None:
-            t = round(t + 0.025, 6); a.run_to(t, dt=dt)
+        while t < life + 5 and gone is None:          # stride = dt (M018 fix: a 0.025 s stride capped the step)
+            t = round(t + dt, 6); a.run_to(t, dt=dt)
             if not any(u.name == "cannon" for u in a.units): gone = t
         deploy = C["cannon"].get("deploy_ms", 1000) / 1000
-        rows[str(dt)] = {"removed_at_s": gone, "life_s": life, "deploy_s": deploy}
+        rows[str(dt)] = {"removed_at_s": gone, "late_by_s": round(gone - life, 4) if gone else None, "life_s": life, "deploy_s": deploy}
     m5[label] = rows
 R["M5_building_expiry"] = m5
 
