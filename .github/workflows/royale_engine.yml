@@ -32,6 +32,11 @@ on:
       - "src/royale/memory.py"
       - "src/royale/health_check.py"
   workflow_dispatch:
+    inputs:
+      publish:
+        description: "Commit the built engines to the branch (off: build and test only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -114,10 +119,16 @@ jobs:
         run: python scripts/test_royale_exit.py
 
   commit:
-    needs: build
+    # Publish only when the build AND every validation job succeeded (a failed or skipped job skips this one),
+    # and never from a manual test run unless asked.
+    needs: [build, checks, training-smoke]
+    # Only the production branch can publish (push, or a manual run with publish=true); any other branch only builds and tests.
+    if: github.ref == 'refs/heads/ccr-d344ab20-onpy71' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.publish))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@v4
         with:
           path: built
@@ -129,5 +140,12 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add assets/royale/engine/*.pyd
           git diff --cached --quiet && exit 0
+          # the engines were built and tested from this exact commit: publish only if the branch still points at it
+          # (a newer commit gets its own build); no rebase onto code that was not validated
+          git fetch origin ${{ github.ref_name }}
+          if [ "$(git rev-parse FETCH_HEAD)" != "${{ github.sha }}" ]; then
+            echo "Branch moved past ${{ github.sha }}: not publishing engines built from an older commit"
+            exit 0
+          fi
           git commit -m "Clash Royale: battle engine built for Windows (Python 3.10-3.13) [skip ci]"
-          git pull --rebase origin ${{ github.ref_name }} && git push origin HEAD:${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}

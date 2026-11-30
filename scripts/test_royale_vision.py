@@ -22,6 +22,30 @@ def check(name, ok, info=""):
 
 
 # ------------------------------------------------------------------ tracker
+import contextlib
+
+
+@contextlib.contextmanager
+def _tracked_configs():
+    """Tests must not need the machine's own src/configs.py (gitignored, absent in CI): when neither configs nor
+    configs_build can be imported, the tracked src/configs.template.py stands in as `configs` for the test only.
+    sys.modules is restored afterwards (modules first imported under the stand-in are dropped again)."""
+    import importlib.util
+    if importlib.util.find_spec("configs") or importlib.util.find_spec("configs_build"):
+        yield
+        return
+    before = set(sys.modules)
+    spec = importlib.util.spec_from_file_location("configs", ROOT / "src" / "configs.template.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    sys.modules["configs"] = mod
+    try:
+        yield
+    finally:
+        for name in set(sys.modules) - before:
+            del sys.modules[name]
+
+
 def test_tracker():
     from royale.unit_tracker import UnitTracker, Det
     random.seed(1)
@@ -581,6 +605,10 @@ def test_adb_and_stream_fixes():
         bot._status = lambda *a: None
         bot._say = lambda *a, **kw: None
         orig_start, orig_u = rgame.start_game, rgame._u
+        from royale import preflight
+        orig_pre = preflight.log_preflight
+        # pre-flight is not under test here (it reads this machine's configs, ADB and disk): it passes
+        preflight.log_preflight = lambda log: preflight.PreflightResult(ok=True)
         try:
             rgame.start_game = lambda log: (_ for _ in ()).throw(RuntimeError("Action 'shell' failed"))
             calls = {"n": 0}
@@ -592,6 +620,7 @@ def test_adb_and_stream_fixes():
             check("game: start_game failure calls _recover cleanly", recovered["n"] == 1, str(recovered))
         finally:
             rgame.start_game, rgame._u = orig_start, orig_u
+            preflight.log_preflight = orig_pre
 
         # 2) stream_capture skips periodic adb_grab when already verified and frames are fresh
         orig_s = dict(stream_capture._S)
@@ -869,9 +898,10 @@ def test_frame_integrity():
 
 
 def test_training_stays_off_by_default():
-    from settings import default_settings
-    from qt_ui.i18n import EXTRA
-    r = default_settings()["royale"]
+    with _tracked_configs():
+        from settings import default_settings
+        from qt_ui.i18n import EXTRA
+        r = default_settings()["royale"]
     check("training remains opt-in: YOLO and PPO self-play default off",
           r.get("auto_train") is False and r.get("ai_self_play") is False,
           str((r.get("auto_train"), r.get("ai_self_play"))))
