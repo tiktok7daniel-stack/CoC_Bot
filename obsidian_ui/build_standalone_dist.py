@@ -36,7 +36,7 @@ def _collect_entries():
         if p.is_file() and "__pycache__" not in p.parts:
             rel = p.relative_to(OBS_ROOT).as_posix()
             entries.append((rel, p.read_bytes()))
-    for extra in ("standalone_launcher.py", "Launch_Obsidian.cmd"):
+    for extra in ("standalone_launcher.py", "Launch_Obsidian.cmd", "Clash_Farmer.ico"):
         p = OBS_ROOT / extra
         entries.append((extra, p.read_bytes()))
     entries.append(("README_STANDALONE.txt", STANDALONE_README.encode("utf-8")))

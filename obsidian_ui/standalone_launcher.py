@@ -246,7 +246,7 @@ def main(argv=None) -> int:
 
     try:
         from PySide6.QtCore import QTimer, QUrl
-        from PySide6.QtGui import QGuiApplication
+        from PySide6.QtGui import QGuiApplication, QIcon
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuickControls2 import QQuickStyle
     except ImportError as exc:
@@ -256,6 +256,9 @@ def main(argv=None) -> int:
     app = QGuiApplication(sys.argv[:1])
     app.setApplicationName("Clash Farmer Obsidian")
     app.setOrganizationName("Clash Farmer Research")
+    icon_path = Path(__file__).resolve().parent / "Clash_Farmer.ico"
+    if icon_path.exists():
+        app.setWindowIcon(QIcon(str(icon_path)))
     QQuickStyle.setStyle("Basic")
 
     ctx = create_standalone_context(args.settings, ephemeral=args.ephemeral or args.smoke)
