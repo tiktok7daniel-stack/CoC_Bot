@@ -1,0 +1,5 @@
+{
+  "status": "BLOCKED",
+  "reason": "No module named 'PySide6'",
+  "checks": []
+}

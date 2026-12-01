@@ -1,0 +1,184 @@
+{
+  "decision": "Keep both frozen checkpoints as research references; no universal winner, no production adoption.",
+  "descriptive_combination": {
+    "deck_score_range": [
+      0.25,
+      0.8125
+    ],
+    "deck_scores_above_half": 12,
+    "deck_scores_below_half": 4,
+    "deck_scores_equal_half": 4,
+    "draws": 0,
+    "equal_deck_weight_score": 0.55875,
+    "game_weighted_score": 0.5795454545454546,
+    "games": 440,
+    "losses": 185,
+    "original_panel_weight_deck": 0.25,
+    "original_panel_weight_game": 0.45454545454545453,
+    "pooled_ci": "NOT ESTIMATED: selected deck groups and different sampling weights; no population inference",
+    "unique_unordered_decks": 20,
+    "wins": 255
+  },
+  "disjoint_panel_card_sets": true,
+  "experiment": "M030 closure of frozen offline comparisons",
+  "input_sha256": {
+    "mission027/corrected_results.json": "8f4dcaa60bf2e37713b2979aed391643e3741cfa5611b5a6d33859aead33be7c",
+    "mission027/repeat.json": "792682d0f7a4f619b48b5fd4635c0156c28c441ce430f0e83e26e566160aacf1",
+    "mission027/results.json": "ba699e1a7ffc48a6a991b6e1259eb9093eec6216754fff943049cad87b881e17",
+    "mission028/repeat.json": "c40199cd7d59eae112d29a3f3935a128d116a5946f0da3a20e484d6fe9118c56",
+    "mission028/results.json": "396410f5ec8ec92c502e4adc322551a003140c76fc0cf56d930bb96e162c3c8d",
+    "mission029/primary/results.json": "ca4da894d7d731f3ba073aed4c7345579e46bf8256b19a4291bf6f90673335d7",
+    "mission029/repeat/results.json": "b1e8616cbd9324c6401fd0ce0fb79177b9d4039d6dd6c1b039e76d58ed59d514"
+  },
+  "limitations": [
+    "No new model or simulator execution in M030; summaries recomputed from saved raw games.",
+    "M027 ablation is not pooled with M028/M029 model comparison.",
+    "Paired CIs in prior experiments are conditional on fixed deck groups. Equal-deck weighting is descriptive, not a population estimate.",
+    "Native engine fidelity, independent real replay accuracy, user detector and Windows GPU performance are unverified."
+  ],
+  "panels": {
+    "m027": {
+      "all_games": 220,
+      "ci95_recorded_conditional": [
+        0.79,
+        0.89
+      ],
+      "controls": 20,
+      "deck_game_counts": {
+        "0": 40,
+        "1": 40,
+        "2": 40,
+        "3": 40,
+        "4": 40
+      },
+      "deck_scores": {
+        "0": 0.85,
+        "1": 0.925,
+        "2": 0.7,
+        "3": 0.825,
+        "4": 0.9
+      },
+      "draws": 0,
+      "games": 200,
+      "losses": 32,
+      "repeat_signature_match": true,
+      "score": 0.84,
+      "wins": 168
+    },
+    "m028": {
+      "all_games": 240,
+      "ci95_recorded_conditional": [
+        0.575,
+        0.7
+      ],
+      "controls": 40,
+      "deck_game_counts": {
+        "0": 40,
+        "1": 40,
+        "2": 40,
+        "3": 40,
+        "4": 40
+      },
+      "deck_scores": {
+        "0": 0.55,
+        "1": 0.65,
+        "2": 0.775,
+        "3": 0.65,
+        "4": 0.55
+      },
+      "draws": 0,
+      "games": 200,
+      "latency_recorded": {
+        "board": {
+          "accepted_spend_events": 9143,
+          "n": 40534,
+          "p50_ms": 0.752945,
+          "p95_ms": 1.695094,
+          "p99_ms": 2.534245,
+          "requests": 9678
+        },
+        "policy": {
+          "accepted_spend_events": 9262,
+          "n": 40534,
+          "p50_ms": 0.415792,
+          "p95_ms": 1.032682,
+          "p99_ms": 1.580597,
+          "requests": 9695
+        }
+      },
+      "losses": 73,
+      "repeat_signature_match": true,
+      "score": 0.635,
+      "wins": 127
+    },
+    "m029": {
+      "all_games": 300,
+      "ci95_recorded_conditional": [
+        0.475,
+        0.5916666666666667
+      ],
+      "controls": 60,
+      "deck_game_counts": {
+        "0": 16,
+        "1": 16,
+        "10": 16,
+        "11": 16,
+        "12": 16,
+        "13": 16,
+        "14": 16,
+        "2": 16,
+        "3": 16,
+        "4": 16,
+        "5": 16,
+        "6": 16,
+        "7": 16,
+        "8": 16,
+        "9": 16
+      },
+      "deck_scores": {
+        "0": 0.25,
+        "1": 0.625,
+        "10": 0.625,
+        "11": 0.5,
+        "12": 0.6875,
+        "13": 0.8125,
+        "14": 0.5625,
+        "2": 0.5625,
+        "3": 0.4375,
+        "4": 0.25,
+        "5": 0.5,
+        "6": 0.75,
+        "7": 0.5,
+        "8": 0.4375,
+        "9": 0.5
+      },
+      "draws": 0,
+      "games": 240,
+      "latency_recorded": {
+        "board": {
+          "accepted_spend_events": 8808,
+          "n": 40331,
+          "p50_ms": 0.79384,
+          "p95_ms": 2.191496,
+          "p99_ms": 5.84315,
+          "requests": 9528
+        },
+        "policy": {
+          "accepted_spend_events": 8866,
+          "n": 40331,
+          "p50_ms": 0.417515,
+          "p95_ms": 1.168736,
+          "p99_ms": 3.491591,
+          "requests": 9259
+        }
+      },
+      "losses": 112,
+      "repeat_signature_match": true,
+      "score": 0.5333333333333333,
+      "wins": 128
+    }
+  },
+  "same_input_hashes_M028_M029": true,
+  "script_sha256": "b1ae8b53894443a1e971800272a83c9ddc8f3b3a3b3e55c87e05065f19c66ae4",
+  "total_primary_games_including_controls": 760
+}

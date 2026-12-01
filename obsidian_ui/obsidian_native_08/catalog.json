@@ -1,0 +1,1020 @@
+{
+  "version": "16.635",
+  "cards": [
+    {
+      "id": "archer_queen",
+      "name": "Archer Queen",
+      "rarity": "Champion",
+      "cost": 5,
+      "kind": "hero",
+      "record_id": 26000072
+    },
+    {
+      "id": "archers",
+      "name": "Archers",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000001
+    },
+    {
+      "id": "arrows",
+      "name": "Arrows",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000001
+    },
+    {
+      "id": "baby_dragon",
+      "name": "Baby Dragon",
+      "rarity": "Epic",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000015
+    },
+    {
+      "id": "balloon",
+      "name": "Balloon",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000006
+    },
+    {
+      "id": "bandit",
+      "name": "Bandit",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000046
+    },
+    {
+      "id": "barbarian_barrel",
+      "name": "Barbarian Barrel",
+      "rarity": "Epic",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000015
+    },
+    {
+      "id": "barbarian_hut",
+      "name": "Barbarian Hut",
+      "rarity": "Rare",
+      "cost": 7,
+      "kind": "building",
+      "record_id": 27000005
+    },
+    {
+      "id": "barbarians",
+      "name": "Barbarians",
+      "rarity": "Common",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000008
+    },
+    {
+      "id": "bats",
+      "name": "Bats",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000049
+    },
+    {
+      "id": "battle_healer",
+      "name": "Battle Healer",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000068
+    },
+    {
+      "id": "battle_ram",
+      "name": "Battle Ram",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000036
+    },
+    {
+      "id": "bomber",
+      "name": "Bomber",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000013
+    },
+    {
+      "id": "bomb_tower",
+      "name": "Bomb Tower",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000004
+    },
+    {
+      "id": "bowler",
+      "name": "Bowler",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000034
+    },
+    {
+      "id": "cannon",
+      "name": "Cannon",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "building",
+      "record_id": 27000000
+    },
+    {
+      "id": "cannon_cart",
+      "name": "Cannon Cart",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000054
+    },
+    {
+      "id": "clone",
+      "name": "Clone",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000013
+    },
+    {
+      "id": "dart_goblin",
+      "name": "Dart Goblin",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000027
+    },
+    {
+      "id": "dark_prince",
+      "name": "Dark Prince",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000040
+    },
+    {
+      "id": "earthquake",
+      "name": "Earthquake",
+      "rarity": "Rare",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000014
+    },
+    {
+      "id": "electro_dragon",
+      "name": "Electro Dragon",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000063
+    },
+    {
+      "id": "electro_giant",
+      "name": "Electro Giant",
+      "rarity": "Epic",
+      "cost": 7,
+      "kind": "troop",
+      "record_id": 26000085
+    },
+    {
+      "id": "electro_spirit",
+      "name": "Electro Spirit",
+      "rarity": "Common",
+      "cost": 1,
+      "kind": "troop",
+      "record_id": 26000084
+    },
+    {
+      "id": "electro_wizard",
+      "name": "Electro Wizard",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000042
+    },
+    {
+      "id": "elite_barbarians",
+      "name": "Elite Barbarians",
+      "rarity": "Common",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 26000043
+    },
+    {
+      "id": "elixir_collector",
+      "name": "Elixir Collector",
+      "rarity": "Rare",
+      "cost": 6,
+      "kind": "building",
+      "record_id": 27000007
+    },
+    {
+      "id": "elixir_golem",
+      "name": "Elixir Golem",
+      "rarity": "Rare",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000067
+    },
+    {
+      "id": "executioner",
+      "name": "Executioner",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000045
+    },
+    {
+      "id": "fire_spirit",
+      "name": "Fire Spirit",
+      "rarity": "Common",
+      "cost": 1,
+      "kind": "troop",
+      "record_id": 26000031
+    },
+    {
+      "id": "fireball",
+      "name": "Fireball",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "spell",
+      "record_id": 28000000
+    },
+    {
+      "id": "firecracker",
+      "name": "Firecracker",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000064
+    },
+    {
+      "id": "fisherman",
+      "name": "Fisherman",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000061
+    },
+    {
+      "id": "flying_machine",
+      "name": "Flying Machine",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000057
+    },
+    {
+      "id": "freeze",
+      "name": "Freeze",
+      "rarity": "Epic",
+      "cost": 4,
+      "kind": "spell",
+      "record_id": 28000005
+    },
+    {
+      "id": "furnace",
+      "name": "Furnace",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000010
+    },
+    {
+      "id": "giant",
+      "name": "Giant",
+      "rarity": "Rare",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000003
+    },
+    {
+      "id": "giant_skeleton",
+      "name": "Giant Skeleton",
+      "rarity": "Epic",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 26000020
+    },
+    {
+      "id": "giant_snowball",
+      "name": "Giant Snowball",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000017
+    },
+    {
+      "id": "goblins",
+      "name": "Goblins",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000002
+    },
+    {
+      "id": "goblin_barrel",
+      "name": "Goblin Barrel",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000004
+    },
+    {
+      "id": "goblin_cage",
+      "name": "Goblin Cage",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000012
+    },
+    {
+      "id": "goblin_drill",
+      "name": "Goblin Drill",
+      "rarity": "Epic",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000013
+    },
+    {
+      "id": "goblin_gang",
+      "name": "Goblin Gang",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000041
+    },
+    {
+      "id": "goblin_giant",
+      "name": "Goblin Giant",
+      "rarity": "Epic",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 26000060
+    },
+    {
+      "id": "goblin_hut",
+      "name": "Goblin Hut",
+      "rarity": "Rare",
+      "cost": 5,
+      "kind": "building",
+      "record_id": 27000001
+    },
+    {
+      "id": "golden_knight",
+      "name": "Golden Knight",
+      "rarity": "Champion",
+      "cost": 4,
+      "kind": "hero",
+      "record_id": 26000074
+    },
+    {
+      "id": "golem",
+      "name": "Golem",
+      "rarity": "Epic",
+      "cost": 8,
+      "kind": "troop",
+      "record_id": 26000009
+    },
+    {
+      "id": "graveyard",
+      "name": "Graveyard",
+      "rarity": "Legendary",
+      "cost": 5,
+      "kind": "spell",
+      "record_id": 28000010
+    },
+    {
+      "id": "guards",
+      "name": "Guards",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000025
+    },
+    {
+      "id": "heal_spirit",
+      "name": "Heal Spirit",
+      "rarity": "Rare",
+      "cost": 1,
+      "kind": "spell",
+      "record_id": 28000016
+    },
+    {
+      "id": "hog_rider",
+      "name": "Hog Rider",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000021
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "rarity": "Epic",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000044
+    },
+    {
+      "id": "ice_golem",
+      "name": "Ice Golem",
+      "rarity": "Rare",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000038
+    },
+    {
+      "id": "ice_spirit",
+      "name": "Ice Spirit",
+      "rarity": "Common",
+      "cost": 1,
+      "kind": "troop",
+      "record_id": 26000030
+    },
+    {
+      "id": "ice_wizard",
+      "name": "Ice Wizard",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000023
+    },
+    {
+      "id": "inferno_dragon",
+      "name": "Inferno Dragon",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000037
+    },
+    {
+      "id": "inferno_tower",
+      "name": "Inferno Tower",
+      "rarity": "Rare",
+      "cost": 5,
+      "kind": "building",
+      "record_id": 27000003
+    },
+    {
+      "id": "knight",
+      "name": "Knight",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000000
+    },
+    {
+      "id": "lava_hound",
+      "name": "Lava Hound",
+      "rarity": "Legendary",
+      "cost": 7,
+      "kind": "troop",
+      "record_id": 26000029
+    },
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "rarity": "Epic",
+      "cost": 6,
+      "kind": "spell",
+      "record_id": 28000007
+    },
+    {
+      "id": "little_prince",
+      "name": "Little Prince",
+      "rarity": "Champion",
+      "cost": 3,
+      "kind": "hero",
+      "record_id": 26000093
+    },
+    {
+      "id": "lumberjack",
+      "name": "Lumberjack",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000035
+    },
+    {
+      "id": "magic_archer",
+      "name": "Magic Archer",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000062
+    },
+    {
+      "id": "mega_knight",
+      "name": "Mega Knight",
+      "rarity": "Legendary",
+      "cost": 7,
+      "kind": "troop",
+      "record_id": 26000055
+    },
+    {
+      "id": "mega_minion",
+      "name": "Mega Minion",
+      "rarity": "Rare",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000039
+    },
+    {
+      "id": "mighty_miner",
+      "name": "Mighty Miner",
+      "rarity": "Champion",
+      "cost": 4,
+      "kind": "hero",
+      "record_id": 26000065
+    },
+    {
+      "id": "miner",
+      "name": "Miner",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000032
+    },
+    {
+      "id": "minions",
+      "name": "Minions",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000005
+    },
+    {
+      "id": "minion_horde",
+      "name": "Minion Horde",
+      "rarity": "Common",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000022
+    },
+    {
+      "id": "minipekka",
+      "name": "Minipekka",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000018
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "rarity": "Epic",
+      "cost": -1,
+      "kind": "spell",
+      "record_id": 28000006
+    },
+    {
+      "id": "monk",
+      "name": "Monk",
+      "rarity": "Champion",
+      "cost": 5,
+      "kind": "hero",
+      "record_id": 26000077
+    },
+    {
+      "id": "mortar",
+      "name": "Mortar",
+      "rarity": "Common",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000002
+    },
+    {
+      "id": "mother_witch",
+      "name": "Mother Witch",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000083
+    },
+    {
+      "id": "musketeer",
+      "name": "Musketeer",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000014
+    },
+    {
+      "id": "night_witch",
+      "name": "Night Witch",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000048
+    },
+    {
+      "id": "pekka",
+      "name": "P.E.K.K.A",
+      "rarity": "Epic",
+      "cost": 7,
+      "kind": "troop",
+      "record_id": 26000004
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "rarity": "Legendary",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000087
+    },
+    {
+      "id": "poison",
+      "name": "Poison",
+      "rarity": "Epic",
+      "cost": 4,
+      "kind": "spell",
+      "record_id": 28000009
+    },
+    {
+      "id": "prince",
+      "name": "Prince",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000016
+    },
+    {
+      "id": "princess",
+      "name": "Princess",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000026
+    },
+    {
+      "id": "rage",
+      "name": "Rage",
+      "rarity": "Epic",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000002
+    },
+    {
+      "id": "ram_rider",
+      "name": "Ram Rider",
+      "rarity": "Legendary",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000051
+    },
+    {
+      "id": "rascals",
+      "name": "Rascals",
+      "rarity": "Common",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000053
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket",
+      "rarity": "Rare",
+      "cost": 6,
+      "kind": "spell",
+      "record_id": 28000003
+    },
+    {
+      "id": "royal_delivery",
+      "name": "Royal Delivery",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000018
+    },
+    {
+      "id": "royal_ghost",
+      "name": "Royal Ghost",
+      "rarity": "Legendary",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000050
+    },
+    {
+      "id": "royal_giant",
+      "name": "Royal Giant",
+      "rarity": "Common",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 26000024
+    },
+    {
+      "id": "royal_hogs",
+      "name": "Royal Hogs",
+      "rarity": "Rare",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000059
+    },
+    {
+      "id": "royal_recruits",
+      "name": "Royal Recruits",
+      "rarity": "Common",
+      "cost": 7,
+      "kind": "troop",
+      "record_id": 26000047
+    },
+    {
+      "id": "skeletons",
+      "name": "Skeletons",
+      "rarity": "Common",
+      "cost": 1,
+      "kind": "troop",
+      "record_id": 26000010
+    },
+    {
+      "id": "skeleton_army",
+      "name": "Skeleton Army",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000012
+    },
+    {
+      "id": "skeleton_barrel",
+      "name": "Skeleton Barrel",
+      "rarity": "Common",
+      "cost": 3,
+      "kind": "troop",
+      "record_id": 26000056
+    },
+    {
+      "id": "skeleton_dragons",
+      "name": "Skeleton Dragons",
+      "rarity": "Common",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000080
+    },
+    {
+      "id": "skeleton_king",
+      "name": "Skeleton King",
+      "rarity": "Champion",
+      "cost": 4,
+      "kind": "hero",
+      "record_id": 26000069
+    },
+    {
+      "id": "sparky",
+      "name": "Sparky",
+      "rarity": "Legendary",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 26000033
+    },
+    {
+      "id": "spear_goblins",
+      "name": "Spear Goblins",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000019
+    },
+    {
+      "id": "tesla",
+      "name": "Tesla",
+      "rarity": "Common",
+      "cost": 4,
+      "kind": "building",
+      "record_id": 27000006
+    },
+    {
+      "id": "the_log",
+      "name": "The Log",
+      "rarity": "Legendary",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000011
+    },
+    {
+      "id": "three_musketeers",
+      "name": "Three Musketeers",
+      "rarity": "Rare",
+      "cost": 9,
+      "kind": "troop",
+      "record_id": 26000028
+    },
+    {
+      "id": "tombstone",
+      "name": "Tombstone",
+      "rarity": "Rare",
+      "cost": 3,
+      "kind": "building",
+      "record_id": 27000009
+    },
+    {
+      "id": "tornado",
+      "name": "Tornado",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000012
+    },
+    {
+      "id": "valkyrie",
+      "name": "Valkyrie",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000011
+    },
+    {
+      "id": "wall_breakers",
+      "name": "Wall Breakers",
+      "rarity": "Epic",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000058
+    },
+    {
+      "id": "witch",
+      "name": "Witch",
+      "rarity": "Epic",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000007
+    },
+    {
+      "id": "wizard",
+      "name": "Wizard",
+      "rarity": "Rare",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000017
+    },
+    {
+      "id": "x_bow",
+      "name": "X-Bow",
+      "rarity": "Epic",
+      "cost": 6,
+      "kind": "building",
+      "record_id": 27000008
+    },
+    {
+      "id": "zap",
+      "name": "Zap",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000008
+    },
+    {
+      "id": "zappies",
+      "name": "Zappies",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000052
+    },
+    {
+      "id": "berserker",
+      "name": "Berserker",
+      "rarity": "Common",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000102
+    },
+    {
+      "id": "boss_bandit",
+      "name": "Boss Bandit",
+      "rarity": "Champion",
+      "cost": 6,
+      "kind": "hero",
+      "record_id": 26000103
+    },
+    {
+      "id": "goblin_curse",
+      "name": "Goblin Curse",
+      "rarity": "Epic",
+      "cost": 2,
+      "kind": "spell",
+      "record_id": 28000024
+    },
+    {
+      "id": "goblin_demolisher",
+      "name": "Goblin Demolisher",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000095
+    },
+    {
+      "id": "goblin_machine",
+      "name": "Goblin Machine",
+      "rarity": "Legendary",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000096
+    },
+    {
+      "id": "goblinstein",
+      "name": "Goblinstein",
+      "rarity": "Champion",
+      "cost": 5,
+      "kind": "hero",
+      "record_id": 26000099
+    },
+    {
+      "id": "suspicious_bush",
+      "name": "Suspicious Bush",
+      "rarity": "Rare",
+      "cost": 2,
+      "kind": "troop",
+      "record_id": 26000097
+    },
+    {
+      "id": "vines",
+      "name": "Vines",
+      "rarity": "Epic",
+      "cost": 3,
+      "kind": "spell",
+      "record_id": 28000026
+    },
+    {
+      "id": "rune_giant",
+      "name": "Rune Giant",
+      "rarity": "Not recorded",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 0
+    },
+    {
+      "id": "spirit_empress",
+      "name": "Spirit Empress",
+      "rarity": "Not recorded",
+      "cost": 6,
+      "kind": "troop",
+      "record_id": 0
+    },
+    {
+      "id": "void",
+      "name": "Void",
+      "rarity": "Not recorded",
+      "cost": 5,
+      "kind": "spell",
+      "record_id": 0
+    },
+    {
+      "id": "ronin",
+      "name": "Ronin",
+      "rarity": "Legendary",
+      "cost": 5,
+      "kind": "troop",
+      "record_id": 26000106
+    },
+    {
+      "id": "minion_giant",
+      "name": "Minion Giant",
+      "rarity": "Rare",
+      "cost": 4,
+      "kind": "troop",
+      "record_id": 26000107
+    }
+  ],
+  "research": {
+    "games": 440,
+    "groups": 20,
+    "restore": "7/8",
+    "panels": [
+      {
+        "name": "M027",
+        "games": 200,
+        "score": 84.0,
+        "scope": "Board vs masked Board"
+      },
+      {
+        "name": "M028",
+        "games": 200,
+        "score": 63.5,
+        "scope": "Board vs Policy \u00b7 5 groups"
+      },
+      {
+        "name": "M029",
+        "games": 240,
+        "score": 53.333333333333336,
+        "scope": "Board vs Policy \u00b7 15 groups"
+      }
+    ]
+  },
+  "sources": {
+    "cards": "7dfae79815a32b7458ba5532ed7bda855fc41513a5f6abce0f8a477290926524",
+    "research": "3a4ee83783798c5869ba3a3e215fdc251ce0fab3bd848331ad2b21f2af02fb16",
+    "restore": "a991f3298ac0e619b2df303417d6b3da7466bf19e42e7e5864554f3d5585a5fd"
+  },
+  "preview_sha256": "7e25e431e60afed6ee45da0a423584a22e98578abff089d60afffbbf20096542"
+}

@@ -1,0 +1,61 @@
+{
+  "counts": {
+    "BLOCKED": 1,
+    "FAIL": 0,
+    "PASS": 7
+  },
+  "scope": "Saved Linux restore smoke evidence only; not a new execution or quality certification",
+  "source_sha256": {
+    "m019_native.json": "5e7628b09c989bbf2f41efc97c462d51c7c942293a455bed6c30067522fc00e5",
+    "m020_state.json": "8387f29e4718769091b14e42db0cb2aed828fa63a2612ffb060a93cdbe9d07a4",
+    "m021_diag.json": "13ad2985a3e25f453ff74310ccfc02e8f20d1ddf4846a10b94663ed2f182cb5b",
+    "research_view.json": "673a5c8267329489b058051ad09c0e54646e69a2141d5ada0b16dc448761813d",
+    "research_view_tests.log": "de60253e7f0023c7c56c1ff27fdc64f9d1521de3cd9e5ed9ec538cdf6a566e62",
+    "runner_tests.log": "d4b84dcea75d566a6d874e3df2f4c2a8d55d626dfb06a55515426564c451089c",
+    "sim_A2_tests.log": "021c35549a435dbc31f9811b3fad4d532f680471a1475ae28814a7d3007fbbf8",
+    "sim_numerics_tests.log": "fa49eead8bf557fed925cd1ed6804b50b8fb4483bd0922f7aeb24296d3723db6"
+  },
+  "status": "BLOCKED",
+  "steps": [
+    {
+      "detail": "15 unit tests passed",
+      "status": "PASS",
+      "step": "sim_numerics_tests"
+    },
+    {
+      "detail": "6 unit tests passed",
+      "status": "PASS",
+      "step": "sim_A2_tests"
+    },
+    {
+      "detail": "3 unit tests passed",
+      "status": "PASS",
+      "step": "runner_tests"
+    },
+    {
+      "detail": "12 unit tests passed",
+      "status": "PASS",
+      "step": "research_view_tests"
+    },
+    {
+      "detail": "14/14 verdict checks passed; 0 observations",
+      "status": "PASS",
+      "step": "state_encoding"
+    },
+    {
+      "detail": "15/15 verdict checks passed; 5 observations",
+      "status": "PASS",
+      "step": "component_diagnostics"
+    },
+    {
+      "detail": "Native checks passed; repository suite stopped after 16 PASS lines (missing royale.learn)",
+      "status": "BLOCKED",
+      "step": "native_engine"
+    },
+    {
+      "detail": "Evidence linkage passed; not model quality",
+      "status": "PASS",
+      "step": "evidence_view"
+    }
+  ]
+}

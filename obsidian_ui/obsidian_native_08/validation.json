@@ -1,0 +1,7 @@
+{
+  "logic_tests": 65,
+  "new_evidence_tests": 7,
+  "python_syntax": "PASS",
+  "native_runtime": "BLOCKED",
+  "scope": "Historical evidence refresh; no new model execution or native GUI validation"
+}
