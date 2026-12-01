@@ -1,0 +1,24 @@
+name: Obsidian Qt direct probe
+on:
+  push:
+    branches:
+      - research/obsidian-qt-runtime
+    paths:
+      - .github/workflows/obsidian-qt-direct.yml
+permissions:
+  contents: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Confirm Python
+        run: python3 --version
+      - name: Install official Qt wheels
+        run: python3 -m venv "$RUNNER_TEMP/obsidian-qt" && "$RUNNER_TEMP/obsidian-qt/bin/python" -m pip install --only-binary=:all: --index-url https://pypi.org/simple PySide6==6.8.3
+      - name: Render a Qt Quick window
+        env:
+          QT_QPA_PLATFORM: offscreen
+          QT_QUICK_BACKEND: software
+        run: |
+          "$RUNNER_TEMP/obsidian-qt/bin/python" -c 'from PySide6.QtGui import QGuiApplication; from PySide6.QtQml import QQmlApplicationEngine; from PySide6.QtCore import QTimer; a=QGuiApplication([]); e=QQmlApplicationEngine(); e.loadData(b"import QtQuick\nWindow { visible: true; width: 400; height: 240; color: \"#111113\" }"); assert e.rootObjects(); w=e.rootObjects()[0]; QTimer.singleShot(1000,lambda:a.exit(1 if w.grabWindow().isNull() else 0)); QTimer.singleShot(10000,lambda:a.exit(1)); raise SystemExit(a.exec())'
