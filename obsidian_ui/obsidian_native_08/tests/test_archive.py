@@ -50,7 +50,8 @@ class ArchiveTests(unittest.TestCase):
         (self.root / 'evidence' / 'restore.json').unlink()
         s = State(load_catalog(self.root), self.root / 'prefs.json')
         s.workspace('royale')
-        self.assertEqual(len(s.filter_cards()), 123)
+        self.assertGreater(len(s.cards), 0)
+        self.assertEqual(len(s.filter_cards()), len(s.cards))
 
     def test_export_blocked_on_missing_evidence(self):
         (self.root / 'evidence' / 'restore.json').unlink()

@@ -57,7 +57,8 @@ class StandaloneLauncherTests(unittest.TestCase):
             ctx["state"].toggle_saved()
             ctx["state"].navigate("Research")
             ctx["state"].refresh_evidence()
-            self.assertEqual(len(ctx["presentation"].cards), 123)
+            self.assertEqual(len(ctx["presentation"].cards), len(ctx["state"].cards))
+            self.assertGreater(len(ctx["presentation"].cards), 0)
             self.assertTrue(ctx["state"].research["available"])
         finally:
             ctx["temp_dir"].cleanup()
@@ -86,7 +87,8 @@ class StandaloneLauncherTests(unittest.TestCase):
             data = json.loads(rep.read_text(encoding="utf-8"))
             self.assertEqual(data["status"], "PASS")
             self.assertEqual(data["warnings"], [])
-            self.assertEqual(data["cards_loaded"], 123)
+            self.assertEqual(data["cards_loaded"], data["expected_cards"])
+            self.assertGreater(data["cards_loaded"], 0)
             self.assertTrue(data["research_available"])
             self.assertEqual(data["service"]["mode"], "OFFLINE_MOCK")
 

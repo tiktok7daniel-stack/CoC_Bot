@@ -158,12 +158,13 @@ ApplicationWindow {
 
     component ObComboBox: ComboBox {
         id: combo
+        property string tip: "Filter cards"
         implicitHeight: 42
         implicitWidth: root.snap.large ? 164 : 148
         hoverEnabled: true
         leftPadding: 12; rightPadding: 34
         font.pixelSize: root.bodySize
-        onHoveredChanged: if (combo.hovered && !combo.popup.visible) root.showTip(combo, "Filter cards by rarity"); else root.hideTip(combo)
+        onHoveredChanged: if (combo.hovered && !combo.popup.visible) root.showTip(combo, combo.tip); else root.hideTip(combo)
         contentItem: Label {
             text: combo.displayText
             color: root.ink
@@ -584,16 +585,59 @@ ApplicationWindow {
 
                 // Collection
                 ColumnLayout {
-                    spacing: 14
-                    Copy { text: root.snap.workspace === "royale" ? "Archived catalogue · original geometric placeholders · not current game data" : "No collection is loaded for this workspace."; Layout.fillWidth: true }
+                    id: collectionPage
+                    spacing: 12
+                    function applyFilters() {
+                        const vText = variantFilter.currentIndex >= 0 ? variantFilter.currentText : (root.snap.variant || "All")
+                        const rText = rarity.currentIndex >= 0 ? rarity.currentText : (root.snap.rarity || "All")
+                        const sText = sortFilter.currentIndex >= 0 ? sortFilter.currentText : (root.snap.sortBy || "Name A–Z")
+                        if (bridge.filterCatalog !== undefined) {
+                            bridge.filterCatalog(cardSearch.text, vText, rText, sText, savedOnly.checked)
+                        } else {
+                            bridge.filter(cardSearch.text, rText, savedOnly.checked)
+                        }
+                    }
+                    Copy {
+                        text: root.snap.workspace === "royale"
+                            ? (root.snap.variantCounts
+                                ? "Archived catalogue · " + root.snap.variantCounts.base + " base · " + root.snap.variantCounts.evo + " evolutions · " + root.snap.variantCounts.hero + " heroes · placeholder art"
+                                : "Archived catalogue · original geometric placeholders · not current game data")
+                            : "No collection is loaded for this workspace."
+                        Layout.fillWidth: true
+                    }
                     RowLayout {
                         Layout.fillWidth: true; spacing: 10
-                        ObTextField { id: cardSearch; objectName: "cardSearch"; placeholderText: "Search cards"; Layout.fillWidth: true; text: root.snap.query; Accessible.name: "Search cards"; onTextEdited: bridge.filter(text, rarity.currentText, savedOnly.checked) }
-                        ObComboBox { id: rarity; objectName: "rarityFilter"; model: bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities; currentIndex: Math.max(0,(bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities).indexOf(root.snap.rarity)); Accessible.name: "Rarity"; onActivated: bridge.filter(cardSearch.text,currentText,savedOnly.checked) }
-                        ObCheckBox { id: savedOnly; objectName: "savedFilter"; text: "Saved"; checked: root.snap.savedOnly; onToggled: bridge.filter(cardSearch.text,rarity.currentText,checked) }
-                        ObButton { objectName: "clearFilters"; text: "Clear"; tip: "Reset search, rarity, and saved filters"; onClicked: bridge.clearFilters() }
+                        ObTextField { id: cardSearch; objectName: "cardSearch"; placeholderText: "Search name, arena, role, or property"; Layout.fillWidth: true; text: root.snap.query; Accessible.name: "Search cards"; onTextEdited: collectionPage.applyFilters() }
+                        ObCheckBox { id: savedOnly; objectName: "savedFilter"; text: "Saved"; checked: root.snap.savedOnly; onToggled: collectionPage.applyFilters() }
+                        ObButton { objectName: "clearFilters"; text: "Clear"; tip: "Reset search, variant, rarity, sort, and saved filters"; onClicked: bridge.clearFilters() }
                     }
-                    Copy { text: root.snap.workspace === "royale" ? gallery.count + " of " + root.snap.count + " archived cards" : "0 archived cards"; Layout.fillWidth: true; font.pixelSize: 12 }
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 10
+                        ObComboBox {
+                            id: variantFilter; objectName: "variantFilter"; tip: "Filter cards by form (Base, Evolution, Hero)"
+                            model: bridge.variants !== undefined ? bridge.variants : root.snap.variants
+                            currentIndex: Math.max(0, (bridge.variants !== undefined ? bridge.variants : root.snap.variants).indexOf(root.snap.variant))
+                            Accessible.name: "Variant"
+                            onActivated: collectionPage.applyFilters()
+                        }
+                        ObComboBox {
+                            id: rarity; objectName: "rarityFilter"; tip: "Filter cards by rarity"
+                            model: bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities
+                            currentIndex: Math.max(0, (bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities).indexOf(root.snap.rarity))
+                            Accessible.name: "Rarity"
+                            onActivated: collectionPage.applyFilters()
+                        }
+                        ObComboBox {
+                            id: sortFilter; objectName: "sortFilter"; tip: "Sort matching cards"
+                            implicitWidth: root.snap.large ? 180 : 162
+                            model: bridge.sorts !== undefined ? bridge.sorts : root.snap.sorts
+                            currentIndex: Math.max(0, (bridge.sorts !== undefined ? bridge.sorts : root.snap.sorts).indexOf(root.snap.sortBy))
+                            Accessible.name: "Sort order"
+                            onActivated: collectionPage.applyFilters()
+                        }
+                        Item { Layout.fillWidth: true }
+                        Copy { text: root.snap.workspace === "royale" ? gallery.count + " of " + root.snap.count + " cards" : "0 cards"; font.pixelSize: 12 }
+                    }
                     RowLayout {
                         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 16
                         Item {
@@ -620,6 +664,9 @@ ApplicationWindow {
                                     required property string rarity
                                     required property string kind
                                     required property int cost
+                                    required property string costLabel
+                                    required property string variant
+                                    required property string arena
                                     required property bool saved
                                     width: gallery.cellWidth; height: gallery.cellHeight
                                     property bool isSelected: root.snap.detail.id === tile.cardId
@@ -631,7 +678,7 @@ ApplicationWindow {
                                         border.width: (gallery.activeFocus && gallery.currentIndex === tile.index) || tile.isSelected ? 2 : 1
                                         border.color: (gallery.activeFocus && gallery.currentIndex === tile.index) || tile.isSelected ? root.focusRing : root.line
                                         Accessible.role: Accessible.Button
-                                        Accessible.name: tile.name + ", " + tile.rarity + ", Elixir " + tile.cost + (tile.saved ? ", Saved" : "")
+                                        Accessible.name: tile.name + (tile.variant === "evo" ? " (Evolution)" : tile.variant === "hero" ? " (Hero)" : "") + ", " + tile.rarity + ", Elixir " + tile.costLabel + (tile.saved ? ", Saved" : "")
                                         MouseArea {
                                             id: cardMouse
                                             anchors.fill: parent
@@ -649,7 +696,20 @@ ApplicationWindow {
                                                 fillMode: Image.PreserveAspectFit
                                                 source: Qt.resolvedUrl("icons/" + (tile.kind === "building" ? "building" : tile.kind === "spell" ? "spell" : "troop") + ".svg")
                                             }
-                                            Label { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8; text: String(tile.cost); color: root.ink; font.weight: Font.DemiBold }
+                                            Label { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8; text: tile.costLabel; color: root.ink; font.weight: Font.DemiBold }
+                                            Rectangle {
+                                                visible: tile.variant !== "base"
+                                                anchors.left: parent.left; anchors.bottom: parent.bottom; anchors.margins: 7
+                                                height: 18; width: variantTag.implicitWidth + 10; radius: 5
+                                                color: tile.variant === "evo" ? "#2e2e34" : "#3a3a42"
+                                                border.width: 1; border.color: "#52525b"
+                                                Label {
+                                                    id: variantTag
+                                                    anchors.centerIn: parent
+                                                    text: tile.variant === "evo" ? "EVO" : "HERO"
+                                                    color: "#f5f5f7"; font.pixelSize: 10; font.weight: Font.DemiBold; font.letterSpacing: 0.6
+                                                }
+                                            }
                                             Rectangle {
                                                 visible: tile.isSelected
                                                 anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 7
@@ -687,17 +747,67 @@ ApplicationWindow {
                             }
                         }
                         Panel {
-                            Layout.preferredWidth: root.width < 1120 ? 228 : 260
+                            Layout.preferredWidth: root.width < 1120 ? 248 : 284
                             Layout.fillHeight: true
-                            ColumnLayout {
-                                anchors.fill: parent; anchors.margins: 16; spacing: 12
-                                Copy { text: "CARD DETAILS"; font.letterSpacing: 2; font.pixelSize: 11 }
-                                Heading { text: root.snap.detail.name || "Select a card"; Layout.fillWidth: true }
-                                Copy { text: root.snap.detail.id ? root.snap.detail.rarity + " · " + root.snap.detail.kind : "Choose an item to inspect its archived metadata."; Layout.fillWidth: true }
-                                Copy { visible: !!root.snap.detail.id; text: "Elixir: " + (root.snap.detail.cost ?? "—") }
-                                Copy { visible: !!root.snap.detail.id; text: "Artwork: Placeholder pending rights review"; font.pixelSize: 12; Layout.fillWidth: true }
-                                ObButton { objectName: "saveCard"; visible: !!root.snap.detail.id; text: root.snap.detail.saved ? "Remove from saved" : "Save card"; tip: "Bookmark card locally in preferences"; Layout.fillWidth: true; onClicked: bridge.toggleSaved() }
-                                Item { Layout.fillHeight: true }
+                            ScrollView {
+                                id: detailScroll
+                                anchors.fill: parent; anchors.margins: 16; clip: true
+                                contentWidth: availableWidth
+                                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                                ColumnLayout {
+                                    width: detailScroll.availableWidth; spacing: 10
+                                    Copy { text: "CARD DETAILS"; font.letterSpacing: 2; font.pixelSize: 11 }
+                                    Heading { text: root.snap.detail.name || "Select a card"; font.pixelSize: root.bodySize + 4; Layout.fillWidth: true }
+                                    RowLayout {
+                                        visible: !!root.snap.detail.id
+                                        Layout.fillWidth: true; spacing: 8
+                                        Rectangle {
+                                            height: 22; width: detailVarLbl.implicitWidth + 14; radius: 6
+                                            color: "#232327"; border.width: 1; border.color: root.line
+                                            Label {
+                                                id: detailVarLbl
+                                                anchors.centerIn: parent
+                                                text: (root.snap.detail.variant === "evo" ? "Evolution" : root.snap.detail.variant === "hero" ? "Hero" : "Base")
+                                                color: root.ink; font.pixelSize: 11; font.weight: Font.DemiBold
+                                            }
+                                        }
+                                        Copy {
+                                            text: (root.snap.detail.rarity || "") + " · " + (root.snap.detail.kind || "")
+                                            font.pixelSize: 12; Layout.fillWidth: true
+                                        }
+                                    }
+                                    Copy { visible: !root.snap.detail.id; text: "Choose an item to inspect its archived metadata."; Layout.fillWidth: true }
+                                    Copy { visible: !!root.snap.detail.id; text: "Elixir: " + (root.snap.detail.costLabel || (root.snap.detail.cost ?? "—")); Layout.fillWidth: true }
+                                    Copy { visible: !!(root.snap.detail.id && root.snap.detail.arena); text: "Arena: " + (root.snap.detail.arena || ""); font.pixelSize: 12; Layout.fillWidth: true }
+                                    Copy { visible: !!(root.snap.detail.categories && root.snap.detail.categories.length > 0); text: "CATEGORIES"; font.letterSpacing: 1.5; font.pixelSize: 10; Layout.topMargin: 2 }
+                                    Copy { visible: !!(root.snap.detail.categories && root.snap.detail.categories.length > 0); text: (root.snap.detail.categories || []).join(" · "); font.pixelSize: 12; color: root.ink; Layout.fillWidth: true }
+                                    Copy { visible: !!(root.snap.detail.roles && root.snap.detail.roles.length > 0); text: "ROLES"; font.letterSpacing: 1.5; font.pixelSize: 10; Layout.topMargin: 2 }
+                                    Copy { visible: !!(root.snap.detail.roles && root.snap.detail.roles.length > 0); text: (root.snap.detail.roles || []).join(" · "); font.pixelSize: 12; color: root.ink; Layout.fillWidth: true }
+                                    Copy { visible: !!(root.snap.detail.properties && root.snap.detail.properties.length > 0); text: "PROPERTIES"; font.letterSpacing: 1.5; font.pixelSize: 10; Layout.topMargin: 2 }
+                                    Copy { visible: !!(root.snap.detail.properties && root.snap.detail.properties.length > 0); text: (root.snap.detail.properties || []).join(" · "); font.pixelSize: 12; color: root.ink; Layout.fillWidth: true }
+                                    Copy { visible: !!(root.snap.detail.related && root.snap.detail.related.length > 0); text: "RELATED FORMS"; font.letterSpacing: 1.5; font.pixelSize: 10; Layout.topMargin: 2 }
+                                    ColumnLayout {
+                                        visible: !!(root.snap.detail.related && root.snap.detail.related.length > 0)
+                                        Layout.fillWidth: true; spacing: 6
+                                        Repeater {
+                                            model: root.snap.detail.related || []
+                                            delegate: ObButton {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                text: (modelData.variant === "evo" ? "Evolution: " : modelData.variant === "hero" ? "Hero: " : "Base: ") + modelData.name
+                                                tip: "Inspect related card form"
+                                                onClicked: {
+                                                    if (bridge.filterCatalog !== undefined && root.snap.variant !== "All") {
+                                                        bridge.filterCatalog(cardSearch.text, "All", rarity.currentText, sortFilter.currentText, savedOnly.checked)
+                                                    }
+                                                    bridge.select(modelData.id)
+                                                }
+                                            }
+                                        }
+                                    }
+                                    Copy { visible: !!root.snap.detail.id; text: "Artwork: Original geometric placeholder (Supercell game art omitted)"; font.pixelSize: 11; Layout.fillWidth: true; Layout.topMargin: 4 }
+                                    ObButton { objectName: "saveCard"; visible: !!root.snap.detail.id; text: root.snap.detail.saved ? "Remove from saved" : "Save card"; tip: "Bookmark card locally in preferences"; Layout.fillWidth: true; Layout.topMargin: 4; onClicked: bridge.toggleSaved() }
+                                }
                             }
                         }
                     }

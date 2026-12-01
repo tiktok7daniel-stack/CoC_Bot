@@ -10,7 +10,10 @@ class CardListModel(QAbstractListModel):
     RarityRole = Qt.UserRole + 3
     KindRole = Qt.UserRole + 4
     CostRole = Qt.UserRole + 5
-    SavedRole = Qt.UserRole + 6
+    CostLabelRole = Qt.UserRole + 6
+    VariantRole = Qt.UserRole + 7
+    ArenaRole = Qt.UserRole + 8
+    SavedRole = Qt.UserRole + 9
 
     _ROLES = {
         IdRole: b"cardId",
@@ -18,6 +21,9 @@ class CardListModel(QAbstractListModel):
         RarityRole: b"rarity",
         KindRole: b"kind",
         CostRole: b"cost",
+        CostLabelRole: b"costLabel",
+        VariantRole: b"variant",
+        ArenaRole: b"arena",
         SavedRole: b"saved",
     }
 
@@ -44,7 +50,13 @@ class CardListModel(QAbstractListModel):
         if role == self.KindRole:
             return row["kind"]
         if role == self.CostRole:
-            return row["cost"]
+            return row["cost"] if row.get("cost") is not None else -1
+        if role == self.CostLabelRole:
+            return row.get("costLabel") or (str(row["cost"]) if row.get("cost") is not None else "?")
+        if role == self.VariantRole:
+            return row.get("variant", "base")
+        if role == self.ArenaRole:
+            return row.get("arena", "")
         if role == self.SavedRole:
             return bool(row.get("saved", False))
         return None
@@ -59,7 +71,6 @@ class CardListModel(QAbstractListModel):
         new_rows = [dict(c) for c in cards]
         if new_rows == self._rows:
             return
-        # Fast path: same card IDs in same order (e.g. toggling Saved on a card).
         if len(new_rows) == len(self._rows) and all(a["id"] == b["id"] for a, b in zip(new_rows, self._rows)):
             for i, (old, new) in enumerate(zip(self._rows, new_rows)):
                 if old != new:
@@ -67,7 +78,6 @@ class CardListModel(QAbstractListModel):
                     idx = self.index(i, 0)
                     self.dataChanged.emit(idx, idx, [self.SavedRole])
             return
-        # Differential update when shrinking/expanding from shared prefix/suffix, else reset.
         old_len = len(self._rows)
         new_len = len(new_rows)
         if old_len == 0:

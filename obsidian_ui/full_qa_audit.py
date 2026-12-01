@@ -95,6 +95,14 @@ def make_bridge(view, state):
         def rarities(self):
             return view.rarities
 
+        @Property("QStringList", constant=True)
+        def variants(self):
+            return view.variants
+
+        @Property("QStringList", constant=True)
+        def sorts(self):
+            return view.sorts
+
         @Slot(int, result=str)
         def cardIdAt(self, row):
             return card_model.card_id_at(row)
@@ -116,6 +124,11 @@ def make_bridge(view, state):
         @Slot(str, str, bool)
         def filter(self, q, r, s):
             state.set_filter(q, r, s)
+            self.refresh()
+
+        @Slot(str, str, str, str, bool)
+        def filterCatalog(self, q, v, r, sb, s):
+            state.set_filter(q, r, s, variant=v, sort_by=sb)
             self.refresh()
 
         @Slot()

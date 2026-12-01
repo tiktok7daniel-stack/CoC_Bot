@@ -60,7 +60,7 @@ class EvidenceRefreshTests(unittest.TestCase):
         self.s.refresh_evidence()
         self.assertEqual(p.refresh(), (True, False))
         self.assertFalse(p.snapshot['research']['available'])
-        self.assertEqual(len(p.cards), 123)
+        self.assertEqual(len(p.cards), len(self.s.cards))
 
     def test_workspace_refreshes_evidence(self):
         self.file.unlink()

@@ -5,6 +5,10 @@ from datetime import datetime, timezone
 
 PAGES = ('Overview', 'Collection', 'Research', 'Activity', 'Settings', 'Help')
 WORKSPACES = ('royale', 'clans')
+VARIANTS = ('All', 'Base', 'Evolution', 'Hero')
+VARIANT_KEY = {'Base': 'base', 'Evolution': 'evo', 'Hero': 'hero'}
+SORTS = ('Name A–Z', 'Elixir Low–High', 'Elixir High–Low', 'Rarity')
+RARITY_ORDER = {'Champion': 0, 'Legendary': 1, 'Epic': 2, 'Rare': 3, 'Common': 4}
 DEFAULTS = {'workspace':'', 'page':'Overview', 'reduced_motion':False, 'large_text':False, 'saved':[]}
 
 def _atomic_exclusive_nt(path, data):
@@ -65,6 +69,7 @@ class State:
         self.path=Path(path); self.cards=data['cards']; self.research=copy.deepcopy(data['research']); self.sources=copy.deepcopy(data['sources']); self._evidence_loader=evidence_loader; self.version=data['version']; self.events=[]; self.notice=''
         self.by_id={c['id']:c for c in self.cards}
         if len(self.by_id)!=len(self.cards): raise ValueError('Duplicate card identity')
+        self._related=self._build_related_map()
         self.settings=copy.deepcopy(DEFAULTS)
         self._read_failed=False
         try:
@@ -79,7 +84,19 @@ class State:
         except (OSError,ValueError,TypeError):
             self._read_failed=True
             self.notice='Preferences could not be read. Defaults are in use. Reset preferences to recover.'
-        self.selected=''; self.query=''; self.rarity='All'; self.saved_only=False
+        self.selected=''; self.query=''; self.rarity='All'; self.variant='All'; self.sort_by='Name A–Z'; self.saved_only=False
+    def _build_related_map(self):
+        groups={}
+        for c in self.cards:
+            root_id=c.get('baseId') or c['id']
+            groups.setdefault(root_id,[]).append(c)
+        rel={}
+        order={'base':0,'evo':1,'hero':2}
+        for root_id,items in groups.items():
+            ordered=sorted(items,key=lambda x:(order.get(x.get('variant','base'),9),x['name'].casefold()))
+            for c in items:
+                rel[c['id']]=[{'id':o['id'],'name':o['name'],'variant':o.get('variant','base')} for o in ordered if o['id']!=c['id']]
+        return rel
     def log(self, text):
         self.events.insert(0,{'time':datetime.now(timezone.utc).strftime('%H:%M:%S UTC'),'message':text}); self.events=self.events[:200]
     def persist(self):
@@ -104,26 +121,62 @@ class State:
     def workspace(self,key):
         if key not in WORKSPACES: return False
         self.refresh_evidence()
-        self.settings['workspace']=key; self.settings['page']='Overview'; self.selected=''; self.query=''; self.rarity='All'; self.saved_only=False
+        self.settings['workspace']=key; self.settings['page']='Overview'; self.selected=''; self.query=''; self.rarity='All'; self.variant='All'; self.sort_by='Name A–Z'; self.saved_only=False
         self.log('Opened '+('Clash Royale' if key=='royale' else 'Clash of Clans')+' workspace'); self.persist(); return True
+    def _matches_query(self, c, q):
+        if not q: return True
+        q_space = q.replace('-', ' ')
+        if (q in c['name'].casefold() or q in c.get('slug','').casefold()
+                or q_space in c.get('slug','').casefold().replace('-', ' ')
+                or q in c.get('arena','').casefold() or q in c.get('kind','').casefold() or q in c.get('variant','').casefold()):
+            return True
+        for field in ('categories', 'roles', 'properties'):
+            for item in c.get(field, ()):
+                cf = item.casefold()
+                if q in cf or q_space in cf.replace('-', ' '):
+                    return True
+        return False
+    def _sort_key(self, c):
+        cost=c.get('cost')
+        if self.sort_by=='Elixir Low–High':
+            return (cost is None, cost if cost is not None else 99, c['name'].casefold(), c['id'])
+        if self.sort_by=='Elixir High–Low':
+            return (cost is None, -(cost if cost is not None else -1), c['name'].casefold(), c['id'])
+        if self.sort_by=='Rarity':
+            return (RARITY_ORDER.get(c.get('rarity',''),99), c['name'].casefold(), c['id'])
+        return (c['name'].casefold(), c['id'])
     def filter_cards(self):
         if self.settings['workspace']!='royale': return []
-        q=self.query.strip().casefold(); saved=set(self.settings['saved'])
-        return [dict(c,saved=c['id'] in saved) for c in sorted(self.cards,key=lambda c:c['name'].casefold()) if (not q or q in c['name'].casefold()) and (self.rarity=='All' or c['rarity']==self.rarity) and (not self.saved_only or c['id'] in saved)]
+        q=self.query.strip().casefold(); saved=set(self.settings['saved']); vkey=VARIANT_KEY.get(self.variant)
+        matched=[
+            dict(c,saved=c['id'] in saved)
+            for c in self.cards
+            if self._matches_query(c,q)
+            and (vkey is None or c.get('variant','base')==vkey)
+            and (self.rarity=='All' or c['rarity']==self.rarity)
+            and (not self.saved_only or c['id'] in saved)
+        ]
+        matched.sort(key=self._sort_key)
+        return matched
     def select(self,key):
         if self.settings['workspace']!='royale' or key not in {c['id'] for c in self.filter_cards()}: return False
         self.selected=key; return True
     def detail(self):
         if self.selected not in self.by_id or self.settings['workspace']!='royale': return {}
-        return dict(self.by_id[self.selected],saved=self.selected in self.settings['saved'])
+        c=self.by_id[self.selected]
+        return dict(c,saved=self.selected in self.settings['saved'],related=list(self._related.get(self.selected,())))
     def toggle_saved(self):
         if not self.detail(): return False
         s=set(self.settings['saved']); s.symmetric_difference_update({self.selected}); self.settings['saved']=sorted(s)
         if self.saved_only and self.selected not in s: self.selected=''
         self.log('Updated saved cards'); self.persist(); return True
-    def reset_filters(self): self.query=''; self.rarity='All'; self.saved_only=False; self.selected=''
-    def set_filter(self, query, rarity, saved):
-        self.query=str(query); self.rarity=rarity if rarity in ['All']+sorted({c['rarity'] for c in self.cards}) else 'All'; self.saved_only=bool(saved)
+    def reset_filters(self): self.query=''; self.rarity='All'; self.variant='All'; self.sort_by='Name A–Z'; self.saved_only=False; self.selected=''
+    def set_filter(self, query, rarity, saved, variant='All', sort_by='Name A–Z'):
+        self.query=str(query)
+        self.rarity=rarity if rarity in ['All']+sorted({c['rarity'] for c in self.cards}) else 'All'
+        self.variant=variant if variant in VARIANTS else 'All'
+        self.sort_by=sort_by if sort_by in SORTS else 'Name A–Z'
+        self.saved_only=bool(saved)
         if self.selected not in {c['id'] for c in self.filter_cards()}: self.selected=''
     def set_preference(self,key,value):
         if key not in ('reduced_motion','large_text') or type(value) is not bool: return False

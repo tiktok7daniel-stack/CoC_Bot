@@ -43,6 +43,10 @@ def main():
         def cardModel(self): return card_model
         @Property('QStringList',constant=True)
         def rarities(self): return view.rarities
+        @Property('QStringList',constant=True)
+        def variants(self): return view.variants
+        @Property('QStringList',constant=True)
+        def sorts(self): return view.sorts
         @Slot(int, result=str)
         def cardIdAt(self, row): return card_model.card_id_at(row)
         @Slot(str, result='QStringList')
@@ -53,6 +57,8 @@ def main():
         def workspace(self,s): state.workspace(s); self.refresh()
         @Slot(str,str,bool)
         def filter(self,q,r,s): state.set_filter(q,r,s); self.refresh()
+        @Slot(str,str,str,str,bool)
+        def filterCatalog(self,q,v,r,sb,s): state.set_filter(q,r,s,variant=v,sort_by=sb); self.refresh()
         @Slot()
         def clearFilters(self): state.reset_filters(); self.refresh()
         @Slot(str)
@@ -109,7 +115,7 @@ def main():
             # Invoke exposed QML control signal; actual mouse/keyboard tests are separate.
             obj('chooseRoyale').clicked.emit()
             require('Workspace chosen',state.settings['workspace']=='royale')
-            require('Collection loaded',len(view.cards)==123)
+            require('Collection loaded',len(view.cards)==len(data['cards']) and len(view.cards)>0)
         def collection():
             obj('navCollection').clicked.emit()
             require('Collection navigation',state.settings['page']=='Collection')

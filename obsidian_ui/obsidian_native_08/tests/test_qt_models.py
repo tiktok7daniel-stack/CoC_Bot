@@ -16,12 +16,16 @@ class CardListModelTests(unittest.TestCase):
 
     def test_sync_insert_saved_toggle_and_reset(self):
         m = self.CardListModel()
-        c1 = {"id": "knight", "name": "Knight", "rarity": "Common", "kind": "troop", "cost": 3, "saved": False}
-        c2 = {"id": "arrows", "name": "Arrows", "rarity": "Common", "kind": "spell", "cost": 3, "saved": False}
+        c1 = {"id": "knight", "name": "Knight", "rarity": "Common", "kind": "troop", "cost": 3, "costLabel": "3", "variant": "base", "arena": "Training Camp", "saved": False}
+        c2 = {"id": "mirror", "name": "Mirror", "rarity": "Epic", "kind": "spell", "cost": None, "costLabel": "?", "variant": "base", "arena": "Arena 12", "saved": False}
         m.sync([c1, c2])
         self.assertEqual(m.rowCount(), 2)
         self.assertEqual(m.card_id_at(0), "knight")
         self.assertEqual(m.data(m.index(0, 0), self.CardListModel.SavedRole), False)
+        self.assertEqual(m.data(m.index(1, 0), self.CardListModel.CostRole), -1)
+        self.assertEqual(m.data(m.index(1, 0), self.CardListModel.CostLabelRole), "?")
+        self.assertEqual(m.data(m.index(0, 0), self.CardListModel.VariantRole), "base")
+        self.assertEqual(m.data(m.index(0, 0), self.CardListModel.ArenaRole), "Training Camp")
 
         # Toggle saved in-place without resetting the model.
         resets = []

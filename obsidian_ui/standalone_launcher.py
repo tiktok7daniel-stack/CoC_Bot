@@ -143,6 +143,14 @@ def _build_bridge(ctx: Dict[str, Any]):
         def rarities(self):
             return view.rarities
 
+        @Property("QStringList", constant=True)
+        def variants(self):
+            return view.variants
+
+        @Property("QStringList", constant=True)
+        def sorts(self):
+            return view.sorts
+
         @Slot(int, result=str)
         def cardIdAt(self, row):
             return card_model.card_id_at(row)
@@ -168,6 +176,11 @@ def _build_bridge(ctx: Dict[str, Any]):
         @Slot(str, str, bool)
         def filter(self, query, rarity, saved):
             state.set_filter(query, rarity, saved)
+            self.refresh()
+
+        @Slot(str, str, str, str, bool)
+        def filterCatalog(self, query, variant, rarity, sort_by, saved):
+            state.set_filter(query, rarity, saved, variant=variant, sort_by=sort_by)
             self.refresh()
 
         @Slot()
@@ -279,8 +292,9 @@ def main(argv=None) -> int:
             bridge.navigate("Overview")
             report["workspace"] = ctx["state"].settings["workspace"]
             report["cards_loaded"] = len(ctx["presentation"].cards)
+            report["expected_cards"] = len(ctx["state"].cards)
             report["research_available"] = ctx["state"].research.get("available", False)
-            report["status"] = "PASS" if (not warnings and report["cards_loaded"] == 123 and report["research_available"]) else "FAIL"
+            report["status"] = "PASS" if (not warnings and report["cards_loaded"] == report["expected_cards"] and report["cards_loaded"] > 0 and report["research_available"]) else "FAIL"
             if args.report:
                 args.report.parent.mkdir(parents=True, exist_ok=True)
                 args.report.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

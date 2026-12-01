@@ -1,989 +1,6605 @@
 {
-  "version": "16.635",
+  "version": "deckshop-2026-12-01",
+  "meta": {
+    "source": "https://www.deckshop.pro/card/list",
+    "scraped_at": "2026-12-01",
+    "total": 186,
+    "counts": {
+      "base": 123,
+      "evo": 45,
+      "hero": 18
+    },
+    "artwork_policy": "Original monochrome SVG placeholders only; Supercell artwork excluded pending rights clearance."
+  },
   "cards": [
     {
       "id": "archer_queen",
+      "slug": "archer-queen",
       "name": "Archer Queen",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Champion",
       "cost": 5,
-      "kind": "hero",
-      "record_id": 26000072
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 17",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "lightning-bait",
+        "rocket-bait"
+      ],
+      "record_id": 26000072,
+      "artwork": "placeholder"
     },
     {
       "id": "archers",
+      "slug": "archers",
       "name": "Archers",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Common",
       "cost": 3,
+      "costLabel": "3",
       "kind": "troop",
-      "record_id": 26000001
+      "arena": "Arena 0",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000001,
+      "artwork": "placeholder"
     },
     {
       "id": "arrows",
+      "slug": "arrows",
       "name": "Arrows",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Common",
       "cost": 3,
+      "costLabel": "3",
       "kind": "spell",
-      "record_id": 28000001
+      "arena": "Arena 0",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "anti-air-spell"
+      ],
+      "record_id": 28000001,
+      "artwork": "placeholder"
     },
     {
       "id": "baby_dragon",
+      "slug": "baby-dragon",
       "name": "Baby Dragon",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Epic",
       "cost": 4,
+      "costLabel": "4",
       "kind": "troop",
-      "record_id": 26000015
+      "arena": "Arena 6",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000015,
+      "artwork": "placeholder"
     },
     {
       "id": "balloon",
+      "slug": "balloon",
       "name": "Balloon",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Epic",
       "cost": 5,
+      "costLabel": "5",
       "kind": "troop",
-      "record_id": 26000006
+      "arena": "Arena 7",
+      "categories": [
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "air-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000006,
+      "artwork": "placeholder"
     },
     {
       "id": "bandit",
+      "slug": "bandit",
       "name": "Bandit",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Legendary",
       "cost": 3,
+      "costLabel": "3",
       "kind": "troop",
-      "record_id": 26000046
+      "arena": "Arena 13",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000046,
+      "artwork": "placeholder"
     },
     {
       "id": "barbarian_barrel",
+      "slug": "barbarian-barrel",
       "name": "Barbarian Barrel",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Epic",
       "cost": 2,
+      "costLabel": "2",
       "kind": "spell",
-      "record_id": 28000015
+      "arena": "Arena 9",
+      "categories": [
+        "Spells",
+        "Direct damage",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "ground-attacking-splash",
+        "ground-troop",
+        "melee-short",
+        "cycle-card"
+      ],
+      "record_id": 28000015,
+      "artwork": "placeholder"
     },
     {
       "id": "barbarian_hut",
+      "slug": "barbarian-hut",
       "name": "Barbarian Hut",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Rare",
-      "cost": 7,
+      "cost": 6,
+      "costLabel": "6",
       "kind": "building",
-      "record_id": 27000005
+      "arena": "Arena 9",
+      "categories": [
+        "Buildings",
+        "Spawners"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "spawner-building",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000005,
+      "artwork": "placeholder"
     },
     {
       "id": "barbarians",
+      "slug": "barbarians",
       "name": "Barbarians",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Common",
       "cost": 5,
+      "costLabel": "5",
       "kind": "troop",
-      "record_id": 26000008
+      "arena": "Arena 3",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000008,
+      "artwork": "placeholder"
     },
     {
       "id": "bats",
+      "slug": "bats",
       "name": "Bats",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Common",
       "cost": 2,
+      "costLabel": "2",
       "kind": "troop",
-      "record_id": 26000049
+      "arena": "Arena 5",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000049,
+      "artwork": "placeholder"
     },
     {
       "id": "battle_healer",
+      "slug": "battle-healer",
       "name": "Battle Healer",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Rare",
       "cost": 4,
+      "costLabel": "4",
       "kind": "troop",
-      "record_id": 26000068
+      "arena": "Arena 8",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "melee-long",
+        "heals",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000068,
+      "artwork": "placeholder"
     },
     {
       "id": "battle_ram",
+      "slug": "battle-ram",
       "name": "Battle Ram",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Rare",
       "cost": 4,
-      "kind": "troop",
-      "record_id": 26000036
-    },
-    {
-      "id": "bomber",
-      "name": "Bomber",
-      "rarity": "Common",
-      "cost": 2,
-      "kind": "troop",
-      "record_id": 26000013
-    },
-    {
-      "id": "bomb_tower",
-      "name": "Bomb Tower",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000004
-    },
-    {
-      "id": "bowler",
-      "name": "Bowler",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000034
-    },
-    {
-      "id": "cannon",
-      "name": "Cannon",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "building",
-      "record_id": 27000000
-    },
-    {
-      "id": "cannon_cart",
-      "name": "Cannon Cart",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000054
-    },
-    {
-      "id": "clone",
-      "name": "Clone",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000013
-    },
-    {
-      "id": "dart_goblin",
-      "name": "Dart Goblin",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000027
-    },
-    {
-      "id": "dark_prince",
-      "name": "Dark Prince",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000040
-    },
-    {
-      "id": "earthquake",
-      "name": "Earthquake",
-      "rarity": "Rare",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000014
-    },
-    {
-      "id": "electro_dragon",
-      "name": "Electro Dragon",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000063
-    },
-    {
-      "id": "electro_giant",
-      "name": "Electro Giant",
-      "rarity": "Epic",
-      "cost": 7,
-      "kind": "troop",
-      "record_id": 26000085
-    },
-    {
-      "id": "electro_spirit",
-      "name": "Electro Spirit",
-      "rarity": "Common",
-      "cost": 1,
-      "kind": "troop",
-      "record_id": 26000084
-    },
-    {
-      "id": "electro_wizard",
-      "name": "Electro Wizard",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000042
-    },
-    {
-      "id": "elite_barbarians",
-      "name": "Elite Barbarians",
-      "rarity": "Common",
-      "cost": 6,
-      "kind": "troop",
-      "record_id": 26000043
-    },
-    {
-      "id": "elixir_collector",
-      "name": "Elixir Collector",
-      "rarity": "Rare",
-      "cost": 6,
-      "kind": "building",
-      "record_id": 27000007
-    },
-    {
-      "id": "elixir_golem",
-      "name": "Elixir Golem",
-      "rarity": "Rare",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000067
-    },
-    {
-      "id": "executioner",
-      "name": "Executioner",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000045
-    },
-    {
-      "id": "fire_spirit",
-      "name": "Fire Spirit",
-      "rarity": "Common",
-      "cost": 1,
-      "kind": "troop",
-      "record_id": 26000031
-    },
-    {
-      "id": "fireball",
-      "name": "Fireball",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "spell",
-      "record_id": 28000000
-    },
-    {
-      "id": "firecracker",
-      "name": "Firecracker",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000064
-    },
-    {
-      "id": "fisherman",
-      "name": "Fisherman",
-      "rarity": "Legendary",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000061
-    },
-    {
-      "id": "flying_machine",
-      "name": "Flying Machine",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000057
-    },
-    {
-      "id": "freeze",
-      "name": "Freeze",
-      "rarity": "Epic",
-      "cost": 4,
-      "kind": "spell",
-      "record_id": 28000005
-    },
-    {
-      "id": "furnace",
-      "name": "Furnace",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000010
-    },
-    {
-      "id": "giant",
-      "name": "Giant",
-      "rarity": "Rare",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000003
-    },
-    {
-      "id": "giant_skeleton",
-      "name": "Giant Skeleton",
-      "rarity": "Epic",
-      "cost": 6,
-      "kind": "troop",
-      "record_id": 26000020
-    },
-    {
-      "id": "giant_snowball",
-      "name": "Giant Snowball",
-      "rarity": "Common",
-      "cost": 2,
-      "kind": "spell",
-      "record_id": 28000017
-    },
-    {
-      "id": "goblins",
-      "name": "Goblins",
-      "rarity": "Common",
-      "cost": 2,
-      "kind": "troop",
-      "record_id": 26000002
-    },
-    {
-      "id": "goblin_barrel",
-      "name": "Goblin Barrel",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000004
-    },
-    {
-      "id": "goblin_cage",
-      "name": "Goblin Cage",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000012
-    },
-    {
-      "id": "goblin_drill",
-      "name": "Goblin Drill",
-      "rarity": "Epic",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000013
-    },
-    {
-      "id": "goblin_gang",
-      "name": "Goblin Gang",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000041
-    },
-    {
-      "id": "goblin_giant",
-      "name": "Goblin Giant",
-      "rarity": "Epic",
-      "cost": 6,
-      "kind": "troop",
-      "record_id": 26000060
-    },
-    {
-      "id": "goblin_hut",
-      "name": "Goblin Hut",
-      "rarity": "Rare",
-      "cost": 5,
-      "kind": "building",
-      "record_id": 27000001
-    },
-    {
-      "id": "golden_knight",
-      "name": "Golden Knight",
-      "rarity": "Champion",
-      "cost": 4,
-      "kind": "hero",
-      "record_id": 26000074
-    },
-    {
-      "id": "golem",
-      "name": "Golem",
-      "rarity": "Epic",
-      "cost": 8,
-      "kind": "troop",
-      "record_id": 26000009
-    },
-    {
-      "id": "graveyard",
-      "name": "Graveyard",
-      "rarity": "Legendary",
-      "cost": 5,
-      "kind": "spell",
-      "record_id": 28000010
-    },
-    {
-      "id": "guards",
-      "name": "Guards",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000025
-    },
-    {
-      "id": "heal_spirit",
-      "name": "Heal Spirit",
-      "rarity": "Rare",
-      "cost": 1,
-      "kind": "spell",
-      "record_id": 28000016
-    },
-    {
-      "id": "hog_rider",
-      "name": "Hog Rider",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000021
-    },
-    {
-      "id": "hunter",
-      "name": "Hunter",
-      "rarity": "Epic",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000044
-    },
-    {
-      "id": "ice_golem",
-      "name": "Ice Golem",
-      "rarity": "Rare",
-      "cost": 2,
-      "kind": "troop",
-      "record_id": 26000038
-    },
-    {
-      "id": "ice_spirit",
-      "name": "Ice Spirit",
-      "rarity": "Common",
-      "cost": 1,
-      "kind": "troop",
-      "record_id": 26000030
-    },
-    {
-      "id": "ice_wizard",
-      "name": "Ice Wizard",
-      "rarity": "Legendary",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000023
-    },
-    {
-      "id": "inferno_dragon",
-      "name": "Inferno Dragon",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000037
-    },
-    {
-      "id": "inferno_tower",
-      "name": "Inferno Tower",
-      "rarity": "Rare",
-      "cost": 5,
-      "kind": "building",
-      "record_id": 27000003
-    },
-    {
-      "id": "knight",
-      "name": "Knight",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000000
-    },
-    {
-      "id": "lava_hound",
-      "name": "Lava Hound",
-      "rarity": "Legendary",
-      "cost": 7,
-      "kind": "troop",
-      "record_id": 26000029
-    },
-    {
-      "id": "lightning",
-      "name": "Lightning",
-      "rarity": "Epic",
-      "cost": 6,
-      "kind": "spell",
-      "record_id": 28000007
-    },
-    {
-      "id": "little_prince",
-      "name": "Little Prince",
-      "rarity": "Champion",
-      "cost": 3,
-      "kind": "hero",
-      "record_id": 26000093
-    },
-    {
-      "id": "lumberjack",
-      "name": "Lumberjack",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000035
-    },
-    {
-      "id": "magic_archer",
-      "name": "Magic Archer",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000062
-    },
-    {
-      "id": "mega_knight",
-      "name": "Mega Knight",
-      "rarity": "Legendary",
-      "cost": 7,
-      "kind": "troop",
-      "record_id": 26000055
-    },
-    {
-      "id": "mega_minion",
-      "name": "Mega Minion",
-      "rarity": "Rare",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000039
-    },
-    {
-      "id": "mighty_miner",
-      "name": "Mighty Miner",
-      "rarity": "Champion",
-      "cost": 4,
-      "kind": "hero",
-      "record_id": 26000065
-    },
-    {
-      "id": "miner",
-      "name": "Miner",
-      "rarity": "Legendary",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000032
-    },
-    {
-      "id": "minions",
-      "name": "Minions",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000005
-    },
-    {
-      "id": "minion_horde",
-      "name": "Minion Horde",
-      "rarity": "Common",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000022
-    },
-    {
-      "id": "minipekka",
-      "name": "Minipekka",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000018
-    },
-    {
-      "id": "mirror",
-      "name": "Mirror",
-      "rarity": "Epic",
-      "cost": -1,
-      "kind": "spell",
-      "record_id": 28000006
-    },
-    {
-      "id": "monk",
-      "name": "Monk",
-      "rarity": "Champion",
-      "cost": 5,
-      "kind": "hero",
-      "record_id": 26000077
-    },
-    {
-      "id": "mortar",
-      "name": "Mortar",
-      "rarity": "Common",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000002
-    },
-    {
-      "id": "mother_witch",
-      "name": "Mother Witch",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000083
-    },
-    {
-      "id": "musketeer",
-      "name": "Musketeer",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000014
-    },
-    {
-      "id": "night_witch",
-      "name": "Night Witch",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000048
-    },
-    {
-      "id": "pekka",
-      "name": "P.E.K.K.A",
-      "rarity": "Epic",
-      "cost": 7,
-      "kind": "troop",
-      "record_id": 26000004
-    },
-    {
-      "id": "phoenix",
-      "name": "Phoenix",
-      "rarity": "Legendary",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000087
-    },
-    {
-      "id": "poison",
-      "name": "Poison",
-      "rarity": "Epic",
-      "cost": 4,
-      "kind": "spell",
-      "record_id": 28000009
-    },
-    {
-      "id": "prince",
-      "name": "Prince",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000016
-    },
-    {
-      "id": "princess",
-      "name": "Princess",
-      "rarity": "Legendary",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000026
-    },
-    {
-      "id": "rage",
-      "name": "Rage",
-      "rarity": "Epic",
-      "cost": 2,
-      "kind": "spell",
-      "record_id": 28000002
-    },
-    {
-      "id": "ram_rider",
-      "name": "Ram Rider",
-      "rarity": "Legendary",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000051
-    },
-    {
-      "id": "rascals",
-      "name": "Rascals",
-      "rarity": "Common",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000053
-    },
-    {
-      "id": "rocket",
-      "name": "Rocket",
-      "rarity": "Rare",
-      "cost": 6,
-      "kind": "spell",
-      "record_id": 28000003
-    },
-    {
-      "id": "royal_delivery",
-      "name": "Royal Delivery",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000018
-    },
-    {
-      "id": "royal_ghost",
-      "name": "Royal Ghost",
-      "rarity": "Legendary",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000050
-    },
-    {
-      "id": "royal_giant",
-      "name": "Royal Giant",
-      "rarity": "Common",
-      "cost": 6,
-      "kind": "troop",
-      "record_id": 26000024
-    },
-    {
-      "id": "royal_hogs",
-      "name": "Royal Hogs",
-      "rarity": "Rare",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000059
-    },
-    {
-      "id": "royal_recruits",
-      "name": "Royal Recruits",
-      "rarity": "Common",
-      "cost": 7,
-      "kind": "troop",
-      "record_id": 26000047
-    },
-    {
-      "id": "skeletons",
-      "name": "Skeletons",
-      "rarity": "Common",
-      "cost": 1,
-      "kind": "troop",
-      "record_id": 26000010
-    },
-    {
-      "id": "skeleton_army",
-      "name": "Skeleton Army",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000012
-    },
-    {
-      "id": "skeleton_barrel",
-      "name": "Skeleton Barrel",
-      "rarity": "Common",
-      "cost": 3,
-      "kind": "troop",
-      "record_id": 26000056
-    },
-    {
-      "id": "skeleton_dragons",
-      "name": "Skeleton Dragons",
-      "rarity": "Common",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000080
-    },
-    {
-      "id": "skeleton_king",
-      "name": "Skeleton King",
-      "rarity": "Champion",
-      "cost": 4,
-      "kind": "hero",
-      "record_id": 26000069
-    },
-    {
-      "id": "sparky",
-      "name": "Sparky",
-      "rarity": "Legendary",
-      "cost": 6,
-      "kind": "troop",
-      "record_id": 26000033
-    },
-    {
-      "id": "spear_goblins",
-      "name": "Spear Goblins",
-      "rarity": "Common",
-      "cost": 2,
-      "kind": "troop",
-      "record_id": 26000019
-    },
-    {
-      "id": "tesla",
-      "name": "Tesla",
-      "rarity": "Common",
-      "cost": 4,
-      "kind": "building",
-      "record_id": 27000006
-    },
-    {
-      "id": "the_log",
-      "name": "The Log",
-      "rarity": "Legendary",
-      "cost": 2,
-      "kind": "spell",
-      "record_id": 28000011
-    },
-    {
-      "id": "three_musketeers",
-      "name": "Three Musketeers",
-      "rarity": "Rare",
-      "cost": 9,
-      "kind": "troop",
-      "record_id": 26000028
-    },
-    {
-      "id": "tombstone",
-      "name": "Tombstone",
-      "rarity": "Rare",
-      "cost": 3,
-      "kind": "building",
-      "record_id": 27000009
-    },
-    {
-      "id": "tornado",
-      "name": "Tornado",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000012
-    },
-    {
-      "id": "valkyrie",
-      "name": "Valkyrie",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000011
-    },
-    {
-      "id": "wall_breakers",
-      "name": "Wall Breakers",
-      "rarity": "Epic",
-      "cost": 2,
-      "kind": "troop",
-      "record_id": 26000058
-    },
-    {
-      "id": "witch",
-      "name": "Witch",
-      "rarity": "Epic",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000007
-    },
-    {
-      "id": "wizard",
-      "name": "Wizard",
-      "rarity": "Rare",
-      "cost": 5,
-      "kind": "troop",
-      "record_id": 26000017
-    },
-    {
-      "id": "x_bow",
-      "name": "X-Bow",
-      "rarity": "Epic",
-      "cost": 6,
-      "kind": "building",
-      "record_id": 27000008
-    },
-    {
-      "id": "zap",
-      "name": "Zap",
-      "rarity": "Common",
-      "cost": 2,
-      "kind": "spell",
-      "record_id": 28000008
-    },
-    {
-      "id": "zappies",
-      "name": "Zappies",
-      "rarity": "Rare",
-      "cost": 4,
-      "kind": "troop",
-      "record_id": 26000052
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 3",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "building-chaser",
+        "charges",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000036,
+      "artwork": "placeholder"
     },
     {
       "id": "berserker",
+      "slug": "berserker",
       "name": "Berserker",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Common",
       "cost": 2,
+      "costLabel": "2",
       "kind": "troop",
-      "record_id": 26000102
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "melee-short",
+        "cycle-card",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000102,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "bomb_tower",
+      "slug": "bomb-tower",
+      "name": "Bomb Tower",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 4",
+      "categories": [
+        "Buildings",
+        "Defensive towers"
+      ],
+      "roles": [
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "ground-attacking-splash",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000004,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "bomber",
+      "slug": "bomber",
+      "name": "Bomber",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment"
+      ],
+      "properties": [
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000013,
+      "artwork": "placeholder"
     },
     {
       "id": "boss_bandit",
+      "slug": "boss-bandit",
       "name": "Boss Bandit",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Champion",
       "cost": 6,
-      "kind": "hero",
-      "record_id": 26000103
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 17",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "can-activate-king",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000103,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "bowler",
+      "slug": "bowler",
+      "name": "Bowler",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "has-knockback",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000034,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "cannon",
+      "slug": "cannon",
+      "name": "Cannon",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "building",
+      "arena": "Arena 3",
+      "categories": [
+        "Buildings",
+        "Defensive towers",
+        "Ranged"
+      ],
+      "roles": [
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "ranged-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000000,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "cannon_cart",
+      "slug": "cannon-cart",
+      "name": "Cannon Cart",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 15",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "ranged-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000054,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "clone",
+      "slug": "clone",
+      "name": "Clone",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 15",
+      "categories": [
+        "Spells"
+      ],
+      "roles": [
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "spell",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 28000013,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "dark_prince",
+      "slug": "dark-prince",
+      "name": "Dark Prince",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "charges",
+        "can-activate-king",
+        "zap-bait",
+        "log-bait",
+        "lightning-bait",
+        "tornado-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000040,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "dart_goblin",
+      "slug": "dart-goblin",
+      "name": "Dart Goblin",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000027,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "earthquake",
+      "slug": "earthquake",
+      "name": "Earthquake",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 12",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "ground-attacking-splash",
+        "medium-damage-spell"
+      ],
+      "record_id": 28000014,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "electro_dragon",
+      "slug": "electro-dragon",
+      "name": "Electro Dragon",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "air-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "resets-charge",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000063,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "electro_giant",
+      "slug": "electro-giant",
+      "name": "Electro Giant",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "resets",
+        "building-chaser",
+        "melee-medium"
+      ],
+      "record_id": 26000085,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "electro_spirit",
+      "slug": "electro-spirit",
+      "name": "Electro Spirit",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "resets",
+        "cycle-card",
+        "resets-charge",
+        "can-activate-king",
+        "arrows-bait",
+        "log-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000084,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "electro_wizard",
+      "slug": "electro-wizard",
+      "name": "Electro Wizard",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "resets-charge",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000042,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "elite_barbarians",
+      "slug": "elite-barbarians",
+      "name": "Elite Barbarians",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "strong-when-overleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000043,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "elixir_collector",
+      "slug": "elixir-collector",
+      "name": "Elixir Collector",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "building",
+      "arena": "Arena 15",
+      "categories": [
+        "Buildings"
+      ],
+      "roles": [
+        "elixir-investment",
+        "pump-response",
+        "level-independent"
+      ],
+      "properties": [
+        "building",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait"
+      ],
+      "record_id": 27000007,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "elixir_golem",
+      "slug": "elixir-golem",
+      "name": "Elixir Golem",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "building-chaser",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000067,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_archers",
+      "slug": "evo-archers",
+      "name": "Evo Archers",
+      "variant": "evo",
+      "baseId": "archers",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_baby_dragon",
+      "slug": "evo-baby-dragon",
+      "name": "Evo Baby Dragon",
+      "variant": "evo",
+      "baseId": "baby_dragon",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_barbarians",
+      "slug": "evo-barbarians",
+      "name": "Evo Barbarians",
+      "variant": "evo",
+      "baseId": "barbarians",
+      "rarity": "Common",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 3",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_bats",
+      "slug": "evo-bats",
+      "name": "Evo Bats",
+      "variant": "evo",
+      "baseId": "bats",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 5",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_battle_ram",
+      "slug": "evo-battle-ram",
+      "name": "Evo Battle Ram",
+      "variant": "evo",
+      "baseId": "battle_ram",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 3",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "has-knockback",
+        "building-chaser",
+        "charges",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_bomber",
+      "slug": "evo-bomber",
+      "name": "Evo Bomber",
+      "variant": "evo",
+      "baseId": "bomber",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment"
+      ],
+      "properties": [
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_cannon",
+      "slug": "evo-cannon",
+      "name": "Evo Cannon",
+      "variant": "evo",
+      "baseId": "cannon",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "building",
+      "arena": "Arena 3",
+      "categories": [
+        "Buildings",
+        "Defensive towers",
+        "Ranged"
+      ],
+      "roles": [
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "ranged-troop",
+        "has-knockback",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_dart_goblin",
+      "slug": "evo-dart-goblin",
+      "name": "Evo Dart Goblin",
+      "variant": "evo",
+      "baseId": "dart_goblin",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_electro_dragon",
+      "slug": "evo-electro-dragon",
+      "name": "Evo Electro Dragon",
+      "variant": "evo",
+      "baseId": "electro_dragon",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "air-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "resets-charge",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_electro_giant",
+      "slug": "evo-electro-giant",
+      "name": "Evo Electro Giant",
+      "variant": "evo",
+      "baseId": "electro_giant",
+      "rarity": "Epic",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "resets",
+        "building-chaser",
+        "melee-medium"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_elite_barbarians",
+      "slug": "evo-elite-barbarians",
+      "name": "Evo Elite Barbarians",
+      "variant": "evo",
+      "baseId": "elite_barbarians",
+      "rarity": "Common",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "strong-when-overleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_executioner",
+      "slug": "evo-executioner",
+      "name": "Evo Executioner",
+      "variant": "evo",
+      "baseId": "executioner",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "has-knockback",
+        "anti-air-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_firecracker",
+      "slug": "evo-firecracker",
+      "name": "Evo Firecracker",
+      "variant": "evo",
+      "baseId": "firecracker",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_furnace",
+      "slug": "evo-furnace",
+      "name": "Evo Furnace",
+      "variant": "evo",
+      "baseId": "furnace",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "spawner-troop"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_giant",
+      "slug": "evo-giant",
+      "name": "Evo Giant",
+      "variant": "evo",
+      "baseId": "giant",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "tornado-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_giant_snowball",
+      "slug": "evo-giant-snowball",
+      "name": "Evo Giant Snowball",
+      "variant": "evo",
+      "baseId": "giant_snowball",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 8",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "has-knockback",
+        "anti-air-spell",
+        "cycle-card"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_goblin_barrel",
+      "slug": "evo-goblin-barrel",
+      "name": "Evo Goblin Barrel",
+      "variant": "evo",
+      "baseId": "goblin_barrel",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 6",
+      "categories": [
+        "Spells",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "strong-when-overleveled",
+        "weak-when-underleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "spell",
+        "ground-troop",
+        "melee-short",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_goblin_cage",
+      "slug": "evo-goblin-cage",
+      "name": "Evo Goblin Cage",
+      "variant": "evo",
+      "baseId": "goblin_cage",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 1",
+      "categories": [
+        "Buildings",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_goblin_drill",
+      "slug": "evo-goblin-drill",
+      "name": "Evo Goblin Drill",
+      "variant": "evo",
+      "baseId": "goblin_drill",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 14",
+      "categories": [
+        "Buildings",
+        "Spawners"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "spawner-building",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_goblin_giant",
+      "slug": "evo-goblin-giant",
+      "name": "Evo Goblin Giant",
+      "variant": "evo",
+      "baseId": "goblin_giant",
+      "rarity": "Epic",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "ranged-troop",
+        "building-chaser",
+        "anti-air-troop",
+        "zap-bait",
+        "melee-medium",
+        "spawner-troop"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_hunter",
+      "slug": "evo-hunter",
+      "name": "Evo Hunter",
+      "variant": "evo",
+      "baseId": "hunter",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_ice_spirit",
+      "slug": "evo-ice-spirit",
+      "name": "Evo Ice Spirit",
+      "variant": "evo",
+      "baseId": "ice_spirit",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 8",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "resets",
+        "cycle-card",
+        "resets-charge",
+        "arrows-bait",
+        "log-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_inferno_dragon",
+      "slug": "evo-inferno-dragon",
+      "name": "Evo Inferno Dragon",
+      "variant": "evo",
+      "baseId": "inferno_dragon",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_knight",
+      "slug": "evo-knight",
+      "name": "Evo Knight",
+      "variant": "evo",
+      "baseId": "knight",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "lightning-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_lumberjack",
+      "slug": "evo-lumberjack",
+      "name": "Evo Lumberjack",
+      "variant": "evo",
+      "baseId": "lumberjack",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_mega_knight",
+      "slug": "evo-mega-knight",
+      "name": "Evo Mega Knight",
+      "variant": "evo",
+      "baseId": "mega_knight",
+      "rarity": "Legendary",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "has-knockback",
+        "melee-medium"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_minion_horde",
+      "slug": "evo-minion-horde",
+      "name": "Evo Minion Horde",
+      "variant": "evo",
+      "baseId": "minion_horde",
+      "rarity": "Common",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_mirror",
+      "slug": "evo-mirror",
+      "name": "Evo Mirror",
+      "variant": "evo",
+      "baseId": "mirror",
+      "rarity": "Epic",
+      "cost": null,
+      "costLabel": "?",
+      "kind": "spell",
+      "arena": "Arena 15",
+      "categories": [
+        "Spells"
+      ],
+      "roles": [],
+      "properties": [
+        "spell"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_mortar",
+      "slug": "evo-mortar",
+      "name": "Evo Mortar",
+      "variant": "evo",
+      "baseId": "mortar",
+      "rarity": "Common",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 5",
+      "categories": [
+        "Buildings",
+        "Siege buildings"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "ground-attacking-splash",
+        "spawner-building",
+        "siege-tower",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_musketeer",
+      "slug": "evo-musketeer",
+      "name": "Evo Musketeer",
+      "variant": "evo",
+      "baseId": "musketeer",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_pekka",
+      "slug": "evo-pekka",
+      "name": "Evo P.E.K.K.A",
+      "variant": "evo",
+      "baseId": "pekka",
+      "rarity": "Epic",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_princess",
+      "slug": "evo-princess",
+      "name": "Evo Princess",
+      "variant": "evo",
+      "baseId": "princess",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "strong-when-overleveled",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_royal_ghost",
+      "slug": "evo-royal-ghost",
+      "name": "Evo Royal Ghost",
+      "variant": "evo",
+      "baseId": "royal_ghost",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_royal_giant",
+      "slug": "evo-royal-giant",
+      "name": "Evo Royal Giant",
+      "variant": "evo",
+      "baseId": "royal_giant",
+      "rarity": "Common",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "strong-when-overleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "has-knockback",
+        "building-chaser",
+        "zap-bait",
+        "log-bait",
+        "tornado-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_royal_hogs",
+      "slug": "evo-royal-hogs",
+      "name": "Evo Royal Hogs",
+      "variant": "evo",
+      "baseId": "royal_hogs",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_royal_recruits",
+      "slug": "evo-royal-recruits",
+      "name": "Evo Royal Recruits",
+      "variant": "evo",
+      "baseId": "royal_recruits",
+      "rarity": "Common",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "charges",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_skeleton_army",
+      "slug": "evo-skeleton-army",
+      "name": "Evo Skeleton Army",
+      "variant": "evo",
+      "baseId": "skeleton_army",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "strong-when-overleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_skeleton_barrel",
+      "slug": "evo-skeleton-barrel",
+      "name": "Evo Skeleton Barrel",
+      "variant": "evo",
+      "baseId": "skeleton_barrel",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_skeletons",
+      "slug": "evo-skeletons",
+      "name": "Evo Skeletons",
+      "variant": "evo",
+      "baseId": "skeletons",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "ground-troop",
+        "melee-short",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_tesla",
+      "slug": "evo-tesla",
+      "name": "Evo Tesla",
+      "variant": "evo",
+      "baseId": "tesla",
+      "rarity": "Common",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 10",
+      "categories": [
+        "Buildings",
+        "Defensive towers"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "resets",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "lightning-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_valkyrie",
+      "slug": "evo-valkyrie",
+      "name": "Evo Valkyrie",
+      "variant": "evo",
+      "baseId": "valkyrie",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "lightning-bait",
+        "rocket-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_wall_breakers",
+      "slug": "evo-wall-breakers",
+      "name": "Evo Wall Breakers",
+      "variant": "evo",
+      "baseId": "wall_breakers",
+      "rarity": "Epic",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_witch",
+      "slug": "evo-witch",
+      "name": "Evo Witch",
+      "variant": "evo",
+      "baseId": "witch",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_wizard",
+      "slug": "evo-wizard",
+      "name": "Evo Wizard",
+      "variant": "evo",
+      "baseId": "wizard",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "has-knockback",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "evo_zap",
+      "slug": "evo-zap",
+      "name": "Evo Zap",
+      "variant": "evo",
+      "baseId": "zap",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 5",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "resets",
+        "anti-air-spell",
+        "cycle-card",
+        "resets-charge"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "executioner",
+      "slug": "executioner",
+      "name": "Executioner",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000045,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "fire_spirit",
+      "slug": "fire-spirit",
+      "name": "Fire Spirit",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "anti-air-troop",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000031,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "fireball",
+      "slug": "fireball",
+      "name": "Fireball",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "spell",
+      "arena": "Arena 0",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response",
+        "strong-when-overleveled",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "has-knockback",
+        "anti-air-spell",
+        "medium-damage-spell"
+      ],
+      "record_id": 28000000,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "firecracker",
+      "slug": "firecracker",
+      "name": "Firecracker",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000064,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "fisherman",
+      "slug": "fisherman",
+      "name": "Fisherman",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 15",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "ranged-troop",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000061,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "flying_machine",
+      "slug": "flying-machine",
+      "name": "Flying Machine",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 5",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000057,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "freeze",
+      "slug": "freeze",
+      "name": "Freeze",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "spell",
+      "arena": "Arena 8",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "resets",
+        "anti-air-spell",
+        "resets-charge"
+      ],
+      "record_id": 28000005,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "furnace",
+      "slug": "furnace",
+      "name": "Furnace",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 10",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "spawner-troop"
+      ],
+      "record_id": 27000010,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "giant",
+      "slug": "giant",
+      "name": "Giant",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "tornado-bait"
+      ],
+      "record_id": 26000003,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "giant_skeleton",
+      "slug": "giant-skeleton",
+      "name": "Giant Skeleton",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 8",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "melee-short",
+        "can-activate-king",
+        "log-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000020,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "giant_snowball",
+      "slug": "giant-snowball",
+      "name": "Giant Snowball",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 8",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "has-knockback",
+        "anti-air-spell",
+        "cycle-card"
+      ],
+      "record_id": 28000017,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_barrel",
+      "slug": "goblin-barrel",
+      "name": "Goblin Barrel",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 6",
+      "categories": [
+        "Spells",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "strong-when-overleveled",
+        "weak-when-underleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "spell",
+        "ground-troop",
+        "melee-short",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 28000004,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_cage",
+      "slug": "goblin-cage",
+      "name": "Goblin Cage",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 1",
+      "categories": [
+        "Buildings",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000012,
+      "artwork": "placeholder"
     },
     {
       "id": "goblin_curse",
+      "slug": "goblin-curse",
       "name": "Goblin Curse",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Epic",
       "cost": 2,
+      "costLabel": "2",
       "kind": "spell",
-      "record_id": 28000024
+      "arena": "Arena 14",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "anti-air-spell",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait"
+      ],
+      "record_id": 28000024,
+      "artwork": "placeholder"
     },
     {
       "id": "goblin_demolisher",
+      "slug": "goblin-demolisher",
       "name": "Goblin Demolisher",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Rare",
       "cost": 4,
+      "costLabel": "4",
       "kind": "troop",
-      "record_id": 26000095
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "charges",
+        "log-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000095,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_drill",
+      "slug": "goblin-drill",
+      "name": "Goblin Drill",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 14",
+      "categories": [
+        "Buildings",
+        "Spawners"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "spawner-building",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000013,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_gang",
+      "slug": "goblin-gang",
+      "name": "Goblin Gang",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000041,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_giant",
+      "slug": "goblin-giant",
+      "name": "Goblin Giant",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "ranged-troop",
+        "building-chaser",
+        "anti-air-troop",
+        "zap-bait",
+        "melee-medium"
+      ],
+      "record_id": 26000060,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblin_hut",
+      "slug": "goblin-hut",
+      "name": "Goblin Hut",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 1",
+      "categories": [
+        "Buildings",
+        "Spawners",
+        "Ranged"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "ranged-troop",
+        "spawner-building",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000001,
+      "artwork": "placeholder"
     },
     {
       "id": "goblin_machine",
+      "slug": "goblin-machine",
       "name": "Goblin Machine",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Legendary",
       "cost": 5,
+      "costLabel": "5",
       "kind": "troop",
-      "record_id": 26000096
+      "arena": "Arena 15",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "melee-medium"
+      ],
+      "record_id": 26000096,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "goblins",
+      "slug": "goblins",
+      "name": "Goblins",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 1",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000002,
+      "artwork": "placeholder"
     },
     {
       "id": "goblinstein",
+      "slug": "goblinstein",
       "name": "Goblinstein",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Champion",
       "cost": 5,
-      "kind": "hero",
-      "record_id": 26000099
-    },
-    {
-      "id": "suspicious_bush",
-      "name": "Suspicious Bush",
-      "rarity": "Rare",
-      "cost": 2,
+      "costLabel": "5",
       "kind": "troop",
-      "record_id": 26000097
+      "arena": "Arena 18",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "ranged-troop",
+        "resets",
+        "building-chaser",
+        "anti-air-troop",
+        "lightning-bait",
+        "melee-medium"
+      ],
+      "record_id": 26000099,
+      "artwork": "placeholder"
     },
     {
-      "id": "vines",
-      "name": "Vines",
-      "rarity": "Epic",
-      "cost": 3,
-      "kind": "spell",
-      "record_id": 28000026
-    },
-    {
-      "id": "rune_giant",
-      "name": "Rune Giant",
-      "rarity": "Not recorded",
+      "id": "golden_knight",
+      "slug": "golden-knight",
+      "name": "Golden Knight",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Champion",
       "cost": 4,
+      "costLabel": "4",
       "kind": "troop",
-      "record_id": 0
+      "arena": "Arena 16",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "charges",
+        "can-activate-king",
+        "melee-medium"
+      ],
+      "record_id": 26000074,
+      "artwork": "placeholder"
     },
     {
-      "id": "spirit_empress",
-      "name": "Spirit Empress",
-      "rarity": "Not recorded",
-      "cost": 6,
+      "id": "golem",
+      "slug": "golem",
+      "name": "Golem",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 8,
+      "costLabel": "8",
       "kind": "troop",
-      "record_id": 0
+      "arena": "Arena 10",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king"
+      ],
+      "record_id": 26000009,
+      "artwork": "placeholder"
     },
     {
-      "id": "void",
-      "name": "Void",
-      "rarity": "Not recorded",
-      "cost": 5,
-      "kind": "spell",
-      "record_id": 0
-    },
-    {
-      "id": "ronin",
-      "name": "Ronin",
+      "id": "graveyard",
+      "slug": "graveyard",
+      "name": "Graveyard",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Legendary",
       "cost": 5,
+      "costLabel": "5",
+      "kind": "spell",
+      "arena": "Arena 12",
+      "categories": [
+        "Spells",
+        "Melee"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "strong-when-overleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "spell",
+        "swarm-troop",
+        "melee-short",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 28000010,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "guards",
+      "slug": "guards",
+      "name": "Guards",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
       "kind": "troop",
-      "record_id": 26000106
+      "arena": "Arena 6",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "ground-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000025,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "heal_spirit",
+      "slug": "heal-spirit",
+      "name": "Heal Spirit",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "spell",
+      "arena": "Arena 13",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "ground-troop",
+        "cycle-card",
+        "arrows-bait",
+        "log-bait",
+        "barbarian-barrel-bait",
+        "heals",
+        "royal-delivery-bait"
+      ],
+      "record_id": 28000016,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_balloon",
+      "slug": "hero-balloon",
+      "name": "Hero Balloon",
+      "variant": "hero",
+      "baseId": "balloon",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "air-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_barbarian_barrel",
+      "slug": "hero-barbarian-barrel",
+      "name": "Hero Barbarian Barrel",
+      "variant": "hero",
+      "baseId": "barbarian_barrel",
+      "rarity": "Epic",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 9",
+      "categories": [
+        "Spells",
+        "Direct damage",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "ground-attacking-splash",
+        "ground-troop",
+        "melee-short",
+        "cycle-card"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_berserker",
+      "slug": "hero-berserker",
+      "name": "Hero Berserker",
+      "variant": "hero",
+      "baseId": "berserker",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "melee-short",
+        "cycle-card",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_bowler",
+      "slug": "hero-bowler",
+      "name": "Hero Bowler",
+      "variant": "hero",
+      "baseId": "bowler",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "has-knockback",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_dark_prince",
+      "slug": "hero-dark-prince",
+      "name": "Hero Dark Prince",
+      "variant": "hero",
+      "baseId": "dark_prince",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "charges",
+        "can-activate-king",
+        "zap-bait",
+        "log-bait",
+        "lightning-bait",
+        "tornado-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_electro_wizard",
+      "slug": "hero-electro-wizard",
+      "name": "Hero Electro Wizard",
+      "variant": "hero",
+      "baseId": "electro_wizard",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "resets-charge",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_giant",
+      "slug": "hero-giant",
+      "name": "Hero Giant",
+      "variant": "hero",
+      "baseId": "giant",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "tornado-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_goblins",
+      "slug": "hero-goblins",
+      "name": "Hero Goblins",
+      "variant": "hero",
+      "baseId": "goblins",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 1",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_ice_golem",
+      "slug": "hero-ice-golem",
+      "name": "Hero Ice Golem",
+      "variant": "hero",
+      "baseId": "ice_golem",
+      "rarity": "Rare",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 8",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "building-chaser",
+        "anti-air-troop",
+        "cycle-card",
+        "lightning-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_ice_wizard",
+      "slug": "hero-ice-wizard",
+      "name": "Hero Ice Wizard",
+      "variant": "hero",
+      "baseId": "ice_wizard",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_knight",
+      "slug": "hero-knight",
+      "name": "Hero Knight",
+      "variant": "hero",
+      "baseId": "knight",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "lightning-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_magic_archer",
+      "slug": "hero-magic-archer",
+      "name": "Hero Magic Archer",
+      "variant": "hero",
+      "baseId": "magic_archer",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_mega_minion",
+      "slug": "hero-mega-minion",
+      "name": "Hero Mega Minion",
+      "variant": "hero",
+      "baseId": "mega_minion",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 3",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_mini_pekka",
+      "slug": "hero-mini-pekka",
+      "name": "Hero Mini P.E.K.K.A",
+      "variant": "hero",
+      "baseId": "mini_pekka",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "lightning-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_musketeer",
+      "slug": "hero-musketeer",
+      "name": "Hero Musketeer",
+      "variant": "hero",
+      "baseId": "musketeer",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_tombstone",
+      "slug": "hero-tombstone",
+      "name": "Hero Tombstone",
+      "variant": "hero",
+      "baseId": "tombstone",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "building",
+      "arena": "Arena 2",
+      "categories": [
+        "Buildings",
+        "Spawners"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "spawner-building",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_valkyrie",
+      "slug": "hero-valkyrie",
+      "name": "Hero Valkyrie",
+      "variant": "hero",
+      "baseId": "valkyrie",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "lightning-bait",
+        "rocket-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hero_wizard",
+      "slug": "hero-wizard",
+      "name": "Hero Wizard",
+      "variant": "hero",
+      "baseId": "wizard",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hog_rider",
+      "slug": "hog-rider",
+      "name": "Hog Rider",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 5",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king",
+        "log-bait",
+        "fireball-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000021,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "hunter",
+      "slug": "hunter",
+      "name": "Hunter",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000044,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "ice_golem",
+      "slug": "ice-golem",
+      "name": "Ice Golem",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 8",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "building-chaser",
+        "anti-air-troop",
+        "cycle-card",
+        "lightning-bait"
+      ],
+      "record_id": 26000038,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "ice_spirit",
+      "slug": "ice-spirit",
+      "name": "Ice Spirit",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 8",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "resets",
+        "cycle-card",
+        "resets-charge",
+        "arrows-bait",
+        "log-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000030,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "ice_wizard",
+      "slug": "ice-wizard",
+      "name": "Ice Wizard",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000023,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "inferno_dragon",
+      "slug": "inferno-dragon",
+      "name": "Inferno Dragon",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000037,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "inferno_tower",
+      "slug": "inferno-tower",
+      "name": "Inferno Tower",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "building",
+      "arena": "Arena 4",
+      "categories": [
+        "Buildings",
+        "Defensive towers"
+      ],
+      "roles": [
+        "level-independent",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000003,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "knight",
+      "slug": "knight",
+      "name": "Knight",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "lightning-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000000,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "lava_hound",
+      "slug": "lava-hound",
+      "name": "Lava Hound",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "swarm-troop",
+        "air-troop",
+        "building-chaser",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000029,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "lightning",
+      "slug": "lightning",
+      "name": "Lightning",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "spell",
+      "arena": "Arena 8",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response"
+      ],
+      "properties": [
+        "spell",
+        "high-damage-spell",
+        "resets",
+        "anti-air-spell",
+        "resets-charge"
+      ],
+      "record_id": 28000007,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "little_prince",
+      "slug": "little-prince",
+      "name": "Little Prince",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Champion",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 18",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "has-knockback",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000093,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "lumberjack",
+      "slug": "lumberjack",
+      "name": "Lumberjack",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000035,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "magic_archer",
+      "slug": "magic-archer",
+      "name": "Magic Archer",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "can-activate-king",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000062,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mega_knight",
+      "slug": "mega-knight",
+      "name": "Mega Knight",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "has-knockback",
+        "melee-medium"
+      ],
+      "record_id": 26000055,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mega_minion",
+      "slug": "mega-minion",
+      "name": "Mega Minion",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 3",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000039,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mighty_miner",
+      "slug": "mighty-miner",
+      "name": "Mighty Miner",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Champion",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 17",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "zap-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long"
+      ],
+      "record_id": 26000065,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "miner",
+      "slug": "miner",
+      "name": "Miner",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "pump-response",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "can-activate-king",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000032,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mini_pekka",
+      "slug": "mini-pekka",
+      "name": "Mini P.E.K.K.A",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "can-activate-king",
+        "log-bait",
+        "lightning-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000018,
+      "artwork": "placeholder"
     },
     {
       "id": "minion_giant",
+      "slug": "minion-giant",
       "name": "Minion Giant",
+      "variant": "base",
+      "baseId": "",
       "rarity": "Rare",
       "cost": 4,
+      "costLabel": "4",
       "kind": "troop",
-      "record_id": 26000107
+      "arena": "Arena 5",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "air-troop",
+        "ranged-troop",
+        "building-chaser",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000107,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "minion_horde",
+      "slug": "minion-horde",
+      "name": "Minion Horde",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000022,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "minions",
+      "slug": "minions",
+      "name": "Minions",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "weak-when-underleveled"
+      ],
+      "properties": [
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000005,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mirror",
+      "slug": "mirror",
+      "name": "Mirror",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": null,
+      "costLabel": "?",
+      "kind": "spell",
+      "arena": "Arena 15",
+      "categories": [
+        "Spells"
+      ],
+      "roles": [],
+      "properties": [
+        "spell"
+      ],
+      "record_id": 28000006,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "monk",
+      "slug": "monk",
+      "name": "Monk",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Champion",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 18",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "has-knockback",
+        "can-activate-king",
+        "lightning-bait",
+        "melee-medium"
+      ],
+      "record_id": 26000077,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mortar",
+      "slug": "mortar",
+      "name": "Mortar",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 5",
+      "categories": [
+        "Buildings",
+        "Siege buildings"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "ground-attacking-splash",
+        "siege-tower",
+        "zap-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000002,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "mother_witch",
+      "slug": "mother-witch",
+      "name": "Mother Witch",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 15",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000083,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "musketeer",
+      "slug": "musketeer",
+      "name": "Musketeer",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 0",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000014,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "night_witch",
+      "slug": "night-witch",
+      "name": "Night Witch",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "anti-air-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "barbarian-barrel-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000048,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "pekka",
+      "slug": "pekka",
+      "name": "P.E.K.K.A",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000004,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "phoenix",
+      "slug": "phoenix",
+      "name": "Phoenix",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Melee",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "melee-long"
+      ],
+      "record_id": 26000087,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "poison",
+      "slug": "poison",
+      "name": "Poison",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "spell",
+      "arena": "Arena 9",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response",
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "anti-air-spell",
+        "medium-damage-spell"
+      ],
+      "record_id": 28000009,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "prince",
+      "slug": "prince",
+      "name": "Prince",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "charges",
+        "zap-bait",
+        "log-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "melee-long",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000016,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "princess",
+      "slug": "princess",
+      "name": "Princess",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "strong-when-overleveled",
+        "weak-when-underleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000026,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "rage",
+      "slug": "rage",
+      "name": "Rage",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 14",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "anti-air-spell"
+      ],
+      "record_id": 28000002,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "ram_rider",
+      "slug": "ram-rider",
+      "name": "Ram Rider",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "ranged-troop",
+        "building-chaser",
+        "anti-air-troop",
+        "charges",
+        "can-activate-king",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000051,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "rascals",
+      "slug": "rascals",
+      "name": "Rascals",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "melee-short",
+        "ranged-troop",
+        "anti-air-troop",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000053,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "rocket",
+      "slug": "rocket",
+      "name": "Rocket",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "spell",
+      "arena": "Arena 5",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response",
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "high-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "has-knockback",
+        "anti-air-spell"
+      ],
+      "record_id": 28000003,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "ronin",
+      "slug": "ronin",
+      "name": "Ronin",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 14",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000106,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "royal_delivery",
+      "slug": "royal-delivery",
+      "name": "Royal Delivery",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 14",
+      "categories": [
+        "Spells",
+        "Direct damage",
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "anti-air-spell",
+        "melee-long"
+      ],
+      "record_id": 28000018,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "royal_ghost",
+      "slug": "royal-ghost",
+      "name": "Royal Ghost",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000050,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "royal_giant",
+      "slug": "royal-giant",
+      "name": "Royal Giant",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "strong-when-overleveled",
+        "threat-attack"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "zap-bait",
+        "log-bait",
+        "tornado-bait"
+      ],
+      "record_id": 26000024,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "royal_hogs",
+      "slug": "royal-hogs",
+      "name": "Royal Hogs",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000059,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "royal_recruits",
+      "slug": "royal-recruits",
+      "name": "Royal Recruits",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 7,
+      "costLabel": "7",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "high-damage-anti-ground",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-long",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000047,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "rune_giant",
+      "slug": "rune-giant",
+      "name": "Rune Giant",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "big-tank",
+        "ground-troop",
+        "building-chaser",
+        "melee-medium"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "skeleton_army",
+      "slug": "skeleton-army",
+      "name": "Skeleton Army",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "level-independent",
+        "strong-when-overleveled",
+        "threat-defense"
+      ],
+      "properties": [
+        "swarm-troop",
+        "ground-troop",
+        "melee-short",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000012,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "skeleton_barrel",
+      "slug": "skeleton-barrel",
+      "name": "Skeleton Barrel",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "troop",
+      "arena": "Arena 9",
+      "categories": [
+        "Air units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "swarm-troop",
+        "air-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000056,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "skeleton_dragons",
+      "slug": "skeleton-dragons",
+      "name": "Skeleton Dragons",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ranged",
+        "Air units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "arrows-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000080,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "skeleton_king",
+      "slug": "skeleton-king",
+      "name": "Skeleton King",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Champion",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 16",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "melee-medium",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000069,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "skeletons",
+      "slug": "skeletons",
+      "name": "Skeletons",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 1,
+      "costLabel": "1",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "ground-troop",
+        "melee-short",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000010,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "sparky",
+      "slug": "sparky",
+      "name": "Sparky",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 11",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000033,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "spear_goblins",
+      "slug": "spear-goblins",
+      "name": "Spear Goblins",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 1",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "cycle-card",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "poison-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000019,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "spirit_empress",
+      "slug": "spirit-empress",
+      "name": "Spirit Empress",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "troop",
+      "arena": "Arena 15",
+      "categories": [
+        "Melee",
+        "Ranged",
+        "Air units",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-troop",
+        "air-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "melee-medium",
+        "royal-delivery-bait"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "suspicious_bush",
+      "slug": "suspicious-bush",
+      "name": "Suspicious Bush",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 13",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "ground-troop",
+        "building-chaser",
+        "cycle-card",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait"
+      ],
+      "record_id": 26000097,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "tesla",
+      "slug": "tesla",
+      "name": "Tesla",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "building",
+      "arena": "Arena 10",
+      "categories": [
+        "Buildings",
+        "Defensive towers"
+      ],
+      "roles": [
+        "elixir-investment",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "defensive-tower",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "lightning-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000006,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "the_log",
+      "slug": "the-log",
+      "name": "The Log",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Legendary",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 11",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "ground-attacking-splash",
+        "has-knockback",
+        "cycle-card",
+        "resets-charge"
+      ],
+      "record_id": 28000011,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "three_musketeers",
+      "slug": "three-musketeers",
+      "name": "Three Musketeers",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 9,
+      "costLabel": "9",
+      "kind": "troop",
+      "arena": "Arena 7",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000028,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "tombstone",
+      "slug": "tombstone",
+      "name": "Tombstone",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "building",
+      "arena": "Arena 2",
+      "categories": [
+        "Buildings",
+        "Spawners"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "spawner-building",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000009,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "tornado",
+      "slug": "tornado",
+      "name": "Tornado",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 15",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "level-independent"
+      ],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "has-knockback",
+        "anti-air-spell"
+      ],
+      "record_id": 28000012,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "valkyrie",
+      "slug": "valkyrie",
+      "name": "Valkyrie",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 2",
+      "categories": [
+        "Melee",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "level-independent",
+        "threat-attack"
+      ],
+      "properties": [
+        "mini-tank",
+        "ground-attacking-splash",
+        "ground-troop",
+        "can-activate-king",
+        "lightning-bait",
+        "rocket-bait",
+        "melee-medium",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000011,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "vines",
+      "slug": "vines",
+      "name": "Vines",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 3,
+      "costLabel": "3",
+      "kind": "spell",
+      "arena": "Arena 8",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response",
+        "level-independent",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "spell",
+        "resets",
+        "anti-air-spell",
+        "medium-damage-spell",
+        "resets-charge"
+      ],
+      "record_id": 28000026,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "void",
+      "slug": "void",
+      "name": "Void",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "spell",
+      "arena": "Arena 15",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [
+        "pump-response",
+        "threat-defense"
+      ],
+      "properties": [
+        "spell",
+        "high-damage-spell",
+        "anti-air-spell"
+      ],
+      "record_id": 0,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "wall_breakers",
+      "slug": "wall-breakers",
+      "name": "Wall Breakers",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "troop",
+      "arena": "Arena 12",
+      "categories": [
+        "Ground units"
+      ],
+      "roles": [
+        "win-condition",
+        "punishment",
+        "threat-attack"
+      ],
+      "properties": [
+        "ground-troop",
+        "building-chaser",
+        "can-activate-king",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "snowball-bait",
+        "tornado-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000058,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "witch",
+      "slug": "witch",
+      "name": "Witch",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 6",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-ground",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "spawner-troop",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000007,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "wizard",
+      "slug": "wizard",
+      "name": "Wizard",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 5,
+      "costLabel": "5",
+      "kind": "troop",
+      "arena": "Arena 4",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment",
+        "weak-when-underleveled",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "ground-troop",
+        "ranged-troop",
+        "anti-air-troop",
+        "high-damage-anti-air",
+        "high-damage-anti-ground",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000017,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "x_bow",
+      "slug": "x-bow",
+      "name": "X-Bow",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Epic",
+      "cost": 6,
+      "costLabel": "6",
+      "kind": "building",
+      "arena": "Arena 10",
+      "categories": [
+        "Buildings",
+        "Siege buildings",
+        "Ranged"
+      ],
+      "roles": [
+        "win-condition",
+        "elixir-investment",
+        "punishment",
+        "threat-attack",
+        "threat-defense"
+      ],
+      "properties": [
+        "building",
+        "ranged-troop",
+        "high-damage-anti-ground",
+        "siege-tower",
+        "zap-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "lightning-bait",
+        "rocket-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "defensive-building"
+      ],
+      "record_id": 27000008,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "zap",
+      "slug": "zap",
+      "name": "Zap",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Common",
+      "cost": 2,
+      "costLabel": "2",
+      "kind": "spell",
+      "arena": "Arena 5",
+      "categories": [
+        "Spells",
+        "Direct damage"
+      ],
+      "roles": [],
+      "properties": [
+        "spell",
+        "low-damage-spell",
+        "air-attacking-splasher",
+        "ground-attacking-splash",
+        "resets",
+        "anti-air-spell",
+        "cycle-card",
+        "resets-charge"
+      ],
+      "record_id": 28000008,
+      "artwork": "placeholder"
+    },
+    {
+      "id": "zappies",
+      "slug": "zappies",
+      "name": "Zappies",
+      "variant": "base",
+      "baseId": "",
+      "rarity": "Rare",
+      "cost": 4,
+      "costLabel": "4",
+      "kind": "troop",
+      "arena": "Arena 10",
+      "categories": [
+        "Ranged",
+        "Ground units"
+      ],
+      "roles": [
+        "elixir-investment"
+      ],
+      "properties": [
+        "ground-troop",
+        "ranged-troop",
+        "resets",
+        "anti-air-troop",
+        "resets-charge",
+        "zap-bait",
+        "arrows-bait",
+        "log-bait",
+        "fireball-bait",
+        "poison-bait",
+        "snowball-bait",
+        "earthquake-bait",
+        "barbarian-barrel-bait",
+        "royal-delivery-bait"
+      ],
+      "record_id": 26000052,
+      "artwork": "placeholder"
     }
   ],
   "research": {
@@ -1012,9 +6628,6 @@
     ]
   },
   "sources": {
-    "cards": "7dfae79815a32b7458ba5532ed7bda855fc41513a5f6abce0f8a477290926524",
-    "research": "3a4ee83783798c5869ba3a3e215fdc251ce0fab3bd848331ad2b21f2af02fb16",
-    "restore": "a991f3298ac0e619b2df303417d6b3da7466bf19e42e7e5864554f3d5585a5fd"
-  },
-  "preview_sha256": "7e25e431e60afed6ee45da0a423584a22e98578abff089d60afffbbf20096542"
+    "cards": "c7db6fc89e1e23591f1a5a90e7c3daf26a24e3cba1d6e65023f969cf540d93ed"
+  }
 }

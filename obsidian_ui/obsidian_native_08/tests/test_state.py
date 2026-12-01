@@ -8,11 +8,47 @@ class StateTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup); self.path=Path(self.tmp.name)/'prefs.json'; self.data=json.loads((ROOT/'catalog.json').read_text()); self.s=State(self.data,self.path)
     def royale(self): self.s.workspace('royale')
     def test_initial_empty(self): self.assertEqual(self.s.filter_cards(),[])
-    def test_catalogue(self): self.royale(); self.assertEqual(len(self.s.filter_cards()),123)
-    def test_search(self): self.royale(); self.s.set_filter('kNiGhT','All',False); self.assertTrue(all('knight' in x['name'].lower() for x in self.s.filter_cards())); self.assertGreater(len(self.s.filter_cards()),0)
+    def test_catalogue(self): self.royale(); self.assertEqual(len(self.s.filter_cards()),len(self.data['cards'])); self.assertEqual(len(self.s.filter_cards()),186)
+    def test_search(self): self.royale(); self.s.set_filter('kNiGhT','All',False); self.assertTrue(all('knight' in x['name'].lower() or 'knight' in x['slug'].lower() for x in self.s.filter_cards())); self.assertGreater(len(self.s.filter_cards()),0)
+    def test_search_metadata(self):
+        self.royale()
+        self.s.set_filter('win condition', 'All', False)
+        hits = self.s.filter_cards()
+        self.assertGreater(len(hits), 0)
+        self.assertTrue(any(h['id'] == 'hog_rider' for h in hits))
+    def test_variants_and_related(self):
+        self.royale()
+        expected = {
+            'Base': sum(1 for c in self.data['cards'] if c['variant'] == 'base'),
+            'Evolution': sum(1 for c in self.data['cards'] if c['variant'] == 'evo'),
+            'Hero': sum(1 for c in self.data['cards'] if c['variant'] == 'hero'),
+        }
+        for label, count in expected.items():
+            self.s.set_filter('', 'All', False, variant=label)
+            self.assertEqual(len(self.s.filter_cards()), count)
+        self.s.set_filter('', 'All', False, variant='All')
+        self.assertTrue(self.s.select('knight'))
+        related_ids = {r['id'] for r in self.s.detail()['related']}
+        self.assertEqual(related_ids, {'evo_knight', 'hero_knight'})
+    def test_sorting_variants_and_unknown_elixir(self):
+        self.royale()
+        self.s.set_filter('', 'All', False, sort_by='Elixir Low–High')
+        cards_asc = self.s.filter_cards()
+        self.assertEqual(cards_asc[-1]['costLabel'], '?')
+        numeric_asc = [c['cost'] for c in cards_asc if c['cost'] is not None]
+        self.assertEqual(numeric_asc, sorted(numeric_asc))
+        self.s.set_filter('', 'All', False, sort_by='Elixir High–Low')
+        cards_desc = self.s.filter_cards()
+        self.assertEqual(cards_desc[-1]['costLabel'], '?')
+        numeric_desc = [c['cost'] for c in cards_desc if c['cost'] is not None]
+        self.assertEqual(numeric_desc, sorted(numeric_desc, reverse=True))
     def test_missing(self): self.royale(); self.s.set_filter('___','All',False); self.assertEqual(self.s.filter_cards(),[])
-    def test_rarity(self): self.royale(); self.s.set_filter('','Common',False); self.assertEqual(len(self.s.filter_cards()),29)
-    def test_filter_reset(self): self.royale(); self.s.set_filter('___','All',True); self.s.reset_filters(); self.assertEqual(len(self.s.filter_cards()),123)
+    def test_rarity(self):
+        self.royale()
+        expected_common = sum(1 for c in self.data['cards'] if c['rarity'] == 'Common')
+        self.s.set_filter('','Common',False)
+        self.assertEqual(len(self.s.filter_cards()), expected_common)
+    def test_filter_reset(self): self.royale(); self.s.set_filter('___','Hero',True,sort_by='Rarity'); self.s.reset_filters(); self.assertEqual(len(self.s.filter_cards()),len(self.data['cards'])); self.assertEqual(self.s.variant,'All'); self.assertEqual(self.s.sort_by,'Name A–Z')
     def test_sort(self): self.royale(); names=[x['name'] for x in self.s.filter_cards()]; self.assertEqual(names,sorted(names,key=str.casefold))
     def test_select(self): self.royale(); self.assertTrue(self.s.select('knight')); self.assertEqual(self.s.detail()['name'],'Knight'); self.assertFalse(self.s.select('missing'))
     def test_filter_clears_detail(self): self.royale(); self.s.select('knight'); self.s.set_filter('___','All',False); self.assertEqual(self.s.detail(),{})
