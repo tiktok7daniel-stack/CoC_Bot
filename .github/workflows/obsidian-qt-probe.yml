@@ -1,0 +1,84 @@
+name: Obsidian Qt runtime probe
+on:
+  push:
+    branches: [research/obsidian-qt-runtime]
+    paths:
+      - ".github/workflows/obsidian-qt-probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  runtime:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - name: Install pinned Qt wheels
+        run: python -m pip install --only-binary=:all: --index-url https://pypi.org/simple PySide6==6.8.3
+      - name: Validate Qt Quick offscreen
+        shell: bash
+        run: |
+          python - <<'PY'
+          import sys
+          import PySide6
+          from PySide6.QtCore import QTimer, qVersion
+          from PySide6.QtGui import QGuiApplication
+          from PySide6.QtQml import QQmlApplicationEngine
+          print("Python:", sys.version, "PySide:", PySide6.__version__, "Qt:", qVersion(), flush=True)
+          app = QGuiApplication([])
+          engine = QQmlApplicationEngine()
+          warnings = []
+          engine.warnings.connect(lambda errors: warnings.extend(e.toString() for e in errors))
+          engine.loadData(b"""
+          import QtQuick
+          import QtQuick.Controls
+          import QtQuick.Layouts
+          import QtQuick.Dialogs
+          import QtQuick.Window
+          ApplicationWindow {
+              visible: true
+              width: 400
+              height: 240
+              color: "#090909"
+              property bool activated: false
+              ColumnLayout {
+                  anchors.centerIn: parent
+                  Label { text: "Obsidian runtime probe"; color: "#f5f5f7" }
+                  Button { text: "Check"; onClicked: activated = true }
+              }
+              FileDialog { title: "Export"; fileMode: FileDialog.SaveFile }
+              Timer { interval: 100; running: true; onTriggered: activated = true }
+          }
+          """)
+          if not engine.rootObjects():
+              raise SystemExit("FAIL: QML root unavailable")
+          root = engine.rootObjects()[0]
+          def finish():
+              image = root.grabWindow()
+              ok = bool(root.property("activated")) and not image.isNull() and image.width() > 0 and not warnings
+              if not image.isNull():
+                  image.save("qt-probe.png")
+              print("Warnings:", warnings, flush=True)
+              print("Result:", "PASS" if ok else "FAIL", flush=True)
+              app.exit(0 if ok else 1)
+          QTimer.singleShot(1000, finish)
+          QTimer.singleShot(10000, lambda: app.exit(1))
+          sys.exit(app.exec())
+          PY
+      - name: Retain probe screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qt-probe-${{ matrix.os }}
+          path: qt-probe.png
+          if-no-files-found: warn
+          retention-days: 7
