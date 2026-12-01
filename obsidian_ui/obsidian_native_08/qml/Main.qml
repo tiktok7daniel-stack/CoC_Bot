@@ -44,14 +44,14 @@ ApplicationWindow {
     component Copy: Label { color: root.muted; wrapMode: Text.WordWrap; font.pixelSize: root.bodySize }
     component Heading: Label { color: root.ink; font.pixelSize: root.bodySize + 12; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
     component Panel: Rectangle { color: root.surface; radius: 14; border.color: root.line; border.width: 1 }
-    component ObToolTip: ToolTip {
-        id: obTip
+    ToolTip {
+        id: sharedTip
         delay: 550
         timeout: 4000
         padding: 8
         leftPadding: 11; rightPadding: 11
         contentItem: Label {
-            text: obTip.text
+            text: sharedTip.text
             color: root.ink
             font.pixelSize: 12
         }
@@ -62,6 +62,15 @@ ApplicationWindow {
             border.width: 1
         }
     }
+    function showTip(item, msg) {
+        if (!msg) return
+        sharedTip.parent = item
+        sharedTip.text = msg
+        sharedTip.open()
+    }
+    function hideTip(item) {
+        if (sharedTip.parent === item) sharedTip.close()
+    }
 
     component ObButton: Button {
         id: action
@@ -71,7 +80,7 @@ ApplicationWindow {
         hoverEnabled: true
         implicitHeight: 42
         leftPadding: 14; rightPadding: 14
-        ObToolTip { visible: action.hovered && action.tip !== ""; text: action.tip }
+        onHoveredChanged: if (action.tip !== "") { if (action.hovered) root.showTip(action, action.tip); else root.hideTip(action) }
         contentItem: Label {
             text: action.text
             color: action.prominent ? "#111113" : root.ink
@@ -101,6 +110,7 @@ ApplicationWindow {
             spacing: 10
             Image {
                 source: Qt.resolvedUrl("icons/" + nav.iconKey + ".svg")
+                sourceSize: Qt.size(18, 18)
                 Layout.preferredWidth: 18; Layout.preferredHeight: 18
                 fillMode: Image.PreserveAspectFit
                 opacity: nav.selected || nav.hovered ? 1 : 0.72
@@ -153,7 +163,7 @@ ApplicationWindow {
         hoverEnabled: true
         leftPadding: 12; rightPadding: 34
         font.pixelSize: root.bodySize
-        ObToolTip { visible: combo.hovered && !combo.popup.visible; text: "Filter cards by rarity" }
+        onHoveredChanged: if (combo.hovered && !combo.popup.visible) root.showTip(combo, "Filter cards by rarity"); else root.hideTip(combo)
         contentItem: Label {
             text: combo.displayText
             color: root.ink
@@ -400,7 +410,7 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 18; spacing: 10
                         Rectangle {
                             width: 44; height: 44; radius: 22; color: "#232327"; Layout.alignment: Qt.AlignHCenter
-                            Image { anchors.centerIn: parent; width: 22; height: 22; source: Qt.resolvedUrl("icons/building.svg"); fillMode: Image.PreserveAspectFit }
+                            Image { anchors.centerIn: parent; width: 22; height: 22; sourceSize: Qt.size(22, 22); source: Qt.resolvedUrl("icons/building.svg"); fillMode: Image.PreserveAspectFit }
                         }
                         Label { text: "Clash of Clans"; color: root.ink; font.pixelSize: root.bodySize + 3; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
                         Copy { text: "Village overview and offline workspace"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true }
@@ -417,7 +427,7 @@ ApplicationWindow {
                         anchors.fill: parent; anchors.margins: 18; spacing: 10
                         Rectangle {
                             width: 44; height: 44; radius: 22; color: "#232327"; Layout.alignment: Qt.AlignHCenter
-                            Image { anchors.centerIn: parent; width: 24; height: 24; source: Qt.resolvedUrl("icons/brand.svg"); fillMode: Image.PreserveAspectFit }
+                            Image { anchors.centerIn: parent; width: 24; height: 24; sourceSize: Qt.size(24, 24); source: Qt.resolvedUrl("icons/brand.svg"); fillMode: Image.PreserveAspectFit }
                         }
                         Label { text: "Clash Royale"; color: root.ink; font.pixelSize: root.bodySize + 3; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
                         Copy { text: "Archived collection and research records"; font.pixelSize: 12; horizontalAlignment: Text.AlignHCenter; Layout.fillWidth: true }
@@ -484,7 +494,7 @@ ApplicationWindow {
                 anchors.fill: parent; anchors.margins: 14; spacing: 8
                 RowLayout {
                     spacing: 9
-                    Image { source: Qt.resolvedUrl("icons/brand.svg"); Layout.preferredWidth: 30; Layout.preferredHeight: 30; fillMode: Image.PreserveAspectFit }
+                    Image { source: Qt.resolvedUrl("icons/brand.svg"); sourceSize: Qt.size(30, 30); Layout.preferredWidth: 30; Layout.preferredHeight: 30; fillMode: Image.PreserveAspectFit }
                     ColumnLayout {
                         spacing: 1; Layout.fillWidth: true
                         Label { text: "Clash Farmer"; color: root.ink; font.pixelSize: root.width < 1120 ? 14 : 17; font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
@@ -579,7 +589,7 @@ ApplicationWindow {
                     RowLayout {
                         Layout.fillWidth: true; spacing: 10
                         ObTextField { id: cardSearch; objectName: "cardSearch"; placeholderText: "Search cards"; Layout.fillWidth: true; text: root.snap.query; Accessible.name: "Search cards"; onTextEdited: bridge.filter(text, rarity.currentText, savedOnly.checked) }
-                        ObComboBox { id: rarity; objectName: "rarityFilter"; model: root.snap.rarities; currentIndex: Math.max(0,root.snap.rarities.indexOf(root.snap.rarity)); Accessible.name: "Rarity"; onActivated: bridge.filter(cardSearch.text,currentText,savedOnly.checked) }
+                        ObComboBox { id: rarity; objectName: "rarityFilter"; model: bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities; currentIndex: Math.max(0,(bridge.rarities !== undefined ? bridge.rarities : root.snap.rarities).indexOf(root.snap.rarity)); Accessible.name: "Rarity"; onActivated: bridge.filter(cardSearch.text,currentText,savedOnly.checked) }
                         ObCheckBox { id: savedOnly; objectName: "savedFilter"; text: "Saved"; checked: root.snap.savedOnly; onToggled: bridge.filter(cardSearch.text,rarity.currentText,checked) }
                         ObButton { objectName: "clearFilters"; text: "Clear"; tip: "Reset search, rarity, and saved filters"; onClicked: bridge.clearFilters() }
                     }
@@ -590,52 +600,74 @@ ApplicationWindow {
                             Layout.fillWidth: true; Layout.fillHeight: true
                             GridView {
                                 id: gallery; anchors.fill: parent; clip: true
-                                cellWidth: Math.max(132, width / Math.max(1,Math.floor(width/148)))
+                                reuseItems: true
+                                cacheBuffer: 380
+                                cellWidth: Math.floor(Math.max(132, (width - 8) / Math.max(1, Math.floor((width - 8) / 148))))
                                 cellHeight: root.snap.large ? 208 : 190
-                                model: bridge.cards
+                                model: bridge.cardModel !== undefined ? bridge.cardModel : bridge.cards
                                 keyNavigationEnabled: true; activeFocusOnTab: true
-                                Keys.onReturnPressed: { if (currentIndex >= 0 && currentIndex < count) bridge.select(bridge.cards[currentIndex].id) }
-                                Keys.onSpacePressed: { if (currentIndex >= 0 && currentIndex < count) bridge.select(bridge.cards[currentIndex].id) }
+                                Keys.onReturnPressed: { if (currentIndex >= 0 && currentIndex < count) bridge.select(bridge.cardIdAt !== undefined ? bridge.cardIdAt(currentIndex) : bridge.cards[currentIndex].id) }
+                                Keys.onSpacePressed: { if (currentIndex >= 0 && currentIndex < count) bridge.select(bridge.cardIdAt !== undefined ? bridge.cardIdAt(currentIndex) : bridge.cards[currentIndex].id) }
                                 ScrollBar.vertical: ScrollBar {
                                     contentItem: Rectangle { implicitWidth: 6; radius: 3; color: parent.pressed ? "#8e8e93" : parent.hovered ? "#63636e" : "#3a3a3f" }
                                     background: Item {}
                                 }
                                 delegate: Item {
-                                    id: tile; required property var modelData; required property int index
+                                    id: tile
+                                    required property int index
+                                    required property string cardId
+                                    required property string name
+                                    required property string rarity
+                                    required property string kind
+                                    required property int cost
+                                    required property bool saved
                                     width: gallery.cellWidth; height: gallery.cellHeight
-                                    property bool isSelected: root.snap.detail.id === tile.modelData.id
-                                    ObButton {
+                                    property bool isSelected: root.snap.detail.id === tile.cardId
+                                    Rectangle {
+                                        id: cardBox
                                         anchors.fill: parent; anchors.margins: 5
-                                        text: tile.modelData.name
-                                        Accessible.name: tile.modelData.name + ", " + tile.modelData.rarity + ", Elixir " + tile.modelData.cost + (tile.modelData.saved ? ", Saved" : "")
-                                        selected: tile.isSelected
-                                        background: Rectangle {
-                                            radius: 11
-                                            color: parent.down ? "#333336" : parent.hovered || tile.isSelected ? "#222226" : "#171719"
-                                            border.width: parent.activeFocus || tile.isSelected ? 2 : 1
-                                            border.color: parent.activeFocus || tile.isSelected ? root.focusRing : root.line
-                                            Behavior on color { ColorAnimation { duration: root.motion } }
+                                        radius: 11
+                                        color: cardMouse.pressed ? "#333336" : cardMouse.containsMouse || tile.isSelected ? "#222226" : "#171719"
+                                        border.width: (gallery.activeFocus && gallery.currentIndex === tile.index) || tile.isSelected ? 2 : 1
+                                        border.color: (gallery.activeFocus && gallery.currentIndex === tile.index) || tile.isSelected ? root.focusRing : root.line
+                                        Accessible.role: Accessible.Button
+                                        Accessible.name: tile.name + ", " + tile.rarity + ", Elixir " + tile.cost + (tile.saved ? ", Saved" : "")
+                                        MouseArea {
+                                            id: cardMouse
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            onClicked: { gallery.forceActiveFocus(); gallery.currentIndex = tile.index; bridge.select(tile.cardId) }
                                         }
-                                        contentItem: ColumnLayout {
-                                            spacing: 7
-                                            Rectangle {
-                                                Layout.fillWidth: true; Layout.preferredHeight: 94; color: "#26262a"; radius: 9
-                                                Image {
-                                                    anchors.centerIn: parent; width: 36; height: 36; fillMode: Image.PreserveAspectFit
-                                                    source: Qt.resolvedUrl("icons/" + (tile.modelData.kind === "building" ? "building" : tile.modelData.kind === "spell" ? "spell" : "troop") + ".svg")
-                                                }
-                                                Label { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8; text: String(tile.modelData.cost); color: root.ink; font.weight: Font.DemiBold }
-                                                Rectangle {
-                                                    visible: tile.isSelected
-                                                    anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 7
-                                                    width: 20; height: 20; radius: 10; color: "#f5f5f7"
-                                                    Label { anchors.centerIn: parent; text: "✓"; color: "#090909"; font.pixelSize: 11; font.weight: Font.Bold }
-                                                }
+                                        Rectangle {
+                                            id: artBox
+                                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top
+                                            anchors.margins: 10
+                                            height: 94; color: "#26262a"; radius: 9
+                                            Image {
+                                                anchors.centerIn: parent; width: 36; height: 36
+                                                sourceSize: Qt.size(36, 36)
+                                                fillMode: Image.PreserveAspectFit
+                                                source: Qt.resolvedUrl("icons/" + (tile.kind === "building" ? "building" : tile.kind === "spell" ? "spell" : "troop") + ".svg")
                                             }
-                                            Label { text: tile.modelData.name; color: root.ink; font.weight: Font.DemiBold; font.pixelSize: root.bodySize; Layout.fillWidth: true; elide: Text.ElideRight }
-                                            Copy { text: tile.modelData.rarity + (tile.modelData.saved ? " · Saved" : ""); font.pixelSize: 12; Layout.fillWidth: true; elide: Text.ElideRight }
+                                            Label { anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 8; text: String(tile.cost); color: root.ink; font.weight: Font.DemiBold }
+                                            Rectangle {
+                                                visible: tile.isSelected
+                                                anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 7
+                                                width: 20; height: 20; radius: 10; color: "#f5f5f7"
+                                                Label { anchors.centerIn: parent; text: "✓"; color: "#090909"; font.pixelSize: 11; font.weight: Font.Bold }
+                                            }
                                         }
-                                        onClicked: { gallery.currentIndex = tile.index; bridge.select(tile.modelData.id) }
+                                        Label {
+                                            id: nameLbl
+                                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: artBox.bottom
+                                            anchors.leftMargin: 10; anchors.rightMargin: 10; anchors.topMargin: 8
+                                            text: tile.name; color: root.ink; font.weight: Font.DemiBold; font.pixelSize: root.bodySize; elide: Text.ElideRight
+                                        }
+                                        Copy {
+                                            anchors.left: parent.left; anchors.right: parent.right; anchors.top: nameLbl.bottom
+                                            anchors.leftMargin: 10; anchors.rightMargin: 10; anchors.topMargin: 3
+                                            text: tile.rarity + (tile.saved ? " · Saved" : ""); font.pixelSize: 12; elide: Text.ElideRight; wrapMode: Text.NoWrap
+                                        }
                                     }
                                 }
                             }
@@ -824,7 +856,7 @@ ApplicationWindow {
         Behavior on opacity { NumberAnimation { duration: root.snap.reduced ? 0 : 240 } }
         Column {
             anchors.centerIn: parent; spacing: 14
-            Image { anchors.horizontalCenter: parent.horizontalCenter; source: Qt.resolvedUrl("icons/brand.svg"); width: 84; height: 84; fillMode: Image.PreserveAspectFit }
+            Image { anchors.horizontalCenter: parent.horizontalCenter; source: Qt.resolvedUrl("icons/brand.svg"); sourceSize: Qt.size(84, 84); width: 84; height: 84; fillMode: Image.PreserveAspectFit }
             Label { anchors.horizontalCenter: parent.horizontalCenter; text: "CLASH FARMER"; font.pixelSize: 23; font.letterSpacing: 4; color: root.ink }
             Label { anchors.horizontalCenter: parent.horizontalCenter; text: "OBSIDIAN"; font.pixelSize: 12; font.letterSpacing: 5; color: root.muted }
         }

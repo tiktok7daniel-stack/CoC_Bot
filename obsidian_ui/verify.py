@@ -4,7 +4,7 @@ from png_validation import valid_screenshot
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 APP = ROOT / 'obsidian_native_08'
-MANIFEST_HASH = 'b286bbef0a364df156079bcbb52917e3f29c7c9b03eab650c47ea995d9ef64d8'
+MANIFEST_HASH = '29bfc97b38e070ffcdd53941348c893124a185051e49c82b49b855ae4c363cf2'
 
 def source_integrity(app=APP):
     try:

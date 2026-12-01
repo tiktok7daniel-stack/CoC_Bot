@@ -107,10 +107,13 @@ def create_standalone_context(
 
 def _build_bridge(ctx: Dict[str, Any]):
     from PySide6.QtCore import QObject, Property, Signal, Slot, QUrl
+    from qt_models import CardListModel
 
     state: State = ctx["state"]
     view: Presentation = ctx["presentation"]
     bot_service: MockBotService = ctx["bot_service"]
+    card_model = CardListModel()
+    card_model.sync(view.cards)
 
     class Bridge(QObject):
         changed = Signal()
@@ -121,6 +124,7 @@ def _build_bridge(ctx: Dict[str, Any]):
             if a:
                 self.changed.emit()
             if b:
+                card_model.sync(view.cards)
                 self.cardsChanged.emit()
 
         @Property("QVariantMap", notify=changed)
@@ -130,6 +134,18 @@ def _build_bridge(ctx: Dict[str, Any]):
         @Property("QVariantList", notify=cardsChanged)
         def cards(self):
             return view.cards
+
+        @Property(QObject, constant=True)
+        def cardModel(self):
+            return card_model
+
+        @Property("QStringList", constant=True)
+        def rarities(self):
+            return view.rarities
+
+        @Slot(int, result=str)
+        def cardIdAt(self, row):
+            return card_model.card_id_at(row)
 
         @Property("QVariantMap", constant=True)
         def serviceStatus(self):

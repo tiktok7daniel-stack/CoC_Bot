@@ -63,6 +63,10 @@ def run_contrast_audit():
 
 
 def make_bridge(view, state):
+    from qt_models import CardListModel
+    card_model = CardListModel()
+    card_model.sync(view.cards)
+
     class Bridge(QObject):
         changed = Signal()
         cardsChanged = Signal()
@@ -72,6 +76,7 @@ def make_bridge(view, state):
             if a:
                 self.changed.emit()
             if b:
+                card_model.sync(view.cards)
                 self.cardsChanged.emit()
 
         @Property("QVariantMap", notify=changed)
@@ -81,6 +86,18 @@ def make_bridge(view, state):
         @Property("QVariantList", notify=cardsChanged)
         def cards(self):
             return view.cards
+
+        @Property(QObject, constant=True)
+        def cardModel(self):
+            return card_model
+
+        @Property("QStringList", constant=True)
+        def rarities(self):
+            return view.rarities
+
+        @Slot(int, result=str)
+        def cardIdAt(self, row):
+            return card_model.card_id_at(row)
 
         @Slot(str, result="QStringList")
         def findPages(self, query):
@@ -202,6 +219,8 @@ def main():
         check(f"Screenshot {name}", ok, f"{im.width()}x{im.height()}")
 
     def run_audit():
+        win.raise_()
+        win.requestActivate()
         # 1. Chooser dialog + keyboard tab inside chooser
         snap("01_chooser_first_launch")
         win.findChild(QObject, "chooseRoyale").forceActiveFocus()

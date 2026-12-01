@@ -13,6 +13,7 @@ def main():
         from PySide6.QtGui import QGuiApplication
         from PySide6.QtQml import QQmlApplicationEngine
         from PySide6.QtQuickControls2 import QQuickStyle
+        from qt_models import CardListModel
     except ImportError as e:
         print('Qt runtime unavailable. Install the pinned requirements before launch.',file=sys.stderr)
         if args.report: args.report.write_text(json.dumps({'status':'BLOCKED','reason':str(e),'checks':[]},indent=2)+'\n')
@@ -23,18 +24,27 @@ def main():
     path=(Path(smoke_dir.name)/'preferences.json' if smoke_dir else args.settings or Path(QStandardPaths.writableLocation(QStandardPaths.AppConfigLocation))/'preferences.json')
     data=load_catalog(ROOT); state=State(data,path,evidence_loader=lambda: verified_research(ROOT))
     view=Presentation(state); view.refresh()
+    card_model=CardListModel(); card_model.sync(view.cards)
     class Bridge(QObject):
         changed=Signal()
         cardsChanged=Signal()
         def refresh(self):
             a,b=view.refresh()
             if a: self.changed.emit()
-            if b: self.cardsChanged.emit()
+            if b:
+                card_model.sync(view.cards)
+                self.cardsChanged.emit()
         @Property('QVariantMap',notify=changed)
         def snapshot(self):
             return view.snapshot
         @Property('QVariantList',notify=cardsChanged)
         def cards(self): return view.cards
+        @Property(QObject,constant=True)
+        def cardModel(self): return card_model
+        @Property('QStringList',constant=True)
+        def rarities(self): return view.rarities
+        @Slot(int, result=str)
+        def cardIdAt(self, row): return card_model.card_id_at(row)
         @Slot(str, result='QStringList')
         def findPages(self, query): return find_pages(query)
         @Slot(str)
