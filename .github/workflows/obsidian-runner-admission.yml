@@ -1,0 +1,16 @@
+name: Obsidian runner admission
+on:
+  push:
+    branches:
+      - research/obsidian-qt-runtime
+    paths:
+      - .github/workflows/obsidian-runner-admission.yml
+permissions:
+  contents: read
+jobs:
+  admission:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Confirm runner execution
+        run: echo runner-admission-ok
