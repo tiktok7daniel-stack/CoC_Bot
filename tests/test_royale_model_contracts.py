@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from royale.execution_preview import automation_available
-from royale.firstlight_decks import HOG_IDS, reviewed_deck
+from royale.firstlight_decks import HOG_IDS, reviewed_deck, validate_delayed_observation
 from royale.observation_contract import proposal_target, screen_evidence
 
 
@@ -38,6 +38,26 @@ class ModelContractsTests(unittest.TestCase):
         record["source"] = "raw_screen"
         with self.assertRaisesRegex(ValueError, "reviewed"):
             reviewed_deck(record, "general")
+
+    def test_everlight_rejects_the_no_delay_record(self):
+        record = self.record()
+        with self.assertRaisesRegex(ValueError, "20-tick"):
+            reviewed_deck(record, "everlight")
+        record["command_execution_delay_ticks"] = 20
+        self.assertEqual(set(reviewed_deck(record, "everlight")[1]), HOG_IDS)
+
+    def test_everlight_requires_observed_actor_pending_state(self):
+        raw = {"owner": 0, "action_mask": {"reasons": {"effective_elixir": 7, "reserved_elixir": 3}}}
+        with self.assertRaisesRegex(ValueError, "explicit actor-only"):
+            validate_delayed_observation(raw)
+        raw["pending_actions"] = [{"action": {"owner": 1}}]
+        with self.assertRaisesRegex(ValueError, "opponent"):
+            validate_delayed_observation(raw)
+        raw["pending_actions"] = [{"action": {"owner": 0}}]
+        validate_delayed_observation(raw)
+        del raw["action_mask"]["reasons"]["reserved_elixir"]
+        with self.assertRaisesRegex(ValueError, "reserved_elixir"):
+            validate_delayed_observation(raw)
 
     def test_missing_screen_data_stays_missing(self):
         evidence = screen_evidence({"frame": 4, "public_tower_hp": [None, 0],

@@ -15,6 +15,8 @@ FIRSTLIGHT_RELEASE = Path(os.environ.get("CLASH_FARMER_FIRSTLIGHT_RELEASE",
                                          "C:/FirstLight_CR-main/FirstLight_CR-main"))
 SCRCPY = Path(os.environ.get("CLASH_FARMER_SCRCPY", "C:/AI/scrcpy-4.1/scrcpy-win64-v4.1"))
 WORKER = Path(__file__).with_name("model_worker.py")
+EVERLIGHT_RUNTIME = Path(os.environ.get("CLASH_FARMER_EVERLIGHT_RUNTIME",
+                                        str(FIRSTLIGHT / "runtime/everlight-yes-delay")))
 EVERLIGHT = Path.home() / ".CoC_Bot/models/everlight/v15-general-il100-kl5e-2-v80.pt"
 
 HOG = ("hog-rider", "cannon", "musketeer", "skeletons", "ice-golem", "ice-spirit", "fireball", "the-log")
@@ -43,6 +45,8 @@ class Model:
             return "needs_files"
         if self.mode == "inventory":
             return "incompatible"
+        if self.key == "everlight" and not (EVERLIGHT_RUNTIME / "native_runner/contracts.py").is_file():
+            return "needs_files"
         if self.mode == "reviewed" and not firstlight_python().is_file():
             return "needs_files"
         if self.mode == "replay" and any(not path.is_file() for path in clash_ai_runtime()):
@@ -90,7 +94,7 @@ def models():
         cards = HOG if key.startswith("hog-specialist-") else ()
         output.append(Model(key, f"FirstLight {name}", "FirstLight V4 / ruleset 15.535",
                             checkpoint, cards, "Hog 2.6 (base cards)", mode))
-    output.append(Model("everlight", "Everlight", "FirstLight yes-delay · 20 ticks", EVERLIGHT))
+    output.append(Model("everlight", "Everlight", "FirstLight yes-delay · 20 ticks", EVERLIGHT, mode="reviewed"))
     model_dir = Path.home() / ".CoC_Bot/models"
     for family in ("policy", "board"):
         prefix = f"royale_{family}_"
@@ -168,8 +172,11 @@ def analysis_command(model, cards, device, source, evidence, output, *, live=Fal
         if not python.is_file() or not model.available:
             raise ValueError(f"Local FirstLight runtime or checkpoint missing: {python}")
         worker = WORKER.with_name("firstlight_worker.py")
-        return str(python), [str(worker), str(FIRSTLIGHT), "--model", model.key,
-                             "--device", device, "--record", str(source)]
+        args = [str(worker), str(FIRSTLIGHT), "--model", model.key,
+                "--device", device, "--record", str(source)]
+        if model.key == "everlight":
+            args += ["--runtime", str(EVERLIGHT_RUNTIME), "--checkpoint", str(model.checkpoint)]
+        return str(python), args
     if model.mode != "replay" or not model.available:
         raise ValueError("This adapter or checkpoint is unavailable.")
     if signature(cards or ()) != signature(model.cards):

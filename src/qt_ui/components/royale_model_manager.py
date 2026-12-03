@@ -160,13 +160,17 @@ class RoyaleModelManager(GlassCard):
             self.deck.addItem(tr("rm_recorded_deck"))
 
     def describe_model(self):
+        for index in range(self.engine.count()):
+            option = self.engine.itemData(index)
+            self.engine.setItemText(index, f"{option.name} · {tr('rm_state_' + option.status)}")
         model = self.engine.value()
         if model.mode == "simulator":
             description = tr("rm_sim_only")
         elif model.mode == "inventory":
             description = tr("rm_checkpoint_only" if model.available else "rm_missing")
         elif model.mode == "reviewed":
-            description = tr("rm_reviewed" if model.available else "rm_missing")
+            key = "rm_everlight_review" if model.key == "everlight" else "rm_reviewed"
+            description = tr(key if model.available else "rm_missing")
             if model.cards:
                 description += " · " + ", ".join(model.cards)
         else:

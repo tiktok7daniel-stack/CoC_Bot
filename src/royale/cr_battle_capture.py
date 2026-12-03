@@ -2,17 +2,35 @@
 from collections import Counter
 from contextlib import nullcontext
 import json
+import re
 from pathlib import Path
 import sys
 import time
+
+import cv2
 
 # The external interpreter is selected by the model manager.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
-from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text
+from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
 from royale.health import bar_fraction
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
+
+
+def corroborate_timer(img, executable):
+    fixed = _fixed_timer_text(img, executable)
+    if fixed is not None:
+        return fixed
+
+    from cr_bot.vision.timer import _locate_timer
+
+    located = _locate_timer(cv2.resize(img, (1080, 2400), interpolation=cv2.INTER_LINEAR))
+    if located["frame_bbox"] is None:
+        return None
+    enlarged = cv2.resize(located["timer_frame"], None, fx=2, fy=2)
+    text = _ocr_white_text(enlarged, executable, "7")
+    return text if re.fullmatch(r"[0-3]:[0-5][0-9]", text) else None
 
 
 class ReviewedScreenCountdown(ObservedCountdown):
@@ -35,7 +53,7 @@ class ReviewedScreenCountdown(ObservedCountdown):
         from cr_bot.vision.timer import parse_time_left_s, total_remaining_seconds
 
         img, executable = self.sample
-        corroboration = _fixed_timer_text(img, executable)
+        corroboration = corroborate_timer(img, executable)
         if corroboration is not None:
             seconds = int(parse_time_left_s(corroboration))
             candidate = total_remaining_seconds(seconds, False)

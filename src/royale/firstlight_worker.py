@@ -1,12 +1,26 @@
 """FirstLight V4 adapter for complete reviewed public replay observations."""
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import subprocess
 import sys
 from model_stop import StopSignal
-from firstlight_decks import reviewed_deck
+from firstlight_decks import EVERLIGHT_DELAY_TICKS, reviewed_deck, validate_delayed_observation
 from observation_contract import firstlight_evidence
+
+
+EVERLIGHT_REVISION = "d29716d57ee32a9d39ff92bf513aea1b0f3f1d23"
+EVERLIGHT_SHA256 = "39e3a6e9929227aea0ad9841c5aa050ac10fa0061b8aa969708331a0f73adf12"
+
+
+def everlight_checkpoint(path):
+    if path is None or not path.is_file() or path.stat().st_size != 67_338_476:
+        raise ValueError("Local Everlight checkpoint is missing or differs from the release size.")
+    with path.open("rb") as stream:
+        if hashlib.file_digest(stream, "sha256").hexdigest() != EVERLIGHT_SHA256:
+            raise ValueError("Local Everlight checkpoint differs from the release SHA-256.")
+    return path, EVERLIGHT_SHA256
 
 
 def analyze(args, stop, send):
@@ -14,11 +28,18 @@ def analyze(args, stop, send):
     from integration.benchmark_policy import REVISION, validate_schedule, verified_checkpoint
     from integration.replay_observation import validate_record
 
-    upstream = args.root / "upstream/firstlight"
+    delayed = args.model == "everlight"
+    upstream = args.runtime if delayed else args.root / "upstream/firstlight"
+    if upstream is None:
+        raise ValueError("The pinned yes-delay source is required for Everlight.")
     revision = subprocess.check_output(["git", "-C", str(upstream), "rev-parse", "HEAD"], text=True).strip()
-    if revision != REVISION:
+    if revision != (EVERLIGHT_REVISION if delayed else REVISION):
         raise ValueError("Unexpected FirstLight source revision")
-    checkpoint, digest = verified_checkpoint(args.model, args.root)
+    if delayed:
+        subprocess.run(["git", "-C", str(upstream), "diff", "--quiet", "HEAD", "--", "native_runner"], check=True)
+        checkpoint, digest = everlight_checkpoint(args.checkpoint)
+    else:
+        checkpoint, digest = verified_checkpoint(args.model, args.root)
     sys.path.insert(0, str(upstream))
 
     import torch
@@ -38,6 +59,13 @@ def analyze(args, stop, send):
     if unsupported:
         raise ValueError(f"Cards outside the pinned FirstLight ruleset: {sorted(unsupported)}")
     raw = data["observations"]
+    if delayed:
+        from native_runner.cr_native_env import COMMAND_EXECUTION_DELAY_TICKS
+
+        if COMMAND_EXECUTION_DELAY_TICKS != EVERLIGHT_DELAY_TICKS:
+            raise ValueError("Everlight runtime has a different command delay.")
+        for item in raw:
+            validate_delayed_observation(item)
     observations = [validate_record({"source": data["source"], "observation": item},
                                     ObservationV1.from_mapping) for item in raw]
     validate_schedule(observations, FIRST_POLICY_DECISION_TICK, POLICY_DECISION_TICKS)
@@ -55,7 +83,8 @@ def analyze(args, stop, send):
     loaded = load_policy_v4(checkpoint, device=args.device)
     if loaded.checkpoint_sha256 != digest:
         raise RuntimeError("Loaded FirstLight checkpoint changed")
-    send({"status": f"{loaded.checkpoint_id} · {args.device} · reviewed replay"})
+    adapter = "Everlight yes-delay" if delayed else "FirstLight"
+    send({"status": f"{adapter} · {args.device} · reviewed replay · {loaded.checkpoint_id}"})
     service = PolicyService(loaded, device=args.device, sample=False)
     count = 0
     try:
@@ -73,16 +102,18 @@ def analyze(args, stop, send):
                 send({"outcome": "proposal" if proposals else "neural_wait", "frame": observation.tick,
                       "inference_ms": result["inference_ms"], "actions": proposals,
                       "battle_evidence": firstlight_evidence(item, owner).summary(),
-                      "execution_preview": {"status": "control_disabled", "space": "firstlight_v4"}})
+                      "execution_preview": {"status": "control_disabled", "space": "everlight_v4" if delayed else "firstlight_v4"}})
     finally:
         service.end()
-    send({"status": f"{count} FirstLight decisions · 0 game inputs"})
+    send({"status": f"{count} {adapter} decisions · 0 game inputs"})
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("--model", required=True)
+    parser.add_argument("--runtime", type=Path)
+    parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--record", type=Path, required=True)
     parser.add_argument("--device", choices=("cpu", "cuda"), required=True)
     parser.add_argument("--stop-file", type=Path)

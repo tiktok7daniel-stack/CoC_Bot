@@ -224,18 +224,18 @@ class AiPicture(_Base):
         now = time.time()
         fts = getattr(self, "frame_ts", None)
         if fts and now - fts < 1.0: now = fts            # 6.9.17: the moment of the picture shown (synced)
-        tr = getattr(self, "tracker", None)
+        tracker = getattr(self, "tracker", None)
         if snapshot is not None:
             shown = []
             for box in snapshot["boxes"]:
                 x0, y0, x1, y1 = box["b"]
                 shown.append(dict(box, cx=(x0 + x1) / 2, cy=(y0 + y1) / 2, w=x1 - x0, h=y1 - y0,
                                   vx=0.0, vy=0.0, t=now))
-        elif tr is not None and tr.active():               # every unit placed for the picture's own moment + preserve HP
+        elif tracker is not None and tracker.active():               # every unit placed for the picture's own moment + preserve HP
             raw_boxes = self.d.get("boxes") or []
-            shown = tr.visible_rich(now) if hasattr(tr, "visible_rich") else [
+            shown = tracker.visible_rich(now) if hasattr(tracker, "visible_rich") else [
                 {"n": n, "m": m, "l": 1.0, "cx": x, "cy": y, "w": bw, "h": bh, "vx": 0.0, "vy": 0.0, "t": now}
-                for n, m, x, y, bw, bh in tr.visible(now)
+                for n, m, x, y, bw, bh in tracker.visible(now)
             ]
             for b in shown:
                 best_l, best_d = 1.0, 0.07
