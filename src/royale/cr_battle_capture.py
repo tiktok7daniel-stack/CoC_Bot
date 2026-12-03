@@ -10,19 +10,56 @@ import time
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
-from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP
+from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text
 from royale.health import bar_fraction
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
+
+
+class ReviewedScreenCountdown(ObservedCountdown):
+    """Use a localized independent OCR read to break competing visible readings."""
+
+    def __init__(self):
+        super().__init__()
+        self.sample = None
+        self.corroborated = None
+
+    def choose(self, readings, elapsed):
+        readings = tuple(readings)
+        if self.sample is None or len(readings) < 2 or not all(120 < value <= 300 for value in readings):
+            return super().choose(readings, elapsed)
+        possible = [value for value in readings if self._matches_origin(value, elapsed)
+                    and (self.anchor is None or elapsed - self.anchor[1] > MAX_HISTORY_GAP
+                         or self._consistent(self.anchor, value, elapsed))]
+        if len(possible) == 1:
+            return super().choose(readings, elapsed)
+        from cr_bot.vision.timer import parse_time_left_s, total_remaining_seconds
+
+        img, executable = self.sample
+        corroboration = _fixed_timer_text(img, executable)
+        if corroboration is not None:
+            seconds = int(parse_time_left_s(corroboration))
+            candidate = total_remaining_seconds(seconds, False)
+            if candidate in readings:
+                self.corroborated = corroboration
+                if candidate not in possible:
+                    # Only before opening is confirmed, restart a disproven provisional clock.
+                    self.anchor = self.pending = self.origin = self.last_change = None
+                return super().choose((candidate,), elapsed)
+        return super().choose(readings, elapsed)
 
 
 class FarmerTelemetry(AutomaticTelemetry):
     def reset(self):
         super().reset()
+        self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
 
     def read(self, img, elapsed, cards, ready, units, hud_boxes, next_card, row):
         self.farmer_health = {}
+        if self.opening_ocr is not None and self.history_status == "match_opening_not_observed" and row.get("offline"):
+            self.clock.sample = img, self.opening_ocr
+        self.clock.corroborated = None
         try:
             return super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
         except ValueError:
@@ -30,6 +67,9 @@ class FarmerTelemetry(AutomaticTelemetry):
             raise
         finally:
             row["farmer_visible_health"] = self.farmer_health
+            if self.clock.corroborated is not None:
+                row["farmer_fixed_timer"] = self.clock.corroborated
+            self.clock.sample = None
 
     def _confirm_opening(self, elapsed, units, hud_boxes, row):
         if self.history_status != "match_opening_not_observed":
@@ -92,7 +132,12 @@ def run_automatic(args, stop, update):
         neural = NeuralAnalysis(policy, ReviewedTelemetry(None, args.source), recognizer, telemetry)
         detector = Detector(weights=str(args.root / "models/yolo/clashai_yolo11s.pt"), track=True,
                             own_names=None, observe_hud=True)
-        analyzer = Analysis(recognizer, neural=neural, detector=detector)
+        class ScreenAnalysis(Analysis):
+            def _analyze(self, img, elapsed, row):
+                row["offline"] = args.source is not None
+                return super()._analyze(img, elapsed, row)
+
+        analyzer = ScreenAnalysis(recognizer, neural=neural, detector=detector)
         if args.source:
             frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)
         else:
