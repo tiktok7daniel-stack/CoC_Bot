@@ -40,7 +40,8 @@ def main():
             event = {key: message[key] for key in
                      ("frame", "elapsed_s", "outcome", "observation", "decision", "inference_ms", "wait_reason")
                      if key in message}
-            event["battle_evidence"] = screen_evidence(message, "clash_ai_screen").summary()
+            source = "reviewed_cr_bot" if args.evidence else "clash_ai_screen"
+            event["battle_evidence"] = screen_evidence(message, source).summary()
             if event.get("outcome") != "proposal":
                 event.pop("decision", None)
             elif (decision := event.get("decision")):

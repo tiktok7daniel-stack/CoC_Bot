@@ -94,7 +94,7 @@ def run_automatic(args, stop, update):
                             own_names=None, observe_hud=True)
         analyzer = Analysis(recognizer, neural=neural, detector=detector)
         if args.source:
-            frames = offline_frames(args.source, min(policy.interval, .17), args.duration, args.folder_fps)
+            frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)
         else:
             devices = list(usb_devices().values())
             if len(devices) != 1:
