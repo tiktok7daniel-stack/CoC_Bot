@@ -21,6 +21,7 @@ from ..i18n import on_lang, tr
 from ..theme import TOKENS, ui_font
 from ..widgets import GlassCard, IconButton, label
 from .. import icons
+from ..components.royale_model_manager import RoyaleModelManager
 from .base import Screen
 from .royale_live_screen import decision_projection
 
@@ -346,6 +347,8 @@ class RoyaleAiScreen(Screen):
         top.addWidget(pop)
         top.addStretch(1)
         self.root.addLayout(top)
+        self.model_manager = RoyaleModelManager(self.store)
+        self.root.addWidget(self.model_manager)
         row = QHBoxLayout()
         row.setSpacing(12)
         self.pic = AiPicture()
@@ -382,7 +385,7 @@ class RoyaleAiScreen(Screen):
 
     def frame_tick(self):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
-        if not self.isVisible() and not popped:
+        if self.model_manager.analyzing or (not self.isVisible() and not popped):
             self.video.stop(); self.tracker.stop()
             return
         self.video.start(); self.tracker.start()

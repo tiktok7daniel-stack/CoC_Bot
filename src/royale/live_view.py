@@ -1,4 +1,4 @@
-﻿"""
+"""
 What the bot sees and thinks during a battle, for the app's "Battle view" screen (qt_ui/screens/royale_live_screen.py)
 — the idea of crforge's debug visualizer, on the real game: the arena with every unit the eyes read (side, place,
 life), the towers, both elixirs, our hand and theirs as the bot works it out, the moves the engine thought through
@@ -243,6 +243,19 @@ def battle(acc, brain, st, d, force=False, frame=None):
                     d.get("slot") is not None else None),
         "cands_at": _cands_at(),
     }
+    from royale.observation_contract import BattleEvidence
+    data["battle_evidence"] = BattleEvidence(
+        "clash_farmer_screen", int((st.get("_seen_t") or now) * 1000),
+        elixir=st.get("elixir"), hand=tuple((slot["card"], slot["ready"]) for slot in data["hand"]),
+        next_card=st.get("next"),
+    ).summary()
+    if d and "slot" in d and st.get("decision_age_ms") is not None and st.get("elixir") is not None:
+        from royale.execution_preview import farmer_preview
+
+        data["execution_preview"] = farmer_preview(
+            d, brain, st.get("hand") or (), st.get("ready") or (),
+            st["elixir"], st["decision_age_ms"] / 1000,
+        )
     _write(acc, data)
 
 

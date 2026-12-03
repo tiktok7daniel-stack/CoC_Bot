@@ -10,28 +10,11 @@ Nothing here spends gems or buys: only Battle, OK and close buttons are pressed.
 """
 import time
 
+from royale.execution_preview import automation_available, play_rejection as _play_rejection
+
 PKG = "com.supercell.clashroyale"
 ACT = "com.supercell.clashroyale/com.supercell.titan.GameApp"
 LOOK_EVERY = 0.08          # seconds between looks in a battle (~10 a second: a look takes ~70 ms)
-
-
-MAX_PLAY_FRAME_AGE = 0.65
-
-
-def _play_rejection(brain, move, hand, ready, elixir, frame_age):
-    """Check the final move, after the engine and card rules have adjusted it."""
-    from royale.brain import card
-
-    if frame_age > MAX_PLAY_FRAME_AGE:
-        return "stale frame"
-    slot = move["slot"]
-    if not 0 <= slot < len(hand) or slot not in ready or hand[slot] != move["card"]:
-        return "hand slot changed or unavailable"
-    if not card(move["card"]).get("cost", 11) <= elixir:
-        return "insufficient elixir"
-    if not brain.legal(*move["tile"], move["card"]):
-        return "illegal tile"
-    return None
 
 
 def _u():
@@ -1458,5 +1441,8 @@ def run():
     """Entry from the launcher in Clash Royale mode."""
     import settings
     u = _u()
+    if not automation_available(settings.load_app()):
+        u.logger.info("Selected Royale model is read-only. No battle was started.")
+        return
     s = settings.load(u.INSTANCE_ID).get("royale", {}) or {}
     RoyaleBot(s, u.logger, u.send_notification).run()

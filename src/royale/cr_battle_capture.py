@@ -1,0 +1,127 @@
+"""Clash Farmer's conservative additions to the CR-Bot screen adapter."""
+from collections import Counter
+from contextlib import nullcontext
+import json
+from pathlib import Path
+import sys
+import time
+
+# The external interpreter is selected by the model manager.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
+from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP
+from royale.health import bar_fraction
+from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
+
+
+class FarmerTelemetry(AutomaticTelemetry):
+    def reset(self):
+        super().reset()
+        self.pending_opening = None
+        self.farmer_health = {}
+
+    def read(self, img, elapsed, cards, ready, units, hud_boxes, next_card, row):
+        self.farmer_health = {}
+        try:
+            return super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
+        except ValueError:
+            self._confirm_opening(elapsed, units, hud_boxes, row)
+            raise
+        finally:
+            row["farmer_visible_health"] = self.farmer_health
+
+    def _confirm_opening(self, elapsed, units, hud_boxes, row):
+        if self.history_status != "match_opening_not_observed":
+            return
+        previous = self.pending_opening
+        self.pending_opening = None
+        activity = {"clock", "clock-unknown", "goblin-barrel"}
+        if (row.get("raw_overtime") or any(not item.coasted and item.name not in TOWER_LABELS for item in units)
+                or any(item.name in activity for item in hud_boxes)
+                or any(item["name"] in activity for item in row.get("katacr_hud", ()))):
+            return
+        if row.get("timer_candidates_s") == [180]:
+            self.pending_opening = elapsed
+        current = row.get("public_time_left_s")
+        if (previous is None or not 0 < elapsed - previous <= MAX_HISTORY_GAP
+                or current not in (179, 180) or self.clock.anchor is None
+                or self.clock.anchor[1] != elapsed):
+            return
+        from cr_bot.vision.timer import total_remaining_seconds
+
+        self.tracker.start_match(180, total_remaining_seconds(180, False), now_s=previous)
+        self.history_status = "screen_since_opening"
+        self.last_history_frame = elapsed
+        self.pending_opening = None
+        row.update(public_opening_evidence="confirmed_3_00_then_clear_arena",
+                   public_history_status=self.history_status)
+
+    def _health(self, frame, units, hud):
+        measured = super()._health(frame, units, hud)
+        from cr_bot.vision.units import pair_score
+
+        bars = [box for box in hud if box["class_name"] == "bar" and box["confidence"] >= .75]
+        for unit in units:
+            track = unit["track_id"]
+            key = str(track)
+            if track is None or key in measured or unit["confidence"] < .75:
+                continue
+            candidates = [bar for bar in bars if pair_score(unit, bar) is not None]
+            if len(candidates) != 1:
+                continue
+            bar, = candidates
+            if sum(pair_score(item, bar) is not None for item in units) != 1:
+                continue
+            box = tuple(unit[k] for k in ("x1", "y1", "x2", "y2"))
+            rgb = frame[..., ::-1]
+            fraction = bar_fraction(rgb, box, theirs=unit["team"] == "enemy")
+            if fraction is not None and 0 < fraction < 1:
+                measured[key] = fraction
+                self.farmer_health[key] = fraction
+        return measured
+
+
+def run_automatic(args, stop, update):
+    update(f"Vision runtime ready · {verify_models()}")
+    policy = CrBotPolicy(args.policy_device)
+    hud_worker = KataHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()
+    with hud_worker as hud:
+        telemetry = FarmerTelemetry(hud, args.opening_ocr)
+        recognizer = HogRecognition()
+        neural = NeuralAnalysis(policy, ReviewedTelemetry(None, args.source), recognizer, telemetry)
+        detector = Detector(weights=str(args.root / "models/yolo/clashai_yolo11s.pt"), track=True,
+                            own_names=None, observe_hud=True)
+        analyzer = Analysis(recognizer, neural=neural, detector=detector)
+        if args.source:
+            frames = offline_frames(args.source, min(policy.interval, .17), args.duration, args.folder_fps)
+        else:
+            devices = list(usb_devices().values())
+            if len(devices) != 1:
+                raise RuntimeError("Connect exactly one authorized USB device for read-only analysis.")
+            telemetry.warmup(args.resolution)
+            frames = live_frames(devices[0], args.resolution, policy.interval, stop, update, args.duration)
+        counts, reasons = Counter(), Counter()
+        start = time.perf_counter()
+        args.out.mkdir(parents=True, exist_ok=True)
+        try:
+            with (args.out / "frames.jsonl").open("x", encoding="utf-8") as log:
+                for img, number, elapsed, received in frames:
+                    if stop.is_set():
+                        break
+                    row = analyzer.process(img, number, elapsed, received)
+                    counts[row["outcome"]] += 1
+                    if row["outcome"] == "observation_rejected":
+                        reasons[row.get("wait_reason") or "unknown"] += 1
+                    log.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
+                    update(row)
+                log.write(json.dumps({"event": "summary", "counts": dict(counts),
+                                      "rejections": dict(reasons), "actions_executed": 0,
+                                      "elapsed_s": time.perf_counter() - start}) + "\n")
+        finally:
+            frames.close()
+        reason = reasons.most_common(1)
+        result = f"{sum(counts.values())} frames · {counts['proposal']} proposals · {counts['observation_rejected']} rejections"
+        if reason:
+            result += f" · {reason[0][0]} ({reason[0][1]})"
+        update(result)

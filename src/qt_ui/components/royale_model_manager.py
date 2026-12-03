@@ -1,0 +1,343 @@
+"""Model controls hosted by the existing Royale AI screen."""
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
+from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QSizePolicy
+
+from royale.deck_catalog import page, signature
+from royale.firstlight_decks import load_reviewed_deck
+from royale.model_manager import analysis_command, compatible_decks, models, reviewed_deck_label
+
+from ..i18n import on_lang, tr
+from ..widgets import Combo, GlassCard, IconButton, label
+
+
+class RoyaleModelManager(GlassCard):
+    def __init__(self, store=None):
+        super().__init__("rm_title", "bolt", pad=10)
+        self.store = store
+        self.filling_selection = True
+        self.review_deck = None
+        catalogue = page(limit=0)
+        self.catalogue = page(limit=catalogue["total"])["items"]
+        self.engine = Combo([(m, m.name) for m in models()])
+        self.checkpoint = Combo([])
+        self.deck = Combo([])
+        self.device = Combo([("cuda", "GPU · CUDA"), ("cpu", "CPU")])
+        self.input = Combo([("recording", "rm_clip"), ("live", "rm_usb"), ("simulator", "rm_sim")])
+        self.start = IconButton("play", "rm_start", kind="go")
+        self.stop = IconButton("stop", "rm_stop")
+        self.recording_button = IconButton(key="rm_pick_clip")
+        self.evidence_button = IconButton(key="rm_pick_evidence")
+        self.info = label("", "sub", wrap=True)
+        self.status = label("", "sub", wrap=True)
+        self.status.setTextFormat(Qt.PlainText)
+        self.decision = label("", "sub", wrap=True)
+        self.decision.setTextFormat(Qt.PlainText)
+        self.source = self.evidence = self.review = self.session = None
+        self.stopping = False
+        self.last_proposal = ""
+        for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
+            combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+
+        fields = QGridLayout()
+        for column, (key, control) in enumerate((
+            ("rm_model", self.engine), ("rm_checkpoint", self.checkpoint),
+            ("rm_deck", self.deck), ("rm_device", self.device), ("rm_input", self.input),
+        )):
+            caption = label(key=key, role="sub")
+            caption.setBuddy(control)
+            fields.addWidget(caption, 0, column)
+            fields.addWidget(control, 1, column)
+        fields.addWidget(self.recording_button, 2, 0)
+        fields.addWidget(self.evidence_button, 2, 1, 1, 2)
+        fields.addWidget(self.start, 2, 3)
+        fields.addWidget(self.stop, 2, 4)
+        self.add(fields)
+        self.add(self.info)
+        self.add(self.status)
+        self.add(self.decision)
+
+        self.worker = QProcess(self)
+        self.worker.readyReadStandardOutput.connect(self.read_events)
+        self.worker.readyReadStandardError.connect(self.read_error)
+        self.worker.errorOccurred.connect(self.process_error)
+        self.worker.finished.connect(self.finished)
+        self.engine.currentIndexChanged.connect(self.select_model)
+        self.device.currentIndexChanged.connect(self.save_selection)
+        self.deck.currentIndexChanged.connect(self.save_selection)
+        self.input.currentIndexChanged.connect(self.refresh_controls)
+        self.recording_button.clicked.connect(self.pick_recording)
+        self.evidence_button.clicked.connect(self.pick_evidence)
+        self.start.clicked.connect(self.run)
+        self.stop.clicked.connect(self.stop_analysis)
+        QApplication.instance().aboutToQuit.connect(self.shutdown)
+        on_lang(self.describe_model)
+        self.select_model()
+        self.filling_selection = False
+        if self.store is not None:
+            self.store.bind("app", "royale_model_selection", self.restore_selection)
+
+    def restore_selection(self, value):
+        if not isinstance(value, dict) or self.analyzing:
+            return
+        model_key = value.get("model")
+        selected = next((index for index in range(self.engine.count())
+                         if self.engine.itemData(index).key == model_key), None)
+        if selected is None:
+            return
+        self.filling_selection = True
+        try:
+            self.engine.setCurrentIndex(selected)
+            for index in range(self.deck.count()):
+                cards = self.deck.itemData(index)
+                if cards and list(signature(cards)) == value.get("deck"):
+                    self.deck.setCurrentIndex(index)
+                    break
+            if self.device.isEnabled() and value.get("device") in ("cpu", "cuda"):
+                self.device.set_value(value["device"])
+            if self.engine.value().mode == "reviewed" and not self.review:
+                deck = value.get("review_deck")
+                if isinstance(deck, dict):
+                    cards, forms = deck.get("cards"), deck.get("forms")
+                    if (isinstance(cards, list) and isinstance(forms, list) and len(cards) == len(forms) == 8
+                            and all(type(card) is int and card > 0 for card in cards)
+                            and all(type(form) is int and 0 <= form <= 3 for form in forms)):
+                        self.deck.setToolTip(reviewed_deck_label(cards, forms))
+        finally:
+            self.filling_selection = False
+
+    def save_selection(self):
+        if self.store is None or self.store.filling or self.filling_selection or not self.store.APP:
+            return
+        model = self.engine.value()
+        value = {"model": model.key, "deck": list(signature(self.deck.currentData() or ())),
+                 "device": self.device.value()}
+        if model.mode == "reviewed" and self.review_deck:
+            _, cards, forms = self.review_deck
+            value["review_deck"] = {"cards": list(cards), "forms": list(forms)}
+        self.store.set("royale_model_selection", value, "app")
+
+    def select_model(self):
+        model = self.engine.value()
+        restore = self.filling_selection
+        self.filling_selection = True
+        self.checkpoint.clear()
+        if model.checkpoint:
+            self.checkpoint.addItem(model.checkpoint.name, model.checkpoint)
+            self.checkpoint.setToolTip(str(model.checkpoint))
+        else:
+            self.checkpoint.setToolTip("")
+        self.deck.clear()
+        self.deck.setToolTip("")
+        for entry in compatible_decks(model, self.catalogue):
+            self.deck.addItem(entry["name"], entry["cards"])
+        self.review_deck = None
+        if model.mode == "reviewed" and self.review:
+            try:
+                self.set_review_deck(model, self.review)
+            except (OSError, ValueError, KeyError, TypeError):
+                self.review = None
+        simulator = model.mode == "simulator"
+        self.input.set_value("simulator" if simulator else "recording")
+        self.device.set_value("cpu" if simulator or model.mode == "reviewed" else "cuda")
+        self.status.clear()
+        self.decision.clear()
+        self.last_proposal = ""
+        self.describe_model()
+        self.refresh_controls()
+        self.filling_selection = restore
+        self.save_selection()
+
+    def set_review_deck(self, model, path):
+        parsed = load_reviewed_deck(path, model.key)
+        self.review_deck = parsed
+        self.deck.setToolTip(reviewed_deck_label(parsed[1], parsed[2]))
+        if not model.cards:
+            self.deck.clear()
+            self.deck.addItem(tr("rm_recorded_deck"))
+
+    def describe_model(self):
+        model = self.engine.value()
+        if model.mode == "simulator":
+            description = tr("rm_sim_only")
+        elif model.mode == "inventory":
+            description = tr("rm_checkpoint_only" if model.available else "rm_missing")
+        elif model.mode == "reviewed":
+            description = tr("rm_reviewed" if model.available else "rm_missing")
+            if model.cards:
+                description += " · " + ", ".join(model.cards)
+        else:
+            description = tr("rm_missing" if not model.available else "rm_base_forms")
+            description += " · " + ", ".join(model.cards)
+        self.info.setText(f"{tr('rm_state_' + model.status)} · {model.architecture} · {description}")
+
+    def refresh_controls(self):
+        model = self.engine.value()
+        idle = self.worker.state() == QProcess.NotRunning
+        reviewed = model.mode == "reviewed"
+        simulator = model.mode == "simulator"
+        runnable = model.status in ("ready", "experimental")
+        source = self.review if reviewed else self.source
+        live = self.input.value() == "live"
+        cr_bot = model.key == "cr-bot"
+        self.engine.setEnabled(idle)
+        self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
+        self.deck.setEnabled(idle and self.deck.count() > 0)
+        self.device.setEnabled(idle and runnable and (cr_bot or reviewed))
+        self.input.setEnabled(idle and runnable and cr_bot)
+        self.recording_button.setText(tr("rm_review_file" if reviewed else "rm_pick_clip"))
+        self.recording_button.setEnabled(idle and runnable and not (live or simulator))
+        self.evidence_button.setEnabled(idle and runnable and cr_bot and not live and self.source is not None)
+        self.recording_button.setToolTip(str(source or tr("rm_review_file" if reviewed else "rm_pick_clip")))
+        self.evidence_button.setToolTip(str(self.evidence or ""))
+        self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
+        self.stop.setEnabled(not idle and not self.stopping)
+
+    def pick_recording(self):
+        if self.engine.value().mode == "reviewed":
+            path, _ = QFileDialog.getOpenFileName(self, tr("rm_review_file"), filter="JSON (*.json)")
+            if path:
+                try:
+                    self.set_review_deck(self.engine.value(), Path(path))
+                except (OSError, ValueError, KeyError, TypeError) as error:
+                    self.status.setText(str(error))
+                    return
+                self.review = Path(path)
+                self.save_selection()
+                self.status.setText(self.review.name)
+                self.refresh_controls()
+            return
+        path, _ = QFileDialog.getOpenFileName(self, tr("rm_pick_clip"), filter="Video (*.mp4 *.mkv *.mov *.avi)")
+        if path:
+            self.source, self.evidence = Path(path), None
+            self.status.setText(self.source.name)
+            self.refresh_controls()
+
+    def pick_evidence(self):
+        path, _ = QFileDialog.getOpenFileName(self, tr("rm_pick_evidence"), filter="JSON (*.json)")
+        if path:
+            self.evidence = Path(path)
+            self.status.setText(self.evidence.name)
+        else:
+            self.evidence = None
+            self.status.setText(self.source.name)
+        self.refresh_controls()
+
+    def run(self):
+        if self.worker.state() != QProcess.NotRunning:
+            return
+        model = self.engine.value()
+        live = self.input.value() == "live"
+        evidence = self.evidence if model.key == "cr-bot" and not live else None
+        source = self.review if model.mode == "reviewed" else self.source
+        try:
+            self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
+            python, args = analysis_command(model, self.deck.currentData(), self.device.value(),
+                                            source, evidence, Path(self.session.name), live=live)
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            self.cleanup()
+            self.status.setText(str(error))
+            return
+        self.pending = b""
+        self.stderr = ""
+        self.stopping = False
+        self.status.setText(tr("rm_starting"))
+        self.decision.clear()
+        self.last_proposal = ""
+        stop_file = Path(self.session.name) / "stop"
+        environment = QProcessEnvironment.systemEnvironment()
+        if model.mode != "simulator":
+            environment.remove("PYTHONPATH")
+            environment.remove("PYTHONHOME")
+        self.worker.setProcessEnvironment(environment)
+        self.worker.start(python, [*args, "--stop-file", str(stop_file)])
+        self.worker.closeWriteChannel()
+        self.refresh_controls()
+
+    def read_events(self):
+        self.pending += bytes(self.worker.readAllStandardOutput())
+        lines = self.pending.split(b"\n")
+        self.pending = lines.pop()
+        for line in lines:
+            try:
+                event = json.loads(line)
+            except ValueError:
+                continue
+            if "status" in event:
+                self.status.setText(event["status"])
+            decision = event.get("decision")
+            outcome = event.get("outcome")
+            if outcome:
+                reason = event.get("wait_reason") or outcome
+                latency = event.get("inference_ms")
+                detail = f"{reason} · {latency:.1f} ms" if latency is not None else reason
+                if outcome == "proposal":
+                    if isinstance(decision, dict):
+                        target = decision.get("tile") or tuple(round(decision[k], 3) for k in ("x", "y"))
+                        detail = f"{decision.get('card')} · {target}"
+                    else:
+                        detail = " / ".join(
+                            f"{action['kind']} {action.get('card_id') or ''} {action.get('target_grid') or ''}".strip()
+                            for action in event.get("actions", ())
+                        )
+                    if latency is not None:
+                        detail += f" · {latency:.1f} ms"
+                    self.last_proposal = detail
+                elif self.last_proposal:
+                    detail = f"{detail} · {tr('rm_last_proposal')} {self.last_proposal}"
+                evidence = event.get("battle_evidence") or {}
+                clock = evidence.get("clock_s")
+                if type(clock) is int:
+                    detail = f"{clock // 60}:{clock % 60:02} · {detail}"
+                self.decision.setText(detail)
+
+    def read_error(self):
+        self.stderr = (self.stderr + bytes(self.worker.readAllStandardError()).decode("utf-8", "replace"))[-4096:]
+
+    @property
+    def analyzing(self):
+        return self.worker.state() != QProcess.NotRunning
+
+    def stop_analysis(self):
+        if self.worker.state() == QProcess.NotRunning:
+            return
+        self.stopping = True
+        try:
+            (Path(self.session.name) / "stop").touch()
+        except OSError:
+            self.worker.kill()
+        job = self.session
+        QTimer.singleShot(5000, lambda: self.worker.kill() if self.session is job else None)
+        self.refresh_controls()
+
+    def shutdown(self):
+        if self.worker.state() != QProcess.NotRunning:
+            self.stop_analysis()
+            if not self.worker.waitForFinished(600):
+                self.worker.kill()
+                self.worker.waitForFinished(1000)
+
+    def cleanup(self):
+        if self.session is not None:
+            self.session.cleanup()
+            self.session = None
+
+    def process_error(self, error):
+        if error == QProcess.FailedToStart:
+            self.status.setText(self.worker.errorString())
+            self.cleanup()
+            self.refresh_controls()
+
+    def finished(self, code, _exit_status):
+        self.read_events()
+        self.read_error()
+        if self.stopping:
+            self.status.setText(tr("rm_stopped"))
+        elif code:
+            lines = [line for line in self.stderr.splitlines() if line.strip()]
+            self.status.setText(lines[-1] if lines else tr("rm_failed"))
+        self.cleanup()
+        self.refresh_controls()

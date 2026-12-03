@@ -356,7 +356,9 @@ class MainWindow(QMainWindow):
         def go():
             def done(r):
                 if not isinstance(r, dict) or not r.get("ok"):
-                    self.toast.show_msg(tr("need_running" if (r or {}).get("error") == "not_running" else "save_err"), "bad")
+                    error = (r or {}).get("error")
+                    message = {"not_running": "need_running", "royale_ai_readonly": "rm_readonly"}.get(error, "save_err")
+                    self.toast.show_msg(tr(message), "bad")
                 else:
                     msg = {"start": "started", "stop": "stopped_t", "wake": "run_now_t", "pause": "paused_t"}.get(action)
                     if action == "pause" and (body or {}).get("minutes") == 0: msg = "resumed"

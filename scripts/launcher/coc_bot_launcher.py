@@ -122,7 +122,9 @@ def main():
     root = home()
     say(f"Clash Farmer - {root}")
     try:
-        if not (root / "src" / "main.py").exists():
+        if (root / ".git").is_file():
+            say("Linked development worktree. Skipping the GitHub update.")
+        elif not (root / "src" / "main.py").exists():
             download_and_extract(root)
         else:
             mine, latest = local_version(root), remote_version()

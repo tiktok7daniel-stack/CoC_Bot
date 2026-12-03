@@ -73,6 +73,11 @@ def api_state():
 def api_account_action(id, action):
     if not valid_id(id): return jsonify({"ok": False, "error": "invalid_id"}), 400
     if action == "start":
+        if bot_settings.load(id).get("game_mode") == "royale":
+            from royale.execution_preview import automation_available
+
+            if not automation_available(bot_settings.load_app()):
+                return jsonify({"ok": False, "error": "royale_ai_readonly"}), 409
         if id not in instances:
             instances[id] = Instance(id)
             bot_pipe.send({"action": "start", "id": id})
@@ -1105,6 +1110,8 @@ def api_update_check():
 
 @app.route("/api/update/apply", methods=["POST"])
 def api_update_apply():
+    if (Path(__file__).resolve().parents[2] / ".git").is_file():
+        return jsonify({"ok": False, "error": "Updates are disabled in Git worktrees."})
     try:
         import updater
         return jsonify({"ok": True, **updater.apply()})

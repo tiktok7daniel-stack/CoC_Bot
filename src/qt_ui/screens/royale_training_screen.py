@@ -18,7 +18,7 @@ from PySide6.QtWidgets import QHBoxLayout, QWidget
 
 from ..i18n import on_lang, tr
 from ..theme import TOKENS
-from ..widgets import GlassCard, IconButton, label
+from ..widgets import Combo, GlassCard, IconButton, label
 from .. import icons
 from .base import Screen, page
 
@@ -99,19 +99,24 @@ class RoyaleTrainingScreen(Screen):
             hold = QWidget(); hold.setLayout(row)
             c.add(hold)
             v.addWidget(c)
-            return txt
+            return c, txt
 
-        self.t_eyes = card("rtr_eyes", "eye", "rtr_eyes_sub", [
+        _, self.t_eyes = card("rtr_eyes", "eye", "rtr_eyes_sub", [
             ("rtr_train_eyes", "play", "go", self.train_eyes),
             ("rtr_stop", "stop", None, self.stop_eyes),
             ("rtr_watch", "terminal", None, lambda: self.watch(HOME / "royale_train" / "train.log", "eyes"))])
-        self.t_self = card("rtr_self", "bolt", "rtr_self_sub", [
+        training_card, self.t_self = card("rtr_self", "bolt", "rtr_self_sub", [
             ("rtr_train_self", "play", "go", self.train_self),
             ("rtr_stop", "stop", None, self.stop_self),
             ("rtr_watch", "terminal", None, lambda: self.watch(HOME / "royale_ai" / "exit" / "train.log", "self"))])
-        self.t_health = card("rtr_health", "check", "rtr_health_sub", [
+        from royale.model_manager import HOG, NATIVE
+        self.training_deck = Combo([(None, "rm_account_deck"), (HOG, "Hog 2.6"),
+                                    (NATIVE, "Native starter deck")])
+        training_card.body.insertWidget(0, self.training_deck)
+        training_card.body.insertWidget(0, label(key="rm_training_backend", role="sub"))
+        _, self.t_health = card("rtr_health", "check", "rtr_health_sub", [
             ("rtr_health_run", "play", "go", self.run_health)])          # 6.9.16: every part checked and measured
-        self.t_brain = card("rtr_brain", "school", "rtr_brain_sub", [])
+        _, self.t_brain = card("rtr_brain", "school", "rtr_brain_sub", [])
         v.addStretch(1)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -164,7 +169,16 @@ class RoyaleTrainingScreen(Screen):
             miss = exit_train.missing()
             if miss:
                 self.ctx.banner(tr("royale_ai_missing") + ", ".join(miss), "bad", "x"); return
-            deck = list(self.store.get("royale.deck", []) or [])
+            selected = self.training_deck.value()
+            if selected is None:
+                deck = list(self.store.get("royale.deck", []) or [])
+            else:
+                from royale.model_manager import training_deck
+
+                deck = training_deck(selected)
+                if deck is None:
+                    self.ctx.banner(tr("rm_training_unsupported"), "bad", "x")
+                    return
             if len(deck) != 8:
                 self.ctx.banner(tr("rh_need_deck"), "bad", "x"); return
             ok, msg = exit_train.start(deck, self.store.account or "main")
