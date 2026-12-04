@@ -12,6 +12,7 @@ EXTRA = {
     "ar": {
         "rm_readonly": "الموديل المختار للتحليل بس. افتح مدير الموديلات لتشغيله.",
         "rm_mumu_live": "MuMu · قراءة فقط",
+        "su_mumu_advanced": "إعدادات MuMu المتقدمة",
         "rm_mumu_link": "اربط حساب Royale بنسخة MuMu من الإعدادات.",
         "su_err_no_royale": "Clash Royale الرسمية مش متثبّتة على نسخة MuMu دي.",
         "su_err_failed_game": "المحاكي ما قدرش يفتح Clash Royale.",
@@ -156,6 +157,7 @@ EXTRA = {
     "en": {
         "rm_readonly": "Analyze with the selected model from Model Manager.",
         "rm_mumu_live": "MuMu · read only",
+        "su_mumu_advanced": "Advanced MuMu settings",
         "rm_mumu_link": "Link this Royale account to a MuMu instance in Setup.",
         "su_err_no_royale": "Official Clash Royale is not installed on this MuMu instance.",
         "su_err_failed_game": "The emulator could not open Clash Royale.",

@@ -236,6 +236,35 @@ def address(app, copy):
     if app.get("emulator") == "bluestacks" and copy.get("port"): return f"127.0.0.1:{copy['port']}"
     return None
 
+def mumu_auto_copy(account, copies, links, adb, probe):
+    """Preserve explicit links; never assign another account's instance or guess between matches."""
+    if str(links.get(account, "")) != "":
+        return link_for(account, copies, links)
+    reserved = {str(value) for key, value in links.items() if key != account and str(value) != ""}
+    eligible = [row for row in copies if str(row["index"]) not in reserved]
+    exact = [row for row in eligible if row["title"] == account]
+    if len(exact) == 1:
+        return exact[0]
+    if len(eligible) == 1:
+        return eligible[0]
+    if not adb:
+        return None
+    matches = [row for row in eligible if row.get("running") and mumu_address(row)
+               and probe(adb, mumu_address(row))]
+    return matches[0] if len(matches) == 1 else None
+
+
+def mumu_has_royale(adb, addr):
+    return adb_state(adb, addr) == "device" and bool(
+        royale_activity(lambda command: shell(adb, addr, command)))
+
+
+def setup_copy(profile, acc, cps, adb):
+    if profile["emulator"] == "mumu" and is_royale(acc):
+        return mumu_auto_copy(acc, cps, profile["emulator_links"], adb, mumu_has_royale)
+    return link_for(acc, cps, profile["emulator_links"])
+
+
 def status(app, running_accounts=(), royale=False):
     listing = {}
 
@@ -262,7 +291,7 @@ def status(app, running_accounts=(), royale=False):
         emu = profile["emulator"]
         con, cps, adb = detect(profile)
         links = profile["emulator_links"]
-        c = link_for(acc, cps, links)
+        c = setup_copy(profile, acc, cps, adb)
         addr = address(profile, c)
         a = {"id": acc, "copy": c["title"] if c else None, "copy_index": c["index"] if c else None,
              "address": addr, "bot": acc in running_accounts, "emulator": emu,
@@ -291,10 +320,13 @@ def status(app, running_accounts=(), royale=False):
 
 # ---------------------------------------------------------------- actions
 
-def account_copy(app, acc):
+def account_copy(app, acc, *, discover=False):
     profile = app_for_account(app, acc)
     con, cps = copies(profile)
-    copy = link_for(acc, cps, profile["emulator_links"])
+    if discover and profile["emulator"] == "mumu" and is_royale(acc):
+        copy = setup_copy(profile, acc, cps, adb_exe(profile, con))
+    else:
+        copy = link_for(acc, cps, profile["emulator_links"])
     if profile["emulator"] == "mumu" and copy is not None:
         try:
             fresh = MuMuRuntime(con).info(copy["index"])
@@ -397,6 +429,9 @@ def auto_setup(app, acc):
                 for _ in range(30):
                     if game_open(adb, addr, game_pkg(acc)): break
                     time.sleep(2)
+                else:
+                    PROGRESS[acc] = "failed_game"
+                    return
             PROGRESS[acc] = "done"
         except Exception:
             PROGRESS[acc] = "failed"

@@ -23,7 +23,13 @@ def find_manager(configured=""):
     for name in ("ProgramW6432", "ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
         if base := os.environ.get(name):
             root = Path(base)
-            roots.extend((root / "Netease/MuMuPlayer", root / "MuMuPlayer", root / "Programs/MuMuPlayer"))
+            for parent in (root, root / "Netease", root / "Programs", root / "Programs/Netease"):
+                roots.append(parent / "MuMuPlayer")
+                # Official regional/versioned install folders, including MuMuPlayerGlobal-12.0.
+                try:
+                    roots.extend(sorted(parent.glob("MuMuPlayer*")))
+                except OSError:
+                    pass
     if path := _manager_from(roots):
         return path
     roots.clear()
@@ -39,9 +45,16 @@ def find_manager(configured=""):
                                 name, _ = winreg.QueryValueEx(entry, "DisplayName")
                                 if "mumu" not in name.casefold():
                                     continue
-                                location, _ = winreg.QueryValueEx(entry, "InstallLocation")
-                                if location:
-                                    roots.append(Path(location))
+                                for field in ("InstallLocation", "DisplayIcon"):
+                                    try:
+                                        location, _ = winreg.QueryValueEx(entry, field)
+                                    except OSError:
+                                        continue
+                                    if location:
+                                        location = os.path.expandvars(str(location)).strip()
+                                        if field == "DisplayIcon":
+                                            location = re.sub(r",\s*-?\d+$", "", location)
+                                        roots.append(Path(location.strip('"')))
                             except (OSError, AttributeError):
                                 continue
             except OSError:
@@ -51,7 +64,11 @@ def find_manager(configured=""):
 
 def _manager_from(roots):
     for root in roots:
-        for path in (root, root / "MuMuManager.exe", root / "nx_main/MuMuManager.exe"):
+        candidates = [root, root / "MuMuManager.exe", root / "nx_main/MuMuManager.exe"]
+        if root.suffix.lower() == ".exe":
+            candidates.extend((root.with_name("MuMuManager.exe"),
+                               root.parent / "nx_main/MuMuManager.exe"))
+        for path in candidates:
             if path.name.casefold() == "mumumanager.exe" and path.is_file():
                 return path
     return None
