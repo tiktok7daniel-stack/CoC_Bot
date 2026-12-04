@@ -5,7 +5,7 @@ from collections import deque
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
+from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QLayout, QSizePolicy
 
@@ -18,6 +18,9 @@ from ..widgets import Combo, GlassCard, IconButton, label
 
 
 class RoyaleModelManager(GlassCard):
+    training_event = Signal(object, object)
+    training_cancelled = Signal()
+
     def __init__(self, store=None):
         super().__init__("rm_title", "bolt", pad=10)
         self.store = store
@@ -42,6 +45,7 @@ class RoyaleModelManager(GlassCard):
         self.source = self.evidence = self.review = self.session = None
         self.stopping = False
         self.phone_feed = False
+        self.training_frames = {}
         self.feed_context = None
         self.phone_boxes = {}
         self.inference_times = deque(maxlen=32)
@@ -429,6 +433,7 @@ class RoyaleModelManager(GlassCard):
         self.phone_boxes.clear()
         self._phone_serial = expected_identity  # MuMu is pinned before the first frame
         self._phone_sent = 0, 0
+        self.training_frames.clear()
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
         if not phone_feed:
             self.worker.closeWriteChannel()
@@ -451,6 +456,9 @@ class RoyaleModelManager(GlassCard):
         if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
             return
         self._phone_sent = seq, received
+        self.training_frames[seq] = received
+        if len(self.training_frames) > 24:
+            del self.training_frames[next(iter(self.training_frames))]
         # Windows Python can give monotonic() and perf_counter() different
         # epochs. Preserve the age when crossing into the analysis clock.
         self.worker.write(HEADER.pack(seq, time.perf_counter() - age, w, h))
@@ -465,6 +473,8 @@ class RoyaleModelManager(GlassCard):
                 event = json.loads(line)
             except ValueError:
                 continue
+            if self.phone_feed and not self.stopping:
+                self.training_event.emit(event, self.training_frames.get(event.get("frame")))
             if "status" in event:
                 self.status.setText(event["status"])
             if self.phone_feed and "phone_boxes" in event:
@@ -529,6 +539,7 @@ class RoyaleModelManager(GlassCard):
         return self.worker.state() != QProcess.NotRunning
 
     def stop_analysis(self):
+        self.training_cancelled.emit()
         if self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
@@ -574,4 +585,5 @@ class RoyaleModelManager(GlassCard):
             lines = [line for line in self.stderr.splitlines() if line.strip()]
             self.status.setText(lines[-1] if lines else tr("rm_failed"))
         self.cleanup()
+        self.training_cancelled.emit()
         self.refresh_controls()

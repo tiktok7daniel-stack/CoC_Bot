@@ -429,6 +429,17 @@ class MainWindow(QMainWindow):
         if isinstance(result, str):
             self.toast.show_msg(result, "bad")
             return
+        if (transport == "usb" and isinstance(selection, dict) and selection.get("model") == "native"
+                and self.store.get("royale.training_camp", False) and not self.store.get("royale.watch_only", False)):
+            self.show_screen("royale_ai")
+            screen = self.screens["royale_ai"]
+            limit = 1 if self.store.get("royale.confirm_battles", False) else self.store.get("royale.max_battles", 0)
+            try:
+                if not screen.start_native_training(result, limit):
+                    self.toast.show_msg(screen.model_manager.status.text(), "warn")
+            except (OSError, ValueError, RuntimeError) as error:
+                self.toast.show_msg(str(error), "bad")
+            return
         if not self.start_selected_royale_model():
             self.show_screen("royale_ai")
             self.toast.show_msg(f"{result['model']} · {tr('rm_readonly')}", "ok")
@@ -466,6 +477,10 @@ class MainWindow(QMainWindow):
     def on_state(self, st):
         self.version = st.get("version", "")
         acc = self.poller.account_state()
+        royale_ai = self.screens.get("royale_ai")
+        if (self.ui_game() == "royale" and royale_ai is not None
+                and (self._phone_launch_pending is not None or royale_ai.model_manager.analyzing)):
+            acc = {**acc, "running": True, "status": "running"}
         k = status_key(acc)
         self.top.set_state(acc, st.get("current_time"))
         sysd = self.poller.last.get("system") or {}

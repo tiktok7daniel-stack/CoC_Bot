@@ -1404,6 +1404,16 @@ def _training_camp_confirmation(fr, ws):
     return None
 
 
+def training_lobby(fr, ws=()):
+    if find_word(ws, "battle", y_min=.74, y_max=.86):
+        return True
+    for width in (353, 480, 720):
+        small = _training_ocr_frame(fr, width)
+        if _training_label(small, (.37, .79, .64, .83)) == "battle":
+            return True
+    return False
+
+
 def enter_training_camp(log, *, capture, click, wait):
     """Use a caller's selected capture and input path; confirm only the training prompt.
 
@@ -1424,14 +1434,18 @@ def enter_training_camp(log, *, capture, click, wait):
         if menu:
             if wait(0): return False
             click(*menu)
+            log.info("Clash Royale: opened Training Camp")
             break
-        lobby = find_word(ws, "battle", y_min=.55, y_max=.9) or _training_label(ocr_frame, (.37, .79, .64, .83)) == "battle"
-        if lobby and not opened:
+        if not opened and training_lobby(fr, ws):
             if wait(0): return False
-            click(.93, .10)
+            # The tall REDMAGIC lobby puts the menu around y=.085; retain the
+            # legacy anchor for the shorter emulator layout.
+            tall = fr is not None and .44 <= fr.shape[1] / fr.shape[0] <= .47
+            click(*((.91, .085) if tall else (.93, .10)))
             opened = True
         if wait(.8): return False
     else:
+        log.warning("Clash Royale: Training Camp menu was not recognized")
         return False
 
     for _ in range(8):
@@ -1453,6 +1467,18 @@ def _start_training_camp(self):
         return not _u().running()
 
     return enter_training_camp(self.log, capture=frame, click=tap, wait=wait)
+
+
+def training_result(fr):
+    """Recognize the Training Camp result and its own dismissal button."""
+    fr = _training_ocr_frame(fr, 353)
+    ok = _training_label(fr, (.40, .80, .60, .85))
+    if ok != "ok":
+        return None
+    for top, bottom, result in ((.15, .214, "loss"), (.34, .455, "win")):
+        if _training_label(fr, (.34, top, .66, bottom)).strip("!") == "winner":
+            return result, (.5, .829)
+    return None
 
 
 RoyaleBot._start_training_camp = _start_training_camp

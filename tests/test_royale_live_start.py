@@ -56,7 +56,8 @@ class LiveStartTests(unittest.TestCase):
             worker.bytesToWrite.return_value = 0
             manager = SimpleNamespace(phone_feed=True, stopping=False, worker=worker,
                                       feed_context=context, live_context=lambda: context,
-                                      _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock())
+                                      _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock(),
+                                      training_frames={})
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
             with (patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125),
                   patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
@@ -80,6 +81,7 @@ class LiveStartTests(unittest.TestCase):
             context = ("main", "mumu", "manager.exe", "1")
             manager.live_context.return_value = context
             manager.source = manager.evidence = manager.review = None
+            manager.training_frames = {}
             manager.deck.currentData.return_value = HOG
             manager.device.value.return_value = "cuda"
             manager.device.currentText.return_value = "GPU"

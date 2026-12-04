@@ -12,6 +12,7 @@ Reads royale.live_view's files (~/.CoC_Bot/learn/royale_live_<account>.json / .j
 """
 import json, time
 from pathlib import Path
+from threading import Thread
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
@@ -421,6 +422,19 @@ class RoyaleAiScreen(Screen):
                 or self.store.APP.get("royale_live_source") in {"usb", "wifi"})
 
     def frame_tick(self):
+        training = getattr(self, "_native_training", None)
+        if training is not None:
+            if self.model_manager.live_context() != self.model_manager.feed_context:
+                training.cancel.set()
+            if self._native_thread.is_alive():
+                self.model_manager.status.setText(training.status)
+            else:
+                self.model_manager.training_event.disconnect(training.accept)
+                self.model_manager.training_cancelled.disconnect(training.cancel.set)
+                self._native_training = None
+                self.model_manager.stop_analysis()
+                if training.result:
+                    self.model_manager.info.setText(training.result)
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if (self.model_manager.phone_feed and not self.model_manager.stopping
                 and self.model_manager.live_context() != self.model_manager.feed_context):
@@ -610,7 +624,30 @@ class RoyaleAiScreen(Screen):
         self.model_manager.sync_configured_source()
         self.refresh(force=True)
 
+    def start_native_training(self, info, limit):
+        from royale.model_manager import CLASH_AI
+        from royale.native_training import NativeTraining
+
+        if getattr(self, "_native_training", None) is not None:
+            return False
+        manager = self.model_manager
+        job = NativeTraining(self.mumu_video, info, manager.deck.currentData() or (),
+                             CLASH_AI / "assets/card_templates.npz", limit)
+        manager.training_event.connect(job.accept)
+        manager.training_cancelled.connect(job.cancel.set)
+        if not manager.start_selected_live("native"):
+            manager.training_event.disconnect(job.accept)
+            manager.training_cancelled.disconnect(job.cancel.set)
+            return False
+        self._native_training = job
+        self._native_thread = Thread(target=job.run, daemon=True, name="royale-native-training")
+        self._native_thread.start()
+        return True
+
     def stop_live_session(self):
+        training = getattr(self, "_native_training", None)
+        if training is not None:
+            training.cancel.set()
         self.model_manager.stop_analysis()
         if getattr(self, "_pop", None) is not None:
             self._pop.close()

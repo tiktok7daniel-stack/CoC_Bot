@@ -53,12 +53,17 @@ def main():
     def send(message):
         if isinstance(message, str):
             event = {"status": message.removesuffix(f" · {args.out}")}
+        elif "native_ready" in message:
+            event = message
         else:
             event = {key: message[key] for key in
                      ("frame", "elapsed_s", "outcome", "observation", "decision", "inference_ms", "wait_reason")
                      if key in message}
             source = "reviewed_cr_bot" if args.evidence else "clash_ai_screen"
             event["battle_evidence"] = screen_evidence(message, source).summary()
+            if args.engine == "native" and args.phone_feed:
+                event["native_battle"] = message.get("battle") is True and message["outcome"] not in (
+                    "stale_frame", "proposal_rejected")
             if args.phone_feed and message.get("battle") and message.get("outcome") != "stale_frame":
                 w, h = message["width"], message["height"]
                 event["phone_boxes"] = [
@@ -114,8 +119,9 @@ def run_native_feed(stop, duration, send):
     from clashai.analysis import Analysis, load_profile, verify_models
     from phone_feed import pipe_frames
 
-    send(f"Native Brain · {verify_models()} · shared Live · read only")
+    device = verify_models()
     analyzer = Analysis(NativeLiveHand(load_profile("native")))
+    send({"native_ready": True, "status": f"Native Brain · {device} · shared Live"})
     frames = pipe_frames(sys.stdin.buffer, stop, duration)
     count = 0
     try:

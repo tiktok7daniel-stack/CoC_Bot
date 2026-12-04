@@ -1,5 +1,6 @@
 """Training Camp never accepts a generic battle or confirmation prompt."""
 import sys
+from types import SimpleNamespace
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
@@ -19,10 +20,10 @@ class TrainingNavigationTests(unittest.TestCase):
                        [text("training camp", .63, .26)],
                        [text("do you want to start a training match", .5, .47), text("ok", .68, .56)]))
         click = Mock()
-        with (patch.object(game, "words", side_effect=lambda frame: frame),
+        with (patch.object(game, "words", side_effect=lambda frame: frame.labels),
               patch.object(game, "_training_ocr_frame", return_value=None),
               patch.object(game, "_training_label", return_value="")):
-            self.assertTrue(game.enter_training_camp(Mock(), capture=lambda: next(frames),
+            self.assertTrue(game.enter_training_camp(Mock(), capture=lambda: SimpleNamespace(shape=(1280, 720, 3), labels=next(frames)),
                                                      click=click, wait=lambda _: False))
         self.assertEqual([call.args for call in click.call_args_list], [(.93, .10), (.63, .26), (.68, .56)])
 
