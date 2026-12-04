@@ -174,14 +174,21 @@ class MuMuLiveVideo(LiveVideo):
         self.stop_event = None
         self.frames = deque(maxlen=18)
         self.sample = None
+        self.phone_info = {}
+        self.phone_capture = False
 
     def start(self, app, account):
         links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
-        key = account, app.get("mumu_path"), links.get(account)
+        transport = app.get("royale_live_source")
+        phone = transport in {"usb", "wifi"}
+        key = (account, transport, app.get(f"royale_{transport}_serial")) if phone else (
+            account, "mumu", app.get("mumu_path"), links.get(account))
         changed = key != self.key
         if changed:
             self.stop()
             self.key = key
+            self.phone_info = {}
+            self.phone_capture = phone
         if account and (self._thread is None or not self._thread.is_alive()):
             self.stop_event = threading.Event()
             self._thread = threading.Thread(target=self._capture, args=(dict(app), account, self.stop_event),
@@ -215,30 +222,12 @@ class MuMuLiveVideo(LiveVideo):
         return None
 
     def _capture(self, app, account, stop):
-        from functools import partial
         from PySide6.QtGui import QImage
-        from mumu_runtime import MuMuRuntime, choose_instance, find_manager
-        from royale.mumu_capture import capture_mumu, scrcpy_executable, scrcpy_frames
 
+        count, started = 0, time.monotonic()
         while not stop.is_set():
             try:
-                manager = find_manager(app.get("mumu_path"))
-                links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
-                index = links.get(account)
-                if manager and not str(index).isdecimal():
-                    copy = choose_instance(MuMuRuntime(manager).instances(), account, index)
-                    index = copy["index"] if copy else None
-                if not manager or not str(index).isdecimal():
-                    raise RuntimeError("Link the Royale account to its MuMu instance in Setup.")
-                executable = scrcpy_executable()
-                if not executable:
-                    raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
-                stream = partial(scrcpy_frames, executable, None)
-                count, started = 0, time.monotonic()
-                for bgr, _, _, received in capture_mumu(
-                    manager, index, stop, self._status, None, 1 / 30,
-                    max_size=1280, stream=stream, screenshots=False,
-                ):
+                for bgr, received, phone in self._source(app, account, stop):
                     if stop.is_set():
                         return
                     rgb = bgr[:, :, ::-1].copy()
@@ -248,8 +237,12 @@ class MuMuLiveVideo(LiveVideo):
                         if stop.is_set():
                             return
                         self.seq += 1
+                        self.phone_info = phone
                         self.sample = self.seq, rgb, received
                         self.frames.append((self.seq, image, received))
+                    if phone:
+                        label = "USB" if phone["transport"] == "usb" else "Wi-Fi"
+                        self.error = f"{label} - {phone['model']} - {width}x{height}"
                     count += 1
                     now = time.monotonic()
                     if now - started >= 1:
@@ -257,6 +250,37 @@ class MuMuLiveVideo(LiveVideo):
             except (OSError, RuntimeError, ImportError, subprocess.SubprocessError) as error:
                 self._status(str(error))
             stop.wait(1)
+
+    def _source(self, app, account, stop):
+        transport = app.get("royale_live_source")
+        if transport in {"usb", "wifi"}:
+            from royale.android_phone import capture_phone
+
+            selected = app.get(f"royale_{transport}_serial") or ""
+            for bgr, received, info, orientation in capture_phone(transport, selected, stop, self._status):
+                yield bgr, received, {**info, "orientation": orientation}
+            return
+
+        from functools import partial
+        from mumu_runtime import MuMuRuntime, choose_instance, find_manager
+        from royale.mumu_capture import capture_mumu, scrcpy_executable, scrcpy_frames
+
+        manager = find_manager(app.get("mumu_path"))
+        links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
+        index = links.get(account)
+        if manager and not str(index).isdecimal():
+            copy = choose_instance(MuMuRuntime(manager).instances(), account, index)
+            index = copy["index"] if copy else None
+        if not manager or not str(index).isdecimal():
+            raise RuntimeError("Link the Royale account to its MuMu instance in Setup.")
+        executable = scrcpy_executable()
+        if not executable:
+            raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
+        stream = partial(scrcpy_frames, executable, None)
+        for bgr, _, _, received in capture_mumu(
+            manager, index, stop, self._status, None, 1 / 30, max_size=1280, stream=stream, screenshots=False,
+        ):
+            yield bgr, received, {}
 
     def _status(self, message):
         self.error = message

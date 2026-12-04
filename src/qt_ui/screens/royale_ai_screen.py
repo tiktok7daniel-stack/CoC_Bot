@@ -45,6 +45,7 @@ class AiPicture(_Base):
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.img, self.img_t, self.d = None, 0.0, {}
         self.frame_boxes, self.capture_age = None, None
+        self.source_label = ""
         self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
 
     def _badge(self, p, ox, oy, w, h, iw, ih):
@@ -55,6 +56,8 @@ class AiPicture(_Base):
         tag = f"{live_dot} LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"{live_dot} LIVE · {iw}x{ih}"
         if getattr(self, "preview", False):
             tag = f"{tr('ra_emulator_preview')} · {iw}x{ih}"
+        if self.source_label and self.capture_age is not None:
+            tag += f" · {self.source_label} · {self.capture_age * 1000:.0f} ms"
         trk = getattr(self, "tracker", None)
         if self.frame_boxes is not None:
             if self.frame_boxes:
@@ -413,15 +416,22 @@ class RoyaleAiScreen(Screen):
         self._preview_pending = False
         self._preview_at = 0.0
 
+    def _private_source(self):
+        return (self.store.APP.get("royale_emulator") == "mumu"
+                or self.store.APP.get("royale_live_source") in {"usb", "wifi"})
+
     def frame_tick(self):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
-        if not self.isVisible() and not popped:
+        if (self.model_manager.phone_feed and not self.model_manager.stopping
+                and self.store.APP.get("royale_live_source") not in {"usb", "wifi"}):
+            self.model_manager.stop_analysis()
+        if not self.isVisible() and not popped and not self.model_manager.phone_feed:
             self.video.stop()
             self.tracker.stop()
             self.mumu_video.stop()
             self.mumu_tracker.stop()
             return
-        mumu = self.store.APP.get("royale_emulator") == "mumu"
+        mumu = self._private_source()
         if mumu != self._showing_mumu:
             self._showing_mumu = mumu
             self.pic.clear_live()
@@ -477,6 +487,9 @@ class RoyaleAiScreen(Screen):
             for pane in panes:
                 pane.clear_live()
         # The model worker or the bot already provides vision when active.
+        if self.model_manager.phone_feed:
+            info = self.mumu_video.phone_info
+            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), info.get("identity"))
         bot_seen = float(self.pic.d.get("seen_t") or 0)
         use_eyes = not self.model_manager.analyzing and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
@@ -484,19 +497,34 @@ class RoyaleAiScreen(Screen):
             self.mumu_tracker.start()
         else:
             self.mumu_tracker.stop()
+        if self.isVisible() and time.monotonic() - self._vision_panel_t > .5:
+            self._vision_panel_t = time.monotonic()
+            txt = self.text(self.pic.d if not self.mumu_video.phone_capture else {})
+            if txt != self._txt:
+                self._txt = txt
+                self.panel.setText(txt)
         if not self.mumu_video.is_fresh():
             for pane in panes:
                 pane.clear_live()
             return
-        delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
+        if self.model_manager.phone_feed:
+            delay = .25
+        else:
+            delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
         sample = self.mumu_video.picture(self._mumu_seq, delay)
         if sample is None:
             return
         self._mumu_seq, image, age = sample
-        boxes = self.mumu_tracker.boxes_for(self._mumu_seq) if use_eyes else ()
+        if self.model_manager.phone_feed:
+            boxes = self.model_manager.phone_boxes.get(self._mumu_seq, ())
+        else:
+            boxes = self.mumu_tracker.boxes_for(self._mumu_seq) if use_eyes else ()
         for pane in panes:
             pane.tracker = self.mumu_tracker
             pane.stream_fps = self.mumu_video.fps
+            info = self.mumu_video.phone_info
+            transport = "USB" if info.get("transport") == "usb" else "Wi-Fi"
+            pane.source_label = f"{transport} {info['model']} / {info['orientation']}" if info else ""
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):
@@ -511,7 +539,7 @@ class RoyaleAiScreen(Screen):
             def display(data):
                 self._preview_pending = False
                 if (not data or account != self.store.account
-                        or self.store.APP.get("royale_emulator") == "mumu" or self.video.is_fresh()):
+                        or self._private_source() or self.video.is_fresh()):
                     return
                 image = QImage.fromData(data, "PNG")
                 if image.isNull():
@@ -572,10 +600,13 @@ class RoyaleAiScreen(Screen):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if not self.isVisible() and not popped and not force: return
         p = self._path()
-        allow_snapshot = self.store.APP.get("royale_emulator") != "mumu"
+        allow_snapshot = not self._private_source()
         try: mt = p.stat().st_mtime
         except OSError:
-            self.pic.set_data({"phase": "none"}, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot); self.panel.setText(tr("ra_none")); return
+            self.pic.set_data({"phase": "none"}, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot)
+            if allow_snapshot:
+                self.panel.setText(tr("ra_none"))
+            return
         stamp = (p, mt)
         if stamp == self._mtime and not force: return
         try: d = json.loads(p.read_text(encoding="utf-8"))
@@ -600,6 +631,15 @@ class RoyaleAiScreen(Screen):
             state = getattr(trk, "local_state", "waiting")
             boxes = getattr(trk, "local_boxes", [])
             out = [f"<b>{tr('ra_live_vision')}</b>"]
+            if self.store.APP.get("royale_live_source") in {"usb", "wifi"}:
+                info = self.mumu_video.phone_info
+                status = self.mumu_video.error or tr("ra_live_waiting")
+                if not self.mumu_video.is_fresh() and info:
+                    status = f"{info['model']} · {tr('ra_live_waiting')}"
+                from html import escape
+                out.append(escape(status))
+                if info.get("density"):
+                    out.append(f"{info['density']} DPI")
             if state == "ready":
                 names = []
                 for b in boxes:

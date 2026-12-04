@@ -6,9 +6,9 @@ Screens 17-18 - Bot settings, two sub-tabs:
  sch     : schedule (on/off, from-to, days), cycle interval, session limits, natural breaks,
            keep game open, anti-AFK, apply changes immediately
 """
-import json, threading, urllib.request
+import json, subprocess, threading, urllib.request
 
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QObject, QSignalBlocker, Qt, QTimer, Signal
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
 
 from .. import icons
@@ -72,12 +72,48 @@ class BotSettingsScreen(Screen):
                                     "emulator_sub", 220, "app")
         gen.add(coc_emulator)
         gen.add(royale_emulator)
+        live_source = combo_row(st, "ra_live_source", "royale_live_source",
+                                [("emulator", "emulator"), ("usb", "rm_usb"), ("wifi", "ra_wifi")], None, 220, "app")
+        self.android_device = Combo([], 220)
+        self.android_device.activated.connect(lambda _: self._select_android(st))
+        phone_row = form_row("ra_usb_device", "ra_usb_device_sub", self.android_device)
+        pair_fields = QWidget()
+        pair_layout = QHBoxLayout(pair_fields)
+        pair_layout.setContentsMargins(0, 0, 0, 0)
+        self.pair_address = QLineEdit()
+        self.pair_address.setPlaceholderText("192.168.1.25:31745")
+        self.pair_address.setLayoutDirection(Qt.LeftToRight)
+        self.pair_code = QLineEdit()
+        self.pair_code.setMaxLength(6)
+        self.pair_code.setEchoMode(QLineEdit.Password)
+        self.pair_code.setPlaceholderText("000000")
+        self.pair_code.setFixedWidth(85)
+        self.pair_button = IconButton("link", "ra_wifi_pair")
+        self.pair_button.clicked.connect(self._pair_android)
+        for widget in (self.pair_address, self.pair_code, self.pair_button):
+            pair_layout.addWidget(widget)
+        pair_row = form_row("ra_wifi_pair", "ra_wifi_pair_sub", pair_fields)
+        self.pair_status = label("", "sub", wrap=True)
+        self.pair_status.setTextFormat(Qt.PlainText)
+        gen.add(live_source)
+        gen.add(phone_row)
+        gen.add(pair_row)
+        gen.add(self.pair_status)
+        self._usb_pending = False
 
         def emulator_scope():
             royale = ctx.window.ui_game() == "royale"
             coc_emulator.setVisible(not royale)
             royale_emulator.setVisible(royale)
+            live_source.setVisible(royale)
+            transport = st.APP.get("royale_live_source")
+            phone_row.setVisible(royale and transport in {"usb", "wifi"})
+            pair_row.setVisible(royale and transport == "wifi")
+            self.pair_status.setVisible(royale and transport == "wifi")
 
+        self._usb_timer = QTimer(self)
+        self._usb_timer.timeout.connect(lambda: self._refresh_android_usb() if phone_row.isVisible() else None)
+        self._usb_timer.start(1800)
         st.loaded.connect(emulator_scope)
         st.on_change(emulator_scope)
         emulator_scope()
@@ -282,6 +318,65 @@ class BotSettingsScreen(Screen):
             self.days.addWidget(c)
         self.days.addStretch(1)
         self._sched_note()
+
+    def _select_android(self, store):
+        transport = store.APP.get("royale_live_source")
+        if transport in {"usb", "wifi"}:
+            store.set(f"royale_{transport}_serial", self.android_device.value() or "", "app")
+
+    def _refresh_android_usb(self):
+        transport = self.store.APP.get("royale_live_source")
+        if self._usb_pending or self.android_device.view().isVisible() or transport not in {"usb", "wifi"}:
+            return
+        self._usb_pending = True
+
+        def read():
+            from royale.android_phone import usb_devices, wifi_devices
+
+            try:
+                devices = (usb_devices if transport == "usb" else wifi_devices)()
+            except (OSError, RuntimeError, subprocess.SubprocessError):
+                devices = {}
+            self._relay.done.emit(self._show_android_devices, (transport, devices))
+
+        threading.Thread(target=read, daemon=True, name="royale-android-devices").start()
+
+    def _show_android_devices(self, result):
+        self._usb_pending = False
+        transport, devices = result
+        if transport != self.store.APP.get("royale_live_source"):
+            return
+        selected = self.store.APP.get(f"royale_{transport}_serial") or ""
+        with QSignalBlocker(self.android_device):
+            self.android_device.clear()
+            self.android_device.addItem(tr("ra_usb_auto"), "")
+            for serial, name in devices.items():
+                self.android_device.addItem(f"{name} ({serial})", serial)
+            if selected and selected not in devices:
+                self.android_device.addItem(f"{selected} - {tr('ra_live_waiting')}", selected)
+            self.android_device.set_value(selected)
+
+    def _pair_android(self):
+        address, code = self.pair_address.text(), self.pair_code.text()
+        self.pair_code.clear()
+        self.pair_button.setEnabled(False)
+
+        def finished(error):
+            self.pair_button.setEnabled(True)
+            self.pair_status.setText(error or tr("ra_wifi_paired"))
+            self._refresh_android_usb()
+
+        def run():
+            from royale.android_phone import pair_wifi
+
+            try:
+                pair_wifi(address, code)
+            except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+                self._relay.done.emit(finished, str(error))
+            else:
+                self._relay.done.emit(finished, "")
+
+        threading.Thread(target=run, daemon=True, name="royale-android-pair").start()
 
     def _day(self, d, on):
         days = set(self.store.get("schedule.days", []) or [])

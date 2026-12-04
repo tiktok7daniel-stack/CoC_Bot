@@ -38,6 +38,8 @@ class RoyaleModelManager(GlassCard):
         self.decision.setTextFormat(Qt.PlainText)
         self.source = self.evidence = self.review = self.session = None
         self.stopping = False
+        self.phone_feed = False
+        self.phone_boxes = {}
         self.last_proposal = ""
         for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
             combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -187,8 +189,12 @@ class RoyaleModelManager(GlassCard):
         source = self.review if reviewed else self.source
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
-        mumu = self.store is not None and self.store.APP.get("royale_emulator") == "mumu"
-        self.input.setItemText(self.input.findData("live"), tr("rm_mumu_live" if mumu else "rm_usb"))
+        app = self.store.APP if self.store is not None else {}
+        source = app.get("royale_live_source")
+        label = "ra_wifi" if source == "wifi" else "rm_usb"
+        if source not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
+            label = "rm_mumu_live"
+        self.input.setItemText(self.input.findData("live"), tr(label))
         self.engine.setEnabled(idle)
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
@@ -241,7 +247,8 @@ class RoyaleModelManager(GlassCard):
         source = self.review if model.mode == "reviewed" else self.source
         try:
             mumu = None
-            if live and self.store is not None and self.store.APP.get("royale_emulator") == "mumu":
+            phone_feed = bool(live and self.store is not None and self.store.APP.get("royale_live_source") in {"usb", "wifi"})
+            if live and not phone_feed and self.store is not None and self.store.APP.get("royale_emulator") == "mumu":
                 from gui_server.emu_setup import account_copy
 
                 profile, manager, copy = account_copy(self.store.APP, self.store.account)
@@ -250,7 +257,8 @@ class RoyaleModelManager(GlassCard):
                 mumu = manager, copy["index"]
             self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
             python, args = analysis_command(model, self.deck.currentData(), self.device.value(),
-                                            source, evidence, Path(self.session.name), live=live, mumu=mumu)
+                                            source, evidence, Path(self.session.name), live=live, mumu=mumu,
+                                            phone_feed=phone_feed)
         except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.cleanup()
             self.status.setText(str(error))
@@ -267,9 +275,33 @@ class RoyaleModelManager(GlassCard):
             environment.remove("PYTHONPATH")
             environment.remove("PYTHONHOME")
         self.worker.setProcessEnvironment(environment)
+        self.phone_feed = phone_feed
+        self.phone_boxes.clear()
+        self._phone_serial = ""  # pinned to the first authorized frame source
+        self._phone_sent = 0, 0
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
-        self.worker.closeWriteChannel()
+        if not phone_feed:
+            self.worker.closeWriteChannel()
         self.refresh_controls()
+
+    def offer_phone_frame(self, sample, serial):
+        from royale.phone_feed import HEADER
+
+        if (not self.phone_feed or not serial or not sample or self.stopping
+                or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
+            return
+        if self._phone_serial and self._phone_serial != serial:
+            self.stop_analysis()
+            return
+        self._phone_serial = serial
+        seq, rgb, received = sample
+        last_seq, last_time = self._phone_sent
+        h, w = rgb.shape[:2]
+        if seq == last_seq or received - last_time < .245 or w >= h:
+            return
+        self._phone_sent = seq, received
+        self.worker.write(HEADER.pack(seq, received, w, h))
+        self.worker.write(rgb.tobytes())
 
     def read_events(self):
         self.pending += bytes(self.worker.readAllStandardOutput())
@@ -282,6 +314,10 @@ class RoyaleModelManager(GlassCard):
                 continue
             if "status" in event:
                 self.status.setText(event["status"])
+            if self.phone_feed and "phone_boxes" in event:
+                self.phone_boxes[event["frame"]] = tuple(event["phone_boxes"])
+                if len(self.phone_boxes) > 18:
+                    del self.phone_boxes[next(iter(self.phone_boxes))]
             decision = event.get("decision")
             outcome = event.get("outcome")
             if outcome:
@@ -319,6 +355,8 @@ class RoyaleModelManager(GlassCard):
         if self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
+        if self.phone_feed:
+            self.worker.closeWriteChannel()
         try:
             (Path(self.session.name) / "stop").touch()
         except OSError:
@@ -335,6 +373,8 @@ class RoyaleModelManager(GlassCard):
                 self.worker.waitForFinished(1000)
 
     def cleanup(self):
+        self.phone_feed = False
+        self.phone_boxes.clear()
         if self.session is not None:
             self.session.cleanup()
             self.session = None

@@ -17,6 +17,7 @@ def main():
     parser.add_argument("--source", type=Path)
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--scrcpy", type=Path)
+    parser.add_argument("--phone-feed", action="store_true")
     parser.add_argument("--mumu-manager", type=Path)
     parser.add_argument("--mumu-instance", type=int)
     parser.add_argument("--katacr-hud", nargs=3, type=Path)
@@ -28,7 +29,9 @@ def main():
     mumu = args.mumu_manager is not None
     if mumu != (args.mumu_instance is not None) or (mumu and args.mumu_instance < 0):
         parser.error("Provide a MuMu manager and a nonnegative instance index together.")
-    if bool(args.source) == bool(args.scrcpy or mumu) or (args.evidence and not args.source):
+    if args.phone_feed and (args.scrcpy or mumu or args.engine != "cr-bot"):
+        parser.error("The Android frame feed requires the supported read-only CR-Bot profile.")
+    if bool(args.source) == bool(args.scrcpy or mumu or args.phone_feed) or (args.evidence and not args.source):
         parser.error("Provide a recording or a live source. Reviewed telemetry requires a recording.")
     if mumu and args.engine != "cr-bot":
         parser.error("This model does not support a live MuMu source.")
@@ -56,6 +59,13 @@ def main():
                      if key in message}
             source = "reviewed_cr_bot" if args.evidence else "clash_ai_screen"
             event["battle_evidence"] = screen_evidence(message, source).summary()
+            if args.phone_feed and message.get("battle") and message.get("outcome") != "stale_frame":
+                w, h = message["width"], message["height"]
+                event["phone_boxes"] = [
+                    {"n": unit["name"], "m": not unit["enemy"],
+                     "b": [value / extent for value, extent in zip(unit["box"], (w, h, w, h), strict=True)]}
+                    for unit in message.get("units", ()) if not unit["coasted"]
+                ]
             if event.get("outcome") != "proposal":
                 event.pop("decision", None)
             elif (decision := event.get("decision")):

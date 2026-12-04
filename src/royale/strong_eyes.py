@@ -338,24 +338,25 @@ def _run_sess(st, s, x):
 
 
 # ------------------------------------------------------------------ one look
-def detect(frame_rgb, conf=0.45, state=None):      # 6.8: 0.35 let skins / sparks through
+def detect(frame_rgb, conf=0.45, state=None, *, phone_arena=None):      # 6.8: 0.35 let skins / sparks through
     """-> [(model_name, conf, x0, y0, x1, y1)] in the game picture's pixels, or [] when not ready.
     state: the model to use (_S the big eyes — the default — or _F the fast eyes: the same output format)."""
     import cv2, numpy as np
     st = state or _S
     s = st["sess"]
     if s is None: return []
-    x0, y0, x1, y1 = arena_box(frame_rgb.shape)
+    x0, y0, x1, y1 = phone_arena if phone_arena is not None else arena_box(frame_rgb.shape)
     hh, ww = frame_rgb.shape[:2]
     xa, ya, xb, yb = max(0, int(x0)), max(0, int(y0)), min(ww, int(x1)), min(hh, int(y1))
     crop = frame_rgb[ya:yb, xa:xb]
     if crop.size == 0: return []
-    arena = cv2.resize(crop, (W, H), interpolation=cv2.INTER_AREA)
+    arena = crop if phone_arena is not None else cv2.resize(crop, (W, H), interpolation=cv2.INTER_AREA)
+    ah, aw = arena.shape[:2]
     # letterbox into the model's square input (800 for the shipped eyes; a model trained on this PC may be 960)
     try: S = int(s.get_inputs()[0].shape[2])
     except (TypeError, ValueError, IndexError): S = 800
-    k = S / max(W, H)
-    nw, nh = int(round(W * k)), int(round(H * k))
+    k = S / max(aw, ah)
+    nw, nh = int(round(aw * k)), int(round(ah * k))
     img = np.full((S, S, 3), 114, np.uint8)
     px, py = (S - nw) // 2, (S - nh) // 2
     img[py:py + nh, px:px + nw] = cv2.resize(arena, (nw, nh), interpolation=cv2.INTER_LINEAR)
@@ -386,7 +387,7 @@ def detect(frame_rgb, conf=0.45, state=None):      # 6.8: 0.35 let skins / spark
             kept = cv2.dnn.NMSBoxes([rects[i] for i in group], cf[group].tolist(), conf, 0.5)
             idx.extend(group[np.asarray(kept, dtype=int).ravel()])
         idx.sort(key=lambda i: -cf[i])
-    sx, sy = (xb - xa) / W, (yb - ya) / H
+    sx, sy = (xb - xa) / aw, (yb - ya) / ah
     dets = []
     names = st["names"] or {}
     for i in idx:
@@ -395,6 +396,8 @@ def detect(frame_rgb, conf=0.45, state=None):      # 6.8: 0.35 let skins / spark
         c, f = (c - py) / k, (f - py) / k
         dets.append((names.get(int(cls[i]), str(int(cls[i]))), float(cf[i]),
                      xa + a * sx, ya + c * sy, xa + e * sx, ya + f * sy))
+    if phone_arena is not None:
+        return dets
     try:
         calibrated = time.time() - CALIB.stat().st_mtime <= 3600 and _saved_arena(frame_rgb.shape) is not None
     except OSError:

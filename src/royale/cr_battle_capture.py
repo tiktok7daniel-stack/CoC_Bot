@@ -158,6 +158,12 @@ def run_automatic(args, stop, update):
         analyzer = ScreenAnalysis(recognizer, neural=neural, detector=detector)
         if args.source:
             frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)
+        elif getattr(args, "phone_feed", False):
+            import sys
+            from phone_feed import pipe_frames
+
+            telemetry.warmup(args.resolution)
+            frames = pipe_frames(sys.stdin.buffer, stop, args.duration)
         elif args.mumu_manager:
             from mumu_capture import capture_mumu
 

@@ -126,8 +126,16 @@ class LiveTracker:
                         time.sleep(0.1)
                         continue
                 t0 = time.perf_counter()
-                detections = strong_eyes.detect(frame, conf=self.LOW)
                 h, w = frame.shape[:2]
+                if getattr(self.video, "phone_capture", False):
+                    from royale.android_phone import phone_arena
+
+                    if h <= w:
+                        continue
+                    arena = phone_arena(self.video.phone_info, w, h)
+                    detections = strong_eyes.detect(frame, conf=self.LOW, phone_arena=arena)
+                else:
+                    detections = strong_eyes.detect(frame, conf=self.LOW)
                 colors.prepare(frame)
                 boxes, found = [], []
                 for name, conf, x0, y0, x1, y1 in detections:

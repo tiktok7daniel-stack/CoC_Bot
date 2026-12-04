@@ -149,7 +149,7 @@ def reviewed_deck_label(card_ids, forms):
                      for card, form in zip(card_ids, forms, strict=True))
 
 
-def analysis_command(model, cards, device, source, evidence, output, *, live=False, mumu=None):
+def analysis_command(model, cards, device, source, evidence, output, *, live=False, mumu=None, phone_feed=False):
     """Build the command for the model's admitted input. Only the local read-only runner is used."""
     if model.mode == "simulator":
         deck = training_deck(cards or ())
@@ -195,7 +195,9 @@ def analysis_command(model, cards, device, source, evidence, output, *, live=Fal
             raise ValueError(f"Local Clash-AI runtime file missing: {path}")
     if mumu and not live:
         raise ValueError("A MuMu instance is only used for live analysis.")
-    if live and not mumu:
+    if phone_feed and (not live or mumu):
+        raise ValueError("The Android frame feed requires an exclusive live source.")
+    if live and not mumu and not phone_feed:
         for path in (SCRCPY / "adb.exe", SCRCPY / "scrcpy-server"):
             if not path.is_file():
                 raise ValueError(f"Local scrcpy file missing: {path}")
@@ -203,6 +205,8 @@ def analysis_command(model, cards, device, source, evidence, output, *, live=Fal
             "--out", str(output)]
     if not live:
         args += ["--source", str(source)]
+    elif phone_feed:
+        args += ["--phone-feed"]
     elif mumu:
         manager, index = mumu
         args += ["--mumu-manager", str(manager), "--mumu-instance", str(index)]
