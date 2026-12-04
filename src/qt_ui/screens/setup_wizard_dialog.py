@@ -175,8 +175,9 @@ class SetupWizard(QDialog):
         emu.addWidget(ref)
         v.addLayout(emu)
         self.emu.currentIndexChanged.connect(self.update_emulator_path)
+        self.emu.activated.connect(lambda _index: self.save_emulator())
         # display
-        disp = Box(border=TOKENS["purple"], radius=18)
+        disp = self.display_box = Box(border=TOKENS["purple"], radius=18)
         dv = QVBoxLayout(disp)
         dv.setContentsMargins(14, 10, 14, 10)
         dh = QHBoxLayout()
@@ -251,8 +252,9 @@ class SetupWizard(QDialog):
         emulator = self.emu.currentData()
         key = {"ldplayer": "ldplayer_path", "mumu": "mumu_path"}.get(emulator)
         self.path.setVisible(key is not None)
+        self.path.setReadOnly(False)
         if key:
-            self.path.setPlaceholderText("MuMuManager.exe" if emulator == "mumu" else "LDPlayer9")
+            self.path.setPlaceholderText(tr("su_auto") if emulator == "mumu" else "LDPlayer9")
             self.path.setText(self.ctx.store.APP.get(key, ""))
 
     def open_wizard(self):
@@ -266,6 +268,7 @@ class SetupWizard(QDialog):
         if i >= 0:
             self.emu.setCurrentIndex(i)
         self.update_emulator_path()
+        self.display_box.setVisible(not royale)
         self.w.setValue(int(APP.get("display_w", 1920)))
         self.h.setValue(int(APP.get("display_h", 1080)))
         self.d.setValue(int(APP.get("display_dpi", 240)))
@@ -321,6 +324,11 @@ class SetupWizard(QDialog):
         emu_name = dict(EMULATORS).get(d.get("emulator"), d.get("emulator", ""))
         accs = d.get("accounts", [])
         ready = sum(1 for a in accs if self.ready(a))
+        if self.emu.currentData() == "mumu" and d.get("emulator") == "mumu":
+            detected = d.get("console") if d.get("found") else None
+            self.path.setReadOnly(bool(detected))
+            if detected:
+                self.path.setText(str(detected))
         if not d.get("found"):
             self.summary.setText(tr("su_not_found").replace("{e}", emu_name))
             self.summary.setStyleSheet(self.summary.styleSheet().replace(TOKENS["border"], "rgba(239,68,68,0.5)"))
@@ -354,16 +362,28 @@ class SetupWizard(QDialog):
         emulator = self.emu.currentData()
         key = "royale_emulator" if self.ctx.window.ui_game() == "royale" else "emulator"
         APP[key] = emulator
+        if key == "royale_emulator":
+            APP["royale_live_source"] = "emulator"
         path_key = {"ldplayer": "ldplayer_path", "mumu": "mumu_path"}.get(emulator)
         if path_key:
             APP[path_key] = self.path.text().strip()
         self.ctx.store.changed()
-        self.ctx.store.save(done=lambda ok: self.refresh())
+        self.ctx.store.save(done=lambda ok: self.refresh() if ok else None)
 
     def do(self, action, acc):
         if action == "start":
             a = next((x for x in self.data.get("accounts", []) if x["id"] == acc), {})
-            if not self.ready(a) and QMessageBox.question(self, "Clash Farmer", tr("su_start_anyway")) != QMessageBox.Yes: return
+            if a.get("emulator") == "mumu" and a.get("game_mode") == "royale":
+                if self.ctx.window.royale_phone_selected():
+                    self.ctx.window.start_royale_phone()
+                    return
+                # Never start an unprepared or unlinked emulator. The existing
+                # automatic setup opens the game, waits for ADB and checks readiness.
+                if not self.ready(a) or not a.get("link"):
+                    self.do("auto", acc)
+                    return
+            elif not self.ready(a) and QMessageBox.question(self, "Clash Farmer", tr("su_start_anyway")) != QMessageBox.Yes:
+                return
             self.ctx.window.account_action(acc, "start", after=lambda r: self.refresh())
             return
         if action == "fix_res" and QMessageBox.question(self, "Clash Farmer", tr("su_res_confirm")) != QMessageBox.Yes: return
