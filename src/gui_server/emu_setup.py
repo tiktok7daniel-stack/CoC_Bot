@@ -294,7 +294,15 @@ def status(app, running_accounts=(), royale=False):
 def account_copy(app, acc):
     profile = app_for_account(app, acc)
     con, cps = copies(profile)
-    return profile, con, link_for(acc, cps, profile["emulator_links"])
+    copy = link_for(acc, cps, profile["emulator_links"])
+    if profile["emulator"] == "mumu" and copy is not None:
+        try:
+            fresh = MuMuRuntime(con).info(copy["index"])
+        except (RuntimeError, OSError, subprocess.SubprocessError):
+            return profile, con, copy
+        copy = {**copy, "adb_port": fresh.get("adb_port"), "adb_host_ip": fresh.get("adb_host_ip"),
+                "running": bool(fresh.get("is_process_started"))}
+    return profile, con, copy
 
 def launch(app, acc):
     profile, con, c = account_copy(app, acc)
@@ -431,6 +439,20 @@ def screenshot(app, acc, *, connect=True, timeout=15):
     addr, adb = address(profile, c), adb_exe(profile, con)
     if not addr or not adb: return None
     if connect and adb_state(adb, addr) != "device": return None
-    r = subprocess.run([adb, "-s", addr, "exec-out", "screencap", "-p"], capture_output=True, timeout=timeout, **KW)
-    data = r.stdout
-    return data if data[:8] == b"\x89PNG\r\n\x1a\n" else None
+    recovery = not connect and profile["emulator"] == "mumu"
+    if recovery and _run([adb, "-s", addr, "get-state"], timeout=2).strip() != "device":
+        if adb_state(adb, addr) != "device":
+            return None
+    cmd = [adb, "-s", addr, "exec-out", "screencap", "-p"]
+    for attempt in range(2 if recovery else 1):
+        try:
+            result = subprocess.run(cmd, capture_output=True, timeout=timeout, **KW)
+        except subprocess.TimeoutExpired:
+            if not recovery or attempt:
+                raise
+        else:
+            if result.stdout.startswith(b"\x89PNG\r\n\x1a\n"):
+                return result.stdout
+        if not recovery or attempt or adb_state(adb, addr) != "device":
+            break
+    return None
