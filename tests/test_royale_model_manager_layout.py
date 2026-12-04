@@ -47,9 +47,9 @@ class ModelManagerLayoutTests(unittest.TestCase):
                             fields = (card.engine, card.checkpoint, card.deck, card.device, card.input)
                             buttons = (card.recording_button, card.evidence_button, card.start, card.stop)
                             for control in fields:
-                                self.assertGreaterEqual(control.height(), 42)
+                                self.assertGreaterEqual(control.height(), 42, control.currentText())
                             for button in buttons:
-                                self.assertGreaterEqual(button.height(), 40)
+                                self.assertGreaterEqual(button.height(), 40, button.text())
                             self.assertLess(max(control.geometry().bottom() for control in fields),
                                             min(button.geometry().top() for button in buttons))
                             self.assertLess(max(button.geometry().bottom() for button in buttons),
