@@ -610,6 +610,15 @@ class RoyaleAiScreen(Screen):
         self.model_manager.sync_configured_source()
         self.refresh(force=True)
 
+    def stop_live_session(self):
+        self.model_manager.stop_analysis()
+        if getattr(self, "_pop", None) is not None:
+            self._pop.close()
+        self.video.stop()
+        self.tracker.stop()
+        self.mumu_video.stop()
+        self.mumu_tracker.stop()
+
     def refresh(self, force=False):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if not self.isVisible() and not popped and not force: return

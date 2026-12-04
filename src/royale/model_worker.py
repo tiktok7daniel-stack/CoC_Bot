@@ -115,7 +115,7 @@ def run_native_feed(stop, duration, send):
     from phone_feed import pipe_frames
 
     send(f"Native Brain · {verify_models()} · shared Live · read only")
-    analyzer = Analysis(load_profile("native"))
+    analyzer = Analysis(NativeLiveHand(load_profile("native")))
     frames = pipe_frames(sys.stdin.buffer, stop, duration)
     count = 0
     try:
@@ -128,6 +128,37 @@ def run_native_feed(stop, duration, send):
     finally:
         frames.close()
     send(f"Native Brain · {count} analyzed frames · 0 game inputs")
+
+
+class NativeLiveHand:
+    """Use the same templates for cards raised by the active phone HUD."""
+
+    def __init__(self, recognizer):
+        self.recognizer = recognizer
+
+    def read(self, frame):
+        from collections import Counter
+        from dataclasses import replace
+
+        hand = self.recognizer.read(frame)
+        retry = {i for i, reading in enumerate(hand) if reading.status in {"below_threshold", "ambiguous"}}
+        if not retry:
+            return hand
+        height = frame.shape[0]
+        # Raised cards sit about 1.4% of the portrait frame above the normal crop.
+        shift = round(height * .014)
+        if shift == 0:
+            return hand
+        shifted = frame.copy()
+        shifted[shift:] = frame[:-shift]
+        candidates = self.recognizer.read(shifted)
+        counts = Counter(reading.card or (candidates[i].card if i in retry else None)
+                         for i, reading in enumerate(hand))
+        for i in retry:
+            original, candidate = hand[i], candidates[i]
+            if candidate.card is not None and counts[candidate.card] == 1:
+                hand[i] = replace(candidate, box=original.box, ready=original.ready)
+        return hand
 
 
 if __name__ == "__main__":

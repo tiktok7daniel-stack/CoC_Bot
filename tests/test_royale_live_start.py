@@ -13,6 +13,23 @@ from tracked_configs import tracked_configs
 
 
 class LiveStartTests(unittest.TestCase):
+    def test_phone_launch_routes_selected_model_and_ignores_cancelled_requests(self):
+        with tracked_configs():
+            from qt_ui.window import MainWindow
+            request = object()
+            window = SimpleNamespace(
+                _phone_launch_pending=request, ui_game=lambda: "royale",
+                store=SimpleNamespace(account="main", APP={"royale_live_source": "usb"}),
+                start_selected_royale_model=Mock(return_value=True), show_screen=Mock(), toast=Mock(),
+            )
+            MainWindow._phone_launched(window, (object(), "main", "usb", "", None), {"model": "Test phone"})
+            window.start_selected_royale_model.assert_not_called()
+            self.assertIs(window._phone_launch_pending, request)
+            MainWindow._phone_launched(window, (request, "main", "usb", "", None), {"model": "Test phone"})
+            window.start_selected_royale_model.assert_called_once_with()
+            window.show_screen.assert_not_called()
+            self.assertIsNone(window._phone_launch_pending)
+
     def test_selected_model_start_does_not_substitute_original(self):
         with tracked_configs():
             from qt_ui.window import MainWindow

@@ -110,7 +110,7 @@ class MainWindow(QMainWindow):
         self.poller = Poller(api, self.store)
         self.ctx = Ctx(api, self.store, self.poller, self)
         self.version = ""
-        self._phone_launch_pending = False
+        self._phone_launch_pending = None
         self.phone_launch_finished.connect(self._phone_launched)
 
         canvas = Canvas()
@@ -352,14 +352,16 @@ class MainWindow(QMainWindow):
             else:
                 self.account_action(acc, "start")
         elif a == "stop":
-            if self.ui_game() == "royale" and self.screens["royale_ai"].model_manager.analyzing:
-                self.screens["royale_ai"].model_manager.stop_analysis()
-                return
-            if self.ui_game() == "royale" and self.royale_phone_selected() and self.current == "royale_ai":
-                self.screens["royale_ai"].model_manager.stop_analysis()
-                self.show_screen("royale_home")
-            else:
-                self.account_action(acc, "stop")
+            if self.ui_game() == "royale":
+                screen = self.screens["royale_ai"]
+                phone = self.royale_phone_selected()
+                if self._phone_launch_pending is not None or screen.model_manager.analyzing or phone:
+                    self._phone_launch_pending = None
+                    screen.stop_live_session()
+                    if self.current == "royale_ai":
+                        self.show_screen("royale_home")
+                    return
+            self.account_action(acc, "stop")
         elif a == "wake":
             if self.ui_game() == "royale" and self.royale_phone_selected():
                 self.toast.show_msg(tr("rm_readonly"), "warn")
@@ -393,35 +395,43 @@ class MainWindow(QMainWindow):
         return self.store.APP.get("royale_live_source") in {"usb", "wifi"}
 
     def start_royale_phone(self):
-        if self._phone_launch_pending:
+        if self._phone_launch_pending is not None:
             return
         from royale.android_phone import launch_royale
 
         transport = self.store.APP["royale_live_source"]
         selected = self.store.APP.get(f"royale_{transport}_serial") or ""
-        self._phone_launch_pending = True
+        request = object()
+        self._phone_launch_pending = request
+        selection = self.store.APP.get("royale_model_selection")
+        source = request, self.store.account, transport, selected, selection
 
         def launch():
             try:
                 info = launch_royale(transport, selected)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
-                self.phone_launch_finished.emit((transport, selected), str(error))
+                self.phone_launch_finished.emit(source, str(error))
             else:
-                self.phone_launch_finished.emit((transport, selected), info)
+                self.phone_launch_finished.emit(source, info)
 
         threading.Thread(target=launch, daemon=True, name="royale-phone-launch").start()
 
     def _phone_launched(self, source, result):
-        self._phone_launch_pending = False
-        transport, selected = source
-        if (self.ui_game() != "royale" or self.store.APP.get("royale_live_source") != transport
+        request, account, transport, selected, selection = source
+        if request is not self._phone_launch_pending:
+            return
+        self._phone_launch_pending = None
+        if (self.ui_game() != "royale" or self.store.account != account
+                or self.store.APP.get("royale_live_source") != transport
+                or self.store.APP.get("royale_model_selection") != selection
                 or (self.store.APP.get(f"royale_{transport}_serial") or "") != selected):
             return
         if isinstance(result, str):
             self.toast.show_msg(result, "bad")
             return
-        self.show_screen("royale_ai")
-        self.toast.show_msg(f"{result['model']} · {tr('rm_readonly')}", "ok")
+        if not self.start_selected_royale_model():
+            self.show_screen("royale_ai")
+            self.toast.show_msg(f"{result['model']} · {tr('rm_readonly')}", "ok")
 
     def account_action(self, acc, action, body=None, after=None):
         games = self.store.APP.get("account_games") or {}
@@ -570,6 +580,11 @@ class MainWindow(QMainWindow):
         round_corners_windows(self)
 
     def closeEvent(self, e):
+        self._phone_launch_pending = None
+        royale_ai = self.screens.get("royale_ai")
+        if royale_ai is not None:
+            royale_ai.stop_live_session()
+            royale_ai.model_manager.shutdown()
         if self.store.dirty: self.store.save_blocking()
         try:
             self.snap_orb.unregister_hotkey()
