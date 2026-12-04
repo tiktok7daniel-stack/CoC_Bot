@@ -398,6 +398,10 @@ class SetupWizard(QDialog):
                     return
             elif not self.ready(a) and QMessageBox.question(self, "Clash Farmer", tr("su_start_anyway")) != QMessageBox.Yes:
                 return
+            if (a.get("game_mode") == "royale" and acc == self.ctx.store.account
+                    and self.ctx.window.start_selected_royale_model()):
+                self.close_wizard()
+                return
             self.ctx.window.account_action(acc, "start", after=lambda r: self.refresh())
             return
         if action == "fix_res" and QMessageBox.question(self, "Clash Farmer", tr("su_res_confirm")) != QMessageBox.Yes: return
@@ -468,6 +472,10 @@ class SetupWizard(QDialog):
             selected = next((a for a in pending if a["id"] == self.ctx.store.account), pending[0])
             self.do("auto", selected["id"])
             return
+        if royale and any(a["id"] == self.ctx.store.account for a in ready):
+            if self.ctx.window.start_selected_royale_model():
+                self.close_wizard()
+                return
         for a in ready:
             self.ctx.window.account_action(a["id"], "start")
         self.close_wizard()
