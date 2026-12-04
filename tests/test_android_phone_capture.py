@@ -12,9 +12,11 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from royale.android_phone import (
-    authorized_usb_rows, authorized_wifi_rows, display_geometry, pair_endpoint, pair_wifi, select_usb,
+    authorized_usb_rows, authorized_wifi_rows, display_geometry, launch_royale, pair_endpoint, pair_wifi, select_usb,
     select_wifi, viewport_bounds,
 )
+from royale.execution_preview import PhoneBattleInput, phone_display_point
+from royale.game import perform_battle_play
 from royale.phone_feed import HEADER, pipe_frames
 
 
@@ -33,6 +35,17 @@ class AndroidPhoneTests(unittest.TestCase):
         with self.assertRaises(ConnectionError):
             select_usb({"NX7": "NX789J", "OTHER": "Phone"})
 
+    @patch("royale.android_phone.adb_executable", return_value="adb")
+    @patch("royale.android_phone.selected_phone", return_value=("NX7", {"NX7": "NX789J"}))
+    @patch("royale.android_phone.phone_info", return_value={"model": "NX789J"})
+    @patch("royale.android_phone.adb_output", return_value="Starting: Intent")
+    def test_start_uses_only_the_official_activity_on_selected_usb(self, adb, info, selected, _exe):
+        self.assertEqual(launch_royale("usb", "NX7"), {"model": "NX789J"})
+        selected.assert_called_once_with("adb", "usb", "NX7")
+        info.assert_called_once_with("adb", "NX7", "NX789J")
+        adb.assert_called_once_with("adb", "-s", "NX7", "shell", "am", "start", "-n",
+                                    "com.supercell.clashroyale/com.supercell.titan.GameApp")
+
     def test_viewport_respects_display_override_and_does_not_stretch(self):
         geometry = display_geometry("Physical size: 1216x2688\nOverride size: 1080x2400",
                                     "Physical density: 520\nOverride density: 496",
@@ -42,6 +55,33 @@ class AndroidPhoneTests(unittest.TestCase):
         self.assertEqual(geometry["rotation"], 0)
         self.assertEqual(viewport_bounds(geometry, 540, 1200), (0, 30, 540, 1140))
         self.assertEqual(viewport_bounds(geometry, 1200, 540), (0, 0, 1200, 540))
+
+    def test_shared_engine_dispatches_phone_coordinates_to_an_isolated_transport(self):
+        deliveries = []
+        backend = PhoneBattleInput(
+            "test-phone",
+            lambda *play: deliveries.append(play),
+            lambda: ("test-phone", (724, 1600), (1216, 2688), time.monotonic()),
+        )
+        with patch("royale.game.tap") as emulator_tap:
+            perform_battle_play((.5, .9), (.25, .6), input_backend=backend)
+            emulator_tap.assert_not_called()
+        self.assertEqual(deliveries, [("test-phone", (608, 2418), (304, 1612))])
+        backend.latest_geometry = lambda: ("test-phone", (724, 1600), (1216, 2688), time.monotonic() - 2)
+        with self.assertRaises(ConnectionError):
+            perform_battle_play((.5, .9), (.25, .6), input_backend=backend)
+        backend.latest_geometry = lambda: ("other-phone", (724, 1600), (1216, 2688), time.monotonic())
+        with self.assertRaises(ConnectionError):
+            perform_battle_play((.5, .9), (.25, .6), input_backend=backend)
+        self.assertEqual(len(deliveries), 1)
+        self.assertIsNone(phone_display_point((.5, .9), (720, 1280), (1216, 2688)))
+
+    @patch("royale.game.time.sleep")
+    @patch("royale.game.tap")
+    def test_original_engine_uses_the_same_emulator_tap_order(self, tap, sleep):
+        perform_battle_play((.5, .9), (.25, .6))
+        self.assertEqual([entry.args for entry in tap.call_args_list], [(.5, .9), (.25, .6)])
+        sleep.assert_called_once_with(.04)
 
     def test_same_frame_sequence_size_color_and_time_reach_the_worker(self):
         received = time.monotonic()

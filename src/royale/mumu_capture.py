@@ -122,15 +122,15 @@ def scrcpy_executable():
         paths.extend(packages.glob("Genymobile.scrcpy_*/*/scrcpy.exe"))
     return next((str(path) for path in paths if path.is_file()), None) or shutil.which("scrcpy")
 
-def scrcpy_frames(executable, adb, address, max_size, interval, stop, update, duration):
-    """Use the existing scrcpy packet decoder on a private socket scoped to this MuMu serial."""
+def scrcpy_frames(executable, adb, address, max_size, interval, stop, update, duration, *, max_fps=30):
+    """Use the existing scrcpy packet decoder on a private socket scoped to this device."""
     from stream_capture import Stream
 
     server = Path(executable).with_name("scrcpy-server")
     if not server.is_file():
         raise FileNotFoundError(f"scrcpy 4.1 server missing: {server}")
     adb = adb or str(Path(executable).with_name("adb.exe"))
-    capture = Stream(None, bitrate=4_000_000, max_fps=30)
+    capture = Stream(None, bitrate=4_000_000 if max_fps == 30 else 8_000_000, max_fps=max_fps)
     try:
         capture.start_mumu(server, adb, address, stop, max_size=max_size)
         start = last_seen = time.monotonic()
@@ -141,7 +141,7 @@ def scrcpy_frames(executable, adb, address, max_size, interval, stop, update, du
                 last_seq, picture, last_seen = sample
                 yield picture.to_ndarray(format="bgr24"), last_seq, last_seen - start, last_seen
             elif not capture.alive or time.monotonic() - last_seen > 3:
-                raise ConnectionError(capture.error or "No fresh MuMu video")
+                raise ConnectionError(capture.error or "No fresh scrcpy video")
             else:
                 stop.wait(.008)
     finally:

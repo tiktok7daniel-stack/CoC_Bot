@@ -224,7 +224,7 @@ class Stream:
             if self._mumu_process.poll() is not None:
                 self._mumu_log.seek(0)
                 raise ConnectionError(self._mumu_log.read(512).decode("utf-8", "replace").strip()
-                                      or "The selected MuMu scrcpy server exited")
+                                      or "The selected device's scrcpy server exited")
             try:
                 self.sock = socket.create_connection(("127.0.0.1", int(self._mumu_port)), timeout=.5)
                 if self._recv(1) != b"\x00":
@@ -238,7 +238,7 @@ class Stream:
                 self.alive = True
                 threading.Thread(target=self._mumu_decode, daemon=True, name="mumu-live-screen").start()
                 return
-        raise ConnectionError("Selected MuMu did not open its video socket")
+        raise ConnectionError("The selected device did not open its video socket")
 
     def _mumu_decode(self):
         import av
@@ -253,7 +253,7 @@ class Stream:
             while self.alive:
                 data = conn.recv(65536)
                 if not data:
-                    raise ConnectionError("Selected MuMu video closed")
+                    raise ConnectionError("The selected device's video stream closed")
                 for packet in codec.parse(data):
                     for frame in codec.decode(packet):
                         self.frames += 1

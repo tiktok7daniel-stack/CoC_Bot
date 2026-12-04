@@ -3,9 +3,11 @@ Main window: frameless rounded canvas with ambient violet glows, the sidebar, th
 the framed content stack (all screens) and the status bar. Wires live data from the Poller into the
 header / sidebar / status bar and runs the header actions.
 """
+import subprocess
+import threading
 import time
 
-from PySide6.QtCore import QPoint, QRectF, Qt, QTimer
+from PySide6.QtCore import QPoint, QRectF, Qt, QTimer, Signal
 from PySide6.QtGui import QBrush, QColor, QIcon, QPainter, QPainterPath, QPen, QRadialGradient
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon, QHBoxLayout, QMainWindow, QStackedWidget, QVBoxLayout, QWidget
 
@@ -92,6 +94,8 @@ class ContentFrame(QWidget):
 
 
 class MainWindow(QMainWindow):
+    phone_launch_finished = Signal(object, object)
+
     def __init__(self, api, pipe=None):
         super().__init__()
         self.api, self.pipe = api, pipe
@@ -106,6 +110,8 @@ class MainWindow(QMainWindow):
         self.poller = Poller(api, self.store)
         self.ctx = Ctx(api, self.store, self.poller, self)
         self.version = ""
+        self._phone_launch_pending = False
+        self.phone_launch_finished.connect(self._phone_launched)
 
         canvas = Canvas()
         canvas.setMouseTracking(True)
@@ -338,9 +344,21 @@ class MainWindow(QMainWindow):
         if a == "save": self.store.save()
         elif a == "discard": self.store.discard()
         elif a == "setup": self.setup.open_wizard()
-        elif a == "start": self.account_action(acc, "start")
-        elif a == "stop": self.account_action(acc, "stop")
+        elif a == "start":
+            if self.ui_game() == "royale" and self.royale_phone_selected():
+                self.start_royale_phone()
+            else:
+                self.account_action(acc, "start")
+        elif a == "stop":
+            if self.ui_game() == "royale" and self.royale_phone_selected() and self.current == "royale_ai":
+                self.screens["royale_ai"].model_manager.stop_analysis()
+                self.show_screen("royale_home")
+            else:
+                self.account_action(acc, "stop")
         elif a == "wake":
+            if self.ui_game() == "royale" and self.royale_phone_selected():
+                self.toast.show_msg(tr("rm_readonly"), "warn")
+                return
             if self.store.get("game_mode") == "royale":         # Clash Royale: "run now" = start one battle
                 self.store.set("royale.go_request", time.time())
                 self.store.save(silent=True)
@@ -352,7 +370,49 @@ class MainWindow(QMainWindow):
             paused = bool(st.get("end_time")) and st.get("end_time", 0) > time.time()
             self.account_action(acc, "pause", {"minutes": 0 if paused else 30})
 
+    def royale_phone_selected(self):
+        return self.store.APP.get("royale_live_source") in {"usb", "wifi"}
+
+    def start_royale_phone(self):
+        if self._phone_launch_pending:
+            return
+        from royale.android_phone import launch_royale
+
+        transport = self.store.APP["royale_live_source"]
+        selected = self.store.APP.get(f"royale_{transport}_serial") or ""
+        self._phone_launch_pending = True
+
+        def launch():
+            try:
+                info = launch_royale(transport, selected)
+            except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
+                self.phone_launch_finished.emit((transport, selected), str(error))
+            else:
+                self.phone_launch_finished.emit((transport, selected), info)
+
+        threading.Thread(target=launch, daemon=True, name="royale-phone-launch").start()
+
+    def _phone_launched(self, source, result):
+        self._phone_launch_pending = False
+        transport, selected = source
+        if (self.ui_game() != "royale" or self.store.APP.get("royale_live_source") != transport
+                or (self.store.APP.get(f"royale_{transport}_serial") or "") != selected):
+            return
+        if isinstance(result, str):
+            self.toast.show_msg(result, "bad")
+            return
+        self.show_screen("royale_ai")
+        self.toast.show_msg(f"{result['model']} · {tr('rm_readonly')}", "ok")
+
     def account_action(self, acc, action, body=None, after=None):
+        games = self.store.APP.get("account_games") or {}
+        game = self.store.get("game_mode") if acc == self.store.account else games.get(acc)
+        if action in {"start", "wake"} and game == "royale" and self.royale_phone_selected():
+            if after:
+                after({"ok": False, "error": "royale_ai_readonly"})
+            self.toast.show_msg(tr("rm_readonly"), "warn")
+            return
+
         def go():
             def done(r):
                 if not isinstance(r, dict) or not r.get("ok"):

@@ -493,7 +493,9 @@ class RoyaleAiScreen(Screen):
         bot_seen = float(self.pic.d.get("seen_t") or 0)
         use_eyes = not self.model_manager.analyzing and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
-        if use_eyes:
+        phone = self.mumu_video.phone_capture
+        overlays = not phone or self.store.APP.get("royale_phone_overlays", True)
+        if use_eyes and overlays:
             self.mumu_tracker.start()
         else:
             self.mumu_tracker.stop()
@@ -507,7 +509,9 @@ class RoyaleAiScreen(Screen):
             for pane in panes:
                 pane.clear_live()
             return
-        if self.model_manager.phone_feed:
+        if not overlays:
+            delay = 0
+        elif self.model_manager.phone_feed:
             delay = .25
         else:
             delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
@@ -515,7 +519,9 @@ class RoyaleAiScreen(Screen):
         if sample is None:
             return
         self._mumu_seq, image, age = sample
-        if self.model_manager.phone_feed:
+        if not overlays:
+            boxes = ()
+        elif self.model_manager.phone_feed:
             boxes = self.model_manager.phone_boxes.get(self._mumu_seq, ())
         else:
             boxes = self.mumu_tracker.boxes_for(self._mumu_seq) if use_eyes else ()
@@ -524,7 +530,14 @@ class RoyaleAiScreen(Screen):
             pane.stream_fps = self.mumu_video.fps
             info = self.mumu_video.phone_info
             transport = "USB" if info.get("transport") == "usb" else "Wi-Fi"
-            pane.source_label = f"{transport} {info['model']} / {info['orientation']}" if info else ""
+            if info:
+                rate = self.model_manager.inference_fps if self.model_manager.phone_feed else (
+                    self.mumu_tracker.local_fps if use_eyes and overlays else 0)
+                pane.source_label = f"{transport} {info['model']} / {info['orientation']}"
+                if rate:
+                    pane.source_label += f" · AI {rate:.1f} fps"
+            else:
+                pane.source_label = ""
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):

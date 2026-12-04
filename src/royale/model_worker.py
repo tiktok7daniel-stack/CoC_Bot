@@ -72,7 +72,7 @@ def main():
                 target = proposal_target((decision.get("x"), decision.get("y")), "screen_fraction")
                 preview = {"status": "control_disabled", "space": "screen_fraction",
                            "target": target, "slot": decision.get("slot")}
-                if target is not None and mumu:
+                if target is not None and (mumu or args.phone_feed):
                     from mumu_capture import portrait_point
                     preview["frame_pixel"] = portrait_point(message["width"], message["height"], target)
                 event["execution_preview"] = preview

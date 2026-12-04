@@ -76,5 +76,8 @@ class ModelContractsTests(unittest.TestCase):
     def test_imported_models_cannot_dispatch_legacy_game_input(self):
         self.assertTrue(automation_available({}))
         self.assertTrue(automation_available({"royale_model_selection": {"model": "original"}}))
+        for source in ("usb", "wifi"):
+            self.assertFalse(automation_available({"royale_live_source": source,
+                                                   "royale_model_selection": {"model": "original"}}))
         for selection in ({"model": "cr-bot"}, {"model": "everlight"}, [], None):
             self.assertFalse(automation_available({"royale_model_selection": selection}))

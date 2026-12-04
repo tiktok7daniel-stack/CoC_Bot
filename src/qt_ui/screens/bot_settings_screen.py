@@ -67,13 +67,22 @@ class BotSettingsScreen(Screen):
         gen.add(form_row("language", None, self.lang, icon_name="lang"))
         coc_emulator = combo_row(st, "emulator", "emulator", [("ldplayer", "emu_ld")],
                                  "emulator_sub", 220, "app")
-        royale_emulator = combo_row(st, "emulator", "royale_emulator",
-                                    [("ldplayer", "emu_ld"), ("mumu", "emu_mumu"), ("bluestacks", "emu_bs")],
-                                    "emulator_sub", 220, "app")
+        royale_source = Combo([("ldplayer", "emu_ld"), ("mumu", "emu_mumu"), ("bluestacks", "emu_bs"),
+                               ("usb", "ra_device_usb"), ("wifi", "ra_device_wifi")], 220)
+        royale_source_row = form_row("ra_device_source", None, royale_source)
         gen.add(coc_emulator)
-        gen.add(royale_emulator)
-        live_source = combo_row(st, "ra_live_source", "royale_live_source",
-                                [("emulator", "emulator"), ("usb", "rm_usb"), ("wifi", "ra_wifi")], None, 220, "app")
+        gen.add(royale_source_row)
+
+        def select_source():
+            selected = royale_source.value()
+            if selected in {"usb", "wifi"}:
+                st.set("royale_live_source", selected, "app")
+            else:
+                st.set("royale_emulator", selected, "app")
+                st.set("royale_live_source", "emulator", "app")
+            self._refresh_android_usb()
+
+        royale_source.activated.connect(lambda _: select_source())
         self.android_device = Combo([], 220)
         self.android_device.activated.connect(lambda _: self._select_android(st))
         phone_row = form_row("ra_usb_device", "ra_usb_device_sub", self.android_device)
@@ -95,8 +104,23 @@ class BotSettingsScreen(Screen):
         pair_row = form_row("ra_wifi_pair", "ra_wifi_pair_sub", pair_fields)
         self.pair_status = label("", "sub", wrap=True)
         self.pair_status.setTextFormat(Qt.PlainText)
-        gen.add(live_source)
+        refresh = IconButton("refresh", "ra_phone_refresh")
+        refresh.clicked.connect(self._refresh_android_usb)
+        self.phone_status = label("", "sub", wrap=True)
+        self.phone_status.setTextFormat(Qt.PlainText)
+        phone_status_row = form_row("ra_phone_status", None, refresh)
+        phone_quality = combo_row(st, "ra_phone_quality", "royale_phone_quality",
+                                  [("auto", "ra_auto"), ("reduced", "ra_phone_reduced"),
+                                   ("native", "ra_phone_native")], None, 220, "app")
+        phone_fps = combo_row(st, "ra_phone_fps", "royale_phone_fps",
+                              [(30, "30 FPS"), (60, "60 FPS")], None, 220, "app")
+        phone_overlays = toggle_row(st, "ra_phone_overlays", "royale_phone_overlays", scope="app")
         gen.add(phone_row)
+        gen.add(phone_status_row)
+        gen.add(self.phone_status)
+        gen.add(phone_quality)
+        gen.add(phone_fps)
+        gen.add(phone_overlays)
         gen.add(pair_row)
         gen.add(self.pair_status)
         self._usb_pending = False
@@ -104,16 +128,19 @@ class BotSettingsScreen(Screen):
         def emulator_scope():
             royale = ctx.window.ui_game() == "royale"
             coc_emulator.setVisible(not royale)
-            royale_emulator.setVisible(royale)
-            live_source.setVisible(royale)
+            royale_source_row.setVisible(royale)
             transport = st.APP.get("royale_live_source")
-            phone_row.setVisible(royale and transport in {"usb", "wifi"})
+            phone = transport in {"usb", "wifi"}
+            with QSignalBlocker(royale_source):
+                royale_source.set_value(transport if phone else (st.APP.get("royale_emulator") or "ldplayer"))
+            for row in (phone_row, phone_status_row, self.phone_status, phone_quality, phone_fps, phone_overlays):
+                row.setVisible(royale and phone)
             pair_row.setVisible(royale and transport == "wifi")
             self.pair_status.setVisible(royale and transport == "wifi")
 
         self._usb_timer = QTimer(self)
         self._usb_timer.timeout.connect(lambda: self._refresh_android_usb() if phone_row.isVisible() else None)
-        self._usb_timer.start(1800)
+        self._usb_timer.start(5000)
         st.loaded.connect(emulator_scope)
         st.on_change(emulator_scope)
         emulator_scope()
@@ -206,7 +233,6 @@ class BotSettingsScreen(Screen):
         self.gpu_btn.clicked.connect(self.install_gpu)
         self.gpu_btn.setVisible(False)
         pb.addWidget(self.gpu_btn)
-        from PySide6.QtCore import QTimer
         from PySide6.QtWidgets import QProgressBar
         self.gpu_bar = QProgressBar()
         self.gpu_bar.setRange(0, 100)
@@ -323,30 +349,62 @@ class BotSettingsScreen(Screen):
         transport = store.APP.get("royale_live_source")
         if transport in {"usb", "wifi"}:
             store.set(f"royale_{transport}_serial", self.android_device.value() or "", "app")
+            self._refresh_android_usb()
 
     def _refresh_android_usb(self):
         transport = self.store.APP.get("royale_live_source")
         if self._usb_pending or self.android_device.view().isVisible() or transport not in {"usb", "wifi"}:
             return
         self._usb_pending = True
+        selected = self.store.APP.get(f"royale_{transport}_serial") or ""
 
         def read():
-            from royale.android_phone import usb_devices, wifi_devices
+            from royale.android_phone import (
+                adb_executable, adb_output, authorized_usb_rows, authorized_wifi_rows,
+                phone_info, select_usb, select_wifi,
+            )
 
+            devices, info, message = {}, {}, ""
             try:
-                devices = (usb_devices if transport == "usb" else wifi_devices)()
-            except (OSError, RuntimeError, subprocess.SubprocessError):
-                devices = {}
-            self._relay.done.emit(self._show_android_devices, (transport, devices))
+                adb = adb_executable()
+                rows = adb_output(adb, "devices", "-l")
+                if transport == "usb":
+                    devices = authorized_usb_rows(rows)
+                    unauthorized = authorized_usb_rows(rows, status="unauthorized")
+                    if not devices and unauthorized:
+                        message = tr("ra_phone_unauthorized")
+                    else:
+                        serial = select_usb(devices, selected)
+                else:
+                    devices = authorized_wifi_rows(rows)
+                    serial = select_wifi(devices, selected)
+                if not message:
+                    info = phone_info(adb, serial, devices[serial], require_game=False)
+            except (OSError, RuntimeError, subprocess.SubprocessError) as error:
+                message = str(error)
+            self._relay.done.emit(self._show_android_devices, (transport, selected, devices, info, message))
 
         threading.Thread(target=read, daemon=True, name="royale-android-devices").start()
 
     def _show_android_devices(self, result):
         self._usb_pending = False
-        transport, devices = result
+        transport, selected, devices, info, message = result
         if transport != self.store.APP.get("royale_live_source"):
             return
-        selected = self.store.APP.get(f"royale_{transport}_serial") or ""
+        if selected != (self.store.APP.get(f"royale_{transport}_serial") or ""):
+            self._refresh_android_usb()
+            return
+        if info:
+            width, height = info["size"] or (0, 0)
+            rotation = info["rotation"]
+            if rotation in (90, 270):
+                width, height = height, width
+            orientation = tr("ra_phone_portrait" if height >= width else "ra_phone_landscape")
+            name = "USB" if transport == "usb" else "Wi-Fi"
+            message = (f"{info['model']} · {name} · {tr('ra_phone_authorized')} · Android {info['android']}"
+                       f" · {width}×{height} · {orientation}") if width else (
+                           f"{info['model']} · {name} · {tr('ra_phone_authorized')} · Android {info['android']}")
+        self.phone_status.setText(message)
         with QSignalBlocker(self.android_device):
             self.android_device.clear()
             self.android_device.addItem(tr("ra_usb_auto"), "")

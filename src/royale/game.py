@@ -30,6 +30,16 @@ def tap(x, y):
     _u().Input_Handler.click(x, y)
 
 
+def perform_battle_play(card, placement, *, input_backend=None):
+    """Dispatch an already vetted play through the selected input backend."""
+    if input_backend is not None:
+        input_backend.play(card, placement)
+        return
+    tap(*card)
+    time.sleep(0.04)
+    tap(*placement)
+
+
 def words(fr):
     try:
         return [(b[0].strip().lower(), b) for b in _u().ocr_boxes(fr) if b[5] > 0.4]
@@ -102,11 +112,12 @@ def installed():
 
 
 class RoyaleBot:
-    def __init__(self, settings, logger, notify=None):
+    def __init__(self, settings, logger, notify=None, *, input_backend=None):
         from royale.eyes import Eyes
         from royale.brain import Brain
         self.s = settings or {}
         self.log = logger
+        self.input_backend = input_backend
         _send = notify or (lambda t: None)
 
         def _notify(text):
@@ -445,9 +456,7 @@ class RoyaleBot:
                 cx, cy = card_xy(d["slot"])
                 tx, ty = tile_xy(*d["tile"])
                 t_tap = time.monotonic()
-                tap(cx, cy)
-                time.sleep(0.04)
-                tap(tx, ty)
+                perform_battle_play((cx, cy), (tx, ty), input_backend=self.input_backend)
                 perf["tap"] += (time.monotonic() - t_tap) * 1000
                 plays += 1
                 log.info(f"Clash Royale: {d['card']} -> tile {d['tile']} ({d['why']}) — elixir {st['elixir']:.0f}, "

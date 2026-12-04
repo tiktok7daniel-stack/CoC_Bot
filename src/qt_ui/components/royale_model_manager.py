@@ -1,12 +1,15 @@
 """Model controls hosted by the existing Royale AI screen."""
 import json
+import time
+from collections import deque
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
+from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QSizePolicy
 
-from royale.deck_catalog import page, signature
+from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
 from royale.model_manager import analysis_command, compatible_decks, models, reviewed_deck_label
 
@@ -40,6 +43,13 @@ class RoyaleModelManager(GlassCard):
         self.stopping = False
         self.phone_feed = False
         self.phone_boxes = {}
+        self.inference_times = deque(maxlen=32)
+        self.active_engine = label("", "sub", wrap=True)
+        self.active_engine.setTextFormat(Qt.PlainText)
+        self.deck_status = label("", "sub", wrap=True)
+        self.deck_art = {variant_key(path.stem): path for path in
+                         (Path(__file__).resolve().parents[3] / "assets" / "royale" / "cards").glob("*.jpg")}
+        self.deck_tiles = []
         self.last_proposal = ""
         for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
             combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
@@ -58,7 +68,20 @@ class RoyaleModelManager(GlassCard):
         fields.addWidget(self.start, 2, 3)
         fields.addWidget(self.stop, 2, 4)
         self.add(fields)
+        cards = QGridLayout()
+        for index in range(8):
+            picture = label("")
+            picture.setFixedSize(40, 46)
+            picture.setAlignment(Qt.AlignCenter)
+            caption = label("", "sub", wrap=True)
+            caption.setAlignment(Qt.AlignCenter)
+            cards.addWidget(picture, 0, index, Qt.AlignCenter)
+            cards.addWidget(caption, 1, index)
+            self.deck_tiles.append((picture, caption))
+        self.add(cards)
+        self.add(self.deck_status)
         self.add(self.info)
+        self.add(self.active_engine)
         self.add(self.status)
         self.add(self.decision)
 
@@ -70,6 +93,7 @@ class RoyaleModelManager(GlassCard):
         self.engine.currentIndexChanged.connect(self.select_model)
         self.device.currentIndexChanged.connect(self.save_selection)
         self.deck.currentIndexChanged.connect(self.save_selection)
+        self.deck.currentIndexChanged.connect(self.render_deck)
         self.input.currentIndexChanged.connect(self.refresh_controls)
         self.recording_button.clicked.connect(self.pick_recording)
         self.evidence_button.clicked.connect(self.pick_evidence)
@@ -143,7 +167,9 @@ class RoyaleModelManager(GlassCard):
             except (OSError, ValueError, KeyError, TypeError):
                 self.review = None
         simulator = model.mode == "simulator"
-        self.input.set_value("simulator" if simulator else "recording")
+        phone_live = model.key == "cr-bot" and self.store is not None and (
+            self.store.APP.get("royale_live_source") in {"usb", "wifi"})
+        self.input.set_value("simulator" if simulator else "live" if phone_live else "recording")
         self.device.set_value("cpu" if simulator or model.mode == "reviewed" else "cuda")
         self.status.clear()
         self.decision.clear()
@@ -160,6 +186,41 @@ class RoyaleModelManager(GlassCard):
         if not model.cards:
             self.deck.clear()
             self.deck.addItem(tr("rm_recorded_deck"))
+        self.render_deck()
+
+    def render_deck(self):
+        model = self.engine.value()
+        if self.review_deck and model.mode == "reviewed":
+            _, cards, forms = self.review_deck
+            details = list(display_cards((), card_ids=cards, forms=forms))
+        else:
+            details = list(display_cards(self.deck.currentData() or ()))
+        total = 0
+        all_costs = len(details) == 8
+        for index, (picture, caption) in enumerate(self.deck_tiles):
+            picture.setVisible(index < len(details))
+            caption.setVisible(index < len(details))
+            if index >= len(details):
+                continue
+            card, base, name, form, cost = details[index]
+            forms = {"-ev1": "rm_evolution", "-ev2": "rm_evolution", "-hero": "rm_hero",
+                     "-ev1-hero": "rm_evolution_hero"}
+            caption.setText(f"{name}\n{tr(forms[form])}" if form else name)
+            picture.setToolTip(caption.text())
+            art = self.deck_art.get(variant_key(card)) or self.deck_art.get(variant_key(base))
+            if art:
+                picture.setPixmap(QPixmap(str(art)).scaled(picture.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            else:
+                picture.setText("—")
+            if type(cost) in (float, int):
+                total += cost
+            else:
+                all_costs = False
+        mode = {"simulator": "rm_deck_sim", "reviewed": "rm_deck_review"}.get(model.mode, "rm_deck_profile")
+        summary = tr(mode) if details else ""
+        if all_costs:
+            summary += f" · {tr('rm_average_elixir').format(value=total / 8)}"
+        self.deck_status.setText(summary)
 
     def describe_model(self):
         for index in range(self.engine.count()):
@@ -179,6 +240,9 @@ class RoyaleModelManager(GlassCard):
             description = tr("rm_missing" if not model.available else "rm_base_forms")
             description += " · " + ", ".join(model.cards)
         self.info.setText(f"{tr('rm_state_' + model.status)} · {model.architecture} · {description}")
+        if not self.analyzing:
+            self.active_engine.setText(tr("rm_engine_idle"))
+        self.render_deck()
 
     def refresh_controls(self):
         model = self.engine.value()
@@ -190,9 +254,9 @@ class RoyaleModelManager(GlassCard):
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
         app = self.store.APP if self.store is not None else {}
-        source = app.get("royale_live_source")
-        label = "ra_wifi" if source == "wifi" else "rm_usb"
-        if source not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
+        transport = app.get("royale_live_source")
+        label = "ra_wifi" if transport == "wifi" else "rm_usb"
+        if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
             label = "rm_mumu_live"
         self.input.setItemText(self.input.findData("live"), tr(label))
         self.engine.setEnabled(idle)
@@ -267,6 +331,8 @@ class RoyaleModelManager(GlassCard):
         self.stderr = ""
         self.stopping = False
         self.status.setText(tr("rm_starting"))
+        self.inference_times.clear()
+        self.active_engine.setText(tr("rm_engine_pending").format(name=model.name))
         self.decision.clear()
         self.last_proposal = ""
         stop_file = Path(self.session.name) / "stop"
@@ -323,6 +389,13 @@ class RoyaleModelManager(GlassCard):
             if outcome:
                 reason = event.get("wait_reason") or outcome
                 latency = event.get("inference_ms")
+                if isinstance(latency, (int, float)):
+                    self.inference_times.append(time.monotonic())
+                if isinstance(latency, (int, float)) or self.engine.value().mode == "simulator" and outcome == "proposal":
+                    self.active_engine.setText(tr("rm_engine_active").format(
+                        name=self.engine.value().name, device=self.device.currentText()))
+                if outcome == "neural_wait":
+                    reason = f"WAIT · {reason}"
                 detail = f"{reason} · {latency:.1f} ms" if latency is not None else reason
                 if outcome == "proposal":
                     if isinstance(decision, dict):
@@ -335,6 +408,7 @@ class RoyaleModelManager(GlassCard):
                         )
                     if latency is not None:
                         detail += f" · {latency:.1f} ms"
+                    detail = f"PLAY · {detail}"
                     self.last_proposal = detail
                 elif self.last_proposal:
                     detail = f"{detail} · {tr('rm_last_proposal')} {self.last_proposal}"
@@ -346,6 +420,13 @@ class RoyaleModelManager(GlassCard):
 
     def read_error(self):
         self.stderr = (self.stderr + bytes(self.worker.readAllStandardError()).decode("utf-8", "replace"))[-4096:]
+
+    @property
+    def inference_fps(self):
+        times = self.inference_times
+        if not self.analyzing or len(times) < 2 or time.monotonic() - times[-1] > 2:
+            return 0
+        return (len(times) - 1) / max(.001, times[-1] - times[0])
 
     @property
     def analyzing(self):
@@ -373,6 +454,8 @@ class RoyaleModelManager(GlassCard):
                 self.worker.waitForFinished(1000)
 
     def cleanup(self):
+        self.active_engine.setText(tr("rm_engine_idle"))
+        self.inference_times.clear()
         self.phone_feed = False
         self.phone_boxes.clear()
         if self.session is not None:

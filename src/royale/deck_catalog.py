@@ -41,6 +41,26 @@ def signature(cards):
     return tuple(sorted(variant_key(c) for c in cards))
 
 
+def display_cards(cards, *, card_ids=(), forms=()):
+    """Resolve visual deck details without changing the model's admitted deck."""
+    from royale.brain import cards_db
+
+    database = cards_db()
+    by_key = {variant_key(key): entry for key, entry in database.items()}
+    by_id = {entry.get("id"): key for key, entry in database.items()}
+    suffixes = ("", "-ev1", "-hero", "-ev1-hero")
+    if card_ids:
+        cards = tuple(str(by_id.get(card, card)) + suffixes[form]
+                      for card, form in zip(card_ids, forms, strict=True))
+    for card in cards:
+        raw = card.lower().replace("_", "-")
+        suffix = next((form for form in (*suffixes[1:][::-1], "-ev2") if raw.endswith(form)), "")
+        base = raw[:-len(suffix)] if suffix else raw
+        facts = by_key.get(variant_key(base), {})
+        name = facts.get("name") or base.replace("-", " ").title()
+        yield card, base, name, suffix, facts.get("cost")
+
+
 def unverified_arena_cards(cards):
     return [c for c in cards if variant_key(c).split("-", 1)[0] in UNVERIFIED_ARENA]
 

@@ -26,15 +26,15 @@ def adb_output(adb, *args):
     ).decode("utf-8", "replace")
 
 
-def authorized_usb_rows(output):
-    """Match the existing Clash-AI USB listing, excluding TCP and emulator serials."""
+def authorized_usb_rows(output, *, status="device"):
+    """List physical USB candidates with the specified ADB authorization status."""
     devices = {}
     for line in output.splitlines():
         fields = line.split()
         if len(fields) < 2:
             continue
-        serial, status = fields[:2]
-        if (status != "device" or serial.lower().startswith("emulator")
+        serial, state = fields[:2]
+        if (state != status or serial.lower().startswith("emulator")
                 or "._adb-tls-" in serial or not re.fullmatch(r"[A-Za-z0-9._-]+", serial)):
             continue
         devices[serial] = next((field[6:].replace("_", " ") for field in fields[2:]
@@ -136,15 +136,16 @@ def display_geometry(size_text, density_text, window_text):
             "visible_insets": [(int(x0), int(y0), int(x1), int(y1), side) for x0,y0,x1,y1,side in edges]}
 
 
-def phone_info(adb, serial, name):
+def phone_info(adb, serial, name, *, require_game=True):
     def shell(*words):
         return adb_output(adb, "-s", serial, "shell", *words)
 
     if shell("getprop", "ro.kernel.qemu").strip() == "1" or shell("getprop", "ro.boot.qemu").strip() == "1":
         raise RuntimeError("The selected transport is an emulator, not a physical Android phone")
-    package = shell("cmd", "package", "list", "packages", "--show-versioncode", "-i", "com.supercell.clashroyale")
-    if not re.search(r"^package:com\.supercell\.clashroyale(?:\s|$)", package, re.M):
-        raise RuntimeError("Official Clash Royale is not installed on the selected phone")
+    if require_game:
+        package = shell("cmd", "package", "list", "packages", "--show-versioncode", "-i", "com.supercell.clashroyale")
+        if not re.search(r"^package:com\.supercell\.clashroyale(?:\s|$)", package, re.M):
+            raise RuntimeError("Official Clash Royale is not installed on the selected phone")
     window = shell("dumpsys", "window", "displays")
     info = display_geometry(shell("wm", "size"), shell("wm", "density"), window)
     info.update(model=shell("getprop", "ro.product.model").strip() or name,
@@ -152,26 +153,52 @@ def phone_info(adb, serial, name):
     return info
 
 
-def capture_phone(transport, selected, stop, update, *, max_size=2688):
-    """Reconnect only to the authorized physical source selected for this session."""
-    if transport not in {"usb", "wifi"}:
-        raise ValueError("Unknown physical Android transport")
-    listing, choose = (usb_devices, select_usb) if transport == "usb" else (wifi_devices, select_wifi)
+def selected_phone(adb, transport, selected):
+    if transport == "usb":
+        devices = usb_devices(adb)
+        return select_usb(devices, selected), devices
+    if transport == "wifi":
+        devices = wifi_devices(adb)
+        return select_wifi(devices, selected), devices
+    raise ValueError("Unknown physical Android transport")
+
+
+def launch_royale(transport, selected=""):
+    """Open the official activity on the selected authorized phone without injecting input."""
+    from royale.game import ACT
+
     adb = adb_executable()
-    stream = partial(scrcpy_frames, scrcpy_executable(), adb)
+    serial, devices = selected_phone(adb, transport, selected)
+    info = phone_info(adb, serial, devices[serial])
+    result = adb_output(adb, "-s", serial, "shell", "am", "start", "-n", ACT)
+    if "Error" in result or "Exception" in result:
+        raise RuntimeError(result.strip())
+    return info
+
+
+def capture_phone(transport, selected, stop, update, *, max_size=2688, max_fps=30):
+    """Reconnect only to the authorized physical source selected for this session."""
+    adb = adb_executable()
+    stream = partial(scrcpy_frames, scrcpy_executable(), adb, max_fps=max_fps)
+    label = "USB" if transport == "usb" else "Wi-Fi"
     serial = selected
     while not stop.is_set():
         try:
-            devices = listing(adb)
-            serial = choose(devices, serial)
+            serial, devices = selected_phone(adb, transport, serial)
             info = phone_info(adb, serial, devices[serial])
             info["transport"] = transport
             info["identity"] = serial if transport == "usb" else wireless_identity(serial)
-            for bgr, _, _, received in stream(serial, max_size, 1 / 30, stop, update, None):
+            identity = {key: info[key] for key in ("transport", "identity")}
+            previous_size = None
+            for bgr, _, _, received in stream(serial, max_size, 1 / max_fps, stop, update, None):
                 height, width = bgr.shape[:2]
+                size = width, height
+                if previous_size is not None and previous_size != size:
+                    info = {**phone_info(adb, serial, devices[serial], require_game=False), **identity}
+                previous_size = size
                 yield bgr, received, info, "portrait" if width < height else "landscape"
         except (OSError, RuntimeError, subprocess.SubprocessError) as error:
-            update(str(error))
+            update(f"{label} · {error}")
         stop.wait(.6)
 
 

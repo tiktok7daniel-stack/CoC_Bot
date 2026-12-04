@@ -181,7 +181,8 @@ class MuMuLiveVideo(LiveVideo):
         links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
         transport = app.get("royale_live_source")
         phone = transport in {"usb", "wifi"}
-        key = (account, transport, app.get(f"royale_{transport}_serial")) if phone else (
+        key = (account, transport, app.get(f"royale_{transport}_serial"),
+               app.get("royale_phone_quality"), app.get("royale_phone_fps")) if phone else (
             account, "mumu", app.get("mumu_path"), links.get(account))
         changed = key != self.key
         if changed:
@@ -189,7 +190,7 @@ class MuMuLiveVideo(LiveVideo):
             self.key = key
             self.phone_info = {}
             self.phone_capture = phone
-        if account and (self._thread is None or not self._thread.is_alive()):
+        if (account or phone) and (self._thread is None or not self._thread.is_alive()):
             self.stop_event = threading.Event()
             self._thread = threading.Thread(target=self._capture, args=(dict(app), account, self.stop_event),
                                             daemon=True, name="mumu-live-video")
@@ -257,7 +258,11 @@ class MuMuLiveVideo(LiveVideo):
             from royale.android_phone import capture_phone
 
             selected = app.get(f"royale_{transport}_serial") or ""
-            for bgr, received, info, orientation in capture_phone(transport, selected, stop, self._status):
+            max_size = {"reduced": 1600, "native": 0}.get(app.get("royale_phone_quality"), 2688)
+            max_fps = 60 if app.get("royale_phone_fps") == 60 else 30
+            for bgr, received, info, orientation in capture_phone(
+                transport, selected, stop, self._status, max_size=max_size, max_fps=max_fps,
+            ):
                 yield bgr, received, {**info, "orientation": orientation}
             return
 
