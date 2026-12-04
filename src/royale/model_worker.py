@@ -7,6 +7,7 @@ from pathlib import Path
 from secrets import token_hex
 import socket
 import sys
+from time import monotonic
 from model_stop import StopSignal
 from observation_contract import screen_evidence, proposal_target
 
@@ -89,7 +90,10 @@ def main():
         print(json.dumps(event, ensure_ascii=True, allow_nan=False), file=protocol, flush=True)
 
     with redirect_stdout(sys.stderr):
-        from scripts.analyze_readonly import run
+        if stop.is_set():
+            return
+        if not (args.engine == "native" and args.phone_feed):
+            from scripts.analyze_readonly import run
 
         args.profile = "hog26" if args.engine == "cr-bot" else "native"
         if args.engine == "cr-bot":
@@ -121,10 +125,16 @@ def main():
 
 
 def run_native_feed(stop, duration, send, *, local=False):
+    if stop.is_set():
+        return
     from clashai.analysis import Analysis, load_profile, verify_models
 
     device = verify_models()
+    if stop.is_set():
+        return
     analyzer = Analysis(NativeLiveHand(load_profile("native")))
+    if stop.is_set():
+        return
     status = f"Native Brain · {device} · shared Live"
     if local:
         # Keep the existing frame protocol off Windows QProcess stdin, which
@@ -132,10 +142,11 @@ def run_native_feed(stop, duration, send, *, local=False):
         with socket.socket() as listener:
             listener.bind(("127.0.0.1", 0))
             listener.listen(1)
-            listener.settimeout(10)
             token = token_hex(24)
             send({"feed_port": listener.getsockname()[1], "feed_token": token})
-            connection, _ = listener.accept()
+            connection = accept_native_feed(listener, stop)
+            if connection is None:
+                return
         with connection:
             connection.settimeout(10)
             with connection.makefile("rb") as source:
@@ -152,6 +163,18 @@ def run_native_feed(stop, duration, send, *, local=False):
         # when standard input is inherited in text mode.
         msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
     read_native_frames(sys.stdin.buffer, analyzer, stop, duration, send)
+
+
+def accept_native_feed(listener, stop):
+    listener.settimeout(.1)
+    deadline = monotonic() + 10
+    while not stop.is_set():
+        try:
+            return listener.accept()[0]
+        except TimeoutError:
+            if monotonic() >= deadline:
+                raise TimeoutError("The Native shared Live connection timed out") from None
+    return None
 
 
 def read_native_frames(source, analyzer, stop, duration, send):

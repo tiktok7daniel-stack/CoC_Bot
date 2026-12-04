@@ -440,7 +440,10 @@ class RoyaleAiScreen(Screen):
         if (self.model_manager.phone_feed and not self.model_manager.stopping
                 and self.model_manager.live_context() != self.model_manager.feed_context):
             self.model_manager.stop_analysis()
-        if not self.isVisible() and not popped and not self.model_manager.phone_feed:
+        # A stopping worker still owns its feed until QProcess finishes. Do
+        # not restart capture while the toolbar is returning to Royale Home.
+        if ((self.model_manager.stopping and self.model_manager.analyzing)
+                or (not self.isVisible() and not popped and not self.model_manager.phone_feed)):
             self.video.stop()
             self.tracker.stop()
             self.mumu_video.stop()

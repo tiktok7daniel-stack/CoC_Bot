@@ -610,7 +610,7 @@ class RoyaleModelManager(GlassCard):
 
     def stop_analysis(self):
         self.training_cancelled.emit()
-        if self.worker.state() == QProcess.NotRunning:
+        if self.stopping or self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
         self.status.setText(tr("rm_stopping"))
@@ -667,6 +667,7 @@ class RoyaleModelManager(GlassCard):
         elif code:
             lines = [line for line in self.stderr.splitlines() if line.strip()]
             self.status.setText(lines[-1] if lines else tr("rm_failed"))
+        self.stopping = False
         self.cleanup()
         self.training_cancelled.emit()
         self.refresh_controls()

@@ -61,6 +61,17 @@ class ModelManagerLayoutTests(unittest.TestCase):
             RoyaleModelManager.read_events(manager)
             self.assertEqual(status.text(), "Stopping analysis…")
 
+    def test_live_capture_stays_stopped_during_worker_teardown(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            view = SimpleNamespace(model_manager=SimpleNamespace(phone_feed=True, stopping=True, analyzing=True),
+                                   isVisible=lambda: False, video=Mock(), tracker=Mock(),
+                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock())
+            RoyaleAiScreen.frame_tick(view)
+            view.mumu_video.stop.assert_called_once()
+            view._mumu_tick.assert_not_called()
+
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui
