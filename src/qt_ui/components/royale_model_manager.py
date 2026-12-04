@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
+from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
 from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
@@ -66,6 +67,8 @@ class RoyaleModelManager(GlassCard):
         self.native_feed = False
         self.native_encoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="native-frame")
         self.native_pending = None
+        self.native_socket = None
+        self.native_inflight = None
         self.training_frames = {}
         self.feed_context = None
         self.phone_boxes = {}
@@ -457,19 +460,27 @@ class RoyaleModelManager(GlassCard):
         self._phone_sent = 0, 0
         self.native_pending = None
         self.training_frames.clear()
+        if self.native_feed:
+            args = [*args, "--local-feed"]
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
-        if not phone_feed:
+        if not phone_feed or self.native_feed:
             self.worker.closeWriteChannel()
         self.refresh_controls()
 
     def offer_phone_frame(self, sample, serial):
         if (not self.phone_feed or not serial or not sample or self.stopping
-                or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
+                or self.worker.state() != QProcess.Running):
             return
         if self.feed_context != self.live_context() or (self._phone_serial and self._phone_serial != serial):
             self.stop_analysis()
             return
         self._phone_serial = serial
+        if self.native_feed:
+            if (self.native_socket is None or self.native_socket.state() != QAbstractSocket.ConnectedState
+                    or self.native_socket.bytesToWrite() or self.native_inflight is not None):
+                return
+        elif self.worker.bytesToWrite():
+            return
         seq, rgb, received = sample
         last_seq, last_time = self._phone_sent
         h, w = rgb.shape[:2]
@@ -500,8 +511,23 @@ class RoyaleModelManager(GlassCard):
             del self.training_frames[next(iter(self.training_frames))]
         # Windows Python can give monotonic() and perf_counter() different
         # epochs. Preserve the age when crossing into the analysis clock.
-        self.worker.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), width, height))
-        self.worker.write(payload)
+        destination = self.worker
+        if self.native_feed:
+            destination = self.native_socket
+            self.native_inflight = seq
+        destination.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), width, height))
+        destination.write(payload)
+
+    def _connect_native_feed(self, event):
+        if not self.native_feed or self.stopping or self.native_socket is not None:
+            return
+        port, token = event.get("feed_port"), event.get("feed_token")
+        if type(port) is not int or not 1 <= port <= 65535 or not isinstance(token, str):
+            return
+        socket = QTcpSocket(self)
+        self.native_socket = socket
+        socket.connected.connect(lambda: socket.write(token.encode("ascii")))
+        socket.connectToHost("127.0.0.1", port)
 
     def read_events(self):
         self.pending += bytes(self.worker.readAllStandardOutput())
@@ -512,6 +538,11 @@ class RoyaleModelManager(GlassCard):
                 event = json.loads(line)
             except ValueError:
                 continue
+            if "feed_port" in event:
+                self._connect_native_feed(event)
+                continue
+            if self.native_feed and event.get("frame") == self.native_inflight:
+                self.native_inflight = None
             if self.phone_feed and not self.stopping:
                 self.training_event.emit(event, self.training_frames.get(event.get("frame")))
             if "status" in event:
@@ -586,7 +617,9 @@ class RoyaleModelManager(GlassCard):
             (Path(self.session.name) / "stop").touch()
         except OSError:
             self.worker.kill()
-        if self.phone_feed:
+        if self.native_socket is not None:
+            self.native_socket.abort()
+        elif self.phone_feed:
             self.worker.closeWriteChannel()
         job = self.session
         QTimer.singleShot(5000, lambda: self.worker.kill() if self.session is job else None)
@@ -604,6 +637,12 @@ class RoyaleModelManager(GlassCard):
         self.active_engine.setText(tr("rm_engine_idle"))
         self.inference_times.clear()
         self.phone_feed = False
+        self.native_feed = False
+        self.native_inflight = None
+        if self.native_socket is not None:
+            self.native_socket.abort()
+            self.native_socket.deleteLater()
+            self.native_socket = None
         if self.native_pending is not None:
             self.native_pending[2].cancel()
             self.native_pending = None

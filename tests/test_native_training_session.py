@@ -70,3 +70,16 @@ class NativeTrainingTests(unittest.TestCase):
         job._record = Mock()
         job.run()
         job._match.assert_not_called()
+
+    def test_partial_play_ends_the_session_without_restarting(self):
+        from threading import Event
+
+        message = "Native placement expired after the card tap; session stopped"
+        job = SimpleNamespace(cancel=Event(), model_ready=True, target="usb", bank=Path("cards.npz"), limit=2,
+                              video=SimpleNamespace(is_fresh=lambda: True, source_identity="usb"),
+                              _verify_deck=Mock(), _match=Mock(side_effect=RuntimeError(message)), _record=Mock())
+        NativeTraining.run(job)
+        self.assertEqual(job.result, message)
+        job._verify_deck.assert_called_once()
+        job._match.assert_called_once()
+        job._record.assert_any_call(f"Session stopped: {message}")

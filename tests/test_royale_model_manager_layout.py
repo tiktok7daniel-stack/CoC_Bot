@@ -10,7 +10,7 @@ from unittest.mock import Mock, patch
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
 from tracked_configs import tracked_configs
 
 
@@ -32,6 +32,22 @@ class ModelManagerLayoutTests(unittest.TestCase):
             self.assertIn("LIVE · 30 fps", text)
             self.assertNotIn("<", text)
             self.assertNotIn("file:", text)
+
+    def test_completed_native_failure_is_visible_after_analysis_stops(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            reason = "Native placement expired after the card tap; session stopped"
+            job = SimpleNamespace(accept=Mock(), cancel=Mock(), result=reason)
+            manager = Mock(phone_feed=False, info=QLabel())
+            view = SimpleNamespace(_native_training=job, _native_thread=Mock(),
+                                   model_manager=manager, panel=QLabel(), isVisible=lambda: False,
+                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock())
+            view._native_thread.is_alive.return_value = False
+            RoyaleAiScreen.frame_tick(view)
+            self.assertIsNone(view._native_training)
+            manager.stop_analysis.assert_called_once()
+            self.assertEqual(manager.info.text(), reason)
 
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():

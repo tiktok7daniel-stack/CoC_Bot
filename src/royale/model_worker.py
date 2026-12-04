@@ -4,6 +4,8 @@ from contextlib import redirect_stdout
 import json
 import os
 from pathlib import Path
+from secrets import token_hex
+import socket
 import sys
 from model_stop import StopSignal
 from observation_contract import screen_evidence, proposal_target
@@ -18,6 +20,7 @@ def main():
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--scrcpy", type=Path)
     parser.add_argument("--phone-feed", action="store_true")
+    parser.add_argument("--local-feed", action="store_true")
     parser.add_argument("--mumu-manager", type=Path)
     parser.add_argument("--mumu-instance", type=int)
     parser.add_argument("--katacr-hud", nargs=3, type=Path)
@@ -31,6 +34,8 @@ def main():
         parser.error("Provide a MuMu manager and a nonnegative instance index together.")
     if args.phone_feed and (args.scrcpy or mumu):
         parser.error("The shared frame feed cannot start another capture.")
+    if args.local_feed and not (args.phone_feed and args.engine == "native"):
+        parser.error("The local frame transport requires Native Brain and shared Live.")
     if bool(args.source) == bool(args.scrcpy or mumu or args.phone_feed) or (args.evidence and not args.source):
         parser.error("Provide a recording or a live source. Reviewed telemetry requires a recording.")
     if mumu and args.engine != "cr-bot":
@@ -53,7 +58,7 @@ def main():
     def send(message):
         if isinstance(message, str):
             event = {"status": message.removesuffix(f" · {args.out}")}
-        elif "native_ready" in message:
+        elif "native_ready" in message or "feed_port" in message:
             event = message
         else:
             event = {key: message[key] for key in
@@ -110,25 +115,49 @@ def main():
 
             run_automatic(args, stop, send)
         elif args.engine == "native" and args.phone_feed:
-            run_native_feed(stop, args.duration, send)
+            run_native_feed(stop, args.duration, send, local=args.local_feed)
         else:
             run(args, stop, send)
 
 
-def run_native_feed(stop, duration, send):
+def run_native_feed(stop, duration, send, *, local=False):
     from clashai.analysis import Analysis, load_profile, verify_models
-    from phone_feed import pipe_frames
 
     device = verify_models()
     analyzer = Analysis(NativeLiveHand(load_profile("native")))
-    send({"native_ready": True, "status": f"Native Brain · {device} · shared Live"})
+    status = f"Native Brain · {device} · shared Live"
+    if local:
+        # Keep the existing frame protocol off Windows QProcess stdin, which
+        # can close mid-battle while capture and the parent process are alive.
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen(1)
+            listener.settimeout(10)
+            token = token_hex(24)
+            send({"feed_port": listener.getsockname()[1], "feed_token": token})
+            connection, _ = listener.accept()
+        with connection:
+            connection.settimeout(10)
+            with connection.makefile("rb") as source:
+                if source.read(len(token)) != token.encode("ascii"):
+                    raise RuntimeError("The Native shared Live connection could not be authenticated")
+                send({"native_ready": True, "status": status})
+                read_native_frames(source, analyzer, stop, duration, send)
+        return
+    send({"native_ready": True, "status": status})
     if sys.platform == "win32":
         import msvcrt
 
         # Frame data is binary, including values treated as EOF by the CRT
         # when standard input is inherited in text mode.
         msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
-    frames = pipe_frames(sys.stdin.buffer, stop, duration)
+    read_native_frames(sys.stdin.buffer, analyzer, stop, duration, send)
+
+
+def read_native_frames(source, analyzer, stop, duration, send):
+    from phone_feed import pipe_frames
+
+    frames = pipe_frames(source, stop, duration)
     count = 0
     try:
         for img, number, elapsed, received in frames:

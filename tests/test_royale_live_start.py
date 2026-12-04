@@ -10,6 +10,7 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 from PySide6.QtCore import QProcess
+from PySide6.QtNetwork import QAbstractSocket
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from tracked_configs import tracked_configs
@@ -79,11 +80,13 @@ class LiveStartTests(unittest.TestCase):
             from royale.phone_feed import pipe_frames
             worker = Mock()
             worker.state.return_value = QProcess.Running
-            worker.bytesToWrite.return_value = 0
+            socket = Mock()
+            socket.state.return_value = QAbstractSocket.ConnectedState
+            socket.bytesToWrite.return_value = 0
             manager = SimpleNamespace(phone_feed=True, native_feed=True, stopping=False, worker=worker,
                                       feed_context="usb", live_context=lambda: "usb", _phone_serial="phone",
                                       _phone_sent=(0, 0), training_frames={}, native_pending=None,
-                                      native_encoder=Mock())
+                                      native_encoder=Mock(), native_socket=socket, native_inflight=None)
             ready = Future()
             manager.native_encoder.submit.return_value = ready
             manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
@@ -92,11 +95,15 @@ class LiveStartTests(unittest.TestCase):
             with patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125):
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
-                worker.write.assert_not_called()
+                socket.write.assert_not_called()
                 manager.native_encoder.submit.assert_called_once()
                 ready.set_result(encode_native_frame(rgb))
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
-            data = b"".join(call.args[0] for call in worker.write.call_args_list)
+                RoyaleModelManager.offer_phone_frame(manager, (10, rgb, 10.3), "phone")
+            self.assertEqual(socket.write.call_count, 2)
+            self.assertEqual(manager.native_inflight, 9)
+            worker.write.assert_not_called()
+            data = b"".join(call.args[0] for call in socket.write.call_args_list)
             frame, number, _, _ = next(pipe_frames(BytesIO(data), Event()))
             self.assertEqual((number, frame.shape), (9, (1273, 576, 3)))
             self.assertEqual(rgb.shape, (2688, 1216, 3))
