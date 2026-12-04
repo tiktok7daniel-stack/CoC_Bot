@@ -317,7 +317,9 @@ class SetupWizard(QDialog):
         self.ctx.api.get(f"/api/setup/status?game={self.ctx.window.ui_game()}", got, timeout=60)
 
     def ready(self, a):
-        return bool(a.get("emu_running")) and a.get("adb") == "device" and a.get("res_ok") is not False and bool(a.get("game"))
+        return (bool(a.get("emu_running")) and a.get("adb") == "device"
+                and (a.get("emulator") != "mumu" or bool(a.get("boot")))
+                and a.get("res_ok") is not False and bool(a.get("game")))
 
     def hint(self, a):
         emu = a.get("emulator", self.data.get("emulator"))
@@ -333,7 +335,7 @@ class SetupWizard(QDialog):
         d = self.data
         emu_name = dict(EMULATORS).get(d.get("emulator"), d.get("emulator", ""))
         royale = self.ctx.window.ui_game() == "royale"
-        accs = [a for a in d.get("accounts", []) if (a.get("game_mode") == "royale") == royale]
+        accs = [a for a in d.get("accounts", []) if not royale or a.get("game_mode") == "royale"]
         ready = sum(1 for a in accs if self.ready(a))
         if self.emu.currentData() == "mumu" and d.get("emulator") == "mumu":
             detected = d.get("console") if d.get("found") else None
@@ -456,10 +458,16 @@ class SetupWizard(QDialog):
             return
         pending = [a for a in ready if a.get("emulator") == "mumu"
                    and a.get("game_mode") == "royale" and not a.get("link")]
+        if royale and self.ctx.window.royale_phone_selected():
+            self.ctx.window.start_royale_phone()
+            self.close_wizard()
+            return
         if pending:
-            for a in pending:
-                self.do("auto", a["id"])
+            # Resolve one unlinked account at a time, so automatic discovery
+            # cannot claim the same available instance for two accounts.
+            selected = next((a for a in pending if a["id"] == self.ctx.store.account), pending[0])
+            self.do("auto", selected["id"])
             return
         for a in ready:
-            self.do("start", a["id"])
+            self.ctx.window.account_action(a["id"], "start")
         self.close_wizard()
