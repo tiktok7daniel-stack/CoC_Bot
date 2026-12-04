@@ -27,7 +27,20 @@ def frame():
 
 
 def tap(x, y):
-    _u().Input_Handler.click(x, y)
+    utils = _u()
+    if utils.current_emulator() == "mumu":
+        from royale.mumu_capture import portrait_point
+
+        # MuMu reports physical minitouch axes even when Android is using a
+        # portrait display override. Android input accepts logical pixels.
+        device = utils.ADB_Manager.adbutils_device
+        width, height = device.window_size()
+        point = portrait_point(width, height, (x, y))
+        if point is None:
+            raise RuntimeError("The selected MuMu instance does not have a calibrated portrait display.")
+        device.click(*point)
+        return
+    utils.Input_Handler.click(x, y)
 
 
 def words(fr):
@@ -1339,18 +1352,40 @@ def _engine_turn(self, st, d, ready, el):
 
 
 RoyaleBot._engine_turn = _engine_turn
+def _training_camp_menu_point(fr, ws):
+    point = find_word(ws, "training camp", "training", y_max=0.9)
+    if point or fr is None:
+        return point
+    # Tesseract's full-screen TSV reads separate words. Isolate the complete
+    # button label in the portrait menu and require the exact visible text.
+    h, w = fr.shape[:2]
+    if w >= h:
+        return None
+    label = fr[round(h * .30):round(h * .35), round(w * .49):round(w * .79)]
+    if not label.size or label.ndim != 3:
+        return None
+    mask = (label.min(axis=2) < 190).astype("uint8") * 255
+    text = _u().Tesseract.read(mask, psm=7)
+    if text and " ".join(text.casefold().split()) == "training camp":
+        return .64, .325
+    return None
+
+
 def _start_training_camp(self):
     """Lobby -> the menu (the three lines at the top right) -> Training Camp -> its battle button.
     -> True when a battle is starting."""
     log = self.log
-    menu = None
+    tc = None
     for _ in range(2):
-        ws = words(frame())
-        if find_word(ws, "training camp", "training", y_max=0.9): break
+        fr = frame()
+        tc = _training_camp_menu_point(fr, words(fr))
+        if tc:
+            break
         tap(0.93, 0.10)                                       # the menu button (no text on it)
         time.sleep(1.2)
-    ws = words(frame())
-    tc = find_word(ws, "training camp", "training", y_max=0.9)
+    if not tc:
+        fr = frame()
+        tc = _training_camp_menu_point(fr, words(fr))
     if not tc:
         log.info("Clash Royale: the Training Camp button was not found in the menu — closing it")
         tap(0.5, 0.97)

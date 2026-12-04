@@ -33,16 +33,37 @@ def _load():
     if _S["tried"] and _S["path"] == p and _S["mtime"] == mt: return _S["sess"] is not None
     _S["tried"], _S["path"], _S["mtime"] = True, p, mt
     try:
-        import onnxruntime as ort
-        d = os.path.join(_ROOT, "assets", "royale")
-        with open(os.path.join(d, "policy.json"), encoding="utf-8") as f:
-            _S["meta"] = json.load(f)
-        so = ort.SessionOptions()
-        so.intra_op_num_threads = 1
-        _S["sess"] = ort.InferenceSession(p, sess_options=so, providers=["CPUExecutionProvider"])
+        _S["sess"], _S["meta"] = load_checkpoint(p)
     except Exception:
         _S["sess"] = None
     return _S["sess"] is not None
+
+
+def load_checkpoint(checkpoint):
+    """Load exactly the requested Farmer policy and validate its tensor contract."""
+    import numpy as np
+    import onnxruntime as ort
+
+    with open(os.path.join(_ROOT, "assets", "royale", "policy.json"), encoding="utf-8") as stream:
+        meta = json.load(stream)
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    session = ort.InferenceSession(os.fspath(checkpoint), sess_options=options,
+                                   providers=["CPUExecutionProvider"])
+    features_count = 5 + 4 * (meta["n_en"] + meta["n_own"])
+    ids_count = meta["n_en"] + meta["n_own"] + meta["n_hand"] + 1
+    inputs = {item.name: (item.type, item.shape[1:]) for item in session.get_inputs()}
+    if inputs != {"x": ("tensor(float)", [features_count]), "ids": ("tensor(int64)", [ids_count])}:
+        raise ValueError(f"{os.path.basename(checkpoint)} does not use the Farmer policy input contract")
+    outputs = [item.name for item in session.get_outputs()]
+    if outputs != ["play", "card", "tile"]:
+        raise ValueError(f"{os.path.basename(checkpoint)} does not use the Farmer policy output contract")
+    values = session.run(outputs, {"x": np.zeros((1, features_count), np.float32),
+                                   "ids": np.zeros((1, ids_count), np.int64)})
+    shapes = [(1,), (1, max(meta["vocab"].values()) + 1), (1, 18 * 32)]
+    if [value.shape for value in values] != shapes or not all(np.isfinite(value).all() for value in values):
+        raise ValueError(f"{os.path.basename(checkpoint)} returned invalid Farmer policy outputs")
+    return session, meta
 
 
 def card_id(name):

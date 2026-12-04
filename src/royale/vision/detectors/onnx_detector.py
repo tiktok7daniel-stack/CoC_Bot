@@ -16,6 +16,7 @@ def providers():
 
 
 class OnnxDetector:
+    CPU_ONLY = False
     _SCALE = (np.arange(256, dtype=np.float32) / 255).astype(np.float16)
     def __init__(self, model_path):
         self.model_path = model_path
@@ -32,16 +33,20 @@ class OnnxDetector:
             self.model_height = self.model_width = 0
             return
 
-        try:                                   # TensorRT FP16 -> CUDA -> DirectML -> processor (6.6, trt_engine)
-            import trt_engine
-            self.sess = trt_engine.make_session(self.model_path, threads=max(2, (os.cpu_count() or 4) // 2))
-        except Exception:
+        self._threads = 1 if self.CPU_ONLY else max(2, (os.cpu_count() or 4) // 2)
+        self.sess = None
+        if not self.CPU_ONLY:
+            try:
+                import trt_engine
+                self.sess = trt_engine.make_session(self.model_path, threads=self._threads)
+            except Exception:
+                pass
+        if self.sess is None:
             so = ort.SessionOptions()
-            so.intra_op_num_threads = max(2, (os.cpu_count() or 4) // 2)
+            so.intra_op_num_threads = self._threads
             self.sess = ort.InferenceSession(self.model_path, sess_options=so, providers=["CPUExecutionProvider"])
         self.gpu = self.sess.get_providers()[0] != "CPUExecutionProvider"
         self._gpu_retry_at = 0.0
-        self._threads = max(2, (os.cpu_count() or 4) // 2)
         self.output_name = self.sess.get_outputs()[0].name
 
         input_ = self.sess.get_inputs()[0]
@@ -129,7 +134,7 @@ class OnnxDetector:
             so.intra_op_num_threads = self._threads
             self.sess = ort.InferenceSession(self.model_path, sess_options=so, providers=["CPUExecutionProvider"])
             self.gpu = False
-            self._gpu_retry_at = time.monotonic() + 60.0
+            self._gpu_retry_at = 0.0 if self.CPU_ONLY else time.monotonic() + 60.0
             return self.sess.run([self.output_name], {self.input_name: x})[0]
 
     def run(self, image):

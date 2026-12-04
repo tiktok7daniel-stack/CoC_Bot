@@ -41,7 +41,7 @@ class Model:
     def status(self):
         if not self.available:
             return "needs_files"
-        if self.mode == "simulator" and importlib.util.find_spec("onnxruntime") is None:
+        if self.mode in ("simulator", "policy") and importlib.util.find_spec("onnxruntime") is None:
             return "needs_files"
         if self.mode == "inventory":
             return "incompatible"
@@ -101,7 +101,7 @@ def models():
         for checkpoint in sorted(model_dir.glob(f"{prefix}*.onnx")):
             name = checkpoint.stem.removeprefix(prefix)
             if not name.endswith("_prev"):
-                mode = "simulator" if family == "board" else "inventory"
+                mode = "simulator" if family == "board" else "policy"
                 output.append(Model(checkpoint.stem, f"Clash Farmer trained {family} · {name}",
                                     "ONNX", checkpoint, mode=mode))
     return output
@@ -151,6 +151,14 @@ def reviewed_deck_label(card_ids, forms):
 
 def analysis_command(model, cards, device, source, evidence, output, *, live=False, mumu=None):
     """Build the command for the model's admitted input. Only the local read-only runner is used."""
+    if model.mode == "policy":
+        if live or device != "cpu" or source is None or not source.is_file() or source.suffix.lower() != ".json":
+            raise ValueError("Select a local Clash Farmer self-play JSON record and CPU.")
+        if not model.available:
+            raise ValueError(f"Local Clash Farmer policy checkpoint missing: {model.checkpoint}")
+        return str(Path(sys.executable).with_name("python.exe") if sys.executable.lower().endswith("pythonw.exe")
+                   else sys.executable), [str(WORKER.with_name("policy_preview.py")),
+                                          "--checkpoint", str(model.checkpoint), "--record", str(source)]
     if model.mode == "simulator":
         deck = training_deck(cards or ())
         if device != "cpu" or deck is None or not model.available:
@@ -185,8 +193,6 @@ def analysis_command(model, cards, device, source, evidence, output, *, live=Fal
         raise ValueError("The selected device is unavailable for this adapter.")
     if not live and (source is None or not source.is_file()):
         raise ValueError("Select a local recording.")
-    if live and model.key != "cr-bot":
-        raise ValueError("This adapter requires a recording.")
     if evidence is not None and (live or model.key != "cr-bot" or not evidence.is_file()):
         raise ValueError("Select a reviewed CR-Bot JSON file for the exact recording.")
     python, *runtime = clash_ai_runtime()

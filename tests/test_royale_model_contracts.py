@@ -2,11 +2,15 @@
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from royale.execution_preview import automation_available
 from royale.firstlight_decks import HOG_IDS, reviewed_deck, validate_delayed_observation
+from royale.game import _training_camp_menu_point, tap
+from royale.model_manager import Model, analysis_command
 from royale.observation_contract import proposal_target, screen_evidence
 
 
@@ -76,5 +80,54 @@ class ModelContractsTests(unittest.TestCase):
     def test_imported_models_cannot_dispatch_legacy_game_input(self):
         self.assertTrue(automation_available({}))
         self.assertTrue(automation_available({"royale_model_selection": {"model": "original"}}))
-        for selection in ({"model": "cr-bot"}, {"model": "everlight"}, [], None):
+        for selection in ({"model": "cr-bot"}, {"model": "everlight"}, {"model": "royale_policy_clash"}, [], None):
             self.assertFalse(automation_available({"royale_model_selection": selection}))
+
+    def test_selected_farmer_policy_is_passed_to_the_replay_without_fallback(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            checkpoint = root / "royale_policy_clash.onnx"
+            model = Model(checkpoint.stem, "Farmer policy", "ONNX", checkpoint, mode="policy")
+            source = root / "battle.json"
+            source.touch()
+            with self.assertRaisesRegex(ValueError, "checkpoint missing"):
+                analysis_command(model, (), "cpu", source, None, root)
+            checkpoint.touch()
+            _, args = analysis_command(model, (), "cpu", source, None, root)
+            self.assertEqual(args[1:], ["--checkpoint", str(checkpoint), "--record", str(source)])
+            with self.assertRaisesRegex(ValueError, "self-play JSON"):
+                analysis_command(model, (), "cpu", source, None, root, live=True)
+
+    def test_training_camp_ocr_fallback_requires_the_full_button_label(self):
+        import numpy as np
+
+        frame = np.full((1280, 720, 3), 255, dtype=np.uint8)
+        with patch("royale.game._u") as utils:
+            reader = utils.return_value.Tesseract.read
+            reader.return_value = " Training  Camp "
+            self.assertEqual(_training_camp_menu_point(frame, []), (.64, .325))
+            crop, = reader.call_args.args
+            self.assertEqual(crop.shape, (64, 216))
+            reader.return_value = "Battle Log"
+            self.assertIsNone(_training_camp_menu_point(frame, []))
+            reader.reset_mock()
+            self.assertIsNone(_training_camp_menu_point(frame.transpose(1, 0, 2), []))
+            reader.assert_not_called()
+
+    def test_mumu_game_tap_uses_logical_portrait_pixels_of_selected_device(self):
+        with patch("royale.game._u") as utils:
+            app = utils.return_value
+            app.current_emulator.return_value = "mumu"
+            device = app.ADB_Manager.adbutils_device
+            device.window_size.return_value = (720, 1280)
+            tap(.5, .5)
+            device.click.assert_called_once_with(360, 640)
+            app.Input_Handler.click.assert_not_called()
+            device.click.reset_mock()
+            device.window_size.return_value = (1280, 720)
+            with self.assertRaisesRegex(RuntimeError, "portrait"):
+                tap(.5, .5)
+            device.click.assert_not_called()
+            app.current_emulator.return_value = "ldplayer"
+            tap(.5, .5)
+            app.Input_Handler.click.assert_called_once_with(.5, .5)

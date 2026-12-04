@@ -366,7 +366,8 @@ class MainWindow(QMainWindow):
                 self.poller.refresh("state")
                 if after: after(r)
             self.api.post(f"/api/account/{acc}/{action}", body or {}, done)
-        if action == "start" and self.store.dirty: self.store.save(silent=True, done=lambda ok: go())
+        if action == "start" and self.store.dirty:
+            self.store.save(silent=True, done=lambda ok: go() if ok else None)
         else: go()
 
     def on_saved(self, ok, msg):
