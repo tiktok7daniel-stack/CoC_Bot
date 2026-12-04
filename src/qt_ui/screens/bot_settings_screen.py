@@ -149,7 +149,15 @@ class BotSettingsScreen(Screen):
         ld.setLayoutDirection(Qt.LeftToRight)
         ld.setMinimumWidth(300)
         bind_line(st, ld, "ldplayer_path", "app")
-        gen.add(form_row("ld_path", "ld_path_sub", ld))
+        ld_row = form_row("ld_path", "ld_path_sub", ld)
+        gen.add(ld_row)
+        def show_ld_path():
+            royale = ctx.window.ui_game() == "royale"
+            ld_row.setVisible(not royale or (st.APP.get("royale_live_source") not in {"usb", "wifi"}
+                                             and st.APP.get("royale_emulator", "ldplayer") == "ldplayer"))
+        st.loaded.connect(show_ld_path)
+        st.on_change(show_ld_path)
+        show_ld_path()
         gen.add(toggle_row(st, "auto_emulator", "auto_start_emulator", scope="app"))
         gen.add(toggle_row(st, "suspend_emulator", "suspend_emulator_on_idle", "suspend_emulator_sub", "app"))
         gen.add(toggle_row(st, "start_windows", "start_with_windows", scope="app"))
