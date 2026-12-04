@@ -1,5 +1,7 @@
 """Selected-model Start routing and shared frame transport regressions."""
+from io import BytesIO
 import sys
+from threading import Event
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -57,7 +59,7 @@ class LiveStartTests(unittest.TestCase):
             manager = SimpleNamespace(phone_feed=True, stopping=False, worker=worker,
                                       feed_context=context, live_context=lambda: context,
                                       _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock(),
-                                      training_frames={})
+                                      training_frames={}, native_feed=False)
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
             with (patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125),
                   patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
@@ -68,6 +70,26 @@ class LiveStartTests(unittest.TestCase):
             RoyaleModelManager.offer_phone_frame(manager, frame, ("mumu", "manager.exe", "2"))
             manager.stop_analysis.assert_called_once()
             worker.write.assert_not_called()
+
+    def test_native_inference_downsizes_only_its_shared_frame(self):
+        with tracked_configs():
+            from qt_ui.components.royale_model_manager import RoyaleModelManager
+            from royale.phone_feed import pipe_frames
+            worker = Mock()
+            worker.state.return_value = QProcess.Running
+            worker.bytesToWrite.return_value = 0
+            manager = SimpleNamespace(phone_feed=True, native_feed=True, stopping=False, worker=worker,
+                                      feed_context="usb", live_context=lambda: "usb", _phone_serial="phone",
+                                      _phone_sent=(0, 0), training_frames={})
+            rgb = np.zeros((2688, 1216, 3), dtype=np.uint8)
+            rgb[:, :, 0] = 26
+            with patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125):
+                RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
+            data = b"".join(call.args[0] for call in worker.write.call_args_list)
+            frame, number, _, _ = next(pipe_frames(BytesIO(data), Event()))
+            self.assertEqual((number, frame.shape), (9, (1273, 576, 3)))
+            self.assertEqual(rgb.shape, (2688, 1216, 3))
+            self.assertEqual(tuple(frame[0, 0]), (0, 0, 26))
 
     def test_mumu_start_uses_shared_worker_not_a_second_capture(self):
         with tracked_configs():

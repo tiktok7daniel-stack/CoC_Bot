@@ -46,6 +46,7 @@ class RoyaleModelManager(GlassCard):
         self.source = self.evidence = self.review = self.session = None
         self.stopping = False
         self.phone_feed = False
+        self.native_feed = False
         self.training_frames = {}
         self.feed_context = None
         self.phone_boxes = {}
@@ -430,6 +431,7 @@ class RoyaleModelManager(GlassCard):
             environment.remove("PYTHONHOME")
         self.worker.setProcessEnvironment(environment)
         self.phone_feed = phone_feed
+        self.native_feed = phone_feed and model.key == "native"
         self.feed_context = context if phone_feed else None
         self.phone_boxes.clear()
         self._phone_serial = expected_identity  # MuMu is pinned before the first frame
@@ -456,21 +458,28 @@ class RoyaleModelManager(GlassCard):
         age = time.monotonic() - received
         if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
             return
+        if self.native_feed and w > 576:
+            import cv2
+
+            # Keep full-resolution Live for display and deck reading. The
+            # Native hand templates already use this smaller HUD scale.
+            rgb = cv2.resize(rgb, (576, round(h * 576 / w)), interpolation=cv2.INTER_AREA)
+            h, w = rgb.shape[:2]
         self._phone_sent = seq, received
         self.training_frames[seq] = received
         if len(self.training_frames) > 24:
             del self.training_frames[next(iter(self.training_frames))]
         # Windows Python can give monotonic() and perf_counter() different
         # epochs. Preserve the age when crossing into the analysis clock.
-        timestamp = time.perf_counter() - age
         payload = rgb.tobytes()
-        if len(payload) > 1024 * 1024:
+        if self.native_feed and len(payload) > 1024 * 1024:
             packed = zlib.compress(payload, 1)
             if len(packed) < len(payload):
+                timestamp = time.perf_counter() - (time.monotonic() - received)
                 self.worker.write(HEADER.pack(seq, timestamp, w | COMPRESSED, h))
                 self.worker.write(PAYLOAD_SIZE.pack(len(packed)) + packed)
                 return
-        self.worker.write(HEADER.pack(seq, timestamp, w, h))
+        self.worker.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), w, h))
         self.worker.write(payload)
 
     def read_events(self):
