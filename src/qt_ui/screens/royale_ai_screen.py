@@ -53,8 +53,7 @@ class AiPicture(_Base):
         if time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5): return
         p.setFont(ui_font(8, QFont.Bold))
         fps = getattr(self, "stream_fps", 0) or self.fps
-        live_dot = icons.img_tag("dot", 10, "#4ade80")
-        tag = f"{live_dot} LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"{live_dot} LIVE · {iw}x{ih}"
+        tag = f"LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"LIVE · {iw}x{ih}"
         if getattr(self, "preview", False):
             tag = f"{tr('ra_emulator_preview')} · {iw}x{ih}"
         if self.source_label and self.capture_age is not None:
@@ -436,6 +435,7 @@ class RoyaleAiScreen(Screen):
                 self.model_manager.stop_analysis()
                 if training.result:
                     self.model_manager.info.setText(training.result)
+                self.panel.setText(tr("ra_none"))
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if (self.model_manager.phone_feed and not self.model_manager.stopping
                 and self.model_manager.live_context() != self.model_manager.feed_context):
@@ -526,7 +526,8 @@ class RoyaleAiScreen(Screen):
         if not overlays:
             delay = 0
         elif self.model_manager.phone_feed:
-            delay = .25
+            # Only buffer video while analysis has battle frames to overlay.
+            delay = .25 if self.model_manager.inference_fps else 0
         else:
             delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
         sample = self.mumu_video.picture(self._mumu_seq, delay)

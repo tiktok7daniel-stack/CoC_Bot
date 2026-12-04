@@ -14,31 +14,40 @@ from royale.execution_preview import PhoneBattleInput, phone_display_point
 from royale.observation_contract import proposal_target
 from royale.training_deck import verify_training_deck
 
+MIN_PLACEMENT_BUDGET = .16
+
 
 def admitted_play(event, deck, costs):
+    return inspect_play(event, deck, costs)[0]
+
+
+def inspect_play(event, deck, costs):
     if event.get("outcome") != "proposal" or event.get("native_battle") is not True:
-        return None
+        return None, event.get("wait_reason") or event.get("outcome", "unknown")
     observation = event.get("battle_evidence") or {}
     decision = event.get("decision") or {}
     hand, elixir, slot = observation.get("hand"), observation.get("elixir"), decision.get("slot")
     if not isinstance(hand, list) or len(hand) != 4 or type(slot) is not int or not 0 <= slot < 4:
-        return None
+        return None, "incomplete hand or invalid slot"
     if any(not isinstance(item, list) or len(item) != 2 or not isinstance(item[0], str)
            or type(item[1]) is not bool for item in hand):
-        return None
+        return None, "incomplete hand"
     hand_names = {variant_key(item[0]) for item in hand}
     name = variant_key(decision.get("card"))
-    if (len(hand_names) != 4 or not hand_names <= deck or variant_key(hand[slot][0]) != name or not hand[slot][1]
-            or type(elixir) not in (int, float) or not costs.get(name, 11) <= elixir <= 10):
-        return None
+    if len(hand_names) != 4 or not hand_names <= deck:
+        return None, "duplicate or incompatible cards"
+    if variant_key(hand[slot][0]) != name or not hand[slot][1]:
+        return None, "proposed card unavailable"
+    if type(elixir) not in (int, float) or not costs.get(name, 11) <= elixir <= 10:
+        return None, "insufficient or unverified elixir"
     target = proposal_target((decision.get("x"), decision.get("y")), "screen_fraction")
     if target is None or not (.02 <= target[0] <= .98 and .035 <= target[1] <= .84):
-        return None
+        return None, "invalid target geometry"
     # Until tower and bridge legality is observed, troop/building input is
     # confined to our side. Spells retain their separate placement contract.
     if name != "fireball" and not .46 <= target[1] <= .71:
-        return None
-    return slot, target
+        return None, "troop or building outside the supported side"
+    return (slot, target), ""
 
 
 class NativeTraining:
@@ -96,7 +105,8 @@ class NativeTraining:
             self._sample()
             if self.cancel.is_set():
                 raise ConnectionError("The Training Camp session was stopped")
-            if deadline is not None and monotonic() > deadline:
+            margin = MIN_PLACEMENT_BUDGET if index == 0 and len(points) > 1 else 0.
+            if deadline is not None and monotonic() + margin > deadline:
                 if index:
                     raise RuntimeError("Native placement expired after the card tap; session stopped")
                 raise TimeoutError("Native proposal expired before any tap")
@@ -184,24 +194,45 @@ class NativeTraining:
         deadline = monotonic() + 40
         next_result = next_play = 0.
         played_hand = None
+        rejected = {}
+        last_report = monotonic()
         while not self.cancel.wait(.035):
             event, captured = self._next()
             now = monotonic()
             if now > deadline:
                 raise TimeoutError("The Training Camp battle or result could not be verified")
-            if event is None or not 0 <= now - captured <= .55:
+            if now - last_report >= 10:
+                if rejected:
+                    self._record("Decision diagnostics: " + ", ".join(f"{key}={count}" for key, count in rejected.items()))
+                    rejected.clear()
+                last_report = now
+            if event is None:
+                continue
+            if not 0 <= now - captured <= .55:
+                rejected["stale"] = rejected.get("stale", 0) + 1
                 continue
             if event.get("native_battle") is True:
                 if not started:
                     started = True
                     deadline = now + 420
                     self.status = "Native Brain · playing Training Camp"
-                decision = admitted_play(event, self.deck, self.costs)
-                hand = event["battle_evidence"]["hand"]
-                if played_hand is not None and len(hand) == 4 and hand[played_hand[0]][0] not in (None, played_hand[1]):
+                decision, reason = inspect_play(event, self.deck, self.costs)
+                hand = (event.get("battle_evidence") or {}).get("hand") or []
+                if played_hand is not None and len(hand) == 4:
                     observed = hand[played_hand[0]]
-                    if isinstance(observed, list) and variant_key(observed[0]) in self.deck:
+                    if (isinstance(observed, list) and len(observed) == 2
+                            and observed[0] != played_hand[1] and variant_key(observed[0]) in self.deck):
+                        self.status = f"Native Brain · hand cycled after {played_hand[1]}"
+                        self._record(f"Native Brain hand cycled: slot {played_hand[0]} {played_hand[1]} → {observed[0]}")
                         played_hand = None
+                if decision is None:
+                    if event.get("outcome") == "proposal":
+                        reason = f"rejected: {reason}"
+                    rejected[reason] = rejected.get(reason, 0) + 1
+                    if played_hand is None:
+                        self.status = f"Native Brain · {reason.replace('_', ' ')}"
+                elif played_hand is not None:
+                    self.status = f"Native Brain · awaiting hand change after {played_hand[1]}"
                 if decision is not None and played_hand is None and now >= next_play:
                     slot, target = decision
                     self.play_deadline = captured + .65
@@ -211,11 +242,12 @@ class NativeTraining:
                     except TimeoutError:
                         # The transport distinguishes a rejected proposal from a partial play.
                         # Let a fresh observation propose a new action.
+                        rejected["expired before input"] = rejected.get("expired before input", 0) + 1
                         continue
                     played_hand = (slot, hand[slot][0])
                     next_play = monotonic() + .6
-                    self.status = f"Native Brain · played {hand[slot][0]} at {event['decision']['tile']}"
-                    self._record(f"Native Brain frame {event['frame']}: slot {slot} {hand[slot][0]} at {event['decision']['tile']}")
+                    self.status = f"Native Brain · input sent for {hand[slot][0]} · waiting for hand change"
+                    self._record(f"Native Brain input sent, frame {event['frame']}: slot {slot} {hand[slot][0]} at {event['decision']['tile']}")
             elif started and event.get("outcome") == "outside_battle" and now >= next_result:
                 next_result = now + .7
                 result = game.training_result(self._frame())

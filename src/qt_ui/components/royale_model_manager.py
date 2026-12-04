@@ -3,6 +3,7 @@ import json
 import time
 import zlib
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -16,6 +17,22 @@ from royale.model_manager import SHARED_LIVE_MODELS, analysis_command, compatibl
 
 from ..i18n import on_lang, tr
 from ..widgets import Combo, GlassCard, IconButton, label
+
+
+def encode_native_frame(rgb):
+    import cv2
+    from royale.phone_feed import COMPRESSED, PAYLOAD_SIZE
+
+    height, width = rgb.shape[:2]
+    if width > 576:
+        rgb = cv2.resize(rgb, (576, round(height * 576 / width)), interpolation=cv2.INTER_AREA)
+        height, width = rgb.shape[:2]
+    payload = rgb.tobytes()
+    if len(payload) > 1024 * 1024:
+        packed = zlib.compress(payload, 1)
+        if len(packed) < len(payload):
+            return width | COMPRESSED, height, PAYLOAD_SIZE.pack(len(packed)) + packed
+    return width, height, payload
 
 
 class RoyaleModelManager(GlassCard):
@@ -47,6 +64,8 @@ class RoyaleModelManager(GlassCard):
         self.stopping = False
         self.phone_feed = False
         self.native_feed = False
+        self.native_encoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="native-frame")
+        self.native_pending = None
         self.training_frames = {}
         self.feed_context = None
         self.phone_boxes = {}
@@ -436,6 +455,7 @@ class RoyaleModelManager(GlassCard):
         self.phone_boxes.clear()
         self._phone_serial = expected_identity  # MuMu is pinned before the first frame
         self._phone_sent = 0, 0
+        self.native_pending = None
         self.training_frames.clear()
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
         if not phone_feed:
@@ -443,8 +463,6 @@ class RoyaleModelManager(GlassCard):
         self.refresh_controls()
 
     def offer_phone_frame(self, sample, serial):
-        from royale.phone_feed import COMPRESSED, HEADER, PAYLOAD_SIZE
-
         if (not self.phone_feed or not serial or not sample or self.stopping
                 or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
             return
@@ -457,29 +475,32 @@ class RoyaleModelManager(GlassCard):
         h, w = rgb.shape[:2]
         age = time.monotonic() - received
         if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
+            if not self.native_feed or self.native_pending is None:
+                return
+        if self.native_feed:
+            if self.native_pending is not None:
+                pending_seq, pending_received, future = self.native_pending
+                if not future.done():
+                    return
+                self.native_pending = None
+                if 0 <= time.monotonic() - pending_received <= .65:
+                    self._write_feed_frame(pending_seq, pending_received, *future.result())
+                return
+            self._phone_sent = seq, received
+            self.native_pending = seq, received, self.native_encoder.submit(encode_native_frame, rgb)
             return
-        if self.native_feed and w > 576:
-            import cv2
-
-            # Keep full-resolution Live for display and deck reading. The
-            # Native hand templates already use this smaller HUD scale.
-            rgb = cv2.resize(rgb, (576, round(h * 576 / w)), interpolation=cv2.INTER_AREA)
-            h, w = rgb.shape[:2]
         self._phone_sent = seq, received
+        self._write_feed_frame(seq, received, w, h, rgb.tobytes())
+
+    def _write_feed_frame(self, seq, received, width, height, payload):
+        from royale.phone_feed import HEADER
+
         self.training_frames[seq] = received
         if len(self.training_frames) > 24:
             del self.training_frames[next(iter(self.training_frames))]
         # Windows Python can give monotonic() and perf_counter() different
         # epochs. Preserve the age when crossing into the analysis clock.
-        payload = rgb.tobytes()
-        if self.native_feed and len(payload) > 1024 * 1024:
-            packed = zlib.compress(payload, 1)
-            if len(packed) < len(payload):
-                timestamp = time.perf_counter() - (time.monotonic() - received)
-                self.worker.write(HEADER.pack(seq, timestamp, w | COMPRESSED, h))
-                self.worker.write(PAYLOAD_SIZE.pack(len(packed)) + packed)
-                return
-        self.worker.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), w, h))
+        self.worker.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), width, height))
         self.worker.write(payload)
 
     def read_events(self):
@@ -577,11 +598,15 @@ class RoyaleModelManager(GlassCard):
             if not self.worker.waitForFinished(600):
                 self.worker.kill()
                 self.worker.waitForFinished(1000)
+        self.native_encoder.shutdown(wait=False, cancel_futures=True)
 
     def cleanup(self):
         self.active_engine.setText(tr("rm_engine_idle"))
         self.inference_times.clear()
         self.phone_feed = False
+        if self.native_pending is not None:
+            self.native_pending[2].cancel()
+            self.native_pending = None
         self.feed_context = None
         self.phone_boxes.clear()
         if self.session is not None:

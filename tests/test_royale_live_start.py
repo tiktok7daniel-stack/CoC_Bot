@@ -1,5 +1,6 @@
 """Selected-model Start routing and shared frame transport regressions."""
 from io import BytesIO
+from concurrent.futures import Future
 import sys
 from threading import Event
 import unittest
@@ -60,6 +61,7 @@ class LiveStartTests(unittest.TestCase):
                                       feed_context=context, live_context=lambda: context,
                                       _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock(),
                                       training_frames={}, native_feed=False)
+            manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
             with (patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125),
                   patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
@@ -73,17 +75,26 @@ class LiveStartTests(unittest.TestCase):
 
     def test_native_inference_downsizes_only_its_shared_frame(self):
         with tracked_configs():
-            from qt_ui.components.royale_model_manager import RoyaleModelManager
+            from qt_ui.components.royale_model_manager import RoyaleModelManager, encode_native_frame
             from royale.phone_feed import pipe_frames
             worker = Mock()
             worker.state.return_value = QProcess.Running
             worker.bytesToWrite.return_value = 0
             manager = SimpleNamespace(phone_feed=True, native_feed=True, stopping=False, worker=worker,
                                       feed_context="usb", live_context=lambda: "usb", _phone_serial="phone",
-                                      _phone_sent=(0, 0), training_frames={})
+                                      _phone_sent=(0, 0), training_frames={}, native_pending=None,
+                                      native_encoder=Mock())
+            ready = Future()
+            manager.native_encoder.submit.return_value = ready
+            manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
             rgb = np.zeros((2688, 1216, 3), dtype=np.uint8)
             rgb[:, :, 0] = 26
             with patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125):
+                RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
+                RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
+                worker.write.assert_not_called()
+                manager.native_encoder.submit.assert_called_once()
+                ready.set_result(encode_native_frame(rgb))
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
             data = b"".join(call.args[0] for call in worker.write.call_args_list)
             frame, number, _, _ = next(pipe_frames(BytesIO(data), Event()))

@@ -2,9 +2,10 @@
 import os
 import sys
 import unittest
+from time import monotonic
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -17,6 +18,20 @@ class ModelManagerLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_painted_live_badge_uses_plain_text(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import AiPicture
+
+            painter = Mock()
+            painter.fontMetrics().horizontalAdvance.return_value = 120
+            view = SimpleNamespace(live_t=monotonic(), fps=30, source_label="USB", capture_age=.05,
+                                   frame_boxes=[])
+            AiPicture._badge(view, painter, 0, 0, 200, 400, 576, 1273)
+            text = painter.drawText.call_args.args[-1]
+            self.assertIn("LIVE · 30 fps", text)
+            self.assertNotIn("<", text)
+            self.assertNotIn("file:", text)
 
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
