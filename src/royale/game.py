@@ -1371,6 +1371,22 @@ def _training_camp_menu_point(fr, ws):
     return None
 
 
+def _training_camp_confirmation(fr):
+    if fr is None:
+        return None
+    h, w = fr.shape[:2]
+    if w >= h:
+        return None
+    title = fr[round(h * .449):round(h * .486), round(w * .17):round(w * .83)]
+    if not title.size or title.ndim != 3:
+        return None
+    mask = (title.max(axis=2) > 120).astype("uint8") * 255
+    text = _u().Tesseract.read(mask, psm=7)
+    if text and " ".join(text.casefold().split()).rstrip("?") == "do you want to start a training match":
+        return .68, .577
+    return None
+
+
 def _start_training_camp(self):
     """Lobby -> the menu (the three lines at the top right) -> Training Camp -> its battle button.
     -> True when a battle is starting."""
@@ -1378,6 +1394,11 @@ def _start_training_camp(self):
     tc = None
     for _ in range(2):
         fr = frame()
+        confirmation = _training_camp_confirmation(fr)
+        if confirmation:
+            log.info("Clash Royale: confirming a Training Camp match")
+            tap(*confirmation)
+            return True
         tc = _training_camp_menu_point(fr, words(fr))
         if tc:
             break
@@ -1397,14 +1418,16 @@ def _start_training_camp(self):
         fr = frame()
         if __import__("royale.eyes", fromlist=["in_battle"]).in_battle(fr): return True
         ws = words(fr)
-        if any(any(n in t for n in NEVER) for t, _ in ws): break
-        go = find_word(ws, "battle", "play", "start", "fight", "ok", "yes", y_min=0.3)
+        go = _training_camp_confirmation(fr)
+        if go is None and find_word(ws, "training camp", "training match", y_min=.29, y_max=.56):
+            go = find_word(ws, "ok", "yes", y_min=.45, y_max=.7)
         if go:
+            log.info("Clash Royale: confirming a Training Camp match")
             tap(*go)
             time.sleep(1.5)
             return True
         time.sleep(1.0)
-    return True
+    return False
 
 
 RoyaleBot._start_training_camp = _start_training_camp

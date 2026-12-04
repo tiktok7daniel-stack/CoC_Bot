@@ -9,7 +9,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from royale.execution_preview import automation_available
 from royale.firstlight_decks import HOG_IDS, reviewed_deck, validate_delayed_observation
-from royale.game import _training_camp_menu_point, tap
+from royale.game import _training_camp_confirmation, _training_camp_menu_point, tap
 from royale.model_manager import Model, analysis_command
 from royale.observation_contract import proposal_target, screen_evidence
 
@@ -131,3 +131,14 @@ class ModelContractsTests(unittest.TestCase):
             app.current_emulator.return_value = "ldplayer"
             tap(.5, .5)
             app.Input_Handler.click.assert_called_once_with(.5, .5)
+
+    def test_training_camp_confirmation_checks_the_prompt_before_returning_ok(self):
+        import numpy as np
+
+        frame = np.full((1280, 720, 3), 255, dtype=np.uint8)
+        with patch("royale.game._u") as utils:
+            reader = utils.return_value.Tesseract.read
+            reader.return_value = "Do you want to start a training match?"
+            self.assertEqual(_training_camp_confirmation(frame), (.68, .577))
+            reader.return_value = "Battle"
+            self.assertIsNone(_training_camp_confirmation(frame))
