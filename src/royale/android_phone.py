@@ -77,10 +77,16 @@ def pair_wifi(endpoint, code):
     address = pair_endpoint(endpoint)
     if not re.fullmatch(r"[0-9]{6}", code):
         raise ValueError("Enter the six-digit Android pairing code")
-    result = subprocess.run(
-        [str(adb_executable()), "pair", address], input=code + "\n", text=True, capture_output=True,
-        timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-    )
+    try:
+        result = subprocess.run(
+            [str(adb_executable()), "pair", address], input=code + "\n", text=True, capture_output=True,
+            timeout=15, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(
+            "Android Wi-Fi pairing timed out. Use a Wi-Fi network that lets the PC reach "
+            "the phone, and keep the pairing dialog open."
+        ) from error
     if result.returncode or "Successfully paired" not in result.stdout:
         raise RuntimeError("Pairing failed. Open a new pairing code on the phone and try again.")
 

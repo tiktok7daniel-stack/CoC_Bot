@@ -1,16 +1,18 @@
 from io import BytesIO
 from pathlib import Path
+import subprocess
 import sys
 import threading
 import time
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from royale.android_phone import (
-    authorized_usb_rows, authorized_wifi_rows, display_geometry, pair_endpoint, select_usb,
+    authorized_usb_rows, authorized_wifi_rows, display_geometry, pair_endpoint, pair_wifi, select_usb,
     select_wifi, viewport_bounds,
 )
 from royale.phone_feed import HEADER, pipe_frames
@@ -71,3 +73,11 @@ class AndroidWifiTests(unittest.TestCase):
         for value in ("127.0.0.1:5037", "8.8.8.8:31745", "192.168.1.25:0", "phone.example:31745"):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 pair_endpoint(value)
+
+
+    @patch("royale.android_phone.adb_executable", return_value="adb")
+    @patch("royale.android_phone.subprocess.run", side_effect=subprocess.TimeoutExpired("adb pair", 15))
+    def test_pairing_timeout_explains_local_network_requirement(self, run, _adb):
+        with self.assertRaisesRegex(RuntimeError, "lets the PC reach the phone"):
+            pair_wifi("192.168.1.25:31745", "000000")
+        self.assertEqual(run.call_args.kwargs["input"], "000000\n")
