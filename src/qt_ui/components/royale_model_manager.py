@@ -59,6 +59,9 @@ class RoyaleModelManager(GlassCard):
         self.body.setSpacing(10)
         for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
             combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            # The global QSS min-height can overwrite QWidget.minimumHeight
+            # during polish; override only this card's controls.
+            combo.setStyleSheet("QComboBox { min-height: 30px; }")
             combo.setMinimumHeight(42)
             combo.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(12)
@@ -80,6 +83,7 @@ class RoyaleModelManager(GlassCard):
         actions.setHorizontalSpacing(8)
         actions.setRowMinimumHeight(0, 40)
         for column, button in enumerate((self.recording_button, self.evidence_button, self.start, self.stop)):
+            button.setStyleSheet("QPushButton { min-height: 24px; }")
             button.setMinimumHeight(40)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, 0, column)
