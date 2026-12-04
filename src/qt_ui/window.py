@@ -347,9 +347,14 @@ class MainWindow(QMainWindow):
         elif a == "start":
             if self.ui_game() == "royale" and self.royale_phone_selected():
                 self.start_royale_phone()
+            elif self.ui_game() == "royale" and self.start_selected_royale_model():
+                return
             else:
                 self.account_action(acc, "start")
         elif a == "stop":
+            if self.ui_game() == "royale" and self.screens["royale_ai"].model_manager.analyzing:
+                self.screens["royale_ai"].model_manager.stop_analysis()
+                return
             if self.ui_game() == "royale" and self.royale_phone_selected() and self.current == "royale_ai":
                 self.screens["royale_ai"].model_manager.stop_analysis()
                 self.show_screen("royale_home")
@@ -369,6 +374,20 @@ class MainWindow(QMainWindow):
             st = self.poller.account_state()
             paused = bool(st.get("end_time")) and st.get("end_time", 0) > time.time()
             self.account_action(acc, "pause", {"minutes": 0 if paused else 30})
+
+    def start_selected_royale_model(self):
+        """Route imported model Start to its admitted analysis mode, never the legacy bot."""
+        selection = self.store.APP.get("royale_model_selection", {})
+        if isinstance(selection, dict) and selection.get("model", "original") == "original":
+            return False
+        key = selection.get("model") if isinstance(selection, dict) else None
+        self.show_screen("royale_ai")
+        manager = self.screens["royale_ai"].model_manager
+        if manager.start_selected_live(key):
+            self.toast.show_msg(tr("rm_readonly"), "info")
+        else:
+            self.toast.show_msg(manager.status.text() or tr("rm_live_unavailable"), "warn")
+        return True
 
     def royale_phone_selected(self):
         return self.store.APP.get("royale_live_source") in {"usb", "wifi"}

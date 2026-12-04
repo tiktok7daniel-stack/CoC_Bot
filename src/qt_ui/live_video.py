@@ -175,6 +175,7 @@ class MuMuLiveVideo(LiveVideo):
         self.frames = deque(maxlen=18)
         self.sample = None
         self.phone_info = {}
+        self.source_identity = None
         self.phone_capture = False
 
     def start(self, app, account):
@@ -189,6 +190,8 @@ class MuMuLiveVideo(LiveVideo):
             self.stop()
             self.key = key
             self.phone_info = {}
+            self.source_identity = None
+            self.error = ""
             self.phone_capture = phone
         if (account or phone) and (self._thread is None or not self._thread.is_alive()):
             self.stop_event = threading.Event()
@@ -238,11 +241,12 @@ class MuMuLiveVideo(LiveVideo):
                         if stop.is_set():
                             return
                         self.seq += 1
-                        self.phone_info = phone
+                        self.source_identity = phone.get("identity")
+                        self.phone_info = phone if self.phone_capture else {}
                         self.sample = self.seq, rgb, received
                         self.frames.append((self.seq, image, received))
                     if phone:
-                        label = "USB" if phone["transport"] == "usb" else "Wi-Fi"
+                        label = {"usb": "USB", "wifi": "Wi-Fi", "mumu": "MuMu"}.get(phone.get("transport"), "Android")
                         self.error = f"{label} - {phone['model']} - {width}x{height}"
                     count += 1
                     now = time.monotonic()
@@ -281,11 +285,16 @@ class MuMuLiveVideo(LiveVideo):
         executable = scrcpy_executable()
         if not executable:
             raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
-        stream = partial(scrcpy_frames, executable, None)
+        runtime = MuMuRuntime(manager)
+        adb = runtime.adb
+        if not adb:
+            raise RuntimeError("ADB executable not found for the selected MuMu installation.")
+        stream = partial(scrcpy_frames, executable, adb)
         for bgr, _, _, received in capture_mumu(
             manager, index, stop, self._status, None, 1 / 30, max_size=1280, stream=stream, screenshots=False,
         ):
-            yield bgr, received, {}
+            yield bgr, received, {"identity": ("mumu", str(manager), str(index)),
+                                  "transport": "mumu", "model": str(index)}
 
     def _status(self, message):
         self.error = message

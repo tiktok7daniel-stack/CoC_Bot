@@ -42,6 +42,7 @@ class RoyaleModelManager(GlassCard):
         self.source = self.evidence = self.review = self.session = None
         self.stopping = False
         self.phone_feed = False
+        self.feed_context = None
         self.phone_boxes = {}
         self.inference_times = deque(maxlen=32)
         self.active_engine = label("", "sub", wrap=True)
@@ -352,6 +353,33 @@ class RoyaleModelManager(GlassCard):
             self.status.setText(self.source.name)
         self.refresh_controls()
 
+    def start_selected_live(self, expected_model):
+        """Start only the selected, admitted live adapter; never substitute a model."""
+        model = self.engine.value()
+        if model.key != expected_model or self.preferred_input(model) != "live":
+            self.status.setText(tr("rm_live_unavailable"))
+            return False
+        if self.analyzing:
+            return True
+        self.input.set_value("live")
+        self.refresh_controls()
+        if not self.start.isEnabled():
+            self.status.setText(tr("rm_missing"))
+            return False
+        self.run()
+        return self.analyzing
+
+    def live_context(self):
+        app = self.store.APP if self.store is not None else {}
+        transport = self.configured_transport()
+        account = self.store.account if self.store is not None else None
+        if transport in {"usb", "wifi"}:
+            return (account, transport, app.get(f"royale_{transport}_serial") or "")
+        if transport == "mumu":
+            links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
+            return (account, transport, app.get("mumu_path"), links.get(account))
+        return None
+
     def run(self):
         if self.worker.state() != QProcess.NotRunning:
             return
@@ -361,14 +389,18 @@ class RoyaleModelManager(GlassCard):
         source = self.review if model.mode == "reviewed" else self.source
         try:
             mumu = None
-            phone_feed = bool(live and self.store is not None and self.store.APP.get("royale_live_source") in {"usb", "wifi"})
-            if live and not phone_feed and self.store is not None and self.store.APP.get("royale_emulator") == "mumu":
+            context = self.live_context() if live else None
+            phone_feed = bool(context and model.key == "cr-bot")
+            expected_identity = None
+            if phone_feed and context[1] == "mumu":
                 from gui_server.emu_setup import account_copy
 
                 profile, manager, copy = account_copy(self.store.APP, self.store.account)
                 if profile["emulator"] != "mumu" or not manager or not copy:
                     raise ValueError(tr("rm_mumu_link"))
-                mumu = manager, copy["index"]
+                expected_identity = ("mumu", str(manager), str(copy["index"]))
+            if live and not phone_feed:
+                raise ValueError(tr("rm_live_unavailable"))
             self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
             python, args = analysis_command(model, self.deck.currentData(), self.device.value(),
                                             source, evidence, Path(self.session.name), live=live, mumu=mumu,
@@ -392,8 +424,9 @@ class RoyaleModelManager(GlassCard):
             environment.remove("PYTHONHOME")
         self.worker.setProcessEnvironment(environment)
         self.phone_feed = phone_feed
+        self.feed_context = context if phone_feed else None
         self.phone_boxes.clear()
-        self._phone_serial = ""  # pinned to the first authorized frame source
+        self._phone_serial = expected_identity  # MuMu is pinned before the first frame
         self._phone_sent = 0, 0
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
         if not phone_feed:
@@ -406,7 +439,7 @@ class RoyaleModelManager(GlassCard):
         if (not self.phone_feed or not serial or not sample or self.stopping
                 or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
             return
-        if self._phone_serial and self._phone_serial != serial:
+        if self.feed_context != self.live_context() or (self._phone_serial and self._phone_serial != serial):
             self.stop_analysis()
             return
         self._phone_serial = serial
@@ -466,6 +499,15 @@ class RoyaleModelManager(GlassCard):
                 clock = evidence.get("clock_s")
                 if type(clock) is int:
                     detail = f"{clock // 60}:{clock % 60:02} · {detail}"
+                if self.phone_feed:
+                    from royale.observation_contract import visible_hand_match
+                    match = visible_hand_match(evidence.get("hand"), self.deck.currentData() or ())
+                    if match is not None:
+                        matched, outside = match
+                        hand_status = tr("rm_visible_hand").format(count=matched)
+                        if outside:
+                            hand_status += " · " + tr("rm_hand_outside") + ": " + ", ".join(outside)
+                        detail += "\n" + hand_status
                 self.decision.setText(detail)
 
     def read_error(self):
@@ -507,6 +549,7 @@ class RoyaleModelManager(GlassCard):
         self.active_engine.setText(tr("rm_engine_idle"))
         self.inference_times.clear()
         self.phone_feed = False
+        self.feed_context = None
         self.phone_boxes.clear()
         if self.session is not None:
             self.session.cleanup()
