@@ -499,6 +499,15 @@ class RoyaleModelManager(GlassCard):
                 clock = evidence.get("clock_s")
                 if type(clock) is int:
                     detail = f"{clock // 60}:{clock % 60:02} · {detail}"
+                if self.phone_feed:
+                    from royale.observation_contract import visible_hand_match
+                    match = visible_hand_match(evidence.get("hand"), self.deck.currentData() or ())
+                    if match is not None:
+                        matched, outside = match
+                        hand_status = tr("rm_visible_hand").format(count=matched)
+                        if outside:
+                            hand_status += " · " + tr("rm_hand_outside") + ": " + ", ".join(outside)
+                        detail += "\n" + hand_status
                 self.decision.setText(detail)
 
     def read_error(self):
