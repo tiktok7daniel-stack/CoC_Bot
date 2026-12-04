@@ -426,7 +426,7 @@ def api_setup_action(action):
             return jsonify({"ok": False, "result": "no_emulator"})
         profile = emu_setup.app_for_account(app_cfg, acc)
         if profile["emulator"] == "mumu":
-            _, manager, copy = emu_setup.account_copy(app_cfg, acc)
+            _, manager, copy = emu_setup.account_copy(app_cfg, acc, discover=True)
             if not manager:
                 return jsonify({"ok": False, "result": "no_emulator"})
             if copy is None:
