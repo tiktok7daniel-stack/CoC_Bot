@@ -8,8 +8,8 @@ HEADER = struct.Struct("<QdHH")
 def pipe_frames(source, stop, duration=None):
     import numpy as np
 
-    start = time.monotonic()
-    while not stop.is_set() and (duration is None or time.monotonic() - start < duration):
+    start = time.perf_counter()
+    while not stop.is_set() and (duration is None or time.perf_counter() - start < duration):
         header = source.read(HEADER.size)
         if not header:
             return

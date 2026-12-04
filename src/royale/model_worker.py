@@ -29,8 +29,8 @@ def main():
     mumu = args.mumu_manager is not None
     if mumu != (args.mumu_instance is not None) or (mumu and args.mumu_instance < 0):
         parser.error("Provide a MuMu manager and a nonnegative instance index together.")
-    if args.phone_feed and (args.scrcpy or mumu or args.engine != "cr-bot"):
-        parser.error("The Android frame feed requires the supported read-only CR-Bot profile.")
+    if args.phone_feed and (args.scrcpy or mumu):
+        parser.error("The shared frame feed cannot start another capture.")
     if bool(args.source) == bool(args.scrcpy or mumu or args.phone_feed) or (args.evidence and not args.source):
         parser.error("Provide a recording or a live source. Reviewed telemetry requires a recording.")
     if mumu and args.engine != "cr-bot":
@@ -38,8 +38,8 @@ def main():
     if args.scrcpy:
         os.environ["ADB"] = str(args.scrcpy / "adb.exe")
         os.environ["SCRCPY_SERVER_PATH"] = str(args.scrcpy / "scrcpy-server")
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     if mumu:
-        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
         from mumu_runtime import MuMuRuntime
         adb = MuMuRuntime(args.mumu_manager).adb
         if adb is None:
@@ -104,8 +104,30 @@ def main():
             from cr_battle_capture import run_automatic
 
             run_automatic(args, stop, send)
+        elif args.engine == "native" and args.phone_feed:
+            run_native_feed(stop, args.duration, send)
         else:
             run(args, stop, send)
+
+
+def run_native_feed(stop, duration, send):
+    from clashai.analysis import Analysis, load_profile, verify_models
+    from phone_feed import pipe_frames
+
+    send(f"Native Brain · {verify_models()} · shared Live · read only")
+    analyzer = Analysis(load_profile("native"))
+    frames = pipe_frames(sys.stdin.buffer, stop, duration)
+    count = 0
+    try:
+        for img, number, elapsed, received in frames:
+            row = analyzer.process(img, number, elapsed, received)
+            if row["detector_ms"] is not None and row["outcome"] not in ("stale_frame", "proposal_rejected"):
+                row["inference_ms"] = row["processing_ms"]
+            send(row)
+            count += 1
+    finally:
+        frames.close()
+    send(f"Native Brain · {count} analyzed frames · 0 game inputs")
 
 
 if __name__ == "__main__":

@@ -76,6 +76,9 @@ class ModelManagerLayoutTests(unittest.TestCase):
                     card.sync_configured_source()
                     self.assertEqual(card.input.value(), "recording")
                     card.engine.setCurrentIndex(0)
+                    self.assertEqual(card.input.value(), "live")
+                    card.store.APP = {"royale_emulator": "ldplayer"}
+                    card.sync_configured_source()
                     self.assertEqual(card.input.value(), "recording")
                     from qt_ui.i18n import tr
                     self.assertEqual(card.input.currentText(), tr("rm_recording_only"))

@@ -11,7 +11,7 @@ from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QLayout, Q
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
-from royale.model_manager import analysis_command, compatible_decks, models, reviewed_deck_label
+from royale.model_manager import SHARED_LIVE_MODELS, analysis_command, compatible_decks, models, reviewed_deck_label
 
 from ..i18n import on_lang, tr
 from ..widgets import Combo, GlassCard, IconButton, label
@@ -206,10 +206,10 @@ class RoyaleModelManager(GlassCard):
         return source if source in {"usb", "wifi"} else app.get("royale_emulator")
 
     def preferred_input(self, model):
-        """Default to the configured live device only for the existing live adapter."""
+        """Default to the configured live device for a shared-frame adapter."""
         if model.mode == "simulator":
             return "simulator"
-        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu"}:
+        if model.key in SHARED_LIVE_MODELS and self.configured_transport() in {"usb", "wifi", "mumu"}:
             return "live"
         return "recording"
 
@@ -300,13 +300,14 @@ class RoyaleModelManager(GlassCard):
         source = self.review if reviewed else self.source
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
+        shared_live = self.preferred_input(model) == "live"
         app = self.store.APP if self.store is not None else {}
         transport = app.get("royale_live_source")
         label = "ra_wifi" if transport == "wifi" else "rm_usb"
         if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
             label = "rm_mumu_live"
         self.input.setItemText(self.input.findData("live"), tr(label))
-        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" else "rm_clip"
+        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" and not shared_live else "rm_clip"
         self.input.setItemText(self.input.findData("recording"), tr(recording_label))
         # Re-evaluate the selected transport label without changing a running model.
         self.input.setToolTip(self.input.currentText())
@@ -314,7 +315,7 @@ class RoyaleModelManager(GlassCard):
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
         self.device.setEnabled(idle and runnable and (cr_bot or reviewed))
-        self.input.setEnabled(idle and runnable and cr_bot)
+        self.input.setEnabled(idle and runnable and shared_live)
         self.recording_button.setText(tr("rm_review_file" if reviewed else "rm_pick_clip"))
         self.recording_button.setEnabled(idle and runnable and not (live or simulator))
         self.evidence_button.setEnabled(idle and runnable and cr_bot and not live and self.source is not None)
@@ -390,7 +391,7 @@ class RoyaleModelManager(GlassCard):
         try:
             mumu = None
             context = self.live_context() if live else None
-            phone_feed = bool(context and model.key == "cr-bot")
+            phone_feed = bool(context and model.key in SHARED_LIVE_MODELS)
             expected_identity = None
             if phone_feed and context[1] == "mumu":
                 from gui_server.emu_setup import account_copy
@@ -446,10 +447,13 @@ class RoyaleModelManager(GlassCard):
         seq, rgb, received = sample
         last_seq, last_time = self._phone_sent
         h, w = rgb.shape[:2]
-        if seq == last_seq or received - last_time < .245 or w >= h:
+        age = time.monotonic() - received
+        if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
             return
         self._phone_sent = seq, received
-        self.worker.write(HEADER.pack(seq, received, w, h))
+        # Windows Python can give monotonic() and perf_counter() different
+        # epochs. Preserve the age when crossing into the analysis clock.
+        self.worker.write(HEADER.pack(seq, time.perf_counter() - age, w, h))
         self.worker.write(rgb.tobytes())
 
     def read_events(self):

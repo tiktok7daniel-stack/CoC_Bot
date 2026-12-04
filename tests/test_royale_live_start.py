@@ -41,9 +41,11 @@ class LiveStartTests(unittest.TestCase):
                                       feed_context=context, live_context=lambda: context,
                                       _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock())
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
-            RoyaleModelManager.offer_phone_frame(manager, frame, source)
+            with (patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125),
+                  patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
+                RoyaleModelManager.offer_phone_frame(manager, frame, source)
             self.assertEqual(worker.write.call_count, 2)
-            self.assertEqual(HEADER.unpack(worker.write.call_args_list[0].args[0]), (9, 10.0, 4, 8))
+            self.assertEqual(HEADER.unpack(worker.write.call_args_list[0].args[0]), (9, 100.125, 4, 8))
             worker.reset_mock()
             RoyaleModelManager.offer_phone_frame(manager, frame, ("mumu", "manager.exe", "2"))
             manager.stop_analysis.assert_called_once()
@@ -78,6 +80,36 @@ class LiveStartTests(unittest.TestCase):
                 finally:
                     if manager.session:
                         manager.session.cleanup()
+
+    def test_native_uses_the_same_shared_live_sources_and_retains_recording(self):
+        with tracked_configs():
+            from qt_ui.components.royale_model_manager import RoyaleModelManager
+            from royale.model_manager import Model, NATIVE
+            native = Model("native", "Native Brain", "tactical", cards=NATIVE, mode="replay")
+            for transport, expected in (("mumu", "live"), ("usb", "live"), ("wifi", "live"),
+                                        ("ldplayer", "recording"), ("bluestacks", "recording")):
+                with self.subTest(transport=transport):
+                    widget = SimpleNamespace(configured_transport=lambda: transport)
+                    self.assertEqual(RoyaleModelManager.preferred_input(widget, native), expected)
+
+    def test_native_worker_only_accepts_live_through_the_shared_feed(self):
+        from tempfile import TemporaryDirectory
+
+        with tracked_configs(), TemporaryDirectory() as tmp:
+            from royale import model_manager as catalogue
+            path = Path(tmp) / "model.pt"
+            path.touch()
+            native = catalogue.Model("native", "Native Brain", "tactical", checkpoint=path,
+                                     cards=catalogue.NATIVE, mode="replay")
+            with patch.object(catalogue, "clash_ai_runtime", return_value=(path,)):
+                _, command = catalogue.analysis_command(native, catalogue.NATIVE, "cuda", None, None,
+                                                       Path(tmp), live=True, phone_feed=True)
+                self.assertIn("--phone-feed", command)
+                self.assertNotIn("--scrcpy", command)
+                self.assertNotIn("--mumu-instance", command)
+                with self.assertRaisesRegex(ValueError, "shared Live source"):
+                    catalogue.analysis_command(native, catalogue.NATIVE, "cuda", None, None, Path(tmp),
+                                               live=True, mumu=("manager.exe", 1))
 
     def test_setup_start_routes_current_selected_model(self):
         with tracked_configs():
