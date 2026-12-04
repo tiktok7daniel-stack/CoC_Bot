@@ -90,12 +90,16 @@ class AccountCard(Box):
         btns.setSpacing(8)
         ready = wizard.ready(a)
         busy = a.get("progress") and a["progress"] not in ("done", "failed", "failed_link", "failed_adb", "failed_game")
+        simple = (a.get("emulator") == "mumu" and a.get("game_mode") == "royale"
+                  and not wizard.advanced.isChecked())
         for ic_name, key, action, enabled, kind in (
-                ("wand", "su_b_auto", "auto", not busy, "primary"),
+                ("wand", "su_b_auto", "auto", not busy and not a.get("bot"), "primary"),
                 ("power", "su_b_launch", "launch", bool(a.get("copy")) and not a.get("emu_running"), None),
                 ("expand", "su_b_res", "fix_res", a.get("res_ok") is False, None),
                 ("gamepad", "su_b_game", "open_game", a.get("adb") == "device" and not a.get("game"), None),
-                ("play", "su_b_start", "start", not a.get("bot"), "go" if ready else None)):
+                ("play", "su_b_start", "start", not busy and not a.get("bot"), "go" if ready else None)):
+            if simple and action not in ("auto", "start"):
+                continue
             b = IconButton(ic_name, key, kind=kind, size=14)
             b.setEnabled(bool(enabled))
             b.clicked.connect(lambda _=False, ac=action: wizard.do(ac, self.acc))
@@ -167,13 +171,17 @@ class SetupWizard(QDialog):
         self.path.setPlaceholderText("D:\\LDPlayer\\LDPlayer9")
         self.path.setLayoutDirection(Qt.LeftToRight)
         emu.addWidget(self.path, 1)
-        save = IconButton("save", "su_save", size=14)
+        save = self.path_save = IconButton("save", "su_save", size=14)
         save.clicked.connect(self.save_emulator)
         emu.addWidget(save)
         ref = IconButton("refresh", "su_refresh", size=14)
         ref.clicked.connect(self.refresh)
         emu.addWidget(ref)
         v.addLayout(emu)
+        self.advanced = QCheckBox(tr("su_mumu_advanced"))
+        self.advanced.setVisible(False)
+        self.advanced.toggled.connect(lambda _: self.render() if self.data else None)
+        v.addWidget(self.advanced)
         self.emu.currentIndexChanged.connect(self.update_emulator_path)
         self.emu.activated.connect(lambda _index: self.save_emulator())
         # display
@@ -252,6 +260,8 @@ class SetupWizard(QDialog):
         emulator = self.emu.currentData()
         key = {"ldplayer": "ldplayer_path", "mumu": "mumu_path"}.get(emulator)
         self.path.setVisible(key is not None)
+        self.path_save.setVisible(key is not None)
+        self.advanced.setVisible(emulator == "mumu" and self.ctx.window.ui_game() == "royale")
         self.path.setReadOnly(False)
         if key:
             self.path.setPlaceholderText(tr("su_auto") if emulator == "mumu" else "LDPlayer9")
@@ -322,12 +332,14 @@ class SetupWizard(QDialog):
     def render(self):
         d = self.data
         emu_name = dict(EMULATORS).get(d.get("emulator"), d.get("emulator", ""))
-        accs = d.get("accounts", [])
+        royale = self.ctx.window.ui_game() == "royale"
+        accs = [a for a in d.get("accounts", []) if (a.get("game_mode") == "royale") == royale]
         ready = sum(1 for a in accs if self.ready(a))
         if self.emu.currentData() == "mumu" and d.get("emulator") == "mumu":
             detected = d.get("console") if d.get("found") else None
-            self.path.setReadOnly(bool(detected))
-            if detected:
+            self.path.setReadOnly(bool(detected) and not self.advanced.isChecked())
+            self.path_save.setVisible(not detected or self.advanced.isChecked())
+            if detected and not self.advanced.isChecked():
                 self.path.setText(str(detected))
         if not d.get("found"):
             self.summary.setText(tr("su_not_found").replace("{e}", emu_name))
@@ -373,10 +385,10 @@ class SetupWizard(QDialog):
     def do(self, action, acc):
         if action == "start":
             a = next((x for x in self.data.get("accounts", []) if x["id"] == acc), {})
+            if a.get("game_mode") == "royale" and self.ctx.window.royale_phone_selected():
+                self.ctx.window.start_royale_phone()
+                return
             if a.get("emulator") == "mumu" and a.get("game_mode") == "royale":
-                if self.ctx.window.royale_phone_selected():
-                    self.ctx.window.start_royale_phone()
-                    return
                 # Never start an unprepared or unlinked emulator. The existing
                 # automatic setup opens the game, waits for ADB and checks readiness.
                 if not self.ready(a) or not a.get("link"):
@@ -389,13 +401,23 @@ class SetupWizard(QDialog):
         if action == "fix_res" and QMessageBox.question(self, "Clash Farmer", tr("su_res_confirm")) != QMessageBox.Yes: return
 
         def run(_ok=True):
+            if not _ok:
+                return
             def done(r):
                 ok = isinstance(r, dict) and r.get("ok")
                 self.ctx.toast(tr("su_done_" + action) if ok else tr("su_err_" + ((r or {}).get("result") or "x")), "ok" if ok else "bad")
+                if ok and action in ("auto", "launch") and self.emu.currentData() == "mumu":
+                    # The server may have just persisted a newly discovered account link.
+                    self.ctx.store.load_all(done=lambda _ok: self.refresh())
                 QTimer.singleShot(1500, self.refresh)
             self.ctx.api.post(f"/api/setup/{action}", {"account": acc}, done, timeout=240)
-        if action in ("fix_res", "auto"): self.save_display(run)
-        else: run()
+        if action in ("fix_res", "auto"):
+            if self.ctx.window.ui_game() == "royale" and self.ctx.store.dirty:
+                self.ctx.store.save(silent=True, done=run)
+            else:
+                self.save_display(run)
+        else:
+            run()
 
     def auto_all(self):
         txt = tr("su_auto_confirm").replace("{s}", f"{self.w.value()}x{self.h.value()} · {self.d.value()} DPI")
@@ -432,5 +454,12 @@ class SetupWizard(QDialog):
         if not ready:
             self.ctx.toast(tr("su_none_ready"), "bad")
             return
-        for a in ready: self.ctx.window.account_action(a["id"], "start")
+        pending = [a for a in ready if a.get("emulator") == "mumu"
+                   and a.get("game_mode") == "royale" and not a.get("link")]
+        if pending:
+            for a in pending:
+                self.do("auto", a["id"])
+            return
+        for a in ready:
+            self.do("start", a["id"])
         self.close_wizard()
