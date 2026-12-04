@@ -15,6 +15,18 @@ def text(label, x, y):
 
 
 class TrainingNavigationTests(unittest.TestCase):
+    def test_scoped_confirmation_skips_full_frame_ocr(self):
+        frames = iter(("menu", "confirmation"))
+        menu = [text("training camp", .63, .26)]
+        click = Mock()
+        with (patch.object(game, "words", side_effect=[menu]) as words,
+              patch.object(game, "_training_ocr_frame", side_effect=lambda frame, width=480: frame),
+              patch.object(game, "_training_camp_confirmation", side_effect=[None, (.68, .562)])):
+            self.assertTrue(game.enter_training_camp(Mock(), capture=lambda: next(frames),
+                                                     click=click, wait=lambda _: False))
+        words.assert_called_once_with("menu")
+        self.assertEqual([call.args for call in click.call_args_list], [(.63, .26), (.68, .562)])
+
     def test_enters_only_from_the_training_camp_prompt(self):
         frames = iter(([text("battle", .5, .82)],
                        [text("training camp", .63, .26)],

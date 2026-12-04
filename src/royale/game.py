@@ -1414,6 +1414,14 @@ def training_lobby(fr, ws=()):
     return False
 
 
+def training_confirmation(fr):
+    for width in (353, 576, 720):
+        point = _training_camp_confirmation(_training_ocr_frame(fr, width), ())
+        if point:
+            return point
+    return None
+
+
 def enter_training_camp(log, *, capture, click, wait):
     """Use a caller's selected capture and input path; confirm only the training prompt.
 
@@ -1451,7 +1459,12 @@ def enter_training_camp(log, *, capture, click, wait):
     for _ in range(8):
         if wait(.55): return False
         fr = capture()
-        go = _training_camp_confirmation(_training_ocr_frame(fr, 353), words(fr))
+        # A scoped prompt and button read is enough. Full-frame OCR can take
+        # long enough to act on a dialog that has already gone away.
+        small = _training_ocr_frame(fr, 353)
+        go = training_confirmation(fr)
+        if go is None:
+            go = _training_camp_confirmation(small, words(fr))
         if go:
             if wait(0): return False
             click(*go)

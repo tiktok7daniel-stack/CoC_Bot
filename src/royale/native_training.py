@@ -132,6 +132,18 @@ class NativeTraining:
             result = game.training_result(fr)
             if result:
                 self._tap(*result[1])
+            else:
+                # The lobby can reopen with the public profile covering it.
+                # Require both profile-specific stats before closing it.
+                small = game._training_ocr_frame(fr, 353)
+                won = game._training_label(small, (.16, .61, .45, .636), dark_on_light=True)
+                streak = game._training_label(small, (.58, .609, .95, .636), dark_on_light=True)
+                if won == "battles won" and streak.strip(" .") == "current streak":
+                    self._tap(.92, .18)
+                elif game.training_confirmation(fr):
+                    # A retry starts with fresh deck evidence. Cancel the
+                    # positively identified old prompt before inspecting it.
+                    self._tap(.315, .562)
             if self.cancel.wait(.75): return
         else:
             raise RuntimeError("Could not identify the Clash Royale lobby or active Decks page")
