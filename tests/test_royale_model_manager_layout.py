@@ -66,8 +66,19 @@ class ModelManagerLayoutTests(unittest.TestCase):
                         self.assertEqual(card.preferred_input(neural), "live")
                     card.store.APP = {"royale_emulator": "ldplayer"}
                     self.assertEqual(card.preferred_input(neural), "recording")
+                    card.sync_configured_source()
+                    self.assertEqual(card.input.value(), "recording")
+                    card.store.APP = {"royale_emulator": "mumu"}
+                    card.sync_configured_source()
+                    self.assertEqual(card.input.value(), "live")
+                    # An intentional recording choice survives re-entering the same device.
+                    card.input.set_value("recording")
+                    card.sync_configured_source()
+                    self.assertEqual(card.input.value(), "recording")
                     card.engine.setCurrentIndex(0)
                     self.assertEqual(card.input.value(), "recording")
+                    from qt_ui.i18n import tr
+                    self.assertEqual(card.input.currentText(), tr("rm_recording_only"))
                     card.engine.setCurrentIndex(2)
                     self.assertEqual(card.input.value(), "simulator")
                 finally:
