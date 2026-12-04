@@ -170,7 +170,7 @@ def read_native_frames(source, analyzer, stop, duration, send):
         frames.close()
     if not stop.is_set() and duration is None:
         raise RuntimeError(f"Native Brain lost the shared frame input after {count} frames")
-    send(f"Native Brain · {count} analyzed frames · 0 game inputs")
+    send(f"Native Brain · {count} live frames analyzed")
 
 
 class NativeLiveHand:

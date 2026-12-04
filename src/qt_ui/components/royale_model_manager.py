@@ -545,7 +545,7 @@ class RoyaleModelManager(GlassCard):
                 self.native_inflight = None
             if self.phone_feed and not self.stopping:
                 self.training_event.emit(event, self.training_frames.get(event.get("frame")))
-            if "status" in event:
+            if "status" in event and not self.stopping:
                 self.status.setText(event["status"])
             if self.phone_feed and "phone_boxes" in event:
                 self.phone_boxes[event["frame"]] = tuple(event["phone_boxes"])
@@ -613,6 +613,7 @@ class RoyaleModelManager(GlassCard):
         if self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
+        self.status.setText(tr("rm_stopping"))
         try:
             (Path(self.session.name) / "stop").touch()
         except OSError:

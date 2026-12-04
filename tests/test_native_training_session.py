@@ -47,6 +47,7 @@ class NativeTrainingTests(unittest.TestCase):
         self.assertEqual(job._verify_deck.call_count, 2)
         self.assertEqual(job._match.call_count, 2)
         self.assertEqual(job.result, "Training Camp · win · 2 completed")
+        self.assertEqual(job.status, job.result)
 
     def test_expired_input_distinguishes_a_rejected_proposal_from_a_partial_play(self):
         job = SimpleNamespace(adb="adb", target="phone", _sample=Mock(), cancel=Mock())

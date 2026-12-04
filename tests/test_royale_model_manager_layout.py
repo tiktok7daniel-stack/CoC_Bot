@@ -49,6 +49,18 @@ class ModelManagerLayoutTests(unittest.TestCase):
             manager.stop_analysis.assert_called_once()
             self.assertEqual(manager.info.text(), reason)
 
+    def test_worker_shutdown_message_does_not_replace_stop_status(self):
+        with tracked_configs():
+            from qt_ui.components.royale_model_manager import RoyaleModelManager
+
+            status = QLabel("Stopping analysis…")
+            worker = Mock()
+            worker.readAllStandardOutput.return_value = b'{"status":"Native Brain finished"}\n'
+            manager = SimpleNamespace(pending=b"", stopping=True, phone_feed=True, native_feed=False,
+                                      worker=worker, status=status)
+            RoyaleModelManager.read_events(manager)
+            self.assertEqual(status.text(), "Stopping analysis…")
+
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui

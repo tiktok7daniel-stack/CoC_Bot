@@ -273,6 +273,7 @@ class NativeTraining:
                 if result is None: return
                 battles += 1
                 self.result = f"Training Camp · {result} · {battles} completed"
+                self.status = self.result
                 self._record(self.result)
                 if self.cancel.wait(2): return
         except (OSError, RuntimeError, ValueError, SubprocessError) as error:
