@@ -607,6 +607,7 @@ class RoyaleAiScreen(Screen):
         self.refresh(force=True)
 
     def on_show(self):
+        self.model_manager.sync_configured_source()
         self.refresh(force=True)
 
     def refresh(self, force=False):

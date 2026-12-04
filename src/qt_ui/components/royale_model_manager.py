@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QSizePolicy
+from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
@@ -51,10 +51,25 @@ class RoyaleModelManager(GlassCard):
                          (Path(__file__).resolve().parents[3] / "assets" / "royale" / "cards").glob("*.jpg")}
         self.deck_tiles = []
         self.last_proposal = ""
+        # Reserve real layout space for styled controls, including RTL and high-DPI.
+        # Keep the card's minimum height tied to its children rather than compressing
+        # the selectors into the action row when the Live viewer requests more space.
+        self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Minimum)
+        self.v.setSizeConstraint(QLayout.SetMinimumSize)
+        self.body.setSpacing(10)
         for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
             combo.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            # The global QSS min-height can overwrite QWidget.minimumHeight
+            # during polish; override only this card's controls.
+            combo.setStyleSheet("QComboBox { min-height: 30px; }")
+            combo.setMinimumHeight(42)
+            combo.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
+            combo.setMinimumContentsLength(12)
 
         fields = QGridLayout()
+        fields.setHorizontalSpacing(8)
+        fields.setVerticalSpacing(6)
+        fields.setRowMinimumHeight(1, 42)
         for column, (key, control) in enumerate((
             ("rm_model", self.engine), ("rm_checkpoint", self.checkpoint),
             ("rm_deck", self.deck), ("rm_device", self.device), ("rm_input", self.input),
@@ -63,15 +78,21 @@ class RoyaleModelManager(GlassCard):
             caption.setBuddy(control)
             fields.addWidget(caption, 0, column)
             fields.addWidget(control, 1, column)
-        fields.addWidget(self.recording_button, 2, 0)
-        fields.addWidget(self.evidence_button, 2, 1, 1, 2)
-        fields.addWidget(self.start, 2, 3)
-        fields.addWidget(self.stop, 2, 4)
         self.add(fields)
+        actions = QGridLayout()
+        actions.setHorizontalSpacing(8)
+        actions.setRowMinimumHeight(0, 40)
+        for column, button in enumerate((self.recording_button, self.evidence_button, self.start, self.stop)):
+            button.setStyleSheet("QPushButton { min-height: 24px; }")
+            button.setMinimumHeight(40)
+            button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+            actions.addWidget(button, 0, column)
+        self.add(actions)
         cards = QGridLayout()
+        cards.setVerticalSpacing(6)
         for index in range(8):
             picture = label("")
-            picture.setFixedSize(40, 46)
+            picture.setFixedSize(48, 58)
             picture.setAlignment(Qt.AlignCenter)
             caption = label("", "sub", wrap=True)
             caption.setAlignment(Qt.AlignCenter)
@@ -151,6 +172,7 @@ class RoyaleModelManager(GlassCard):
         restore = self.filling_selection
         self.filling_selection = True
         self.checkpoint.clear()
+        self.engine.setToolTip(model.name)
         if model.checkpoint:
             self.checkpoint.addItem(model.checkpoint.name, model.checkpoint)
             self.checkpoint.setToolTip(str(model.checkpoint))
@@ -166,11 +188,9 @@ class RoyaleModelManager(GlassCard):
                 self.set_review_deck(model, self.review)
             except (OSError, ValueError, KeyError, TypeError):
                 self.review = None
-        simulator = model.mode == "simulator"
-        phone_live = model.key == "cr-bot" and self.store is not None and (
-            self.store.APP.get("royale_live_source") in {"usb", "wifi"})
-        self.input.set_value("simulator" if simulator else "live" if phone_live else "recording")
-        self.device.set_value("cpu" if simulator or model.mode == "reviewed" else "cuda")
+        self._selected_transport = self.configured_transport()
+        self.input.set_value(self.preferred_input(model))
+        self.device.set_value("cpu" if model.mode in {"simulator", "reviewed"} else "cuda")
         self.status.clear()
         self.decision.clear()
         self.last_proposal = ""
@@ -178,6 +198,29 @@ class RoyaleModelManager(GlassCard):
         self.refresh_controls()
         self.filling_selection = restore
         self.save_selection()
+
+    def configured_transport(self):
+        app = (self.store.APP or {}) if self.store is not None else {}
+        source = app.get("royale_live_source")
+        return source if source in {"usb", "wifi"} else app.get("royale_emulator")
+
+    def preferred_input(self, model):
+        """Default to the configured live device only for the existing live adapter."""
+        if model.mode == "simulator":
+            return "simulator"
+        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu"}:
+            return "live"
+        return "recording"
+
+    def sync_configured_source(self):
+        """Refresh after Bot Setup changes, preserving explicit choices on the same device."""
+        if self.analyzing:
+            return
+        transport = self.configured_transport()
+        if transport != self._selected_transport:
+            self._selected_transport = transport
+            self.input.set_value(self.preferred_input(self.engine.value()))
+        self.refresh_controls()
 
     def set_review_deck(self, model, path):
         parsed = load_reviewed_deck(path, model.key)
@@ -190,6 +233,8 @@ class RoyaleModelManager(GlassCard):
 
     def render_deck(self):
         model = self.engine.value()
+        if model.mode != "reviewed":
+            self.deck.setToolTip(self.deck.currentText())
         if self.review_deck and model.mode == "reviewed":
             _, cards, forms = self.review_deck
             details = list(display_cards((), card_ids=cards, forms=forms))
@@ -243,6 +288,7 @@ class RoyaleModelManager(GlassCard):
         if not self.analyzing:
             self.active_engine.setText(tr("rm_engine_idle"))
         self.render_deck()
+        self.refresh_controls()
 
     def refresh_controls(self):
         model = self.engine.value()
@@ -259,6 +305,10 @@ class RoyaleModelManager(GlassCard):
         if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
             label = "rm_mumu_live"
         self.input.setItemText(self.input.findData("live"), tr(label))
+        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" else "rm_clip"
+        self.input.setItemText(self.input.findData("recording"), tr(recording_label))
+        # Re-evaluate the selected transport label without changing a running model.
+        self.input.setToolTip(self.input.currentText())
         self.engine.setEnabled(idle)
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
