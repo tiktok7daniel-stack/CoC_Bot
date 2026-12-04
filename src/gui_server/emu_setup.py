@@ -320,10 +320,13 @@ def status(app, running_accounts=(), royale=False):
 
 # ---------------------------------------------------------------- actions
 
-def account_copy(app, acc):
+def account_copy(app, acc, *, discover=False):
     profile = app_for_account(app, acc)
     con, cps = copies(profile)
-    copy = setup_copy(profile, acc, cps, adb_exe(profile, con))
+    if discover and profile["emulator"] == "mumu" and is_royale(acc):
+        copy = setup_copy(profile, acc, cps, adb_exe(profile, con))
+    else:
+        copy = link_for(acc, cps, profile["emulator_links"])
     if profile["emulator"] == "mumu" and copy is not None:
         try:
             fresh = MuMuRuntime(con).info(copy["index"])
