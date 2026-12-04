@@ -66,12 +66,16 @@ def capture_mumu(manager, index, stop, update, duration, interval, *, max_size=2
         if scrcpy:
             remaining = None if duration is None else max(0, duration - (time.perf_counter() - start))
             try:
+                first = True
                 for img, _sequence, _elapsed, received in stream(address, max_size, interval, stop, update, remaining):
                     if not active():
                         return
                     h, w = img.shape[:2]
                     if not portrait_size(w, h):
                         raise RuntimeError("Open Clash Royale in portrait on the selected MuMu instance.")
+                    if first and not screenshots:
+                        update(f"MuMu - {info.get('name') or index} - {address}")
+                        first = False
                     sequence += 1
                     last_frame = received
                     yield img, sequence, received - start, received
