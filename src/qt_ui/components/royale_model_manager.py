@@ -184,8 +184,9 @@ class RoyaleModelManager(GlassCard):
                 self.set_review_deck(model, self.review)
             except (OSError, ValueError, KeyError, TypeError):
                 self.review = None
+        self._selected_transport = self.configured_transport()
         self.input.set_value(self.preferred_input(model))
-        self.device.set_value("cpu" if simulator or model.mode == "reviewed" else "cuda")
+        self.device.set_value("cpu" if model.mode in {"simulator", "reviewed"} else "cuda")
         self.status.clear()
         self.decision.clear()
         self.last_proposal = ""
@@ -194,15 +195,28 @@ class RoyaleModelManager(GlassCard):
         self.filling_selection = restore
         self.save_selection()
 
+    def configured_transport(self):
+        app = (self.store.APP or {}) if self.store is not None else {}
+        source = app.get("royale_live_source")
+        return source if source in {"usb", "wifi"} else app.get("royale_emulator")
+
     def preferred_input(self, model):
         """Default to the configured live device only for the existing live adapter."""
-        app = (self.store.APP or {}) if self.store is not None else {}
         if model.mode == "simulator":
             return "simulator"
-        if model.key == "cr-bot" and (app.get("royale_live_source") in {"usb", "wifi"}
-                                     or app.get("royale_emulator") == "mumu"):
+        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu"}:
             return "live"
         return "recording"
+
+    def sync_configured_source(self):
+        """Refresh after Bot Setup changes, preserving explicit choices on the same device."""
+        if self.analyzing:
+            return
+        transport = self.configured_transport()
+        if transport != self._selected_transport:
+            self._selected_transport = transport
+            self.input.set_value(self.preferred_input(self.engine.value()))
+        self.refresh_controls()
 
     def set_review_deck(self, model, path):
         parsed = load_reviewed_deck(path, model.key)
@@ -270,6 +284,7 @@ class RoyaleModelManager(GlassCard):
         if not self.analyzing:
             self.active_engine.setText(tr("rm_engine_idle"))
         self.render_deck()
+        self.refresh_controls()
 
     def refresh_controls(self):
         model = self.engine.value()
