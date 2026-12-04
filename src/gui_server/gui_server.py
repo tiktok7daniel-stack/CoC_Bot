@@ -419,6 +419,19 @@ def api_setup_action(action):
     fn = {"launch": emu_setup.launch, "fix_res": emu_setup.fix_resolution, "open_game": emu_setup.open_game,
           "auto": emu_setup.auto_setup}.get(action)
     if fn is None: abort(404)
+    # Pin a discovered Royale MuMu instance before launching it. The bot, setup
+    # and Live viewer must all use the same persistent account link.
+    if action in ("auto", "launch") and emu_setup.is_royale(acc):
+        if app_cfg.get("royale_live_source") in {"usb", "wifi"}:
+            return jsonify({"ok": False, "result": "no_emulator"})
+        profile = emu_setup.app_for_account(app_cfg, acc)
+        if profile["emulator"] == "mumu" and str(profile["emulator_links"].get(acc, "")) == "":
+            _, _, copy = emu_setup.account_copy(app_cfg, acc)
+            if copy is None:
+                return jsonify({"ok": False, "result": "no_copy"})
+            bot_settings.set_emulator_link(app_cfg, acc, copy["index"], royale=True)
+            bot_settings.save_app(app_cfg)
+            bot_settings.apply_app_settings()
     r = fn(app_cfg, acc)
     return jsonify({"ok": r == "ok", "result": r})
 
