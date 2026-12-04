@@ -56,3 +56,21 @@ def proposal_target(point, space):
     if space == "screen_fraction" and 0 <= x <= 1 and 0 <= y <= 1:
         return x, y
     return None
+
+
+def visible_hand_match(hand, deck):
+    """Report only the observed four hand slots, never infer a complete eight-card deck."""
+    from royale.deck_catalog import variant_key
+
+    def key(card):
+        value = variant_key(card)
+        return "thelog" if value == "log" else value
+
+    expected = {key(card) for card in deck}
+    if len(expected) != 8 or not isinstance(hand, (tuple, list)) or len(hand) != 4:
+        return None
+    observed = [key(slot[0]) for slot in hand if isinstance(slot, (tuple, list))
+                and len(slot) == 2 and isinstance(slot[0], str) and slot[0].strip()]
+    matched = len(set(observed) & expected)
+    outside = tuple(sorted(set(observed) - expected))
+    return matched, outside
