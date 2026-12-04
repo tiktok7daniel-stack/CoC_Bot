@@ -36,7 +36,7 @@ class RoyaleModelManager(GlassCard):
         self.status.setTextFormat(Qt.PlainText)
         self.decision = label("", "sub", wrap=True)
         self.decision.setTextFormat(Qt.PlainText)
-        self.source = self.evidence = self.review = self.session = None
+        self.source = self.evidence = self.review = self.policy_record = self.session = None
         self.stopping = False
         self.last_proposal = ""
         for combo in (self.engine, self.checkpoint, self.deck, self.device, self.input):
@@ -134,6 +134,8 @@ class RoyaleModelManager(GlassCard):
         self.deck.setToolTip("")
         for entry in compatible_decks(model, self.catalogue):
             self.deck.addItem(entry["name"], entry["cards"])
+        if model.mode == "policy":
+            self.deck.addItem(tr("rm_farmer_current_deck"))
         self.review_deck = None
         if model.mode == "reviewed" and self.review:
             try:
@@ -142,7 +144,7 @@ class RoyaleModelManager(GlassCard):
                 self.review = None
         simulator = model.mode == "simulator"
         self.input.set_value("simulator" if simulator else "recording")
-        self.device.set_value("cpu" if simulator or model.mode == "reviewed" else "cuda")
+        self.device.set_value("cpu" if simulator or model.mode in ("reviewed", "policy") else "cuda")
         self.status.clear()
         self.decision.clear()
         self.last_proposal = ""
@@ -168,6 +170,8 @@ class RoyaleModelManager(GlassCard):
             description = tr("rm_sim_only")
         elif model.mode == "inventory":
             description = tr("rm_checkpoint_only" if model.available else "rm_missing")
+        elif model.mode == "policy":
+            description = tr("rm_farmer_replay" if model.available else "rm_missing")
         elif model.mode == "reviewed":
             key = "rm_everlight_review" if model.key == "everlight" else "rm_reviewed"
             description = tr(key if model.available else "rm_missing")
@@ -184,7 +188,7 @@ class RoyaleModelManager(GlassCard):
         reviewed = model.mode == "reviewed"
         simulator = model.mode == "simulator"
         runnable = model.status in ("ready", "experimental")
-        source = self.review if reviewed else self.source
+        source = self.record_source(model)
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
         mumu = self.store is not None and self.store.APP.get("royale_emulator") == "mumu"
@@ -193,16 +197,25 @@ class RoyaleModelManager(GlassCard):
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
         self.device.setEnabled(idle and runnable and (cr_bot or reviewed))
-        self.input.setEnabled(idle and runnable and cr_bot)
-        self.recording_button.setText(tr("rm_review_file" if reviewed else "rm_pick_clip"))
+        self.input.setEnabled(idle and runnable and model.mode == "replay")
+        record_label = ("rm_review_file" if reviewed else
+                        "rm_farmer_record" if model.mode == "policy" else "rm_pick_clip")
+        self.recording_button.setText(tr(record_label))
         self.recording_button.setEnabled(idle and runnable and not (live or simulator))
         self.evidence_button.setEnabled(idle and runnable and cr_bot and not live and self.source is not None)
-        self.recording_button.setToolTip(str(source or tr("rm_review_file" if reviewed else "rm_pick_clip")))
+        self.recording_button.setToolTip(str(source or tr(record_label)))
         self.evidence_button.setToolTip(str(self.evidence or ""))
         self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
+        if self.engine.value().mode == "policy":
+            path, _ = QFileDialog.getOpenFileName(self, tr("rm_farmer_record"), filter="JSON (*.json)")
+            if path:
+                self.policy_record = Path(path)
+                self.status.setText(self.policy_record.name)
+                self.refresh_controls()
+            return
         if self.engine.value().mode == "reviewed":
             path, _ = QFileDialog.getOpenFileName(self, tr("rm_review_file"), filter="JSON (*.json)")
             if path:
@@ -222,6 +235,13 @@ class RoyaleModelManager(GlassCard):
             self.status.setText(self.source.name)
             self.refresh_controls()
 
+    def record_source(self, model):
+        if model.mode == "reviewed":
+            return self.review
+        if model.mode == "policy":
+            return self.policy_record
+        return self.source
+
     def pick_evidence(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("rm_pick_evidence"), filter="JSON (*.json)")
         if path:
@@ -238,7 +258,7 @@ class RoyaleModelManager(GlassCard):
         model = self.engine.value()
         live = self.input.value() == "live"
         evidence = self.evidence if model.key == "cr-bot" and not live else None
-        source = self.review if model.mode == "reviewed" else self.source
+        source = self.record_source(model)
         try:
             mumu = None
             if live and self.store is not None and self.store.APP.get("royale_emulator") == "mumu":
@@ -263,7 +283,7 @@ class RoyaleModelManager(GlassCard):
         self.last_proposal = ""
         stop_file = Path(self.session.name) / "stop"
         environment = QProcessEnvironment.systemEnvironment()
-        if model.mode != "simulator":
+        if model.mode not in ("simulator", "policy"):
             environment.remove("PYTHONPATH")
             environment.remove("PYTHONHOME")
         self.worker.setProcessEnvironment(environment)

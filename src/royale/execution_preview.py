@@ -4,10 +4,22 @@ from royale.observation_contract import proposal_target
 MAX_PLAY_FRAME_AGE = 0.65
 
 
-def automation_available(app_settings):
-    """Only the existing, explicitly selected Farmer path can issue game input."""
+def automation_available(app_settings, account=None, royale_settings=None):
+    """Keep normal play limited to Farmer and allow an isolated Training Camp policy trial."""
     selection = app_settings.get("royale_model_selection", {})
-    return isinstance(selection, dict) and selection.get("model", "original") == "original"
+    if not isinstance(selection, dict):
+        return False
+    model = selection.get("model", "original")
+    if model == "original":
+        return True
+    from os import environ
+
+    return (isinstance(model, str) and model.startswith("royale_policy_")
+            and bool(account) and account == environ.get("CLASH_FARMER_POLICY_TEST_ACCOUNT")
+            and bool(royale_settings and royale_settings.get("training_camp"))
+            and not royale_settings.get("watch_only")
+            and app_settings.get("royale_emulator") == "mumu"
+            and account in (app_settings.get("royale_emulator_links") or {}).get("mumu", {}))
 
 
 def play_rejection(brain, move, hand, ready, elixir, frame_age):

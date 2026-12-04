@@ -5,6 +5,8 @@ from royale.vision.detectors.onnx_detector import OnnxDetector
 
 
 class SideDetector(OnnxDetector):
+    # This 16×16 classifier hit a native DirectML access violation on live batches.
+    CPU_ONLY = True
     SIDE_SIZE = 16
 
     def _preprocess(self, image):

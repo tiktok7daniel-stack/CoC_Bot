@@ -356,9 +356,10 @@ class MainWindow(QMainWindow):
         def go():
             def done(r):
                 if not isinstance(r, dict) or not r.get("ok"):
-                    error = (r or {}).get("error")
+                    error = r.get("error") if isinstance(r, dict) else None
                     message = {"not_running": "need_running", "royale_ai_readonly": "rm_readonly"}.get(error, "save_err")
-                    self.toast.show_msg(tr(message), "bad")
+                    detail = r.get("detail") if error == "royale_model_load" else None
+                    self.toast.show_msg(detail or tr(message), "bad")
                 else:
                     msg = {"start": "started", "stop": "stopped_t", "wake": "run_now_t", "pause": "paused_t"}.get(action)
                     if action == "pause" and (body or {}).get("minutes") == 0: msg = "resumed"
@@ -366,7 +367,8 @@ class MainWindow(QMainWindow):
                 self.poller.refresh("state")
                 if after: after(r)
             self.api.post(f"/api/account/{acc}/{action}", body or {}, done)
-        if action == "start" and self.store.dirty: self.store.save(silent=True, done=lambda ok: go())
+        if action == "start" and self.store.dirty:
+            self.store.save(silent=True, done=lambda ok: go() if ok else None)
         else: go()
 
     def on_saved(self, ok, msg):
