@@ -48,6 +48,18 @@ class NativeTrainingTests(unittest.TestCase):
         self.assertEqual(job._match.call_count, 2)
         self.assertEqual(job.result, "Training Camp · win · 2 completed")
 
+    def test_expired_input_distinguishes_a_rejected_proposal_from_a_partial_play(self):
+        job = SimpleNamespace(adb="adb", target="phone", _sample=Mock(), cancel=Mock())
+        job.cancel.is_set.return_value = False
+        points = ((11, 12), (13, 14))
+        focus = "mCurrentFocus=Window{1 u0 com.supercell.clashroyale/GameApp}"
+        for timestamps, expected, input_count in (([3.], TimeoutError, 0), ([1., 3.], RuntimeError, 1)):
+            with (patch("royale.native_training.monotonic", side_effect=timestamps),
+                  patch("royale.native_training.adb_output", return_value=focus) as adb):
+                with self.assertRaises(expected):
+                    NativeTraining._tap_pixels(job, points, deadline=2.)
+                self.assertEqual(adb.call_count, 1 + input_count)
+
     def test_stop_during_deck_check_prevents_battle_entry(self):
         with patch("royale.native_training.adb_executable", return_value="adb"):
             job = NativeTraining(SimpleNamespace(is_fresh=lambda: True, source_identity="usb"),

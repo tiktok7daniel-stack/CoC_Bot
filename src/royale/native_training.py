@@ -92,12 +92,14 @@ class NativeTraining:
         focus = adb_output(self.adb, "-s", self.target, "shell", "dumpsys", "window")
         if not any("mCurrentFocus=" in line and f" {game.PKG}/" in line for line in focus.splitlines()):
             raise RuntimeError("Official Clash Royale is not in the foreground on the selected USB phone")
-        for x, y in points:
+        for index, (x, y) in enumerate(points):
             self._sample()
             if self.cancel.is_set():
                 raise ConnectionError("The Training Camp session was stopped")
             if deadline is not None and monotonic() > deadline:
-                raise TimeoutError("The pending Native Brain action expired")
+                if index:
+                    raise RuntimeError("Native placement expired after the card tap; session stopped")
+                raise TimeoutError("Native proposal expired before any tap")
             adb_output(self.adb, "-s", self.target, "shell", "input", "tap", str(x), str(y))
 
     def _tap(self, x, y):
@@ -207,8 +209,9 @@ class NativeTraining:
                         game.perform_battle_play(((.311, .498, .687, .875)[slot], .910), target,
                                                  input_backend=self.input)
                     except TimeoutError:
-                        # The transport may have sent the card tap already. Do not retry this action.
-                        raise RuntimeError("Native action timed out before it could be safely completed") from None
+                        # The transport distinguishes a rejected proposal from a partial play.
+                        # Let a fresh observation propose a new action.
+                        continue
                     played_hand = (slot, hand[slot][0])
                     next_play = monotonic() + .6
                     self.status = f"Native Brain · played {hand[slot][0]} at {event['decision']['tile']}"
