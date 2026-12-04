@@ -423,7 +423,7 @@ class RoyaleAiScreen(Screen):
     def frame_tick(self):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if (self.model_manager.phone_feed and not self.model_manager.stopping
-                and self.store.APP.get("royale_live_source") not in {"usb", "wifi"}):
+                and self.model_manager.live_context() != self.model_manager.feed_context):
             self.model_manager.stop_analysis()
         if not self.isVisible() and not popped and not self.model_manager.phone_feed:
             self.video.stop()
@@ -488,10 +488,9 @@ class RoyaleAiScreen(Screen):
                 pane.clear_live()
         # The model worker or the bot already provides vision when active.
         if self.model_manager.phone_feed:
-            info = self.mumu_video.phone_info
-            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), info.get("identity"))
+            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity)
         bot_seen = float(self.pic.d.get("seen_t") or 0)
-        use_eyes = not self.model_manager.analyzing and (
+        use_eyes = not self.model_manager.phone_feed and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
         phone = self.mumu_video.phone_capture
         overlays = not phone or self.store.APP.get("royale_phone_overlays", True)
@@ -537,7 +536,8 @@ class RoyaleAiScreen(Screen):
                 if rate:
                     pane.source_label += f" · AI {rate:.1f} fps"
             else:
-                pane.source_label = ""
+                rate = self.model_manager.inference_fps if self.model_manager.phone_feed else self.mumu_tracker.local_fps
+                pane.source_label = f"MuMu · AI {rate:.1f} fps" if rate else "MuMu"
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):
@@ -645,10 +645,10 @@ class RoyaleAiScreen(Screen):
             state = getattr(trk, "local_state", "waiting")
             boxes = getattr(trk, "local_boxes", [])
             out = [f"<b>{tr('ra_live_vision')}</b>"]
-            if self.store.APP.get("royale_live_source") in {"usb", "wifi"}:
+            if self._private_source():
                 info = self.mumu_video.phone_info
                 status = self.mumu_video.error or tr("ra_live_waiting")
-                if not self.mumu_video.is_fresh() and info:
+                if not self.mumu_video.is_fresh() and info and not self.mumu_video.error:
                     status = f"{info['model']} · {tr('ra_live_waiting')}"
                 from html import escape
                 out.append(escape(status))
