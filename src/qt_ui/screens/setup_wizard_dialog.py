@@ -13,7 +13,7 @@ from ..i18n import on_lang, tr
 from ..theme import TOKENS
 from ..widgets.controls import Box, Combo, IconButton, NumField, StatusPill, label, retext
 
-EMULATORS = [("ldplayer", "LDPlayer")]
+EMULATORS = [("ldplayer", "LDPlayer"), ("mumu", "MuMu Player"), ("bluestacks", "BlueStacks")]
 
 
 class StepBadge(Box):
@@ -57,16 +57,16 @@ class AccountCard(Box):
         head.addWidget(ic)
         head.addWidget(label(a["id"], "h2"))
         su = wizard.data
-        if su.get("emulator") != "mumu":
-            head.addWidget(label(key="su_linked", role="sub"))
-            self.link = QComboBox()
-            self.link.addItem(tr("su_auto"), "")
-            for c in su.get("copies", []): self.link.addItem(c.get("title", ""), str(c.get("index")))
-            cur = str((wizard.ctx.store.APP.get("emulator_links", {}) or {}).get(a["id"], ""))
-            i = self.link.findData(cur)
-            if i >= 0: self.link.setCurrentIndex(i)
-            self.link.activated.connect(self._link)
-            head.addWidget(self.link)
+        head.addWidget(label(key="su_linked", role="sub"))
+        self.link = QComboBox()
+        self.link.addItem(tr("su_auto"), "")
+        for c in a.get("copies", su.get("copies", [])):
+            self.link.addItem(c.get("title", ""), str(c.get("index")))
+        i = self.link.findData(str(a.get("link", "")))
+        if i >= 0:
+            self.link.setCurrentIndex(i)
+        self.link.activated.connect(self._link)
+        head.addWidget(self.link)
         head.addWidget(label(key="game_mode", role="sub"))
         self.game = Combo([("coc", "gm_coc"), ("royale", "gm_royale")], 170)   # this account's game
         self.game.set_value(a.get("game_mode", "coc"))
@@ -79,8 +79,7 @@ class AccountCard(Box):
         steps.setSpacing(8)
         tgt = a.get("target") or su.get("target") or [1920, 1080, 240]   # this account's game: Royale 720x1280
         self.b_emu, self.b_adb, self.b_res, self.b_game = StepBadge(), StepBadge(), StepBadge(), StepBadge()
-        mumu = su.get("emulator") == "mumu"
-        self.b_emu.set((a.get("emu_running") or None) if mumu else (bool(a.get("copy")) and bool(a.get("emu_running"))),
+        self.b_emu.set(bool(a.get("copy")) and bool(a.get("emu_running")),
                        tr("su_s_emu"), a.get("copy") or tr("su_no_copy"))
         self.b_adb.set(a.get("adb") == "device" and bool(a.get("boot")), tr("su_s_adb"), a.get("address") or "")
         self.b_res.set(None if a.get("res_ok") is None else bool(a.get("res_ok")), f"{tgt[0]}x{tgt[1]} · {tgt[2]} DPI", a.get("resolution") or "")
@@ -90,10 +89,10 @@ class AccountCard(Box):
         btns = QHBoxLayout()
         btns.setSpacing(8)
         ready = wizard.ready(a)
-        busy = a.get("progress") and a["progress"] not in ("done", "failed", "failed_link", "failed_adb")
+        busy = a.get("progress") and a["progress"] not in ("done", "failed", "failed_link", "failed_adb", "failed_game")
         for ic_name, key, action, enabled, kind in (
                 ("wand", "su_b_auto", "auto", not busy, "primary"),
-                ("power", "su_b_launch", "launch", not a.get("emu_running") and not mumu, None),
+                ("power", "su_b_launch", "launch", bool(a.get("copy")) and not a.get("emu_running"), None),
                 ("expand", "su_b_res", "fix_res", a.get("res_ok") is False, None),
                 ("gamepad", "su_b_game", "open_game", a.get("adb") == "device" and not a.get("game"), None),
                 ("play", "su_b_start", "start", not a.get("bot"), "go" if ready else None)):
@@ -175,7 +174,7 @@ class SetupWizard(QDialog):
         ref.clicked.connect(self.refresh)
         emu.addWidget(ref)
         v.addLayout(emu)
-        self.emu.currentIndexChanged.connect(lambda _i: self.path.setVisible(self.emu.currentData() == "ldplayer"))
+        self.emu.currentIndexChanged.connect(self.update_emulator_path)
         # display
         disp = Box(border=TOKENS["purple"], radius=18)
         dv = QVBoxLayout(disp)
@@ -248,12 +247,25 @@ class SetupWizard(QDialog):
         self.timer.timeout.connect(self.refresh)
 
     # ---------------------------------------------------------------- open / close
+    def update_emulator_path(self):
+        emulator = self.emu.currentData()
+        key = {"ldplayer": "ldplayer_path", "mumu": "mumu_path"}.get(emulator)
+        self.path.setVisible(key is not None)
+        if key:
+            self.path.setPlaceholderText("MuMuManager.exe" if emulator == "mumu" else "LDPlayer9")
+            self.path.setText(self.ctx.store.APP.get(key, ""))
+
     def open_wizard(self):
         APP = self.ctx.store.APP
-        i = self.emu.findData(APP.get("emulator", "ldplayer"))
-        if i >= 0: self.emu.setCurrentIndex(i)
-        self.path.setText(APP.get("ldplayer_path", ""))
-        self.path.setVisible(self.emu.currentData() == "ldplayer")
+        royale = self.ctx.window.ui_game() == "royale"
+        self.emu.clear()
+        for value, name in EMULATORS if royale else EMULATORS[:1]:
+            self.emu.addItem(name, value)
+        key = "royale_emulator" if royale else "emulator"
+        i = self.emu.findData(APP.get(key, "ldplayer"))
+        if i >= 0:
+            self.emu.setCurrentIndex(i)
+        self.update_emulator_path()
         self.w.setValue(int(APP.get("display_w", 1920)))
         self.h.setValue(int(APP.get("display_h", 1080)))
         self.d.setValue(int(APP.get("display_dpi", 240)))
@@ -289,14 +301,14 @@ class SetupWizard(QDialog):
             if not isinstance(d, dict) or d.get("error"): return
             self.data = d
             self.render()
-        self.ctx.api.get("/api/setup/status", got, timeout=60)
+        self.ctx.api.get(f"/api/setup/status?game={self.ctx.window.ui_game()}", got, timeout=60)
 
     def ready(self, a):
         return bool(a.get("emu_running")) and a.get("adb") == "device" and a.get("res_ok") is not False and bool(a.get("game"))
 
     def hint(self, a):
-        emu = self.data.get("emulator")
-        if emu != "mumu" and not a.get("copy"): return "su_h_link"
+        emu = a.get("emulator", self.data.get("emulator"))
+        if not a.get("copy"): return "su_h_link"
         if not a.get("emu_running"): return "su_h_launch"
         if a.get("adb") != "device": return "su_h_adb_ld" if emu == "ldplayer" else "su_h_adb"
         if not a.get("boot"): return "su_h_boot"
@@ -329,6 +341,9 @@ class SetupWizard(QDialog):
 
     # ---------------------------------------------------------------- actions
     def save_display(self, done):
+        if self.ctx.window.ui_game() == "royale":
+            done(True)
+            return
         APP = self.ctx.store.APP
         APP["display_w"], APP["display_h"], APP["display_dpi"] = self.w.value(), self.h.value(), self.d.value()
         self.ctx.store.changed()
@@ -336,8 +351,12 @@ class SetupWizard(QDialog):
 
     def save_emulator(self):
         APP = self.ctx.store.APP
-        APP["emulator"] = self.emu.currentData()
-        APP["ldplayer_path"] = self.path.text().strip()
+        emulator = self.emu.currentData()
+        key = "royale_emulator" if self.ctx.window.ui_game() == "royale" else "emulator"
+        APP[key] = emulator
+        path_key = {"ldplayer": "ldplayer_path", "mumu": "mumu_path"}.get(emulator)
+        if path_key:
+            APP[path_key] = self.path.text().strip()
         self.ctx.store.changed()
         self.ctx.store.save(done=lambda ok: self.refresh())
 
@@ -364,7 +383,8 @@ class SetupWizard(QDialog):
 
         def go(_ok):
             for a in self.data.get("accounts", []):
-                self.ctx.api.post("/api/setup/auto", {"account": a["id"]})
+                if self.ctx.window.ui_game() != "royale" or a.get("game_mode") == "royale":
+                    self.ctx.api.post("/api/setup/auto", {"account": a["id"]})
             self.ctx.toast(tr("su_auto_started"), "ok")
             QTimer.singleShot(1500, self.refresh)
         self.save_display(go)
@@ -382,10 +402,13 @@ class SetupWizard(QDialog):
             self.ctx.store.load_all()
             self.refresh()
             self.ctx.toast(tr("copied_from").replace("{a}", src) if src else tr("saved"), "ok")
-        self.ctx.api.post("/api/setup/add_account", {"name": name, "copy": self.new_copy.currentData() or ""}, added)
+        self.ctx.api.post("/api/setup/add_account", {"name": name, "copy": self.new_copy.currentData() or "",
+                                                "game": self.ctx.window.ui_game()}, added)
 
     def start_ready(self):
-        ready = [a for a in self.data.get("accounts", []) if self.ready(a) and not a.get("bot")]
+        royale = self.ctx.window.ui_game() == "royale"
+        ready = [a for a in self.data.get("accounts", [])
+                 if self.ready(a) and not a.get("bot") and (not royale or a.get("game_mode") == "royale")]
         if not ready:
             self.ctx.toast(tr("su_none_ready"), "bad")
             return

@@ -258,8 +258,8 @@ class MainWindow(QMainWindow):
         if royale != self._royale or force:
             self._royale = royale
             self.sidebar.set_mode(royale)
-            for b in (self.top.btn_pause, self.top.btn_wake, self.top.btn_setup):
-                b.setVisible(not royale)                  # Clash Royale: Start / Stop are enough
+            for b in (self.top.btn_pause, self.top.btn_wake):
+                b.setVisible(not royale)                  # account actions shared by the Clash of Clans view
             self.sync_accounts()
         cur = getattr(self, "current", None)
         if cur is None: return

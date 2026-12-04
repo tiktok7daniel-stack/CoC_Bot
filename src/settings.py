@@ -201,6 +201,9 @@ def default_app_settings():
         "ui_game": "",               # the program's face: "coc" | "royale" ("" = ask when it opens)
         "ui_game_remember": False,   # open straight into the last game, without asking
         "emulator": _cfg("EMULATOR_TYPE", "ldplayer"),
+        "royale_emulator": "ldplayer",
+        "royale_emulator_links": {},
+        "mumu_path": _cfg("MUMU_BIN_PATH", ""),
         "start_with_windows": False,
         "telegram_bot_token": _cfg("TELEGRAM_BOT_TOKEN", ""),
         "groq_api_key": _cfg("GROQ_API_KEY", ""),
@@ -326,6 +329,31 @@ def save_app(data):
     _write(GLOBAL_PATH, merged)
     return merged
 
+def emulator_for(app, royale=False):
+    if royale and app.get("royale_emulator") in ("mumu", "bluestacks", "ldplayer"):
+        return app["royale_emulator"]
+    return app.get("emulator") or "ldplayer"
+
+
+def emulator_links_for(app, royale=False):
+    provider = emulator_for(app, royale)
+    if royale and provider != "ldplayer":
+        return (app.get("royale_emulator_links") or {}).get(provider, {}) or {}
+    return app.get("emulator_links") or {}
+
+
+def set_emulator_link(app, account, copy, royale=False):
+    provider = emulator_for(app, royale)
+    if royale and provider != "ldplayer":
+        links = app.setdefault("royale_emulator_links", {}).setdefault(provider, {})
+    else:
+        links = app.setdefault("emulator_links", {})
+    if str(copy) == "":
+        links.pop(account, None)
+    else:
+        links[account] = copy
+
+
 def apply_app_settings():
     """Make account list / emulator / keys from the GUI visible to configs-based code."""
     app = load_app()
@@ -337,6 +365,7 @@ def apply_app_settings():
     configs.AUTO_START_EMULATOR = app["auto_start_emulator"]
     configs.TESSERACT_PATH = app["tesseract_path"]
     configs.LDPLAYER_BIN_PATH = app.get("ldplayer_path", "")
+    configs.MUMU_BIN_PATH = app.get("mumu_path", "")
     configs.EMULATOR_LINKS = app.get("emulator_links", {}) or {}
     configs.DISPLAY_TARGET = (int(app.get("display_w", 1920)), int(app.get("display_h", 1080)), int(app.get("display_dpi", 240)))
     _push_globals({k: getattr(configs, k) for k in (

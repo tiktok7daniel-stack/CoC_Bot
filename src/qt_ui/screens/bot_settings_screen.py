@@ -65,8 +65,22 @@ class BotSettingsScreen(Screen):
         bind_combo(st, self.lang, "language", "app")
         self.lang.currentIndexChanged.connect(lambda _i: ctx.window.apply_language(self.lang.value()))
         gen.add(form_row("language", None, self.lang, icon_name="lang"))
-        gen.add(combo_row(st, "emulator", "emulator", [("ldplayer", "emu_ld")],
-                          "emulator_sub", 220, "app"))
+        coc_emulator = combo_row(st, "emulator", "emulator", [("ldplayer", "emu_ld")],
+                                 "emulator_sub", 220, "app")
+        royale_emulator = combo_row(st, "emulator", "royale_emulator",
+                                    [("ldplayer", "emu_ld"), ("mumu", "emu_mumu"), ("bluestacks", "emu_bs")],
+                                    "emulator_sub", 220, "app")
+        gen.add(coc_emulator)
+        gen.add(royale_emulator)
+
+        def emulator_scope():
+            royale = ctx.window.ui_game() == "royale"
+            coc_emulator.setVisible(not royale)
+            royale_emulator.setVisible(royale)
+
+        st.loaded.connect(emulator_scope)
+        st.on_change(emulator_scope)
+        emulator_scope()
         ld = QLineEdit()
         ld.setPlaceholderText("D:\\LDPlayer\\LDPlayer9")
         ld.setLayoutDirection(Qt.LeftToRight)

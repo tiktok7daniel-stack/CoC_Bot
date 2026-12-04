@@ -158,6 +158,12 @@ def run_automatic(args, stop, update):
         analyzer = ScreenAnalysis(recognizer, neural=neural, detector=detector)
         if args.source:
             frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)
+        elif args.mumu_manager:
+            from mumu_capture import capture_mumu
+
+            telemetry.warmup(args.resolution)
+            frames = capture_mumu(args.mumu_manager, args.mumu_instance, stop, update, args.duration,
+                                  policy.interval, max_size=args.resolution, scrcpy=bool(args.scrcpy))
         else:
             devices = list(usb_devices().values())
             if len(devices) != 1:

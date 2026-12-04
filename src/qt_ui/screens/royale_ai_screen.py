@@ -388,6 +388,11 @@ class RoyaleAiScreen(Screen):
         if self.model_manager.analyzing or (not self.isVisible() and not popped):
             self.video.stop(); self.tracker.stop()
             return
+        if self.store.APP.get("royale_emulator") == "mumu":
+            # The legacy socket is shared. Preview requests are bound to this account.
+            self.video.stop(); self.tracker.stop()
+            self._use_snapshots(popped, preview_only=True)
+            return
         self.video.start(); self.tracker.start()
         ts = None
         delay = self.tracker.sync_delay()
@@ -418,17 +423,19 @@ class RoyaleAiScreen(Screen):
                 self._txt = txt
                 self.panel.setText(txt)
 
-    def _use_snapshots(self, popped):
+    def _use_snapshots(self, popped, preview_only=False):
         now = time.monotonic()
         account = self.store.account
-        if account and not self.video.is_fresh() and not self._preview_pending and now >= self._preview_at:
+        if (account and (preview_only or not self.video.is_fresh())
+                and not self._preview_pending and now >= self._preview_at):
             self._preview_pending = True
             self._preview_at = now + 0.5
             requested_at = time.time()
 
             def display(data):
                 self._preview_pending = False
-                if not data or account != self.store.account or self.video.is_fresh():
+                if (not data or account != self.store.account
+                        or (not preview_only and self.video.is_fresh())):
                     return
                 image = QImage.fromData(data, "PNG")
                 if image.isNull():

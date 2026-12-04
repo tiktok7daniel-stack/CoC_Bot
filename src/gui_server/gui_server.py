@@ -380,7 +380,8 @@ def api_report(id):
 @app.route("/api/setup/status", methods=["GET"])
 def api_setup_status():
     from gui_server import emu_setup
-    return jsonify(emu_setup.status(bot_settings.load_app(), list(instances.keys())))
+    return jsonify(emu_setup.status(bot_settings.load_app(), list(instances.keys()),
+                                    royale=request.args.get("game") == "royale"))
 
 @app.route("/api/net_check", methods=["GET"])
 def api_net_check():
@@ -398,11 +399,10 @@ def api_setup_action(action):
     data = request.json or {}
     app_cfg = bot_settings.load_app()
     acc = str(data.get("account", ""))
-    if action == "link": # account -> emulator copy
-        links = dict(app_cfg.get("emulator_links", {}) or {})
-        if str(data.get("copy", "")) == "": links.pop(acc, None)
-        else: links[acc] = data["copy"]
-        app_cfg["emulator_links"] = links
+    if action == "link":
+        if not valid_id(acc):
+            return jsonify({"ok": False, "error": "invalid_id"}), 400
+        bot_settings.set_emulator_link(app_cfg, acc, data.get("copy", ""), emu_setup.is_royale(acc))
         bot_settings.save_app(app_cfg); bot_settings.apply_app_settings()
         return jsonify({"ok": True})
     if action == "add_account":
@@ -410,7 +410,7 @@ def api_setup_action(action):
         if not name: return jsonify({"ok": False, "error": "no_name"}), 400
         if name not in app_cfg["accounts"]: app_cfg["accounts"].append(name)
         if str(data.get("copy", "")) != "":
-            app_cfg.setdefault("emulator_links", {})[name] = data["copy"]
+            bot_settings.set_emulator_link(app_cfg, name, data["copy"], data.get("game") == "royale")
         bot_settings.save_app(app_cfg); bot_settings.apply_app_settings()
         return jsonify({"ok": True})
     if acc not in app_cfg["accounts"]: return jsonify({"ok": False, "error": "invalid_id"}), 400
@@ -820,6 +820,7 @@ def api_syscheck(id):
 
     # ADB program: the same one the bot uses (LDPlayer's / BlueStacks' own, else adb on PATH)
     from gui_server import emu_setup
+    app_cfg = emu_setup.app_for_account(app_cfg, id)
     ld_con = emu_setup.ld_console(app_cfg) if app_cfg.get("emulator") == "ldplayer" else None
     adb = emu_setup.adb_exe(app_cfg, ld_con)
     add("adb", "ok" if adb else "bad", adb or "")
@@ -874,6 +875,15 @@ def api_syscheck(id):
                 add("resolution", "ok" if ok else "bad", f"{c['width']}×{c['height']} · {c.get('dpi')} DPI")
             if not c["running"]: add("emu_running", "bad", c["title"])
             else: emu_setup.adb_state(adb, f"127.0.0.1:{port}") # connect so the state below is real
+
+    if app_cfg.get("emulator") == "mumu":
+        manager, copies = emu_setup.copies(app_cfg)
+        copy = emu_setup.link_for(id, copies, app_cfg.get("emulator_links", {}))
+        addr = emu_setup.address(app_cfg, copy)
+        add("bs_instance", "ok" if copy else "bad", f"{copy['title']} → {addr or ''}" if copy else manager or "")
+        if addr:
+            state = emu_setup.adb_state(adb, addr)
+            add("device", "ok" if state == "device" else "warn", state or "-")
 
     # Device state
     if adb and port:

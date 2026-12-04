@@ -187,6 +187,8 @@ class RoyaleModelManager(GlassCard):
         source = self.review if reviewed else self.source
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
+        mumu = self.store is not None and self.store.APP.get("royale_emulator") == "mumu"
+        self.input.setItemText(self.input.findData("live"), tr("rm_mumu_live" if mumu else "rm_usb"))
         self.engine.setEnabled(idle)
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
@@ -238,10 +240,18 @@ class RoyaleModelManager(GlassCard):
         evidence = self.evidence if model.key == "cr-bot" and not live else None
         source = self.review if model.mode == "reviewed" else self.source
         try:
+            mumu = None
+            if live and self.store is not None and self.store.APP.get("royale_emulator") == "mumu":
+                from gui_server.emu_setup import account_copy
+
+                profile, manager, copy = account_copy(self.store.APP, self.store.account)
+                if profile["emulator"] != "mumu" or not manager or not copy:
+                    raise ValueError(tr("rm_mumu_link"))
+                mumu = manager, copy["index"]
             self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
             python, args = analysis_command(model, self.deck.currentData(), self.device.value(),
-                                            source, evidence, Path(self.session.name), live=live)
-        except (OSError, ValueError, KeyError, TypeError) as error:
+                                            source, evidence, Path(self.session.name), live=live, mumu=mumu)
+        except (OSError, RuntimeError, ValueError, KeyError, TypeError) as error:
             self.cleanup()
             self.status.setText(str(error))
             return

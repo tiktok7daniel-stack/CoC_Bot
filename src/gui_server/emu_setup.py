@@ -7,6 +7,8 @@ Light-weight on purpose (runs in the GUI server process, no utils import).
 import json, os, re, sys, time, shutil, subprocess
 from pathlib import Path
 
+from mumu_runtime import MuMuRuntime, adb_address as mumu_address, find_manager, royale_activity
+
 GAME = "com.supercell.clashofclans"
 KW = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
 
@@ -126,10 +128,13 @@ def adb_exe(app, console=None):
     if emu == "ldplayer": # never another adb for LDPlayer: two adb servers knock each other offline
         try:
             import utils
-            p = utils.emulator_adb()
+            p = utils.emulator_adb("ldplayer")
             if p: return p
         except Exception:
             pass
+    if emu == "mumu":
+        manager = console or find_manager(app.get("mumu_path"))
+        return MuMuRuntime(manager).adb if manager else None
     if emu == "bluestacks" and sys.platform == "win32":
         p = bs_dir() / "HD-Adb.exe"
         if p.exists(): return str(p)
@@ -145,7 +150,7 @@ def shell(adb, addr, cmd, timeout=10):
     return _run([adb, "-s", addr, "shell", cmd], timeout=timeout)
 
 def game_open(adb, addr, pkg=None):
-    return bool(shell(adb, addr, f"pidof {pkg or GAME}").strip().split()) if adb else False
+    return bool(adb and re.fullmatch(r"\d+(?:\s+\d+)*", shell(adb, addr, f"pidof {pkg or GAME}").strip()))
 
 def wm_size(adb, addr):
     out = shell(adb, addr, "wm size")
@@ -182,6 +187,8 @@ def target(app, acc=None):
     return int(app.get("display_w", 1920)), int(app.get("display_h", 1080)), int(app.get("display_dpi", 240))
 
 def good_res(app, w, h, dpi, acc=None):
+    if app.get("emulator") == "mumu" and is_royale(acc):
+        return w is not None and h is not None and 480 <= w < h
     tw, th, td = target(app, acc)
     return w is not None and h is not None and {w, h} == {tw, th} and dpi == td
 
@@ -191,6 +198,17 @@ def wm_density(adb, addr):
 
 # ---------------------------------------------------------------- status of everything
 
+def app_for_game(app, royale):
+    from settings import emulator_for, emulator_links_for
+
+    return {**app, "emulator": emulator_for(app, royale),
+            "emulator_links": emulator_links_for(app, royale)}
+
+
+def app_for_account(app, acc):
+    return app_for_game(app, is_royale(acc))
+
+
 def copies(app):
     emu = app.get("emulator")
     if emu == "ldplayer":
@@ -198,60 +216,96 @@ def copies(app):
         return con, ld_instances(con)
     if emu == "bluestacks":
         return None, bs_instances()
+    if emu == "mumu":
+        manager = find_manager(app.get("mumu_path"))
+        if manager is None:
+            return None, []
+        try:
+            rows = MuMuRuntime(manager).instances()
+        except (RuntimeError, OSError, subprocess.SubprocessError):
+            return str(manager), []
+        return str(manager), [dict(row, title=row.get("name") or row["index"],
+                                   running=bool(row.get("is_process_started"))) for row in rows]
     return None, []
 
 def address(app, copy):
     if copy is None: return None
     if app.get("emulator") == "ldplayer": return f"127.0.0.1:{5555 + 2 * int(copy['index'])}"
+    if app.get("emulator") == "mumu":
+        return mumu_address(copy)
     if app.get("emulator") == "bluestacks" and copy.get("port"): return f"127.0.0.1:{copy['port']}"
     return None
 
-def status(app, running_accounts=()):
-    emu = app.get("emulator")
-    con, cps = copies(app)
-    adb = adb_exe(app, con)
-    links = app.get("emulator_links", {}) or {}
-    res = {"emulator": emu, "found": bool(con) if emu == "ldplayer" else bool(cps) if emu == "bluestacks" else True,
-           "console": con, "adb": adb, "copies": [{k: c.get(k) for k in ("index", "title", "running")} for c in cps],
+def status(app, running_accounts=(), royale=False):
+    listing = {}
+
+    def detect(profile):
+        provider = profile["emulator"]
+        if provider not in listing:
+            console, instances = copies(profile)
+            adb = adb_exe(profile, console) if console or instances else None
+            listing[provider] = console, instances, adb
+        return listing[provider]
+
+    def public_copies(instances):
+        return [{k: c.get(k) for k in ("index", "title", "running")} for c in instances]
+
+    view = app_for_game(app, royale)
+    con, cps, adb = detect(view)
+    emu = view["emulator"]
+    res = {"emulator": emu, "found": bool(cps) if emu == "bluestacks" else bool(con),
+           "console": con, "adb": adb, "copies": public_copies(cps),
            "accounts": [], "platform": sys.platform, "target": list(target(app))}
     for acc in app.get("accounts", []):
-        c = link_for(acc, cps, links) if emu in ("ldplayer", "bluestacks") else None
+        royale_account = is_royale(acc)
+        profile = app_for_game(app, royale_account)
+        emu = profile["emulator"]
+        con, cps, adb = detect(profile)
+        links = profile["emulator_links"]
+        c = link_for(acc, cps, links)
+        addr = address(profile, c)
         a = {"id": acc, "copy": c["title"] if c else None, "copy_index": c["index"] if c else None,
-             "address": address(app, c), "bot": acc in running_accounts}
-        addr = a["address"]
+             "address": addr, "bot": acc in running_accounts, "emulator": emu,
+             "copies": public_copies(cps), "link": links.get(acc, "")}
         state = adb_state(adb, addr) if addr else None
         a["adb"] = state
+        a["emu_running"] = bool(c and c["running"]) if emu in ("ldplayer", "mumu") else state == "device"
         if emu == "ldplayer":
-            a["emu_running"] = bool(c and c["running"])
             a["adb_debug"] = ld_adb_debug(con, c["index"]) if c else None
-        else: a["emu_running"] = state == "device"
         if state == "device":
             a["boot"] = shell(adb, addr, "getprop sys.boot_completed").strip() == "1"
             size, dpi = wm_size(adb, addr), wm_density(adb, addr)
             a["resolution"] = f"{size[0]}x{size[1]} · {dpi} DPI" if size else None
-            a["res_ok"] = bool(size and good_res(app, *size, dpi, acc))
-            a["game"] = game_open(adb, addr, game_pkg(acc))
+            a["res_ok"] = bool(size and good_res(profile, *size, dpi, acc))
+            a["game"] = game_open(adb, addr, ROYALE_GAME if royale_account else GAME)
         else:
             a["boot"] = False
             a["resolution"] = f"{c['width']}x{c['height']} · {c.get('dpi')} DPI" if c and c.get("width") else None
-            a["res_ok"] = bool(good_res(app, c.get("width"), c.get("height"), c.get("dpi"), acc)) if c and c.get("width") and c.get("dpi") else None
+            a["res_ok"] = bool(good_res(profile, c.get("width"), c.get("height"), c.get("dpi"), acc)) if c and c.get("width") and c.get("dpi") else None
             a["game"] = False
         a["target"] = list(target(app, acc))
-        a["game_mode"] = "royale" if is_royale(acc) else "coc"
+        a["game_mode"] = "royale" if royale_account else "coc"
         a["progress"] = PROGRESS.get(acc)
         res["accounts"].append(a)
     return res
 
 # ---------------------------------------------------------------- actions
 
-def _account_copy(app, acc):
-    con, cps = copies(app)
-    return con, link_for(acc, cps, app.get("emulator_links", {}) or {})
+def account_copy(app, acc):
+    profile = app_for_account(app, acc)
+    con, cps = copies(profile)
+    return profile, con, link_for(acc, cps, profile["emulator_links"])
 
 def launch(app, acc):
-    emu = app.get("emulator")
-    con, c = _account_copy(app, acc)
+    profile, con, c = account_copy(app, acc)
+    emu = profile["emulator"]
     if c is None: return "no_copy"
+    if emu == "mumu":
+        try:
+            MuMuRuntime(con).launch(c["index"])
+        except (RuntimeError, OSError, subprocess.SubprocessError):
+            return "no_emulator"
+        return "ok"
     if emu == "ldplayer":
         _run([con, "launch", "--index", str(c["index"])], timeout=60)
         return "ok"
@@ -266,10 +320,9 @@ def fix_resolution(app, acc):
     """LDPlayer: change the copy's size + DPI (it is closed, changed and opened again).
     Other emulators: change them live with wm size / wm density."""
     tw, th, td = target(app, acc)
-    con, c = _account_copy(app, acc)
-    if app.get("emulator") != "ldplayer":
-        addr, adb = address(app, c) if c else None, adb_exe(app, con)
-        if app.get("emulator") == "mumu" and not addr: addr = "127.0.0.1:16384"
+    profile, con, c = account_copy(app, acc)
+    if profile["emulator"] != "ldplayer":
+        addr, adb = address(profile, c), adb_exe(profile, con)
         if not addr or adb_state(adb, addr) != "device": return "no_adb"
         shell(adb, addr, f"wm size {tw}x{th}")
         shell(adb, addr, f"wm density {td}")
@@ -292,15 +345,17 @@ PROGRESS = {} # account -> text key shown on the setup screen while auto setup r
 def auto_setup(app, acc):
     """Size + DPI, start the emulator, wait until it is connected, open the game. Runs in a thread."""
     import threading
-    if PROGRESS.get(acc) not in (None, "done", "failed"): return "busy"
+    progress = PROGRESS.get(acc)
+    if progress and progress != "done" and not progress.startswith("failed"):
+        return "busy"
     def work():
         try:
-            con, c = _account_copy(app, acc)
-            if app.get("emulator") in ("ldplayer", "bluestacks") and c is None:
+            profile, con, c = account_copy(app, acc)
+            if c is None:
                 PROGRESS[acc] = "failed_link"; return
-            addr, adb = address(app, c) if c else "127.0.0.1:16384", adb_exe(app, con)
+            addr, adb = address(profile, c), adb_exe(profile, con)
             tw, th, td = target(app, acc)
-            if app.get("emulator") == "ldplayer":
+            if profile["emulator"] == "ldplayer":
                 fresh = {x["index"]: x for x in ld_instances(con)}.get(c["index"], c)
                 try:                                   # ADB debugging off = the bot can never connect
                     if ld_enable_adb_debug(con, fresh):
@@ -315,17 +370,22 @@ def auto_setup(app, acc):
             elif adb_state(adb, addr) != "device":
                 PROGRESS[acc] = "p_launch"; launch(app, acc)
             PROGRESS[acc] = "p_wait"
+            if profile["emulator"] == "mumu":
+                addr = MuMuRuntime(con).wait_address(c["index"], timeout=180)
             for _ in range(90): # up to ~3 minutes for the emulator to boot
                 if adb_state(adb, addr) == "device" and shell(adb, addr, "getprop sys.boot_completed").strip() == "1": break
                 time.sleep(2)
             else:
                 PROGRESS[acc] = "failed_adb"; return
             size, dpi = wm_size(adb, addr), wm_density(adb, addr)
-            if not (size and good_res(app, *size, dpi, acc)):
+            if not (size and good_res(profile, *size, dpi, acc)):
                 PROGRESS[acc] = "p_res"
                 shell(adb, addr, f"wm size {tw}x{th}"); shell(adb, addr, f"wm density {td}")
             if not game_open(adb, addr, game_pkg(acc)):
-                PROGRESS[acc] = "p_game"; open_game(app, acc)
+                PROGRESS[acc] = "p_game"
+                if open_game(app, acc) != "ok":
+                    PROGRESS[acc] = "failed_game"
+                    return
                 for _ in range(30):
                     if game_open(adb, addr, game_pkg(acc)): break
                     time.sleep(2)
@@ -337,9 +397,15 @@ def auto_setup(app, acc):
     return "ok"
 
 def open_game(app, acc):
-    con, c = _account_copy(app, acc)
-    addr, adb = address(app, c), adb_exe(app, con)
+    profile, con, c = account_copy(app, acc)
+    addr, adb = address(profile, c), adb_exe(profile, con)
     if not addr or adb_state(adb, addr) != "device": return "no_adb"
+    if profile["emulator"] == "mumu" and is_royale(acc):
+        activity = royale_activity(lambda command: shell(adb, addr, command))
+        if not activity:
+            return "no_royale"
+        result = shell(adb, addr, f"am start -W -n {activity}", timeout=30)
+        return "ok" if "Status: ok" in result and "Error:" not in result else "failed_game"
     shell(adb, addr, f"monkey -p {game_pkg(acc)} -c android.intent.category.LAUNCHER 1")
     return "ok"
 
@@ -349,8 +415,8 @@ def open_royale_deck(app, acc, ids):
     import shlex
     from royale.deck_pick import deck_link
 
-    con, copy = _account_copy(app, acc)
-    addr, adb = address(app, copy), adb_exe(app, con)
+    profile, con, copy = account_copy(app, acc)
+    addr, adb = address(profile, copy), adb_exe(profile, con)
     if not addr or not adb or adb_state(adb, addr) != "device":
         return False
     url = shlex.quote(deck_link(ids))
@@ -361,8 +427,8 @@ def open_royale_deck(app, acc, ids):
 
 def screenshot(app, acc, *, connect=True, timeout=15):
     """PNG bytes of the account's emulator screen right now (straight from adb, the bot doesn't need to run)."""
-    con, c = _account_copy(app, acc)
-    addr, adb = address(app, c), adb_exe(app, con)
+    profile, con, c = account_copy(app, acc)
+    addr, adb = address(profile, c), adb_exe(profile, con)
     if not addr or not adb: return None
     if connect and adb_state(adb, addr) != "device": return None
     r = subprocess.run([adb, "-s", addr, "exec-out", "screencap", "-p"], capture_output=True, timeout=timeout, **KW)

@@ -1,5 +1,5 @@
 """
-Clash Royale mode: the bot plays battles by itself on LDPlayer (720x1280 portrait).
+Clash Royale mode: the bot plays battles by itself in an emulator (720x1280 vision coordinates).
 
   lobby        the yellow Battle button -> a battle (trophy road / Path of Legends: what the Battle button starts)
   battle       ~5 looks a second: eyes (royale.eyes) -> brain (royale.brain) -> two taps (the card, then the tile)
@@ -70,19 +70,33 @@ def tutorial_point(ws):
 
 def start_game(logger):
     """Clash Royale open in front (started when it isn't)."""
-    dev = _u().ADB_Manager.adbutils_device
+    u = _u()
+    dev = u.ADB_Manager.adbutils_device
+    activity = ACT
+    if u.current_emulator() == "mumu":
+        from mumu_runtime import royale_activity
+
+        activity = royale_activity(dev.shell)
+        if not activity:
+            raise RuntimeError("The official Clash Royale package is not installed on the selected MuMu instance.")
     if not dev.shell(f"pidof {PKG}").strip():
         logger.info("Clash Royale: starting the game")
-        dev.shell(f"am start -W -n {ACT}")
+        dev.shell(f"am start -W -n {activity}")
         time.sleep(12)
     else:
-        dev.shell(f"am start -n {ACT}")
+        dev.shell(f"am start -n {activity}")
         time.sleep(1)
 
 
 def installed():
     try:
-        return PKG in _u().ADB_Manager.adbutils_device.shell(f"pm list packages {PKG}")
+        u = _u()
+        device = u.ADB_Manager.adbutils_device
+        if u.current_emulator() == "mumu":
+            from mumu_runtime import royale_activity
+
+            return royale_activity(device.shell) is not None
+        return PKG in device.shell(f"pm list packages {PKG}")
     except Exception:
         return False
 
@@ -657,7 +671,7 @@ class RoyaleBot:
                 fr = frame()
                 self._frame_fails = 0
             except Exception as e:
-                # LDPlayer closed / its ADB gone ("device not found"): before, the bot kept failing here and looked
+                # Emulator closed / its ADB gone ("device not found"): before, the bot kept failing here and looked
                 # like it was running while doing nothing -> the emulator and the game are brought back
                 self._frame_fails = getattr(self, "_frame_fails", 0) + 1
                 if not self._recover(e): return
@@ -827,7 +841,7 @@ class RoyaleBot:
                 if not getattr(self, "_name_told", False):     # typing a name is the user's (once per account)
                     self._name_told = True
                     log.warning("Clash Royale: the game asks for a player name — type it once by hand")
-                    try: self.notify("✍️ كلاش رويال بيطلب اسم للاعب — اكتبه مرة بإيدك في LDPlayer والبوت هيكمل")
+                    try: self.notify("✍️ كلاش رويال بيطلب اسم للاعب — اكتبه مرة بإيدك في المحاكي والبوت هيكمل")
                     except Exception: pass
                 time.sleep(3)
                 continue
@@ -1216,11 +1230,11 @@ def _go_ok(self):
 
 
 def _recover(self, err):
-    """The emulator / ADB is gone: LDPlayer started again (when it is closed), ADB reconnected, the game opened."""
+    """Restart the account emulator if needed and reopen the game after ADB reconnects."""
     n = self._frame_fails
     if n == 1:
         self.log.warning(f"Clash Royale: frame capture lost ({type(err).__name__}: {err}) — attempting recovery")
-        self._say("⚠️ كلاش رويال: الاتصال بـ LDPlayer اتقطب — بحاول أرجّعه", phone=True)
+        self._say("⚠️ كلاش رويال: الاتصال بالمحاكي اتقطع — بحاول أرجّعه", phone=True)
     elif n >= self._max_frame_fails:
         self.log.error(f"Clash Royale: too many frame fails ({n}) — stopping for safety")
         return False
@@ -1228,7 +1242,7 @@ def _recover(self, err):
         u = _u()
         try:
             if not u.Emulator_Manager.check():
-                self.log.info("Clash Royale: emulator not running — starting LDPlayer")
+                self.log.info("Clash Royale: emulator not running — starting the selected emulator")
                 u.Emulator_Manager.start()
                 time.sleep(3)
         except Exception as e:

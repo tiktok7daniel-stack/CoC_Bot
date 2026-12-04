@@ -59,8 +59,20 @@ def init_instance(id):
     assert id in configs.INSTANCE_IDS, f"Invalid instance ID. Must be one of: {configs.INSTANCE_IDS}"
     INSTANCE_ID = id
     request_perms()
-    ADB_ADDRESS = Emulator_Manager.adb_address
-    if configs.AUTO_START_EMULATOR: Emulator_Manager.init()
+    import settings
+    app = settings.load_app()
+    royale = settings.load(id).get("game_mode") == "royale"
+    select_emulator(settings.emulator_for(app, royale))
+    configs.EMULATOR_LINKS = settings.emulator_links_for(app, royale)
+    if Emulator_Manager is MuMu_Manager:
+        if configs.AUTO_START_EMULATOR:
+            Emulator_Manager.init()
+        runtime, index = Emulator_Manager.runtime(), Emulator_Manager.vmindex
+        ADB_ADDRESS = runtime.wait_address(index)
+    else:
+        ADB_ADDRESS = Emulator_Manager.adb_address
+        if configs.AUTO_START_EMULATOR:
+            Emulator_Manager.init()
     if WEB_APP_URL != "":
         if "pythonanywhere.com" in WEB_APP_URL:
             Scheduler.add_job(extend_pythonanywhere_hosting, args=(configs.PA_USERNAME, configs.PA_PASSWORD), trigger="interval", hours=24)
@@ -1669,123 +1681,73 @@ class BlueStacks_Manager(_Emulator_Manager):
         raise Exception("BlueStacks failed to stop.")
 
 class MuMu_Manager(_Emulator_Manager):
-    """
-    Instance identity is resolved via MuMuManager.exe's own "name" field for each vmindex,
-    which must be renamed (in MuMu's multi-instance manager) to match the bot instance ID,
-    same convention as BlueStacks_Manager.internal_instance_name.
-    """
-
-    _vmindex = None
-    _adb_port = None
-    _manager_path = None
-
-    @classmethod
-    def init(cls):
-        if sys.platform == "darwin":
-            raise Exception("MuMu Player is not supported on macOS yet. Use BlueStacks instead.")
-        super().init()
+    """Use MuMu's reported instance identity and current ADB endpoint."""
 
     @classproperty
     def manager_path(cls):
-        if cls._manager_path is not None and Path(cls._manager_path).exists():
-            return cls._manager_path
+        from mumu_runtime import find_manager
 
-        bin_path = getattr(configs, "MUMU_BIN_PATH", "") or r"C:\Program Files\Netease\MuMuPlayer\nx_main\MuMuManager.exe"
-        if not Path(bin_path).exists():
-            bin_path = file_search("/", "MuMuManager.exe", ["netease", "mumu"])
-        assert bin_path is not None and Path(bin_path).exists(), f"MuMuManager.exe not found at {bin_path}"
-        cls._manager_path = bin_path
-        return cls._manager_path
+        path = find_manager(getattr(configs, "MUMU_BIN_PATH", ""))
+        if path is None:
+            raise FileNotFoundError("MuMuManager.exe was not found. Set the MuMu location in Settings.")
+        return str(path)
 
     @classmethod
-    def _run(cls, *args):
-        import subprocess, json
-        res = subprocess.run([cls.manager_path, *args], capture_output=True, text=True)
-        return json.loads(res.stdout) if res.stdout.strip() else {}
+    def runtime(cls):
+        from mumu_runtime import MuMuRuntime
+
+        return MuMuRuntime(cls.manager_path)
 
     @classproperty
-    def vmindex(cls, instance_id=None):
-        if cls._vmindex is not None:
-            return cls._vmindex
+    def vmindex(cls):
+        from mumu_runtime import choose_instance
 
-        instance_id = instance_id if instance_id is not None else INSTANCE_ID
-        info = cls._run("info", "--vmindex", "all")
-        for index, data in info.items():
-            if data.get("name") == instance_id:
-                cls._vmindex = index
-                break
-        else:
-            raise Exception(f"No MuMu instance named '{instance_id}' found. Rename it in MuMu's multi-instance manager to match INSTANCE_IDS.")
-
-        return cls._vmindex
+        link = (getattr(configs, "EMULATOR_LINKS", {}) or {}).get(INSTANCE_ID)
+        row = choose_instance(cls.runtime().instances(), INSTANCE_ID, link)
+        if row is None:
+            raise RuntimeError(f"Link account {INSTANCE_ID!r} to an existing MuMu instance in Setup.")
+        return row["index"]
 
     @classproperty
     def adb_port(cls):
-        if cls._adb_port is not None:
-            return cls._adb_port
+        info = cls.runtime().info(cls.vmindex)
+        return info.get("adb_port")
 
-        info = cls._run("info", "--vmindex", cls.vmindex)
-        port = info.get("adb_port")
-        if port is not None:
-            cls._adb_port = str(port)
-        else:
-            # ponytail: MuMu only reports adb_port once the instance is running; before that,
-            # fall back to its default multi-instance port formula (base 16384, step 32/index).
-            # Upgrade path: verify this formula still holds if MuMu changes its port scheme.
-            cls._adb_port = str(16384 + 32 * int(cls.vmindex))
-        return cls._adb_port
+    @classproperty
+    def adb_address(cls):
+        from mumu_runtime import adb_address
+
+        return adb_address(cls.runtime().info(cls.vmindex))
 
     @classproperty
     def pid(cls):
-        if cls._pid is not None:
-            return cls._pid
+        return cls.runtime().info(cls.vmindex).get("pid")
 
-        info = cls._run("info", "--vmindex", cls.vmindex)
-        pid = info.get("pid")
-        if pid is not None:
-            cls._pid = int(pid)
-        return cls._pid
+    @classmethod
+    def check(cls):
+        return bool(cls.runtime().info(cls.vmindex).get("is_process_started"))
 
     @classmethod
     def start(cls, timeout=60):
-        import time
-        
-        cls.wake()
-
-        if cls.check():
-            logger.info("MuMu already running.")
-            return
-
-        cls._run("control", "--vmindex", cls.vmindex, "launch")
-
-        start_time = time.time()
-        while time.time() - start_time < timeout:
-            if cls.check():
-                logger.info("MuMu started.")
-                return
-            time.sleep(0.5)
-
-        raise Exception("MuMu failed to start.")
+        runtime, index = cls.runtime(), cls.vmindex
+        runtime.launch(index)
+        runtime.wait_address(index, timeout=timeout)
 
     @classmethod
     def stop(cls, timeout=60):
         import time
 
-        cls.wake()
-
-        if not cls.check():
-            logger.info("MuMu stopped.")
+        runtime, index = cls.runtime(), cls.vmindex
+        if not runtime.info(index).get("is_process_started"):
             return
-        cls._run("control", "--vmindex", cls.vmindex, "shutdown")
-
-        start_time = time.time()
-        while time.time() - start_time < timeout:
-            if not cls.check():
-                logger.info("MuMu stopped.")
+        runtime.command("control", "--vmindex", index, "shutdown")
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if not runtime.info(index).get("is_process_started"):
                 return
-            time.sleep(0.5)
+            time.sleep(.5)
+        raise RuntimeError(f"MuMu instance {index} did not stop.")
 
-        raise Exception("MuMu failed to stop.")
 
 class LDPlayer_Manager(_Emulator_Manager):
     """
@@ -2334,8 +2296,30 @@ def ensure_minitouch(device):
         raise RuntimeError("minitouch was installed but does not run on this device")
     logger.info("minitouch installed.")
 
+_active_emulator = None
+
+
+def select_emulator(name):
+    global Emulator_Manager, _active_emulator
+    Emulator_Manager = {"ldplayer": LDPlayer_Manager, "bluestacks": BlueStacks_Manager,
+                        "mumu": MuMu_Manager}[name]
+    _active_emulator = name
+
+
+def refresh_mumu_endpoint():
+    global ADB_ADDRESS
+    if Emulator_Manager is MuMu_Manager:
+        address = Emulator_Manager.adb_address
+        if not address:
+            raise ConnectionError("The selected MuMu instance has not reported an ADB address.")
+        ADB_ADDRESS = address
+    return ADB_ADDRESS
+
+
 def current_emulator():
     """The emulator chosen in the app settings (read fresh: a child process may not have it in configs yet)."""
+    if _active_emulator is not None:
+        return _active_emulator
     try:
         import settings
         return settings.load_app().get("emulator") or "ldplayer"
@@ -2343,13 +2327,15 @@ def current_emulator():
         return "ldplayer"
 
 
-def emulator_adb():
+def emulator_adb(emulator=None):
     """The emulator's OWN adb. Two different adb programs on one PC keep killing each other's server
     (device offline / not found every few minutes), so LDPlayer always uses LDPlayer's adb, never BlueStacks'."""
     import os, sys
     from pathlib import Path
     if sys.platform != "win32": return None
-    emu = current_emulator()
+    emu = emulator or current_emulator()
+    if emu == "mumu":
+        return MuMu_Manager.runtime().adb
     if emu == "ldplayer":
         try:
             p = LDPlayer_Manager.adb_exe
@@ -2397,7 +2383,7 @@ class ADB_Manager:
         import uiautomator2 as u2
         from pyminitouch import MNTDevice
         
-        if addr is None: addr = ADB_ADDRESS
+        if addr is None: addr = refresh_mumu_endpoint()
         if ADB_ABS_DIR != "": os.environ["PATH"] = ADB_ABS_DIR + os.pathsep + os.environ["PATH"]
         adb_executable = emulator_adb() or shutil.which("adb")
         if adb_executable is None:
@@ -2415,7 +2401,11 @@ class ADB_Manager:
             # minitouch and other accounts): just reconnect this device.
             subprocess.run([adb_executable, "disconnect", addr], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_no_window())
         if cls.device_state(addr) == "offline":
-            subprocess.run([adb_executable, "reconnect", "offline"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **_no_window())
+            if Emulator_Manager is MuMu_Manager:
+                reset_adb()
+            else:
+                subprocess.run([adb_executable, "reconnect", "offline"], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, **_no_window())
         res = adbutils.adb.connect(addr)
         if "connected" not in res:
             reset_adb()
@@ -2465,16 +2455,22 @@ class ADB_Manager:
     def quick_reconnect(cls, wait=6):
         """Re-attach the TCP device without rebuilding minitouch/uiautomator (takes ~1s)."""
         import time, subprocess, adbutils
-        addr = ADB_ADDRESS
+        previous = ADB_ADDRESS
         try:
+            addr = refresh_mumu_endpoint()
+            if addr != previous or (cls._adbutils_device is not None and cls._adbutils_device.serial != addr):
+                cls.connect_once(addr)
+                return True
             if cls.device_state(addr) == "offline" and cls._adb_exe:
-                subprocess.run([cls._adb_exe, "reconnect", "offline"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, **_no_window())
+                command = ["disconnect", addr] if Emulator_Manager is MuMu_Manager else ["reconnect", "offline"]
+                subprocess.run([cls._adb_exe, *command], stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL, timeout=10, **_no_window())
             adbutils.adb.connect(addr, timeout=5)
         except Exception:
             pass
         end = time.time() + wait
         while time.time() < end:
-            if cls.device_state(addr) == "device": return True
+            if cls.device_state(ADB_ADDRESS) == "device": return True
             time.sleep(0.5)
         return False
 
@@ -2531,7 +2527,7 @@ class ADB_Manager:
             except (KeyboardInterrupt, SystemExit): raise
             except Exception as e:
                 state = cls.device_state()
-                if state == "offline" and cls._adb_exe:
+                if state == "offline" and cls._adb_exe and Emulator_Manager is not MuMu_Manager:
                     try:
                         import subprocess
                         subprocess.run([cls._adb_exe, "reconnect", "offline"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, **_no_window())
@@ -2595,6 +2591,10 @@ class Input_Handler:
     def _to_raw(cls, x_frac, y_frac):
         raw_w = int(ADB_Manager.minitouch_device.connection.max_x)
         raw_h = int(ADB_Manager.minitouch_device.connection.max_y)
+        if Emulator_Manager is MuMu_Manager and GAME_PKG == "com.supercell.clashroyale":
+            if raw_w >= raw_h:
+                raise RuntimeError("MuMu touch axes do not match the calibrated portrait display.")
+            return int(x_frac * raw_w), int(y_frac * raw_h)
         if raw_w >= raw_h:
             return int(x_frac * raw_w), int(y_frac * raw_h)
         # ponytail: not a "can't be set to landscape" limitation -- the display is
@@ -3381,6 +3381,10 @@ def display_info():
 
 def display_ok(w, h, d):
     size, dpi = _target()
+    if Emulator_Manager is MuMu_Manager and GAME_PKG == "com.supercell.clashroyale":
+        # The existing tap/vision geometry is calibrated for its portrait layout.
+        return bool(w and h and d and abs(w * size[1] - h * size[0]) <= size[1]
+                    and abs(d * size[0] - dpi * w) <= size[0])
     return w is not None and {w, h} == set(size) and d == dpi
 
 def fix_display(w, h, d):

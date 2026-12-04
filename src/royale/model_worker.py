@@ -17,17 +17,31 @@ def main():
     parser.add_argument("--source", type=Path)
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--scrcpy", type=Path)
+    parser.add_argument("--mumu-manager", type=Path)
+    parser.add_argument("--mumu-instance", type=int)
     parser.add_argument("--katacr-hud", nargs=3, type=Path)
     parser.add_argument("--opening-ocr", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--duration", type=float)
     parser.add_argument("--stop-file", type=Path)
     args = parser.parse_args()
-    if bool(args.source) == bool(args.scrcpy) or (args.evidence and not args.source):
-        parser.error("Provide a recording or a scrcpy directory. Reviewed telemetry requires a recording.")
+    mumu = args.mumu_manager is not None
+    if mumu != (args.mumu_instance is not None) or (mumu and args.mumu_instance < 0):
+        parser.error("Provide a MuMu manager and a nonnegative instance index together.")
+    if bool(args.source) == bool(args.scrcpy or mumu) or (args.evidence and not args.source):
+        parser.error("Provide a recording or a live source. Reviewed telemetry requires a recording.")
+    if mumu and args.engine != "cr-bot":
+        parser.error("This model does not support a live MuMu source.")
     if args.scrcpy:
         os.environ["ADB"] = str(args.scrcpy / "adb.exe")
         os.environ["SCRCPY_SERVER_PATH"] = str(args.scrcpy / "scrcpy-server")
+    if mumu:
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from mumu_runtime import MuMuRuntime
+        adb = MuMuRuntime(args.mumu_manager).adb
+        if adb is None:
+            parser.error("ADB was not found for the selected MuMu installation.")
+        os.environ["ADB"] = adb
 
     sys.path.insert(0, str(args.root))
     stop = StopSignal(args.stop_file)
@@ -46,8 +60,12 @@ def main():
                 event.pop("decision", None)
             elif (decision := event.get("decision")):
                 target = proposal_target((decision.get("x"), decision.get("y")), "screen_fraction")
-                event["execution_preview"] = {"status": "control_disabled", "space": "screen_fraction",
-                                              "target": target, "slot": decision.get("slot")}
+                preview = {"status": "control_disabled", "space": "screen_fraction",
+                           "target": target, "slot": decision.get("slot")}
+                if target is not None and mumu:
+                    from mumu_capture import portrait_point
+                    preview["frame_pixel"] = portrait_point(message["width"], message["height"], target)
+                event["execution_preview"] = preview
         print(json.dumps(event, ensure_ascii=True, allow_nan=False), file=protocol, flush=True)
 
     with redirect_stdout(sys.stderr):
