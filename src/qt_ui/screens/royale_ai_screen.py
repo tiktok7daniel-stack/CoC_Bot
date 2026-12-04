@@ -427,7 +427,8 @@ class RoyaleAiScreen(Screen):
             if self.model_manager.live_context() != self.model_manager.feed_context:
                 training.cancel.set()
             if self._native_thread.is_alive():
-                self.model_manager.status.setText(training.status)
+                if self.model_manager.analyzing and not self.model_manager.stopping:
+                    self.model_manager.status.setText(training.status)
             else:
                 self.model_manager.training_event.disconnect(training.accept)
                 self.model_manager.training_cancelled.disconnect(training.cancel.set)

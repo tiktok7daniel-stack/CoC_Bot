@@ -5,6 +5,7 @@ import sys
 import threading
 import time
 import unittest
+import zlib
 from unittest.mock import patch
 
 import numpy as np
@@ -17,7 +18,7 @@ from royale.android_phone import (
 )
 from royale.execution_preview import PhoneBattleInput, phone_display_point
 from royale.game import perform_battle_play
-from royale.phone_feed import HEADER, pipe_frames
+from royale.phone_feed import COMPRESSED, HEADER, PAYLOAD_SIZE, pipe_frames
 
 
 class AndroidPhoneTests(unittest.TestCase):
@@ -91,6 +92,17 @@ class AndroidPhoneTests(unittest.TestCase):
         np.testing.assert_array_equal(frame, rgb[..., ::-1])
         self.assertEqual(number, 17)
         self.assertEqual(stamp, received)
+
+    def test_compressed_frame_preserves_pixels_and_next_packet_boundary(self):
+        rgb = np.zeros((8, 4, 3), dtype=np.uint8)
+        rgb[:, :, 0] = 26
+        packed = zlib.compress(rgb.tobytes())
+        first = HEADER.pack(17, 1., 4 | COMPRESSED, 8) + PAYLOAD_SIZE.pack(len(packed)) + packed
+        second = HEADER.pack(18, 2., 4, 8) + rgb.tobytes()
+        frames = list(pipe_frames(BytesIO(first + second), threading.Event()))
+        self.assertEqual([frame[1] for frame in frames], [17, 18])
+        for frame, *_ in frames:
+            np.testing.assert_array_equal(frame, rgb[..., ::-1])
 
 
 

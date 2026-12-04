@@ -1,6 +1,7 @@
 """Model controls hosted by the existing Royale AI screen."""
 import json
 import time
+import zlib
 from collections import deque
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -440,7 +441,7 @@ class RoyaleModelManager(GlassCard):
         self.refresh_controls()
 
     def offer_phone_frame(self, sample, serial):
-        from royale.phone_feed import HEADER
+        from royale.phone_feed import COMPRESSED, HEADER, PAYLOAD_SIZE
 
         if (not self.phone_feed or not serial or not sample or self.stopping
                 or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
@@ -461,8 +462,16 @@ class RoyaleModelManager(GlassCard):
             del self.training_frames[next(iter(self.training_frames))]
         # Windows Python can give monotonic() and perf_counter() different
         # epochs. Preserve the age when crossing into the analysis clock.
-        self.worker.write(HEADER.pack(seq, time.perf_counter() - age, w, h))
-        self.worker.write(rgb.tobytes())
+        timestamp = time.perf_counter() - age
+        payload = rgb.tobytes()
+        if len(payload) > 1024 * 1024:
+            packed = zlib.compress(payload, 1)
+            if len(packed) < len(payload):
+                self.worker.write(HEADER.pack(seq, timestamp, w | COMPRESSED, h))
+                self.worker.write(PAYLOAD_SIZE.pack(len(packed)) + packed)
+                return
+        self.worker.write(HEADER.pack(seq, timestamp, w, h))
+        self.worker.write(payload)
 
     def read_events(self):
         self.pending += bytes(self.worker.readAllStandardOutput())
@@ -543,12 +552,12 @@ class RoyaleModelManager(GlassCard):
         if self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
-        if self.phone_feed:
-            self.worker.closeWriteChannel()
         try:
             (Path(self.session.name) / "stop").touch()
         except OSError:
             self.worker.kill()
+        if self.phone_feed:
+            self.worker.closeWriteChannel()
         job = self.session
         QTimer.singleShot(5000, lambda: self.worker.kill() if self.session is job else None)
         self.refresh_controls()

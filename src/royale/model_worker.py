@@ -122,6 +122,12 @@ def run_native_feed(stop, duration, send):
     device = verify_models()
     analyzer = Analysis(NativeLiveHand(load_profile("native")))
     send({"native_ready": True, "status": f"Native Brain · {device} · shared Live"})
+    if sys.platform == "win32":
+        import msvcrt
+
+        # Frame data is binary, including values treated as EOF by the CRT
+        # when standard input is inherited in text mode.
+        msvcrt.setmode(sys.stdin.fileno(), os.O_BINARY)
     frames = pipe_frames(sys.stdin.buffer, stop, duration)
     count = 0
     try:
@@ -133,6 +139,8 @@ def run_native_feed(stop, duration, send):
             count += 1
     finally:
         frames.close()
+    if not stop.is_set() and duration is None:
+        raise RuntimeError(f"Native Brain lost the shared frame input after {count} frames")
     send(f"Native Brain · {count} analyzed frames · 0 game inputs")
 
 
