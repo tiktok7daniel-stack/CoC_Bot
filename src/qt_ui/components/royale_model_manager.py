@@ -134,6 +134,8 @@ class RoyaleModelManager(GlassCard):
         self.deck.setToolTip("")
         for entry in compatible_decks(model, self.catalogue):
             self.deck.addItem(entry["name"], entry["cards"])
+        if model.mode == "policy":
+            self.deck.addItem(tr("rm_farmer_current_deck"))
         self.review_deck = None
         if model.mode == "reviewed" and self.review:
             try:

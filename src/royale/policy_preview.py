@@ -50,8 +50,9 @@ def main():
         print(json.dumps(event, allow_nan=False), flush=True)
 
     try:
-        session, meta = load_checkpoint(args.checkpoint)
-        digest = hashlib.sha256(args.checkpoint.read_bytes()).hexdigest()
+        data = args.checkpoint.read_bytes()
+        session, meta = load_checkpoint(args.checkpoint, data=data)
+        digest = hashlib.sha256(data).hexdigest()
         steps = json.loads(args.record.read_text(encoding="utf-8-sig"))["steps"]
         if not isinstance(steps, list) or not any(not step.get("o") for step in steps):
             raise ValueError("The record has no first-person Farmer policy inputs.")

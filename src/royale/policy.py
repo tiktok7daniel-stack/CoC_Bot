@@ -39,7 +39,7 @@ def _load():
     return _S["sess"] is not None
 
 
-def load_checkpoint(checkpoint):
+def load_checkpoint(checkpoint, *, data=None):
     """Load exactly the requested Farmer policy and validate its tensor contract."""
     import numpy as np
     import onnxruntime as ort
@@ -48,7 +48,7 @@ def load_checkpoint(checkpoint):
         meta = json.load(stream)
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
-    session = ort.InferenceSession(os.fspath(checkpoint), sess_options=options,
+    session = ort.InferenceSession(os.fspath(checkpoint) if data is None else data, sess_options=options,
                                    providers=["CPUExecutionProvider"])
     features_count = 5 + 4 * (meta["n_en"] + meta["n_own"])
     ids_count = meta["n_en"] + meta["n_own"] + meta["n_hand"] + 1
@@ -95,6 +95,53 @@ def features(t, my_el, their_el, en, own, hand, m):
                 ids.append(0)
     h = sorted(vocab.get(key(c), 1) for c in hand)[:m["n_hand"]]
     return f, ids + h + [0] * (m["n_hand"] - len(h))
+
+
+class SelectedPolicy:
+    """Exact local policy for an explicit Training Camp trial."""
+
+    def __init__(self, path, session, meta, digest):
+        self.path = path
+        self.session = session
+        self.meta = meta
+        self.digest = digest
+
+    @classmethod
+    def from_selection(cls, selection):
+        from hashlib import sha256
+        from royale.model_manager import models
+
+        model = next((model for model in models() if model.key == selection["model"] and model.mode == "policy"), None)
+        if model is None or not model.available:
+            raise ValueError(f"Local policy checkpoint missing: {selection['model']}.onnx")
+        if selection.get("device", "cpu") != "cpu":
+            raise ValueError("The selected Farmer policy requires CPU.")
+        data = model.checkpoint.read_bytes()
+        return cls(model.checkpoint, *load_checkpoint(model.checkpoint, data=data), sha256(data).hexdigest())
+
+    def propose(self, brain, hand, playable, elixir):
+        import numpy as np
+
+        vocab = self.meta["vocab"]
+        if len(hand) != 4 or len(set(hand)) != 4 or any(not name or key(name) not in vocab for name in hand):
+            return None
+        own = [(move["t"], move["card"], *move["tile"]) for move in brain.plays]
+        floats, tokens = features(brain.elapsed(), elixir, brain.enemy_elixir, brain.enemy_hist, own, hand, self.meta)
+        x = np.asarray([floats], np.float32)
+        play, cards, _ = self.session.run(None, {"x": x, "ids": np.asarray([tokens + [0]], np.int64)})
+        if not np.isfinite(play).all() or not np.isfinite(cards).all():
+            raise ValueError("The selected policy returned non-finite decision scores.")
+        if not playable or float(play[0]) < 0:
+            return None
+        slot, name = max(playable, key=lambda pick: cards[0, vocab[key(pick[1])]])
+        _, _, tiles = self.session.run(None, {"x": x, "ids": np.asarray([tokens + [vocab[key(name)]]], np.int64)})
+        if not np.isfinite(tiles).all():
+            raise ValueError("The selected policy returned non-finite tile scores.")
+        legal = [index for index in range(18 * 32) if brain.legal(index % 18, index // 18, name)]
+        if not legal:
+            return None
+        index = max(legal, key=lambda index: tiles[0, index])
+        return slot, name, (index % 18, index // 18)
 
 
 def moment(t, my_el, their_el, en, own, hand):
