@@ -301,6 +301,8 @@ class RoyaleModelManager(GlassCard):
         if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
             label = "rm_mumu_live"
         self.input.setItemText(self.input.findData("live"), tr(label))
+        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" else "rm_clip"
+        self.input.setItemText(self.input.findData("recording"), tr(recording_label))
         # Re-evaluate the selected transport label without changing a running model.
         self.input.setToolTip(self.input.currentText())
         self.engine.setEnabled(idle)
