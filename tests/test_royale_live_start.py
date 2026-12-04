@@ -49,6 +49,51 @@ class LiveStartTests(unittest.TestCase):
             manager.stop_analysis.assert_called_once()
             worker.write.assert_not_called()
 
+    def test_mumu_start_uses_shared_worker_not_a_second_capture(self):
+        with tracked_configs():
+            from qt_ui.components import royale_model_manager as ui
+            from royale.model_manager import HOG
+            manager = Mock()
+            manager.worker.state.return_value = QProcess.NotRunning
+            manager.engine.value.return_value = SimpleNamespace(key="cr-bot", name="CR-Bot", mode="replay")
+            manager.input.value.return_value = "live"
+            manager.store = SimpleNamespace(APP={"royale_emulator": "mumu"}, account="main")
+            context = ("main", "mumu", "manager.exe", "1")
+            manager.live_context.return_value = context
+            manager.source = manager.evidence = manager.review = None
+            manager.deck.currentData.return_value = HOG
+            manager.device.value.return_value = "cuda"
+            manager.device.currentText.return_value = "GPU"
+            with patch("gui_server.emu_setup.account_copy",
+                       return_value=({"emulator": "mumu"}, "manager.exe", {"index": "1"})), patch.object(
+                           ui, "analysis_command", return_value=("python", ["worker"])) as command:
+                try:
+                    ui.RoyaleModelManager.run(manager)
+                    self.assertTrue(command.call_args.kwargs["phone_feed"])
+                    self.assertIsNone(command.call_args.kwargs["mumu"])
+                    self.assertEqual(manager.feed_context, context)
+                    self.assertEqual(manager._phone_serial, ("mumu", "manager.exe", "1"))
+                    manager.worker.start.assert_called_once()
+                    manager.worker.closeWriteChannel.assert_not_called()
+                finally:
+                    if manager.session:
+                        manager.session.cleanup()
+
+    def test_setup_start_routes_current_selected_model(self):
+        with tracked_configs():
+            from qt_ui.screens.setup_wizard_dialog import SetupWizard
+            window = Mock()
+            window.royale_phone_selected.return_value = False
+            window.start_selected_royale_model.return_value = True
+            wizard = SimpleNamespace(data={"accounts": [{"id": "main", "emulator": "mumu",
+                                                         "game_mode": "royale", "link": "1"}]},
+                                     ctx=SimpleNamespace(window=window, store=SimpleNamespace(account="main")),
+                                     ready=lambda _: True, close_wizard=Mock())
+            SetupWizard.do(wizard, "start", "main")
+            window.start_selected_royale_model.assert_called_once()
+            window.account_action.assert_not_called()
+            wizard.close_wizard.assert_called_once()
+
     def test_visible_hand_is_not_complete_deck_verification(self):
         with tracked_configs():
             from royale.observation_contract import visible_hand_match
