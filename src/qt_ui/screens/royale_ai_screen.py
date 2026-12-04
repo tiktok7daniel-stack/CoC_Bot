@@ -44,6 +44,7 @@ class AiPicture(_Base):
         self.setMinimumSize(320, 560)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.img, self.img_t, self.d = None, 0.0, {}
+        self.frame_boxes, self.capture_age = None, None
         self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
 
     def _badge(self, p, ox, oy, w, h, iw, ih):
@@ -55,7 +56,10 @@ class AiPicture(_Base):
         if getattr(self, "preview", False):
             tag = f"{tr('ra_emulator_preview')} · {iw}x{ih}"
         trk = getattr(self, "tracker", None)
-        if trk is not None:
+        if self.frame_boxes is not None:
+            if self.frame_boxes:
+                tag += f" · YOLO {len(self.frame_boxes)}"
+        elif trk is not None:
             bot_boxes = trk.visible() if self.d.get("phase") == "battle" and trk.active() else []
             if bot_boxes:
                 tag += f" · YOLO {len(bot_boxes)}"
@@ -66,17 +70,24 @@ class AiPicture(_Base):
         p.setPen(QColor("#4ade80"))
         p.drawText(r, Qt.AlignCenter, tag)
 
-    def set_frame(self, img, ts=None, preview=False):
+    def set_frame(self, img, ts=None, preview=False, frame_boxes=None, frame_age=None):
         """A full-size picture straight from the bot's video; ts = the wall-clock time it arrived (6.9.17: the boxes
         are placed for THAT moment, so they sit on the units in the picture)."""
         self.img, self.live_t = img, time.monotonic()
         self.frame_ts = ts
         self.preview = preview
+        self.frame_boxes = frame_boxes
+        self.capture_age = frame_age
         self.snapshot = None
         self._n += 1
         if time.monotonic() - self._n_t >= 1.0:
             self.fps, self._n, self._n_t = self._n / (time.monotonic() - self._n_t), 0, time.monotonic()
         self.update()
+
+    def clear_live(self):
+        if self.img is not None:
+            self.img, self.snapshot = None, None
+            self.update()
 
     def _track(self, d):
         """Smooth tracking (5.95): each box is matched with the same unit in the last update (same name, nearest)
@@ -103,11 +114,12 @@ class AiPicture(_Base):
                         "w": x1 - x0, "h": y1 - y0, "vx": vx, "vy": vy, "t": now})
         self._boxes = new
 
-    def set_data(self, d, img_path):
+    def set_data(self, d, img_path, *, allow_snapshot=True):
         if (d or {}).get("t") != self.d.get("t"): self._track(d or {})
         self.d = d or {}
         self.img_path = img_path
-        self.use_snapshot()
+        if allow_snapshot:
+            self.use_snapshot()
         self.update()
 
     def use_snapshot(self):
@@ -130,6 +142,8 @@ class AiPicture(_Base):
             self._snapshot_key = (self.img_path, ft)
             self.snapshot = snapshot or {"boxes": [], "seen_t": ft}
             self.frame_ts = self.snapshot["seen_t"]
+            self.frame_boxes = None
+            self.capture_age = None
             self.update()
 
     @staticmethod
@@ -186,7 +200,8 @@ class AiPicture(_Base):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)  # the sharpest scaling (done by the graphics card)
         p.fillRect(self.rect(), QColor(TOKENS["void"]))
-        if self.img is None:
+        if self.img is None or (self.capture_age is not None
+                                and time.monotonic() - self.live_t + self.capture_age > .65):
             p.setPen(QColor(TOKENS["text"])); p.setFont(ui_font(11))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, tr("ra_none"))
             return
@@ -196,6 +211,17 @@ class AiPicture(_Base):
         ox, oy = (self.width() - w) / 2, (self.height() - h) / 2
         P = lambda x, y: QPointF(ox + x * w, oy + y * h)
         p.drawImage(QRectF(ox, oy, w, h), self.img)
+        if self.frame_boxes is not None:
+            p.setFont(ui_font(8, QFont.Bold))
+            for box in self.frame_boxes:
+                a, b, c, d = box["b"]
+                color = QColor({True: "#3fa9ff", False: "#ff4d4d", None: "#ffd166"}[box["m"]])
+                rect = QRectF(P(a, b), P(c, d))
+                p.setPen(QPen(color, 2))
+                p.drawRect(rect)
+                p.drawText(rect.topLeft() - QPointF(0, 3), _nice(box["n"]))
+            self._badge(p, ox, oy, w, h, iw, ih)
+            return
         if getattr(self, "preview", False):
             self._badge(p, ox, oy, w, h, iw, ih)
             return
@@ -368,11 +394,15 @@ class RoyaleAiScreen(Screen):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
         self.timer.start(40)                         # every look of the bot (its tracker data)
-        from ..live_video import LiveVideo
+        from ..live_video import LiveVideo, MuMuLiveVideo
         from ..live_tracker import LiveTracker
         self.video = LiveVideo()                    # the app's own copy of the game screen (5.91)
         self.tracker = LiveTracker(self.video)      # its own eyes + tracker on the pictures it shows (5.96)
         self.pic.tracker = self.tracker
+        self.mumu_video = MuMuLiveVideo()
+        self.mumu_tracker = LiveTracker(self.mumu_video, exact_frames=True)
+        self._mumu_seq = 0
+        self._showing_mumu = False
         self._txt = ""
         self.ftimer = QTimer(self)
         self.ftimer.setTimerType(Qt.PreciseTimer)
@@ -385,15 +415,30 @@ class RoyaleAiScreen(Screen):
 
     def frame_tick(self):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
-        if self.model_manager.analyzing or (not self.isVisible() and not popped):
-            self.video.stop(); self.tracker.stop()
+        if not self.isVisible() and not popped:
+            self.video.stop()
+            self.tracker.stop()
+            self.mumu_video.stop()
+            self.mumu_tracker.stop()
             return
-        if self.store.APP.get("royale_emulator") == "mumu":
-            # The legacy socket is shared. Preview requests are bound to this account.
-            self.video.stop(); self.tracker.stop()
-            self._use_snapshots(popped, preview_only=True)
+        mumu = self.store.APP.get("royale_emulator") == "mumu"
+        if mumu != self._showing_mumu:
+            self._showing_mumu = mumu
+            self.pic.clear_live()
+            if popped:
+                self._pop._pic.clear_live()
+        if mumu:
+            self.video.stop()
+            self.tracker.stop()
+            self._mumu_tick(popped)
             return
-        self.video.start(); self.tracker.start()
+        self.mumu_video.stop()
+        self.mumu_tracker.stop()
+        self.video.start()
+        if self.model_manager.analyzing:
+            self.tracker.stop()
+        else:
+            self.tracker.start()
         ts = None
         delay = self.tracker.sync_delay()
         if delay and self.video.buf and not self.video.hw and self.video.is_fresh():
@@ -411,9 +456,11 @@ class RoyaleAiScreen(Screen):
                 return
             self._seq, img = r
             ts = time.time() - max(0.0, time.monotonic() - self.video.arr_t)
+        self.pic.tracker = self.tracker
         self.pic.stream_fps = self.video.fps
         if self.isVisible(): self.pic.set_frame(img, ts)
         if popped:
+            self._pop._pic.tracker = self.tracker
             self._pop._pic.stream_fps = self.video.fps
             self._pop._pic.set_frame(img, ts)
         if self.isVisible() and time.monotonic() - self._vision_panel_t > 0.5:
@@ -423,10 +470,39 @@ class RoyaleAiScreen(Screen):
                 self._txt = txt
                 self.panel.setText(txt)
 
-    def _use_snapshots(self, popped, preview_only=False):
+    def _mumu_tick(self, popped):
+        panes = ([self.pic] if self.isVisible() else []) + ([self._pop._pic] if popped else [])
+        if self.mumu_video.start(self.store.APP, self.store.account):
+            self._mumu_seq = 0
+            for pane in panes:
+                pane.clear_live()
+        # The model worker or the bot already provides vision when active.
+        bot_seen = float(self.pic.d.get("seen_t") or 0)
+        use_eyes = not self.model_manager.analyzing and (
+            self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
+        if use_eyes:
+            self.mumu_tracker.start()
+        else:
+            self.mumu_tracker.stop()
+        if not self.mumu_video.is_fresh():
+            for pane in panes:
+                pane.clear_live()
+            return
+        delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
+        sample = self.mumu_video.picture(self._mumu_seq, delay)
+        if sample is None:
+            return
+        self._mumu_seq, image, age = sample
+        boxes = self.mumu_tracker.boxes_for(self._mumu_seq) if use_eyes else ()
+        for pane in panes:
+            pane.tracker = self.mumu_tracker
+            pane.stream_fps = self.mumu_video.fps
+            pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
+
+    def _use_snapshots(self, popped):
         now = time.monotonic()
         account = self.store.account
-        if (account and (preview_only or not self.video.is_fresh())
+        if (account and not self.video.is_fresh()
                 and not self._preview_pending and now >= self._preview_at):
             self._preview_pending = True
             self._preview_at = now + 0.5
@@ -435,7 +511,7 @@ class RoyaleAiScreen(Screen):
             def display(data):
                 self._preview_pending = False
                 if (not data or account != self.store.account
-                        or (not preview_only and self.video.is_fresh())):
+                        or self.store.APP.get("royale_emulator") == "mumu" or self.video.is_fresh()):
                     return
                 image = QImage.fromData(data, "PNG")
                 if image.isNull():
@@ -496,17 +572,19 @@ class RoyaleAiScreen(Screen):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if not self.isVisible() and not popped and not force: return
         p = self._path()
+        allow_snapshot = self.store.APP.get("royale_emulator") != "mumu"
         try: mt = p.stat().st_mtime
         except OSError:
-            self.pic.set_data({"phase": "none"}, p.with_suffix(".jpg")); self.panel.setText(tr("ra_none")); return
+            self.pic.set_data({"phase": "none"}, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot); self.panel.setText(tr("ra_none")); return
         stamp = (p, mt)
         if stamp == self._mtime and not force: return
         try: d = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, ValueError): return
         self._mtime = stamp
         if d.get("phase") == "battle" and time.time() - d.get("t", 0) > 8: d["phase"] = "stale"
-        self.tracker.feed(d.get("dets"), d.get("seen_t"))   # every unit the bot's eyes found, timed (5.97)
-        self.pic.set_data(d, p.with_suffix(".jpg"))
+        if allow_snapshot:
+            self.tracker.feed(d.get("dets"), d.get("seen_t"))   # every unit the bot's eyes found, timed (5.97)
+        self.pic.set_data(d, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot)
         if self.isVisible() and time.monotonic() - getattr(self, "_txt_t", 0) > 0.25:
             self._txt_t = time.monotonic()
             txt = self.text(d)
@@ -514,11 +592,11 @@ class RoyaleAiScreen(Screen):
                 self._txt = txt
                 self.panel.setText(txt)
         if popped:
-            self._pop._pic.set_data(d, p.with_suffix(".jpg"))
+            self._pop._pic.set_data(d, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot)
 
     def text(self, d):
         if d.get("phase") != "battle" or time.time() - float(d.get("t", 0)) > 8:
-            trk = self.tracker
+            trk = self.mumu_tracker if self._showing_mumu else self.tracker
             state = getattr(trk, "local_state", "waiting")
             boxes = getattr(trk, "local_boxes", [])
             out = [f"<b>{tr('ra_live_vision')}</b>"]

@@ -50,8 +50,10 @@ class LiveTracker:
     HIGH = 0.35
     LOW = 0.22
 
-    def __init__(self, video=None):
+    def __init__(self, video=None, *, exact_frames=False):
         self.video = video
+        self.exact_frames = exact_frames
+        self._frame_boxes = {}
         self.tracks = []
         self._ids = count(1)
         self.local_tracker = LiveTracker() if video is not None else None
@@ -78,6 +80,10 @@ class LiveTracker:
 
     def stop(self):
         self._want = False
+
+    def boxes_for(self, frame_seq):
+        with self._lock:
+            return self._frame_boxes.get(frame_seq, ())
 
     def _vision_loop(self):
         """Latest-frame-only fallback; it yields to bot detections and never queues stale screenshots."""
@@ -135,11 +141,16 @@ class LiveTracker:
                     if a >= c or b0 >= d:
                         continue
                     if conf >= self.HIGH:
-                        boxes.append({"n": unit, "c": float(conf), "b": b})
+                        boxes.append({"n": unit, "m": mine, "c": float(conf), "b": b})
                     found.append([unit, mine, (a + c) / 2, (b0 + d) / 2, float(conf), c - a, d - b0])
                 captured_at = time.time() - max(0.0, time.monotonic() - _decoded_t)
                 self.local_tracker.feed(found[:50], captured_at)
                 self.local_boxes = boxes[:50]
+                if self.exact_frames:
+                    with self._lock:
+                        self._frame_boxes[frame_seq] = tuple(self.local_boxes)
+                        if len(self._frame_boxes) > 18:
+                            del self._frame_boxes[next(iter(self._frame_boxes))]
                 self.local_state = "ready"
                 self._local_t = time.time()
                 cost_ms = (time.perf_counter() - t0) * 1000

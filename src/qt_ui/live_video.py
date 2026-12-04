@@ -5,7 +5,7 @@ CUDA) — so the picture runs at the emulator's own rate (up to 120 a second) an
 
 Only the newest picture is turned into an image (a slow moment skips pictures instead of falling behind).
 """
-import socket, struct, sys, threading, time
+import socket, struct, subprocess, sys, threading, time
 from collections import deque
 
 PORT = 27199
@@ -163,3 +163,100 @@ class LiveVideo:
                 if sock is not None:
                     try: sock.close()
                     except Exception: pass
+
+
+class MuMuLiveVideo(LiveVideo):
+    """One selected-instance capture shared by the embedded picture and its pop-out."""
+
+    def __init__(self):
+        super().__init__()
+        self.key = None
+        self.stop_event = None
+        self.frames = deque(maxlen=18)
+        self.sample = None
+
+    def start(self, app, account):
+        links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
+        key = account, app.get("mumu_path"), links.get(account)
+        changed = key != self.key
+        if changed:
+            self.stop()
+            self.key = key
+        if account and (self._thread is None or not self._thread.is_alive()):
+            self.stop_event = threading.Event()
+            self._thread = threading.Thread(target=self._capture, args=(dict(app), account, self.stop_event),
+                                            daemon=True, name="mumu-live-video")
+            self._thread.start()
+        return changed
+
+    def stop(self):
+        if self.stop_event is not None:
+            self.stop_event.set()
+        with self._buf_lock:
+            self.frames.clear()
+            self.sample = None
+
+    def is_fresh(self):
+        sample = self.sample
+        return sample is not None and time.monotonic() - sample[2] <= .65
+
+    def latest_array(self):
+        return self.sample if self.is_fresh() else None
+
+    def picture(self, last_seq, delay):
+        now = time.monotonic()
+        if not self.is_fresh():
+            return None
+        with self._buf_lock:
+            for seq, image, received in reversed(self.frames):
+                age = now - received
+                if delay <= age <= .65:
+                    return (seq, image, age) if seq != last_seq else None
+        return None
+
+    def _capture(self, app, account, stop):
+        from functools import partial
+        from PySide6.QtGui import QImage
+        from mumu_runtime import MuMuRuntime, choose_instance, find_manager
+        from royale.mumu_capture import capture_mumu, scrcpy_executable, scrcpy_frames
+
+        while not stop.is_set():
+            try:
+                manager = find_manager(app.get("mumu_path"))
+                links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
+                index = links.get(account)
+                if manager and not str(index).isdecimal():
+                    copy = choose_instance(MuMuRuntime(manager).instances(), account, index)
+                    index = copy["index"] if copy else None
+                if not manager or not str(index).isdecimal():
+                    raise RuntimeError("Link the Royale account to its MuMu instance in Setup.")
+                executable = scrcpy_executable()
+                if not executable:
+                    raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
+                stream = partial(scrcpy_frames, executable, None)
+                count, started = 0, time.monotonic()
+                for bgr, _, _, received in capture_mumu(
+                    manager, index, stop, self._status, None, 1 / 30,
+                    max_size=1280, stream=stream, screenshots=False,
+                ):
+                    if stop.is_set():
+                        return
+                    rgb = bgr[:, :, ::-1].copy()
+                    height, width = rgb.shape[:2]
+                    image = QImage(rgb.data, width, height, rgb.strides[0], QImage.Format_RGB888).copy()
+                    with self._buf_lock:
+                        if stop.is_set():
+                            return
+                        self.seq += 1
+                        self.sample = self.seq, rgb, received
+                        self.frames.append((self.seq, image, received))
+                    count += 1
+                    now = time.monotonic()
+                    if now - started >= 1:
+                        self.fps, count, started = count / (now - started), 0, now
+            except (OSError, RuntimeError, ImportError, subprocess.SubprocessError) as error:
+                self._status(str(error))
+            stop.wait(1)
+
+    def _status(self, message):
+        self.error = message

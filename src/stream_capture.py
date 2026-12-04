@@ -9,7 +9,7 @@ Works with any emulator, also when its window is minimized.
 scrcpy-server v1.24 (Apache 2.0, Genymobile) is pushed to /data/local/tmp and started with app_process.
 Safe: checked against a real ADB screenshot first and every few minutes; any problem -> the next way (window / ADB).
 """
-import socket, struct, sys, threading, time
+import secrets, socket, struct, subprocess, sys, tempfile, threading, time
 from pathlib import Path
 
 JAR = "scrcpy-server-v1.24.jar"
@@ -152,6 +152,8 @@ class Stream:
         self.frame = None            # newest decoded av.VideoFrame (converted to an array only when asked)
         self.frame_t = 0.0
         self.frames = 0
+        self.sample = None
+        self.relay = True
         self.size = None
         self.error = None
         self._arr, self._arr_of = None, None
@@ -193,6 +195,91 @@ class Stream:
         _relay_start()
         threading.Thread(target=self._loop, daemon=True, name="live-screen").start()
         return self
+
+    def start_mumu(self, jar, adb, serial, stop, max_size=1280):
+        """Start a read-only 4.1 stream on a private forwarded socket."""
+        import av  # noqa: F401
+
+        scid = f"{secrets.randbelow(0x7fffffff) + 1:08x}"
+        remote = f"/data/local/tmp/cf-live-{scid}.jar"
+        self.relay = False
+        self._mumu_adb = [str(adb), "-s", serial]
+        self._mumu_flags = {"creationflags": getattr(subprocess, "CREATE_NO_WINDOW", 0)}
+        self._mumu_port = self._mumu_process = self._mumu_log = None
+        self._mumu_call("push", str(jar), remote)
+        self._mumu_port = self._mumu_call("forward", "--no-rebind", "tcp:0", f"localabstract:scrcpy_{scid}")
+        self._mumu_log = tempfile.TemporaryFile()
+        self._mumu_process = subprocess.Popen(
+            self._mumu_adb + ["shell", f"CLASSPATH={remote}", "app_process", "/", "com.genymobile.scrcpy.Server",
+                              "4.1", f"scid={scid}", "log_level=warn", "tunnel_forward=true",
+                              "audio=false", "control=false", "video_codec=h264",
+                              "send_device_meta=false", "send_stream_meta=false", "send_frame_meta=false",
+                              "send_dummy_byte=true", f"max_size={max_size}", f"max_fps={self.max_fps}",
+                              f"video_bit_rate={self.bitrate}", "stay_awake=false",
+                              "clipboard_autosync=false", "cleanup=true"],
+            stdout=self._mumu_log, stderr=subprocess.STDOUT, **self._mumu_flags,
+        )
+        deadline = time.monotonic() + 8
+        while not stop.is_set() and time.monotonic() < deadline:
+            if self._mumu_process.poll() is not None:
+                self._mumu_log.seek(0)
+                raise ConnectionError(self._mumu_log.read(512).decode("utf-8", "replace").strip()
+                                      or "The selected MuMu scrcpy server exited")
+            try:
+                self.sock = socket.create_connection(("127.0.0.1", int(self._mumu_port)), timeout=.5)
+                if self._recv(1) != b"\x00":
+                    raise ConnectionError("Invalid scrcpy video handshake")
+            except OSError:
+                if self.sock is not None:
+                    self.sock.close()
+                    self.sock = None
+                stop.wait(.1)
+            else:
+                self.alive = True
+                threading.Thread(target=self._mumu_decode, daemon=True, name="mumu-live-screen").start()
+                return
+        raise ConnectionError("Selected MuMu did not open its video socket")
+
+    def _mumu_decode(self):
+        import av
+
+        # This is the raw H.264 mode used by the existing phone transport.
+        codec = av.CodecContext.create("h264", "r")
+        codec.options = {"flags": "low_delay"}
+        codec.thread_type = "NONE"
+        conn = self.sock
+        conn.settimeout(None)
+        try:
+            while self.alive:
+                data = conn.recv(65536)
+                if not data:
+                    raise ConnectionError("Selected MuMu video closed")
+                for packet in codec.parse(data):
+                    for frame in codec.decode(packet):
+                        self.frames += 1
+                        self.sample = self.frames, frame, time.monotonic()
+        except (OSError, av.FFmpegError) as error:
+            self.error = str(error)
+        finally:
+            self.close()
+
+    def _mumu_call(self, *args):
+        return subprocess.check_output(self._mumu_adb + list(args), timeout=8, stdin=subprocess.DEVNULL,
+                                       stderr=subprocess.STDOUT, **self._mumu_flags).decode().strip()
+
+    def close_mumu(self):
+        self.close()
+        if getattr(self, "_mumu_process", None) is not None:
+            if self._mumu_process.poll() is None:
+                self._mumu_process.terminate()
+            self._mumu_process.wait(timeout=3)
+        if getattr(self, "_mumu_log", None) is not None:
+            self._mumu_log.close()
+        if getattr(self, "_mumu_port", None):
+            try:
+                self._mumu_call("forward", "--remove", f"tcp:{self._mumu_port}")
+            except (OSError, subprocess.SubprocessError):
+                pass
 
     def _recv(self, n):
         buf = b""
@@ -274,6 +361,11 @@ class Stream:
 
     def close(self):
         self.alive = False
+        if not self.relay and self.sock is not None:
+            try:
+                self.sock.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
         for x in (self.sock, self.shell):
             try: x.close()
             except Exception: pass
