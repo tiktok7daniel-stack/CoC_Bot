@@ -12,6 +12,7 @@ EXTRA = {
     "ar": {
         "rm_readonly": "الموديل المختار للتحليل بس. افتح مدير الموديلات لتشغيله.",
         "rm_mumu_live": "MuMu · قراءة فقط",
+        "rm_live_unavailable": "الموديل أو الجهاز المحدد لا يدعم التحليل المباشر حاليًا. راجع مصدر الرؤية.",
         "su_mumu_advanced": "إعدادات MuMu المتقدمة",
         "rm_mumu_link": "اربط حساب Royale بنسخة MuMu من الإعدادات.",
         "su_err_no_royale": "Clash Royale الرسمية مش متثبّتة على نسخة MuMu دي.",
@@ -157,6 +158,7 @@ EXTRA = {
     "en": {
         "rm_readonly": "Analyze with the selected model from Model Manager.",
         "rm_mumu_live": "MuMu · read only",
+        "rm_live_unavailable": "Live analysis is not available for the selected model or device. Check Vision source.",
         "su_mumu_advanced": "Advanced MuMu settings",
         "rm_mumu_link": "Link this Royale account to a MuMu instance in Setup.",
         "su_err_no_royale": "Official Clash Royale is not installed on this MuMu instance.",
