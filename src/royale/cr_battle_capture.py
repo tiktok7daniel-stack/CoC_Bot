@@ -21,7 +21,8 @@ from royale.perception.towers import SUPPORT, FallenTowers
 from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
 from royale.perception.history import withdraw_plays
-from royale.perception.teams import TeamMarks
+from royale.perception.identity import SpawnIdentity
+from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
 
@@ -132,6 +133,8 @@ class OnceHud:
 
 
 class FarmerTelemetry(AutomaticTelemetry):
+    identities = None   # the detector's per-track identity votes, when the detector exposes them
+
     def __init__(self, supplement=None, opening_ocr=None, **options):
         super().__init__(OnceHud(supplement) if supplement is not None else None, opening_ocr, **options)
 
@@ -151,9 +154,25 @@ class FarmerTelemetry(AutomaticTelemetry):
             row["farmer_team_corrections"] = {str(track): enemy for track, enemy in changed.items()}
         return [replace(unit, enemy=changed[unit.track_id]) if unit.track_id in changed else unit for unit in units]
 
+    def _split_spawns(self, img, elapsed, units, row):
+        """A unit handed a lost, older identity on a fresh deploy clock gets its own (royale.perception.identity)."""
+        # The clock's own fill colour (red theirs, blue ours) outranks the HUD reader's team where it is clear.
+        clocks = [(colour > 0 if (colour := marker_colour(img, unit.box)) else unit.enemy, unit.box)
+                  for unit in self.supplement(img, row["frame"]) if unit.name == "clock" and unit.conf >= .5]
+        units, splits = self.spawns.update(elapsed, units, clocks, img.shape[1])
+        identities = self.identities() if self.identities is not None else {}
+        for track, _ in splits:
+            # The names voted so far belong to the unit the tracker lost, not to the newborn.
+            if track in identities:
+                identities[track].names.clear()
+        if splits:
+            row["farmer_spawn_splits"] = [list(split) for split in splits]
+        return units
+
     def reset(self):
         super().reset()
         self.team_marks = TeamMarks()
+        self.spawns = SpawnIdentity()
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
@@ -185,6 +204,8 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.now = elapsed
         if self.supplement is not None:
             units = self._corrected_teams(img, units, row)
+            # After the team corrections: a troop its badge shows ours never takes an opponent's clock.
+            units = self._split_spawns(img, elapsed, units, row)
             ours = {track for track, enemy in self.team_marks.teams.items() if not enemy}
             withdrawn = withdraw_plays(self.tracker, ours)
             if withdrawn:
@@ -276,6 +297,7 @@ def run_automatic(args, stop, update):
                 row["offline"] = args.source is not None
                 return super()._analyze(img, elapsed, row)
 
+        telemetry.identities = lambda: detector.ident
         analyzer = ScreenAnalysis(recognizer, neural=neural, detector=detector)
         if args.source:
             frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)
