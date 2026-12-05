@@ -13,7 +13,7 @@ import cv2
 # The external interpreter is selected by the model manager.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from clashai import neural_telemetry
+from clashai import battle, neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
 from royale.perception.unit_health import full_health
@@ -23,11 +23,17 @@ from royale.health import bar_fraction
 from royale.perception.history import withdraw_plays
 from royale.perception.identity import SpawnIdentity
 from royale.perception.teams import TeamMarks, marker_colour
-from royale.perception import timer as shared_timer
+from royale.perception import elixir as shared_elixir, timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
 
 
 _released_timer = neural_telemetry._visible_timer
+
+
+def visible_elixir(img):
+    """Own elixir from the meter's fill edge, kept inside the visible digit (royale.perception.elixir)."""
+    digit, _ = neural_telemetry._visible_elixir(cv2.resize(img, (1080, 2400), interpolation=cv2.INTER_LINEAR))
+    return shared_elixir.reconcile(shared_elixir.fill_level(img), digit)
 
 
 def visible_timer(frame):
@@ -283,6 +289,7 @@ class FarmerTelemetry(AutomaticTelemetry):
 
 def run_automatic(args, stop, update):
     neural_telemetry._visible_timer = visible_timer
+    battle.read_elixir = visible_elixir
     update(f"Vision runtime ready · {verify_models()}")
     policy = CrBotPolicy(args.policy_device)
     hud_worker = LevelHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()
