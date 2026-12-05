@@ -42,7 +42,8 @@ class ModelManagerLayoutTests(unittest.TestCase):
             manager = Mock(phone_feed=False, info=QLabel())
             view = SimpleNamespace(_native_training=job, _native_thread=Mock(),
                                    model_manager=manager, panel=QLabel(), isVisible=lambda: False,
-                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock())
+                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(),
+                                   session_active=lambda: True, preview=SimpleNamespace(isChecked=lambda: False))
             view._native_thread.is_alive.return_value = False
             RoyaleAiScreen.frame_tick(view)
             self.assertIsNone(view._native_training)
@@ -67,10 +68,55 @@ class ModelManagerLayoutTests(unittest.TestCase):
 
             view = SimpleNamespace(model_manager=SimpleNamespace(phone_feed=True, stopping=True, analyzing=True),
                                    isVisible=lambda: False, video=Mock(), tracker=Mock(),
-                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock())
+                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock(),
+                                   session_active=lambda: True, preview=SimpleNamespace(isChecked=lambda: False))
             RoyaleAiScreen.frame_tick(view)
             view.mumu_video.stop.assert_called_once()
             view._mumu_tick.assert_not_called()
+
+    def test_nothing_watches_the_game_until_start(self):
+        """6.9.64: idle = no video, no YOLO; preview = video only; a started session = Live + AI."""
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            def view(**manager):
+                values = dict(phone_feed=False, stopping=False, analyzing=False, _auto_pending=False, autoplay=None)
+                values.update(manager)
+                v = SimpleNamespace(model_manager=SimpleNamespace(**values), isVisible=lambda: True,
+                                    video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(),
+                                    _mumu_tick=Mock(), pic=Mock(d={"phase": "none"}), panel=QLabel(), _live_on=True,
+                                    preview=SimpleNamespace(isChecked=lambda: False), _private_source=lambda: True,
+                                    _showing_mumu=True)
+                v.session_active = lambda: RoyaleAiScreen.session_active(v)
+                return v
+
+            idle = view()
+            RoyaleAiScreen.frame_tick(idle)
+            idle._mumu_tick.assert_not_called()                   # no stream, no tracker
+            idle.mumu_video.stop.assert_called_once()
+            idle.mumu_tracker.stop.assert_called_once()
+            self.assertFalse(idle._live_on)
+            from qt_ui.i18n import tr
+            self.assertEqual(idle.panel.text(), tr("ra_idle"))     # says why nothing moves
+
+            preview = view()
+            preview.preview = SimpleNamespace(isChecked=lambda: True)
+            RoyaleAiScreen.frame_tick(preview)
+            preview._mumu_tick.assert_called_once()                # the picture only ...
+            self.assertTrue(preview._preview_only)                 # ... and _mumu_tick keeps YOLO off for it
+
+            for started in (dict(analyzing=True), dict(_auto_pending=True),
+                            dict(autoplay=SimpleNamespace(running=True))):
+                with self.subTest(**{k: str(v) for k, v in started.items()}):
+                    live = view(**started)
+                    RoyaleAiScreen.frame_tick(live)
+                    live._mumu_tick.assert_called_once()
+                    self.assertFalse(live._preview_only)
+
+            bot = view()                                           # the Original bot is running: its look is fresh
+            bot.pic.d = {"phase": "battle", "t": __import__("time").time()}
+            RoyaleAiScreen.frame_tick(bot)
+            bot._mumu_tick.assert_called_once()
 
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():

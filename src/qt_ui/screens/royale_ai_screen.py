@@ -403,6 +403,10 @@ class RoyaleAiScreen(Screen):
         pop = IconButton("expand", "rl_popout", kind="go", size=14)
         pop.clicked.connect(self.pop_out)
         top.addWidget(pop)
+        # 6.9.64: nothing watches the game until Start. This shows the emulator picture only (no AI) on request.
+        self.preview = IconButton("eye", "ra_preview", size=14, tip_key="ra_preview_tip")
+        self.preview.setCheckable(True)
+        top.addWidget(self.preview)
         top.addStretch(1)
         self.root.addLayout(top)
         self.model_manager = RoyaleModelManager(self.store)
@@ -442,6 +446,8 @@ class RoyaleAiScreen(Screen):
         self.ftimer.timeout.connect(self.frame_tick)
         self.ftimer.start(16)                        # Display at most about 60 pictures a second.
         self._seq = 0
+        self._live_on = True                        # the first idle tick clears the picture once
+        self._preview_only = False
         self._vision_panel_t = 0.0
         self._preview_pending = False
         self._preview_at = 0.0
@@ -454,6 +460,18 @@ class RoyaleAiScreen(Screen):
         # keeps its own view there
         return (app.get("royale_emulator") == "mumu" or app.get("royale_live_source") in {"usb", "wifi"}
                 or (imported and app.get("royale_emulator") in ("ldplayer", "bluestacks")))
+
+    def session_active(self):
+        """True only while something the user started is running: a model session (analysis, auto play being
+        prepared or running, Native Training Camp) or the Original bot (its look file is fresh). Idle = no video, no
+        YOLO, no CPU/GPU spent on a game nobody asked to watch."""
+        manager = self.model_manager
+        if manager.analyzing or manager._auto_pending or getattr(self, "_native_training", None) is not None:
+            return True
+        if manager.autoplay is not None and manager.autoplay.running:
+            return True
+        seen = self.pic.d.get("t") if isinstance(self.pic.d, dict) else None
+        return isinstance(seen, (int, float)) and 0 <= time.time() - seen <= 8
 
     def frame_tick(self):
         training = getattr(self, "_native_training", None)
@@ -477,6 +495,22 @@ class RoyaleAiScreen(Screen):
             self.model_manager.stop_analysis()
         # A stopping worker still owns its feed until QProcess finishes. Do
         # not restart capture while the toolbar is returning to Royale Home.
+        active = self.session_active()
+        self._preview_only = not active and self.preview.isChecked()
+        if not active and not self._preview_only:
+            if self._live_on:                            # went idle: stop everything once, show the idle hint
+                self._live_on = False
+                self.pic.clear_live()
+                if popped:
+                    self._pop._pic.clear_live()
+                self._txt = tr("ra_idle")
+                self.panel.setText(self._txt)
+            self.video.stop()
+            self.tracker.stop()
+            self.mumu_video.stop()
+            self.mumu_tracker.stop()
+            return
+        self._live_on = True
         if ((self.model_manager.stopping and self.model_manager.analyzing)
                 or (not self.isVisible() and not popped and not self.model_manager.phone_feed)):
             self.video.stop()
@@ -498,7 +532,7 @@ class RoyaleAiScreen(Screen):
         self.mumu_video.stop()
         self.mumu_tracker.stop()
         self.video.start()
-        if self.model_manager.analyzing:
+        if self.model_manager.analyzing or self._preview_only:
             self.tracker.stop()
         else:
             self.tracker.start()
@@ -544,7 +578,7 @@ class RoyaleAiScreen(Screen):
             self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity,
                                                  self.mumu_video.phone_info)
         bot_seen = float(self.pic.d.get("seen_t") or 0)
-        use_eyes = not self.model_manager.phone_feed and (
+        use_eyes = not self.model_manager.phone_feed and not self._preview_only and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
         phone = self.mumu_video.phone_capture
         overlays = not phone or self.store.APP.get("royale_phone_overlays", True)
