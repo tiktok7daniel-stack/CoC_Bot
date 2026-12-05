@@ -156,6 +156,11 @@ class AdbTaps:
             self.size = (min(w, h), max(w, h))
         return self.size
 
+    def tap(self, point):
+        """One tap at a frame fraction (menus: Training Camp, OK)."""
+        w, h = self.display_size()
+        self._call("input", "tap", str(round(point[0] * (w - 1))), str(round(point[1] * (h - 1))))
+
     def __call__(self, card_at, target):
         w, h = self.display_size()
         cx, cy = round(card_at[0] * (w - 1)), round(card_at[1] * (h - 1))

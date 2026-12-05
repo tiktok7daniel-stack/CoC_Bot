@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy
+from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QSpinBox, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
@@ -45,6 +45,22 @@ class RoyaleModelManager(GlassCard):
         self.player = CrBotPlayer(self._no_input)
         self.dry_run = QCheckBox(tr("rm_crbot_dry"))
         self.dry_run.setToolTip(tr("rm_crbot_dry_tip"))
+        # 6.9.62: one button - lobby -> Training Camp -> the model plays -> result -> again (royale.autoplay)
+        self.auto_button = IconButton("play", "rm_autoplay", kind="go")
+        self.auto_button.setToolTip(tr("rm_autoplay_tip"))
+        self.auto_matches = QSpinBox()
+        self.auto_matches.setRange(1, 50)
+        self.auto_matches.setValue(3)
+        self.auto_matches.setSuffix(" " + tr("rm_autoplay_battles"))
+        self.auto_status = label("", "sub", wrap=True)
+        self.auto_status.setTextFormat(Qt.PlainText)
+        self.autoplay = None
+        self._auto_text = ""
+        self._auto_pending = False
+        self._latest_frame = None
+        self._auto_timer = QTimer(self)
+        self._auto_timer.setInterval(300)
+        self._auto_timer.timeout.connect(self._autoplay_tick)
         self.status = label("", "sub", wrap=True)
         self.status.setTextFormat(Qt.PlainText)
         self.decision = label("", "sub", wrap=True)
@@ -108,7 +124,10 @@ class RoyaleModelManager(GlassCard):
         plays_row.addWidget(self.plays)
         plays_row.addWidget(self.dry_run)
         plays_row.addStretch(1)
+        plays_row.addWidget(self.auto_matches)
+        plays_row.addWidget(self.auto_button)
         self.add(plays_row)
+        self.add(self.auto_status)
         cards = QGridLayout()
         cards.setVerticalSpacing(6)
         for index in range(8):
@@ -146,6 +165,7 @@ class RoyaleModelManager(GlassCard):
         self.dry_run.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_dry_run")))
         self.player.dry_run = self.dry_run.isChecked()
         self.dry_run.toggled.connect(self.toggle_dry_run)
+        self.auto_button.clicked.connect(self.start_autoplay)
         QApplication.instance().aboutToQuit.connect(self.shutdown)
         on_lang(self.describe_model)
         self.select_model()
@@ -364,6 +384,10 @@ class RoyaleModelManager(GlassCard):
         self.plays.setEnabled(cr_bot and live)
         self.dry_run.setVisible(cr_bot)
         self.dry_run.setEnabled(cr_bot and live)
+        auto_running = self.autoplay is not None and self.autoplay.running
+        for control in (self.auto_button, self.auto_matches):
+            control.setVisible(cr_bot)
+            control.setEnabled(cr_bot and live and runnable and not auto_running and not self._auto_pending)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -470,13 +494,13 @@ class RoyaleModelManager(GlassCard):
         self.feed_context = context if phone_feed else None
         self.player.reset()
         self.player.dispatch, self.player.enabled = self._no_input, False
-        if phone_feed and self.plays.isChecked():
+        if phone_feed and (self.plays.isChecked() or self._auto_pending):
             try:
                 if context[1] == "mumu":
                     dispatch = device_input("mumu", manager=expected_identity[1], index=expected_identity[2])
                 else:
                     dispatch = device_input(context[1], serial=context[2])
-                self.player.dispatch, self.player.enabled = dispatch, True
+                self.player.dispatch, self.player.enabled = dispatch, not self._auto_pending
             except (OSError, RuntimeError, ValueError) as error:
                 self.decision.setText(f"{tr('rm_crbot_no_input')}: {error}"[:200])
         self.phone_boxes.clear()
@@ -502,6 +526,9 @@ class RoyaleModelManager(GlassCard):
         seq, rgb, received = sample
         last_seq, last_time = self._phone_sent
         h, w = rgb.shape[:2]
+        if self.autoplay is not None and self.autoplay.running:
+            from royale.android_phone import viewport_bounds
+            self._latest_frame = rgb, received, viewport_bounds(info, w, h) if info else None
         if seq == last_seq or received - last_time < .245 or w >= h:
             return
         self._phone_sent = seq, received
@@ -596,7 +623,67 @@ class RoyaleModelManager(GlassCard):
     def analyzing(self):
         return self.worker.state() != QProcess.NotRunning
 
+    # ------------------------------------------------------------------------------------------------ auto play
+    def start_autoplay(self):
+        """The one button: start CR-Bot Live (if needed) with its input, then the menu loop."""
+        if self.autoplay is not None and self.autoplay.running:
+            return
+        self._auto_pending = True
+        self.auto_status.setText(tr("rm_autoplay_starting"))
+        if self.worker.state() == QProcess.NotRunning:
+            self.run()
+        elif self.player.dispatch is self._no_input:
+            self.auto_status.setText(tr("rm_autoplay_restart"))
+            self._auto_pending = False
+            return
+        if not self.phone_feed or self.player.dispatch is self._no_input:
+            self._auto_pending = False
+            self.auto_status.setText(tr("rm_autoplay_no_device"))
+            self.refresh_controls()
+            return
+        from royale.autoplay import MatchLoop, read_words
+        from royale.eyes import in_battle
+        from royale.screen_geometry import Geometry
+
+        def frames():
+            return self._latest_frame
+
+        def dry():
+            sample = self._latest_frame
+            if self.player.dry_run or sample is None:
+                return True
+            rgb, _t, viewport = sample
+            geometry = Geometry(rgb.shape[1], rgb.shape[0], viewport)
+            return not geometry.supported or not geometry.profile.verified
+
+        def report(text):
+            self._auto_text = text
+
+        def mark(point, is_dry):
+            self.player.marks.append((self.player.clock(), point, point, is_dry))
+
+        self.player.enabled = False
+        self.autoplay = MatchLoop(frames, read_words, self.player.dispatch.tap, in_battle, self.player,
+                                  matches=self.auto_matches.value(), dry=dry, report=report, mark=mark)
+        self._latest_frame = None
+        self.autoplay.start()
+        self._auto_pending = False
+        self._auto_timer.start()
+        self.refresh_controls()
+
+    def _autoplay_tick(self):
+        if self._auto_text:
+            self.auto_status.setText(self._auto_text)
+        if self.autoplay is None or not self.autoplay.running:
+            self._auto_timer.stop()
+            self.refresh_controls()
+
+    def stop_autoplay(self):
+        if self.autoplay is not None:
+            self.autoplay.stop(tr("rm_stopped"))
+
     def stop_analysis(self):
+        self.stop_autoplay()
         if self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True

@@ -1,0 +1,216 @@
+"""
+One-button auto play on the Live device: lobby -> menu -> Training Camp -> battle (the MODEL plays) -> result -> again.
+
+The loop only navigates; inside a battle it never taps. Whichever model is selected plays through its own battle player
+(today CR-Bot: royale.crbot_play.CrBotPlayer fed by the worker's proposals), so a future model plugs in by providing a
+battle player - the menus, safety rules and match counting stay here.
+
+Every screen is recognised from the words on it (OCR), so the buttons are found wherever the screen size puts them;
+the only button without words, the lobby menu (three dots / lines at the top right), is placed with the top-anchored
+layout of royale.screen_geometry's measured profile.
+
+Safety (same rules as the Original bot, royale.game.NEVER):
+  - Training Camp only: battles against the game's trainer, no trophies, nothing spent
+  - a word button (OK, Battle, ...) is never pressed while the middle of the screen shows a NEVER word (gems, buy,
+    offer, log out, ...): the loop stops (the lobby's tab bar "Shop" and the top resource bar are not the middle)
+  - a screen it does not know for UNKNOWN_LIMIT seconds stops the loop with a message (never random taps)
+  - dry run (the user's switch, or a layout not verified on a device yet): every tap is computed, shown and drawn,
+    nothing is sent
+  - stop() ends it at once (the Stop button); the battle player is switched off with it
+"""
+import threading, time
+
+UNKNOWN_LIMIT = 25.0        # s on screens it does not recognise before it gives up
+BATTLE_START_LIMIT = 45.0   # s from Training Camp's battle button to the battle
+BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
+STEP = 0.8                  # s between two looks at the screen when navigating
+
+NEVER = ("gem", "buy", "purchase", "speed up", "open now", "open for", "skip", "pass royale", "offer", "shop", "$", "€",
+         "subscribe", "upgrade now", "log out", "logout", "exit game", "quit")
+MENU_WORDS = ("training camp", "battle log", "leaderboards", "settings", "tv royale", "news")
+
+
+def find_word(words, *names, y_min=0.0, y_max=1.0):
+    """Centre (x, y) of the first word that is or starts with one of names, inside y_min..y_max (frame fractions)."""
+    for text, x0, y0, x1, y1, _conf in words:
+        t = text.strip().lower()
+        cy = (y0 + y1) / 2
+        if y_min <= cy <= y_max and any(t == n or t.startswith(n) for n in names):
+            return (x0 + x1) / 2, cy
+    return None
+
+
+def risky(words, top=0.1, bottom=0.88):
+    """A NEVER word in the middle of the screen (popups, offers) - not the tab bar or the resource bar."""
+    return any(any(n in text.lower() for n in NEVER) for text, x0, y0, x1, y1, _c in words
+               if top <= (y0 + y1) / 2 <= bottom)
+
+
+def menu_button(width, height, viewport=None):
+    """The lobby menu (top right, no words). The Original bot taps (0.93, 0.10) of 720x1280; the top bar is anchored to
+    the top and scales with the width, so it keeps 0.93 of the width and 128/720 of the width from the top."""
+    x0, y0, x1, y1 = viewport or (0, 0, width, height)
+    vw = x1 - x0
+    return (x0 + 0.93 * vw) / width, (y0 + 0.10 * 1280 / 720 * vw) / height
+
+
+def read_words(rgb):
+    """[(text, x0, y0, x1, y1, conf)] frame fractions: PaddleOCR (the bot's reader), else utils.ocr_boxes."""
+    import cv2
+    h, w = rgb.shape[:2]
+    small = cv2.resize(rgb, (w // 2, h // 2), interpolation=cv2.INTER_AREA) if w > 1300 else rgb
+    try:
+        import paddle_ocr
+        if paddle_ocr.available():
+            return [b for b in paddle_ocr.read(small) if b[5] > 0.4]
+    except (ImportError, OSError, RuntimeError):
+        pass
+    import utils
+    return [b for b in utils.ocr_boxes(small) if b[5] > 0.4]
+
+
+class MatchLoop:
+    """frames() -> (rgb, received monotonic, viewport or None) of the newest Live frame, or None
+    words(rgb) -> OCR words;  tap(point) -> one tap at a frame fraction;  in_battle(rgb) -> bool
+    battle_player: object with .enabled (switched on only while a battle runs)
+    dry() -> True when taps must not be sent;  report(text) -> status line for the UI
+    mark(point) -> draw a planned / sent tap on the Live picture"""
+
+    def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
+                 report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep):
+        self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
+        self.player, self.matches, self.dry, self.report, self.mark = battle_player, matches, dry, report, mark
+        self.clock, self.sleep = clock, sleep
+        self.stop_event = threading.Event()
+        self.done = 0
+        self.state = "idle"
+        self.reason = ""
+        self._thread = None
+
+    # ------------------------------------------------------------------------------------------------ control
+    def start(self):
+        self.stop_event.clear()
+        self._thread = threading.Thread(target=self.run, daemon=True, name="royale-autoplay")
+        self._thread.start()
+
+    def stop(self, reason="stopped"):
+        self.reason = self.reason or reason
+        self.stop_event.set()
+        self.player.enabled = False
+
+    @property
+    def running(self):
+        return self._thread is not None and self._thread.is_alive()
+
+    # ------------------------------------------------------------------------------------------------ helpers
+    def _look(self):
+        sample = self.frames()
+        if sample is None:
+            return None, ()
+        rgb = sample[0]
+        return sample, (self.words(rgb) if not self.in_battle(rgb) else ())
+
+    def _press(self, point, what):
+        dry = self.dry()
+        self.mark(point, dry)
+        if dry:
+            self.report(f"DRY · would tap {what} at ({point[0]:.2f}, {point[1]:.2f})")
+            return
+        self.report(f"tap {what}")
+        self.tap_point(point)
+
+    def _say(self, state, text):
+        self.state = state
+        self.report(f"{self.done}/{self.matches} · {text}")
+
+    # ------------------------------------------------------------------------------------------------ loop
+    def run(self):
+        unknown_since = None
+        battle_t = asked_t = None
+        try:
+            while not self.stop_event.is_set():
+                sample, words = self._look()
+                now = self.clock()
+                if sample is None:
+                    self._say("waiting", "waiting for the Live picture")
+                    self.sleep(STEP)
+                    continue
+                rgb, _received, viewport = sample
+                if self.in_battle(rgb):
+                    unknown_since = asked_t = None
+                    if battle_t is None:
+                        battle_t = now
+                        self.player.enabled = True
+                        self._say("battle", "battle · the model plays")
+                    elif now - battle_t > BATTLE_LIMIT:
+                        self.stop("the battle did not end in time")
+                        break
+                    self.sleep(0.5)
+                    continue
+                if battle_t is not None:                       # the battle just ended
+                    battle_t = None
+                    self.player.enabled = False
+                    self.done += 1
+                    self._say("result", "battle over")
+                    if self.done >= self.matches:
+                        self.reason = f"done · {self.done} battles"
+                        break
+                if asked_t is not None and now - asked_t > BATTLE_START_LIMIT:
+                    self.stop("Training Camp did not start a battle")
+                    break
+                step = self._navigate(words, rgb.shape[1], rgb.shape[0], viewport)
+                if step:
+                    unknown_since = None
+                    if step == "battle asked":
+                        asked_t = asked_t or now
+                elif unknown_since is None:
+                    unknown_since = now
+                elif now - unknown_since > UNKNOWN_LIMIT:
+                    self.stop("an unknown screen: open the lobby (Battle tab) and press Start again")
+                    break
+                self.sleep(STEP * (3 if self.dry() else 1))
+        finally:
+            self.player.enabled = False
+            self.state = "stopped"
+            self.report(f"{self.done}/{self.matches} · {self.reason or 'stopped'}")
+
+    def _refuse(self):
+        self.stop("a popup with gems / buy / offer words: not touched")
+        return "stopped"
+
+    def _navigate(self, words, width, height, viewport):
+        """One step through the menus. -> what was done, or None for a screen it does not know."""
+        menu_open = sum(1 for n in MENU_WORDS if find_word(words, n)) >= 2
+        camp = find_word(words, "training camp", y_max=0.9)
+        if menu_open and camp:
+            self._say("menu", "menu open · Training Camp")
+            self._press(camp, "Training Camp")
+            return "menu"
+        if menu_open:                                      # the menu without Training Camp: close it, never guess
+            self._say("menu", "Training Camp not in the menu · closing it")
+            self._press(menu_button(width, height, viewport), "the menu button")
+            return "menu"
+        if find_word(words, "training camp", "training", y_max=0.4) or find_word(words, "trainer", y_max=0.6):
+            go = find_word(words, "battle", "play", "start", "fight", "ok", "yes", y_min=0.3)
+            if go and risky(words):
+                return self._refuse()
+            if go:
+                self._say("camp", "Training Camp · its battle button")
+                self._press(go, "Training Camp battle")
+                return "battle asked"
+        lobby = find_word(words, "battle", y_min=0.55, y_max=0.92)
+        if lobby:
+            self._say("lobby", "lobby · opening the menu")
+            self._press(menu_button(width, height, viewport), "the menu (top right)")
+            return "lobby"
+        ok = find_word(words, "ok", "continue", "tap to continue", "close", y_min=0.5)
+        if ok and risky(words):
+            return self._refuse()
+        if ok:
+            self._say("result", "result / popup · OK")
+            self._press(ok, "OK")
+            return "ok"
+        if any(text.lower().startswith("you got") for text, *_ in words):
+            self._press((0.5, 0.85), "continue")
+            return "ok"
+        return None

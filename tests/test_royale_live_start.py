@@ -39,7 +39,7 @@ class LiveStartTests(unittest.TestCase):
             worker.bytesToWrite.return_value = 0
             manager = SimpleNamespace(phone_feed=True, stopping=False, worker=worker,
                                       feed_context=context, live_context=lambda: context,
-                                      _phone_serial=source, _phone_sent=(0, 0), _phone_times={},
+                                      _phone_serial=source, _phone_sent=(0, 0), _phone_times={}, autoplay=None,
                                       stop_analysis=Mock())
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
             RoyaleModelManager.offer_phone_frame(manager, frame, source)
