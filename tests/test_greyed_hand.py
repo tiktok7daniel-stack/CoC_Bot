@@ -12,7 +12,7 @@ try:
 except ImportError:                      # pragma: no cover - opencv is optional on bare runners
     cv2 = None
 if cv2 is not None:
-    from royale.greyed_hand import GreyedHand, NextPreview
+    from royale.perception.hand import GreyedHand, NextPreview
 
 
 @dataclass

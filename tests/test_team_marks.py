@@ -11,7 +11,7 @@ try:
 except ImportError:                      # pragma: no cover - opencv is optional on bare runners
     cv2 = None
 if cv2 is not None:
-    from royale.team_marks import TeamMarks
+    from royale.perception.teams import TeamMarks
 
 BLUE, RED = (230, 120, 20), (30, 30, 220)
 BADGE = (250, 665, 285, 705)             # 1080x2400 frame: at the head of the troop below

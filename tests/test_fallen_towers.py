@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from royale.fallen_towers import FallenTowers
+from royale.perception.towers import FallenTowers
 
 ALIVE = [4424, None, 4424, 4032, None, 4032]
 GONE = [None, 7032, 4424, 4032, None, 4032]

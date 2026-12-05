@@ -17,7 +17,7 @@ try:
 except ImportError:                      # pragma: no cover - the runtime exists only on the user's PC
     _load_upstream = None
 if _load_upstream is not None:
-    from royale.full_health import full_health
+    from royale.perception.unit_health import full_health
 else:                                    # pragma: no cover
     full_health = None
 

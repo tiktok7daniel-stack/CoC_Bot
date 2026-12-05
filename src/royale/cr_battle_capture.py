@@ -16,34 +16,21 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clashai import neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
-from royale.full_health import full_health
-from royale.fallen_towers import SUPPORT, FallenTowers
-from royale.greyed_hand import REFERENCES, GreyedHand, NextPreview
+from royale.perception.unit_health import full_health
+from royale.perception.towers import SUPPORT, FallenTowers
+from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
-from royale.team_marks import TeamMarks
+from royale.perception.history import withdraw_plays
+from royale.perception.teams import TeamMarks
+from royale.perception import timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
 
 
-# Digits of the countdown on the 1080x2400 reading frame, below the "Time left:" label.
-TIMER_DIGITS = (slice(56, 108), slice(934, 1053))
 _released_timer = neural_telemetry._visible_timer
 
 
 def visible_timer(frame):
-    """The released readers, plus the fixed timer position when their locator finds nothing (narrow 1:11)."""
-    from cr_bot.vision import timer
-
-    original, expert, overtime = _released_timer(frame)
-    if timer.parse_time_left_s(original) or timer.parse_time_left_s(expert):
-        return original, expert, overtime
-    crop = frame[TIMER_DIGITS]
-    digits = re.sub(r"[^0-9]", "", timer.read_number_from_roi(
-        crop, timer.EXPERT_TEMPLATES, semicolon=True, digit_mode="timer") or "")
-    # Exactly M SS; the countdown tracker still has to find it consistent with the frames around it.
-    if not re.fullmatch(r"[0-3][0-5][0-9]", digits):
-        return original, expert, overtime
-    text = f"{digits[0]}:{digits[1:]}"
-    return text, text, bool(timer._measure_timer_text_red_ratio(crop) >= 0.35)
+    return shared_timer.visible_timer(frame, _released_timer)
 
 
 def corroborate_timer(img, executable):
@@ -95,16 +82,16 @@ class ReviewedScreenCountdown(ObservedCountdown):
 
 
 class LevelHud(KataHud):
-    """KataCR HUD worker that also reports troop level badges (royale.katacr_levels)."""
+    """KataCR HUD worker that also reports troop level badges (royale.perception.katacr_levels)."""
 
     def __init__(self, runtime, device="cuda:0"):
         super().__init__(runtime, device)
         root = str(Path(sys.modules[KataHud.__module__].__file__).resolve().parents[1])
-        self.command[2:3] = [str(Path(__file__).with_name("katacr_levels.py")), root]
+        self.command[2:3] = [str(Path(__file__).parent / "perception" / "katacr_levels.py"), root]
 
 
 class FarmerRecognition(HogRecognition):
-    """CR-Bot's released classifiers, plus the greyed cards they cannot read (royale.greyed_hand)."""
+    """CR-Bot's released classifiers, plus the greyed cards they cannot read (royale.perception.hand)."""
 
     def __init__(self):
         super().__init__()
@@ -149,7 +136,7 @@ class FarmerTelemetry(AutomaticTelemetry):
         super().__init__(OnceHud(supplement) if supplement is not None else None, opening_ocr, **options)
 
     def _corrected_teams(self, img, units, row):
-        """Detector teams replaced where a troop's own badge colour says otherwise (royale.team_marks)."""
+        """Detector teams replaced where a troop's own badge colour says otherwise (royale.perception.teams)."""
         start = time.perf_counter()
         extra = self.supplement(img, row["frame"])
         row["farmer_hud_ms"] = (time.perf_counter() - start) * 1000
@@ -198,6 +185,10 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.now = elapsed
         if self.supplement is not None:
             units = self._corrected_teams(img, units, row)
+            ours = {track for track, enemy in self.team_marks.teams.items() if not enemy}
+            withdrawn = withdraw_plays(self.tracker, ours)
+            if withdrawn:
+                row["farmer_withdrawn_plays"] = [[play.card, play.track_id] for play in withdrawn]
         self.farmer_health = {}
         if self.opening_ocr is not None and self.history_status == "match_opening_not_observed" and row.get("offline"):
             self.clock.sample = img, self.opening_ocr
