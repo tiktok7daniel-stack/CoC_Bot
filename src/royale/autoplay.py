@@ -1,5 +1,10 @@
 """
-One-button auto play on the Live device: lobby -> menu -> Training Camp -> battle (the MODEL plays) -> result -> again.
+One-button auto play on the Live device:
+  deck   the selected model's deck is put into the game with the game's own copy-deck link (Copy, then its OK)
+  mode   "training": lobby -> menu -> Training Camp -> its battle button   (no trophies)
+         "ladder"  : lobby -> Battle -> matchmaking                        (real players, trophies at stake)
+  battle the MODEL plays; the loop does not tap
+  result OK (a reward to choose: the first one, then Claim) -> again, N battles
 
 The loop only navigates; inside a battle it never taps. Whichever model is selected plays through its own battle player
 (today CR-Bot: royale.crbot_play.CrBotPlayer fed by the worker's proposals), so a future model plugs in by providing a
@@ -10,7 +15,7 @@ the only button without words, the lobby menu (three dots / lines at the top rig
 layout of royale.screen_geometry's measured profile.
 
 Safety (same rules as the Original bot, royale.game.NEVER):
-  - Training Camp only: battles against the game's trainer, no trophies, nothing spent
+  - Training Camp by default (the trainer, no trophies); ladder only when the user picks it; nothing is ever bought
   - a word button (OK, Battle, ...) is never pressed while the middle of the screen shows a NEVER word (gems, buy,
     offer, log out, ...): the loop stops (the lobby's tab bar "Shop" and the top resource bar are not the middle)
   - a screen it does not know for UNKNOWN_LIMIT seconds stops the loop with a message (never random taps)
@@ -22,6 +27,9 @@ import threading, time
 
 UNKNOWN_LIMIT = 25.0        # s on screens it does not recognise before it gives up
 BATTLE_START_LIMIT = 45.0   # s from Training Camp's battle button to the battle
+MATCHMAKING_LIMIT = 120.0   # s of ladder matchmaking
+DECK_LIMIT = 20.0           # s for the game's copy-deck window
+FIRST_FRAME_LIMIT = 150.0   # s for the emulator + game to show a first picture
 BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
 STEP = 0.8                  # s between two looks at the screen when navigating
 
@@ -54,6 +62,24 @@ def menu_button(width, height, viewport=None):
     return (x0 + 0.93 * vw) / width, (y0 + 0.10 * 1280 / 720 * vw) / height
 
 
+def tab_button(name, width, height, viewport=None):
+    """A tab of the lobby's bottom bar (royale.account TABS at y 0.955 of 720x1280): bottom-anchored, width-scaled."""
+    from royale.account import TABS
+    x0, y0, x1, y1 = viewport or (0, 0, width, height)
+    vw = x1 - x0
+    return (x0 + TABS[name] * vw) / width, (y1 - (1 - 0.955) * 1280 / 720 * vw) / height
+
+
+def model_deck_link(cards):
+    """The game's copy-deck link for a model's 8 base cards, or None when a card id is unknown."""
+    from royale.brain import cards_db
+    from royale.crbot_play import card_key
+    from royale.deck_pick import deck_link
+    ids = {card_key(name): value.get("id") for name, value in cards_db().items() if value.get("id")}
+    picked = [ids.get(card_key(card)) for card in cards]
+    return deck_link(picked) if len(picked) == 8 and all(picked) else None
+
+
 def read_words(rgb):
     """[(text, x0, y0, x1, y1, conf)] frame fractions: PaddleOCR (the bot's reader), else utils.ocr_boxes."""
     import cv2
@@ -77,10 +103,14 @@ class MatchLoop:
     mark(point) -> draw a planned / sent tap on the Live picture"""
 
     def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
-                 report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep):
+                 report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep,
+                 mode="training", deck_link=None, open_link=None):
         self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
         self.player, self.matches, self.dry, self.report, self.mark = battle_player, matches, dry, report, mark
         self.clock, self.sleep = clock, sleep
+        if mode not in ("training", "ladder"):
+            raise ValueError(f"unknown auto play mode: {mode}")
+        self.mode, self.deck_link, self.open_link = mode, deck_link, open_link
         self.stop_event = threading.Event()
         self.done = 0
         self.state = "idle"
@@ -124,10 +154,48 @@ class MatchLoop:
         self.report(f"{self.done}/{self.matches} · {text}")
 
     # ------------------------------------------------------------------------------------------------ loop
+    def _copy_deck(self):
+        """Open the copy-deck link and confirm the game's Copy (then its OK). -> True when copied or dry."""
+        self._say("deck", "putting the model's deck into the game")
+        if self.dry():
+            self.report(f"DRY · would open {self.deck_link}")
+            return True
+        self.open_link(self.deck_link)
+        copied, start = False, self.clock()
+        while not self.stop_event.is_set() and self.clock() - start < DECK_LIMIT:
+            self.sleep(1.0)
+            sample, words = self._look()
+            if sample is None:
+                continue
+            button = find_word(words, "copy", "use deck", y_min=0.3)
+            if not button and copied:
+                button = find_word(words, "ok", "confirm", "yes", y_min=0.3)
+            if button and risky(words):
+                self._refuse()
+                return False
+            if button:
+                self._press(button, "Copy deck")
+                copied = True
+                continue
+            if copied:
+                return True
+        if not copied:
+            self.stop("the game's copy-deck window did not open: put the model's deck in the game by hand")
+        return copied
+
     def run(self):
         unknown_since = None
         battle_t = asked_t = None
         try:
+            start = self.clock()
+            while self.frames() is None and not self.stop_event.is_set():   # the emulator / game still starting
+                if self.clock() - start > FIRST_FRAME_LIMIT:
+                    self.stop("no Live picture from the device")
+                    return
+                self._say("waiting", "waiting for the game picture")
+                self.sleep(1.0)
+            if self.deck_link and not self.stop_event.is_set() and not self._copy_deck():
+                return
             while not self.stop_event.is_set():
                 sample, words = self._look()
                 now = self.clock()
@@ -155,8 +223,9 @@ class MatchLoop:
                     if self.done >= self.matches:
                         self.reason = f"done · {self.done} battles"
                         break
-                if asked_t is not None and now - asked_t > BATTLE_START_LIMIT:
-                    self.stop("Training Camp did not start a battle")
+                limit = MATCHMAKING_LIMIT if self.mode == "ladder" else BATTLE_START_LIMIT
+                if asked_t is not None and now - asked_t > limit:
+                    self.stop("no battle started after the battle button")
                     break
                 step = self._navigate(words, rgb.shape[1], rgb.shape[0], viewport)
                 if step:
@@ -180,8 +249,22 @@ class MatchLoop:
 
     def _navigate(self, words, width, height, viewport):
         """One step through the menus. -> what was done, or None for a screen it does not know."""
+        if find_word(words, "cancel", y_min=0.3):           # matchmaking: wait (never Cancel)
+            self._say("search", "looking for an opponent")
+            return "battle asked"
+        if find_word(words, "choose") and find_word(words, "reward", "rewards"):
+            self._say("result", "a reward to choose · the first one")
+            self._press((0.3, 0.5), "the first reward")
+            return "ok"
+        claim = find_word(words, "claim", "collect", y_min=0.4)
+        if claim and not risky(words):
+            self._press(claim, "Claim")
+            return "ok"
         menu_open = sum(1 for n in MENU_WORDS if find_word(words, n)) >= 2
         camp = find_word(words, "training camp", y_max=0.9)
+        if menu_open and self.mode == "ladder":              # a menu left open: its button closes it
+            self._press(menu_button(width, height, viewport), "the menu button (close)")
+            return "menu"
         if menu_open and camp:
             self._say("menu", "menu open · Training Camp")
             self._press(camp, "Training Camp")
@@ -199,9 +282,17 @@ class MatchLoop:
                 self._press(go, "Training Camp battle")
                 return "battle asked"
         lobby = find_word(words, "battle", y_min=0.55, y_max=0.92)
+        if lobby and self.mode == "ladder":
+            self._say("lobby", "lobby · Battle (ladder)")
+            self._press(lobby, "Battle")
+            return "battle asked"
         if lobby:
             self._say("lobby", "lobby · opening the menu")
             self._press(menu_button(width, height, viewport), "the menu (top right)")
+            return "lobby"
+        if find_word(words, "shop", "cards", "clan", "events", "social", y_min=0.88):
+            self._say("lobby", "another lobby tab · back to Battle")    # never anything on the Shop page
+            self._press(tab_button("battle", width, height, viewport), "the Battle tab")
             return "lobby"
         ok = find_word(words, "ok", "continue", "tap to continue", "close", y_min=0.5)
         if ok and risky(words):

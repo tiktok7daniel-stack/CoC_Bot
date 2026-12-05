@@ -64,7 +64,9 @@ class ModelManagerLayoutTests(unittest.TestCase):
                     for source in ("usb", "wifi"):
                         card.store.APP = {"royale_live_source": source}
                         self.assertEqual(card.preferred_input(neural), "live")
-                    card.store.APP = {"royale_emulator": "ldplayer"}
+                    card.store.APP = {"royale_emulator": "ldplayer"}       # 6.9.63: every emulator has Live
+                    self.assertEqual(card.preferred_input(neural), "live")
+                    card.store.APP = {"royale_emulator": "none"}
                     self.assertEqual(card.preferred_input(neural), "recording")
                     card.sync_configured_source()
                     self.assertEqual(card.input.value(), "recording")

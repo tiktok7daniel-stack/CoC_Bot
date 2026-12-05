@@ -52,12 +52,16 @@ class RoyaleModelManager(GlassCard):
         self.auto_matches.setRange(1, 50)
         self.auto_matches.setValue(3)
         self.auto_matches.setSuffix(" " + tr("rm_autoplay_battles"))
+        self.auto_mode = Combo([("training", "rm_autoplay_training"), ("ladder", "rm_autoplay_ladder")])
+        self.auto_mode.setToolTip(tr("rm_autoplay_mode_tip"))
         self.auto_status = label("", "sub", wrap=True)
         self.auto_status.setTextFormat(Qt.PlainText)
         self.autoplay = None
         self._auto_text = ""
         self._auto_pending = False
         self._latest_frame = None
+        self._prepared = None                 # None = preparing the device, True = ready, str = what failed
+        self._hand_outside = 0
         self._auto_timer = QTimer(self)
         self._auto_timer.setInterval(300)
         self._auto_timer.timeout.connect(self._autoplay_tick)
@@ -124,6 +128,7 @@ class RoyaleModelManager(GlassCard):
         plays_row.addWidget(self.plays)
         plays_row.addWidget(self.dry_run)
         plays_row.addStretch(1)
+        plays_row.addWidget(self.auto_mode)
         plays_row.addWidget(self.auto_matches)
         plays_row.addWidget(self.auto_button)
         self.add(plays_row)
@@ -166,6 +171,10 @@ class RoyaleModelManager(GlassCard):
         self.player.dry_run = self.dry_run.isChecked()
         self.dry_run.toggled.connect(self.toggle_dry_run)
         self.auto_button.clicked.connect(self.start_autoplay)
+        app = self.store.APP if self.store is not None else {}
+        if app.get("royale_autoplay_mode") in ("training", "ladder"):
+            self.auto_mode.set_value(app["royale_autoplay_mode"])
+        self.auto_mode.currentIndexChanged.connect(self._save_auto_mode)
         QApplication.instance().aboutToQuit.connect(self.shutdown)
         on_lang(self.describe_model)
         self.select_model()
@@ -268,7 +277,7 @@ class RoyaleModelManager(GlassCard):
         """Default to the configured live device only for the existing live adapter."""
         if model.mode == "simulator":
             return "simulator"
-        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu"}:
+        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu", "ldplayer", "bluestacks"}:
             return "live"
         return "recording"
 
@@ -385,7 +394,7 @@ class RoyaleModelManager(GlassCard):
         self.dry_run.setVisible(cr_bot)
         self.dry_run.setEnabled(cr_bot and live)
         auto_running = self.autoplay is not None and self.autoplay.running
-        for control in (self.auto_button, self.auto_matches):
+        for control in (self.auto_button, self.auto_matches, self.auto_mode):
             control.setVisible(cr_bot)
             control.setEnabled(cr_bot and live and runnable and not auto_running and not self._auto_pending)
         self.stop.setEnabled(not idle and not self.stopping)
@@ -442,9 +451,9 @@ class RoyaleModelManager(GlassCard):
         account = self.store.account if self.store is not None else None
         if transport in {"usb", "wifi"}:
             return (account, transport, app.get(f"royale_{transport}_serial") or "")
-        if transport == "mumu":
-            links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
-            return (account, transport, app.get("mumu_path"), links.get(account))
+        if transport in ("mumu", "ldplayer", "bluestacks"):
+            links = (app.get("royale_emulator_links") or {}).get(transport) or {}
+            return (account, transport, app.get(f"{transport}_path"), links.get(account))
         return None
 
     def run(self):
@@ -466,6 +475,13 @@ class RoyaleModelManager(GlassCard):
                 if profile["emulator"] != "mumu" or not manager or not copy:
                     raise ValueError(tr("rm_mumu_link"))
                 expected_identity = ("mumu", str(manager), str(copy["index"]))
+            elif phone_feed and context[1] in ("ldplayer", "bluestacks"):
+                from gui_server.emu_setup import account_copy
+
+                profile, console, copy = account_copy(self.store.APP, self.store.account)
+                if profile["emulator"] != context[1] or not copy:
+                    raise ValueError(tr("rm_emu_link").format(emulator=context[1]))
+                expected_identity = (context[1], str(console), str(copy["index"]))
             if live and not phone_feed:
                 raise ValueError(tr("rm_live_unavailable"))
             self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
@@ -498,6 +514,8 @@ class RoyaleModelManager(GlassCard):
             try:
                 if context[1] == "mumu":
                     dispatch = device_input("mumu", manager=expected_identity[1], index=expected_identity[2])
+                elif context[1] in ("ldplayer", "bluestacks"):
+                    dispatch = device_input(context[1], app=self.store.APP, account=self.store.account)
                 else:
                     dispatch = device_input(context[1], serial=context[2])
                 self.player.dispatch, self.player.enabled = dispatch, not self._auto_pending
@@ -604,6 +622,10 @@ class RoyaleModelManager(GlassCard):
                         hand_status = tr("rm_visible_hand").format(count=matched)
                         if outside:
                             hand_status += " · " + tr("rm_hand_outside") + ": " + ", ".join(outside)
+                        # the game's deck is not the model's: the model would play cards it never learned
+                        self._hand_outside = self._hand_outside + 1 if outside else 0
+                        if self._hand_outside >= 3 and self.autoplay is not None and self.autoplay.running:
+                            self.autoplay.stop(tr("rm_autoplay_wrong_deck") + ": " + ", ".join(outside))
                         detail += "\n" + hand_status
                 if played:
                     detail = f"{played}\n{detail}"
@@ -624,24 +646,78 @@ class RoyaleModelManager(GlassCard):
         return self.worker.state() != QProcess.NotRunning
 
     # ------------------------------------------------------------------------------------------------ auto play
+    def _save_auto_mode(self):
+        if self.store is not None and self.store.APP is not None and not self.store.filling:
+            self.store.set("royale_autoplay_mode", self.auto_mode.value(), "app")
+
     def start_autoplay(self):
-        """The one button: start CR-Bot Live (if needed) with its input, then the menu loop."""
-        if self.autoplay is not None and self.autoplay.running:
+        """The one button (and the main Start for an imported model on MuMu): start MuMu and the game, then CR-Bot
+        Live with its input, put the model's deck in, and run the battle loop (Training Camp or ladder)."""
+        if self._auto_pending or (self.autoplay is not None and self.autoplay.running):
             return
-        self._auto_pending = True
+        if self.engine.value().key != "cr-bot":
+            self.auto_status.setText(tr("rm_live_unavailable"))
+            return
+        if self.worker.state() != QProcess.NotRunning and self.player.dispatch is self._no_input:
+            self.auto_status.setText(tr("rm_autoplay_restart"))
+            return
+        self.input.set_value("live")
+        self._auto_pending, self._prepared, self._hand_outside = True, None, 0
         self.auto_status.setText(tr("rm_autoplay_starting"))
+        self.refresh_controls()
+        if self.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
+            import threading
+            threading.Thread(target=self._prepare_emulator, args=(dict(self.store.APP), self.store.account),
+                             daemon=True, name="royale-autoplay-emulator").start()
+        else:
+            self._prepared = True
+        self._auto_timer.start()
+
+    def _prepare_emulator(self, app, account):
+        """Background: the account's emulator copy (MuMu, LDPlayer or BlueStacks) running, its ADB ready, the game
+        in front."""
+        import subprocess
+        from gui_server.emu_setup import account_copy, adb_state, launch
+        from royale.crbot_play import AdbTaps, emulator_device
+        emulator = self.configured_transport()
+        try:
+            profile, manager, copy = account_copy(app, account)
+            if copy is None or launch(app, account) != "ok":
+                self._prepared = tr("rm_emu_link").format(emulator=emulator)
+                return
+            if profile.get("emulator") == "mumu":
+                from mumu_runtime import MuMuRuntime
+                runtime = MuMuRuntime(manager)
+                adb, address = runtime.adb, runtime.wait_address(copy["index"], timeout=150)
+            else:
+                adb, address, _identity = emulator_device(app, account)
+                deadline = time.monotonic() + 150
+                while adb_state(adb, address) != "device":
+                    if time.monotonic() > deadline:
+                        raise RuntimeError(f"{emulator} copy {copy['index']} did not start ({address})")
+                    time.sleep(2)
+            device = AdbTaps(adb, address)
+            deadline = time.monotonic() + 120
+            while device._call("getprop", "sys.boot_completed").strip() != "1":    # Android itself ready
+                if time.monotonic() > deadline:
+                    raise RuntimeError(f"{emulator}: Android did not finish starting")
+                time.sleep(2)
+            device.start_game()
+            self._prepared = True
+        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
+            self._prepared = f"{emulator}: {error}"[:200]
+
+    def _launch_loop(self):
+        """Main thread, once the device is ready: Live analysis with input, then the loop."""
+        self._auto_pending = True
         if self.worker.state() == QProcess.NotRunning:
             self.run()
-        elif self.player.dispatch is self._no_input:
-            self.auto_status.setText(tr("rm_autoplay_restart"))
-            self._auto_pending = False
-            return
+        self._auto_pending = False
         if not self.phone_feed or self.player.dispatch is self._no_input:
-            self._auto_pending = False
-            self.auto_status.setText(tr("rm_autoplay_no_device"))
+            self.auto_status.setText(self.decision.text() or tr("rm_autoplay_no_device"))
             self.refresh_controls()
             return
-        from royale.autoplay import MatchLoop, read_words
+        from royale.autoplay import MatchLoop, model_deck_link, read_words
         from royale.eyes import in_battle
         from royale.screen_geometry import Geometry
 
@@ -662,16 +738,29 @@ class RoyaleModelManager(GlassCard):
         def mark(point, is_dry):
             self.player.marks.append((self.player.clock(), point, point, is_dry))
 
+        device = self.player.dispatch
         self.player.enabled = False
-        self.autoplay = MatchLoop(frames, read_words, self.player.dispatch.tap, in_battle, self.player,
-                                  matches=self.auto_matches.value(), dry=dry, report=report, mark=mark)
+        self.autoplay = MatchLoop(frames, read_words, device.tap, in_battle, self.player,
+                                  matches=self.auto_matches.value(), dry=dry, report=report, mark=mark,
+                                  mode=self.auto_mode.value(),
+                                  deck_link=model_deck_link(self.deck.currentData() or self.engine.value().cards),
+                                  open_link=getattr(device, "open_link", None))
         self._latest_frame = None
         self.autoplay.start()
-        self._auto_pending = False
-        self._auto_timer.start()
         self.refresh_controls()
 
     def _autoplay_tick(self):
+        if self._auto_pending:
+            if self._prepared is None:
+                return
+            if self._prepared is not True:
+                self._auto_pending = False
+                self.auto_status.setText(str(self._prepared))
+                self._auto_timer.stop()
+                self.refresh_controls()
+                return
+            self._prepared = None
+            self._launch_loop()
         if self._auto_text:
             self.auto_status.setText(self._auto_text)
         if self.autoplay is None or not self.autoplay.running:

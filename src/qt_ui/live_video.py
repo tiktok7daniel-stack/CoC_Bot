@@ -179,12 +179,13 @@ class MuMuLiveVideo(LiveVideo):
         self.phone_capture = False
 
     def start(self, app, account):
-        links = (app.get("royale_emulator_links") or {}).get("mumu") or {}
+        emulator = app.get("royale_emulator") or "mumu"
+        links = (app.get("royale_emulator_links") or {}).get(emulator) or {}
         transport = app.get("royale_live_source")
         phone = transport in {"usb", "wifi"}
         key = (account, transport, app.get(f"royale_{transport}_serial"),
                app.get("royale_phone_quality"), app.get("royale_phone_fps")) if phone else (
-            account, "mumu", app.get("mumu_path"), links.get(account))
+            account, emulator, app.get(f"{emulator}_path"), links.get(account))
         changed = key != self.key
         if changed:
             self.stop()
@@ -270,6 +271,9 @@ class MuMuLiveVideo(LiveVideo):
                 yield bgr, received, {**info, "orientation": orientation}
             return
 
+        if app.get("royale_emulator") in ("ldplayer", "bluestacks"):
+            yield from self._emulator_source(app, account, stop)
+            return
         from functools import partial
         from mumu_runtime import MuMuRuntime, choose_instance, find_manager
         from royale.mumu_capture import capture_mumu, scrcpy_executable, scrcpy_frames
@@ -295,6 +299,21 @@ class MuMuLiveVideo(LiveVideo):
         ):
             yield bgr, received, {"identity": ("mumu", str(manager), str(index)),
                                   "transport": "mumu", "model": str(index)}
+
+    def _emulator_source(self, app, account, stop):
+        """6.9.63: LDPlayer / BlueStacks - the same scrcpy stream on the copy linked to the account."""
+        from royale.crbot_play import emulator_device
+        from royale.mumu_capture import scrcpy_executable, scrcpy_frames
+        from gui_server.emu_setup import adb_state
+
+        adb, address, identity = emulator_device(app, account)
+        if adb_state(adb, address) != "device":
+            raise RuntimeError(f"{identity[0]} copy {identity[2]} is not running ({address})")
+        executable = scrcpy_executable()
+        if not executable:
+            raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
+        for bgr, _, _, received in scrcpy_frames(executable, adb, address, 1280, 1 / 30, stop, self._status, None):
+            yield bgr, received, {"identity": identity, "transport": identity[0], "model": identity[2]}
 
     def _status(self, message):
         self.error = message

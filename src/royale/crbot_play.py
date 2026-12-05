@@ -156,6 +156,16 @@ class AdbTaps:
             self.size = (min(w, h), max(w, h))
         return self.size
 
+    def open_link(self, url):
+        """The game's own copy-deck link (royale.deck_pick.deck_link), as the share button would open it."""
+        if '"' in url or not url.startswith(("clashroyale://", "https://link.clashroyale.com/")):
+            raise ValueError("only the game's own links are opened")
+        self._call(f'am start -a android.intent.action.VIEW -d "{url}"', timeout=10)
+
+    def start_game(self):
+        from royale.game import ACT
+        self._call("am", "start", "-n", ACT, timeout=10)
+
     def tap(self, point):
         """One tap at a frame fraction (menus: Training Camp, OK)."""
         w, h = self.display_size()
@@ -168,7 +178,26 @@ class AdbTaps:
         self._call("input", "tap", str(cx), str(cy), ";", "input", "tap", str(tx), str(ty))
 
 
-def device_input(transport, *, manager=None, index=None, serial=""):
+EMULATORS = ("mumu", "ldplayer", "bluestacks")
+
+
+def emulator_device(app, account):
+    """(adb, address, identity) of the emulator copy linked to the account - MuMu, LDPlayer or BlueStacks alike
+    (gui_server.emu_setup knows each one's console, copies, adb and address). Raises with what is missing."""
+    from gui_server.emu_setup import account_copy, adb_exe, address
+    profile, console, copy = account_copy(app, account)
+    emulator = profile.get("emulator")
+    if emulator not in EMULATORS:
+        raise RuntimeError(f"no supported emulator selected ({emulator})")
+    if copy is None:
+        raise RuntimeError(f"link this account to its {emulator} copy in Setup")
+    adb, serial = adb_exe(profile, console), address(profile, copy)
+    if not adb or not serial:
+        raise RuntimeError(f"{emulator} copy {copy['index']}: ADB address not found (start it first)")
+    return adb, serial, (emulator, str(console), str(copy["index"]))
+
+
+def device_input(transport, *, manager=None, index=None, serial="", app=None, account=None):
     """The ADB input for the Live feed's own device (the MuMu copy linked to the account, or the selected phone)."""
     if transport == "mumu":
         from mumu_runtime import MuMuRuntime, adb_address
@@ -177,6 +206,9 @@ def device_input(transport, *, manager=None, index=None, serial=""):
         if not runtime.adb or not address:
             raise RuntimeError(f"MuMu copy {index} has no ADB address: start it first")
         return AdbTaps(runtime.adb, address)
+    if transport in EMULATORS and app is not None:
+        adb, address, _identity = emulator_device(app, account)
+        return AdbTaps(adb, address)
     if transport in ("usb", "wifi"):
         from royale.android_phone import adb_executable, selected_phone
         adb = adb_executable()

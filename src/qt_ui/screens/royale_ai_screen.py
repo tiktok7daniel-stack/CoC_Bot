@@ -445,8 +445,13 @@ class RoyaleAiScreen(Screen):
         self._preview_at = 0.0
 
     def _private_source(self):
-        return (self.store.APP.get("royale_emulator") == "mumu"
-                or self.store.APP.get("royale_live_source") in {"usb", "wifi"})
+        app = self.store.APP
+        selection = app.get("royale_model_selection") or {}
+        imported = isinstance(selection, dict) and selection.get("model", "original") != "original"
+        # 6.9.63: LDPlayer / BlueStacks get the same private stream when an imported model plays; the Original bot
+        # keeps its own view there
+        return (app.get("royale_emulator") == "mumu" or app.get("royale_live_source") in {"usb", "wifi"}
+                or (imported and app.get("royale_emulator") in ("ldplayer", "bluestacks")))
 
     def frame_tick(self):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
