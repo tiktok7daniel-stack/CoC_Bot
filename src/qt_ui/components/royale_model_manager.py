@@ -230,7 +230,7 @@ class RoyaleModelManager(GlassCard):
         self.dry_run.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_dry_run")))
         self.player.dry_run = self.dry_run.isChecked()
         self.dry_run.toggled.connect(self.toggle_dry_run)
-        self.auto_button.clicked.connect(self.choose_device_then_play)
+        self.auto_button.clicked.connect(lambda _checked=False: self.choose_device_then_play())   # clicked(bool) is not a picker
         app = self.store.APP if self.store is not None else {}
         if app.get("royale_autoplay_mode") in ("training", "ladder"):
             self.auto_mode.set_value(app["royale_autoplay_mode"])
@@ -778,6 +778,8 @@ class RoyaleModelManager(GlassCard):
 
     def pick_device(self, picker=None):
         """Open "choose the emulator" (every emulator copy on this PC). -> True when a copy was picked and saved."""
+        if not hasattr(picker, "exec"):         # None, or the bool a Qt clicked signal would pass
+            picker = None
         if picker is None:
             from .emulator_picker import EmulatorPicker
             picker = EmulatorPicker(self.store, self.window())

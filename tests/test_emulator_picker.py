@@ -110,3 +110,29 @@ class PickerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class StartButtonTest(unittest.TestCase):
+    def test_pressing_start_playing_opens_the_emulator_choice(self):
+        """6.9.69: clicked(bool) used to arrive as `picker`=False -> False.exec() failed silently, nothing showed."""
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        from tracked_configs import tracked_configs
+        with tracked_configs():
+            from qt_ui.components import royale_model_manager as ui
+            from royale.model_manager import HOG, Model
+            neural = Model("cr-bot", "CR-Bot v0.5 PPO + GRU", "RecurrentHybridPolicy",
+                           cards=HOG, deck_name="Hog 2.6 (base cards)", mode="replay")
+            with patch.object(ui, "models", return_value=[neural]), patch.object(
+                    ui, "page", return_value={"total": 0, "items": []}):
+                manager = ui.RoyaleModelManager()
+            with patch.object(manager, "configured_transport", return_value="mumu"), \
+                    patch.object(manager, "start_autoplay") as start, \
+                    patch("qt_ui.components.emulator_picker.EmulatorPicker") as cls:
+                cls.return_value.exec.return_value = 0          # the user cancels the dialog
+                manager.auto_button.setEnabled(True)
+                manager.auto_button.click()                     # the real button and its real signal
+                cls.return_value.scan.assert_called_once()      # the dialog was built, scanned and shown
+                cls.return_value.exec.assert_called_once()
+                start.assert_not_called()
