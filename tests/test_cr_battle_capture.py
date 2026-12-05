@@ -21,7 +21,7 @@ except ImportError:                      # pragma: no cover - the runtime exists
 class ElixirMeterFlagTest(unittest.TestCase):
     def read(self, flag):
         telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)
-        telemetry.history_status, telemetry.opening_ocr = "screen_since_opening", None
+        telemetry.history_status, telemetry.opening_ocr, telemetry.supplement = "screen_since_opening", None, None
         telemetry.clock = capture.ReviewedScreenCountdown()
         result = ({"elixir_display": None, "elixir_bar_verified": flag}, "tracker")
         with patch.object(capture.AutomaticTelemetry, "read", return_value=result):

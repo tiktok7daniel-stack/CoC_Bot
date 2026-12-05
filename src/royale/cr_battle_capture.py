@@ -1,5 +1,6 @@
 """Clash Farmer's conservative additions to the CR-Bot screen adapter."""
 from collections import Counter
+from dataclasses import replace
 from contextlib import nullcontext
 import json
 import re
@@ -19,6 +20,7 @@ from royale.full_health import full_health
 from royale.fallen_towers import SUPPORT, FallenTowers
 from royale.greyed_hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
+from royale.team_marks import TeamMarks
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
 
 
@@ -128,9 +130,43 @@ class FarmerRecognition(HogRecognition):
         return self.preview.read(tile, label, (confidence or 0) / 100, accepted), False
 
 
+class OnceHud:
+    """One KataCR HUD call per frame, shared by the team check and the released reader."""
+
+    def __init__(self, hud):
+        self.hud = hud
+        self.image = self.result = None
+
+    def __call__(self, image, sequence):
+        if image is not self.image:
+            self.result = self.hud(image, sequence)
+            self.image = image
+        return self.result
+
+
 class FarmerTelemetry(AutomaticTelemetry):
+    def __init__(self, supplement=None, opening_ocr=None, **options):
+        super().__init__(OnceHud(supplement) if supplement is not None else None, opening_ocr, **options)
+
+    def _corrected_teams(self, img, units, row):
+        """Detector teams replaced where a troop's own badge colour says otherwise (royale.team_marks)."""
+        start = time.perf_counter()
+        extra = self.supplement(img, row["frame"])
+        row["farmer_hud_ms"] = (time.perf_counter() - start) * 1000
+        visible = [unit for unit in units if not unit.coasted and unit.name not in TOWER_LABELS]
+        self.team_marks.read(img, [(unit.track_id, unit.name, unit.enemy, unit.box) for unit in visible],
+                             [unit.box for unit in extra if unit.name == "bar-level" and unit.conf >= .75],
+                             [unit.box for unit in units if unit.name in TOWER_LABELS])
+        teams = self.team_marks.teams
+        changed = {unit.track_id: teams[unit.track_id] for unit in units
+                   if unit.name not in TOWER_LABELS and teams.get(unit.track_id, unit.enemy) != unit.enemy}
+        if changed:
+            row["farmer_team_corrections"] = {str(track): enemy for track, enemy in changed.items()}
+        return [replace(unit, enemy=changed[unit.track_id]) if unit.track_id in changed else unit for unit in units]
+
     def reset(self):
         super().reset()
+        self.team_marks = TeamMarks()
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
@@ -160,6 +196,8 @@ class FarmerTelemetry(AutomaticTelemetry):
 
     def read(self, img, elapsed, cards, ready, units, hud_boxes, next_card, row):
         self.now = elapsed
+        if self.supplement is not None:
+            units = self._corrected_teams(img, units, row)
         self.farmer_health = {}
         if self.opening_ocr is not None and self.history_status == "match_opening_not_observed" and row.get("offline"):
             self.clock.sample = img, self.opening_ocr
