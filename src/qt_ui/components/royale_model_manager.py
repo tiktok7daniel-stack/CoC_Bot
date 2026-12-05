@@ -229,7 +229,7 @@ class RoyaleModelManager(GlassCard):
         self.dry_run.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_dry_run")))
         self.player.dry_run = self.dry_run.isChecked()
         self.dry_run.toggled.connect(self.toggle_dry_run)
-        self.auto_button.clicked.connect(self.start_autoplay)
+        self.auto_button.clicked.connect(self.choose_device_then_play)
         app = self.store.APP if self.store is not None else {}
         if app.get("royale_autoplay_mode") in ("training", "ladder"):
             self.auto_mode.set_value(app["royale_autoplay_mode"])
@@ -774,6 +774,24 @@ class RoyaleModelManager(GlassCard):
     def _save_auto_mode(self):
         if self.store is not None and self.store.APP is not None and not self.store.filling:
             self.store.set("royale_autoplay_mode", self.auto_mode.value(), "app")
+
+    def choose_device_then_play(self, picker=None):
+        """6.9.67: Start playing on an emulator first asks which copy (every emulator on this PC is listed), saves it
+        as the account's emulator + link, then prepares exactly that copy and plays. A USB / Wi-Fi phone starts at
+        once. -> True when the session started."""
+        if self.configured_transport() in ("usb", "wifi"):
+            self.start_autoplay()
+            return True
+        if picker is None:
+            from .emulator_picker import EmulatorPicker
+            picker = EmulatorPicker(self.store, self.window())
+            picker.scan()
+            if picker.exec() != EmulatorPicker.Accepted:
+                return False
+        self.sync_configured_source()
+        self.refresh_controls()
+        self.start_autoplay()
+        return True
 
     def start_autoplay(self):
         """The one button (and the main Start for an imported model on MuMu): start MuMu and the game, then CR-Bot

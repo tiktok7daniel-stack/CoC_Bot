@@ -318,6 +318,53 @@ def status(app, running_accounts=(), royale=False):
         res["accounts"].append(a)
     return res
 
+EMULATORS = ("ldplayer", "mumu", "bluestacks")
+EMULATOR_NAMES = {"ldplayer": "LDPlayer", "mumu": "MuMu Player", "bluestacks": "BlueStacks"}
+
+
+def detect_all(app, account=None):
+    """6.9.67: every emulator copy on this PC, for the "choose the emulator" window before a model plays.
+    For each copy that answers on ADB: its screen size and whether Clash Royale is installed / open.
+    -> [{emulator, name, index, title, running, address, adb, size, royale, game_open, linked}] (running first)."""
+    from settings import emulator_links_for
+
+    rows = []
+    for emulator in EMULATORS:
+        profile = {**app, "emulator": emulator}
+        links = emulator_links_for({**app, "royale_emulator": emulator}, True)
+        console, instances = copies(profile)
+        if not instances:
+            continue
+        adb = adb_exe(profile, console)
+        for copy in instances:
+            row = {"emulator": emulator, "name": EMULATOR_NAMES[emulator], "index": str(copy["index"]),
+                   "title": str(copy.get("title") or copy["index"]), "running": bool(copy.get("running")),
+                   "address": address(profile, copy), "adb": None, "size": None, "royale": False,
+                   "game_open": False, "linked": account is not None and str(links.get(account, "")) == str(copy["index"])}
+            if row["address"] and adb and (row["running"] or emulator == "bluestacks"):
+                row["adb"] = adb_state(adb, row["address"])
+                if row["adb"] == "device":
+                    row["running"] = True
+                    row["size"] = wm_size(adb, row["address"])
+                    row["royale"] = ROYALE_GAME in shell(adb, row["address"], f"pm list packages {ROYALE_GAME}")
+                    row["game_open"] = game_open(adb, row["address"], ROYALE_GAME)
+            rows.append(row)
+    rows.sort(key=lambda r: (not r["linked"], not r["game_open"], not r["royale"], not r["running"]))
+    return rows
+
+
+def best_choice(rows):
+    """The copy to preselect: the linked one, else the only one with the game open, else the only running one with
+    the game installed. Never a guess between two."""
+    for test in (lambda r: r["linked"], lambda r: r["game_open"], lambda r: r["royale"] and r["adb"] == "device"):
+        hits = [r for r in rows if test(r)]
+        if len(hits) == 1:
+            return hits[0]
+        if hits:
+            return None
+    return None
+
+
 # ---------------------------------------------------------------- actions
 
 def account_copy(app, acc, *, discover=False):

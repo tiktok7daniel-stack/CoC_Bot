@@ -388,8 +388,8 @@ class MainWindow(QMainWindow):
         if key in ("cr-bot", "native") and manager.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
             # 6.9.63: Start = the emulator (MuMu / LDPlayer / BlueStacks) + the game + the model's deck +
             # Training Camp / Battle, the model plays
-            manager.start_autoplay()
-            self.toast.show_msg(tr("rm_autoplay_starting"), "info")
+            if manager.choose_device_then_play():           # 6.9.67: pick the emulator copy first
+                self.toast.show_msg(tr("rm_autoplay_starting"), "info")
             return True
         if manager.start_selected_live(key):
             self.toast.show_msg(tr("rm_readonly"), "info")
