@@ -171,7 +171,9 @@ class ModesAndDeckTest(unittest.TestCase):
         from royale.autoplay import model_deck_link
         from royale.model_manager import HOG
         link = model_deck_link(HOG)
-        self.assertTrue(link.startswith("clashroyale://copyDeck?deck=26000021;27000000;"), link)
+        # Hog Rider, Fireball, The Log first: none has an Evolution / Hero form, so Cannon / Musketeer / Skeletons /
+        # Ice Spirit / Ice Golem cannot land in the Evolution / Hero slots (6.9.70)
+        self.assertTrue(link.startswith("clashroyale://copyDeck?deck=26000021;28000000;28000011;"), link)
         phone = FakePhone()
         m, *_ = loop(phone, matches=1, deck_link=link)
         m.run()
@@ -189,6 +191,16 @@ class ModesAndDeckTest(unittest.TestCase):
         m.run()
         self.assertIn("copy-deck window did not open", m.reason)
         self.assertEqual(phone.taps, [])
+
+    def test_hog_deck_copies_base_forms_into_the_special_slots(self):
+        from royale.autoplay import base_form_order, cards_with_special_forms
+        from royale.crbot_play import card_key
+        from royale.model_manager import HOG
+        special = cards_with_special_forms()
+        self.assertTrue({"cannon", "musketeer", "skeletons", "icespirit", "icegolem"} <= special)
+        order = base_form_order(HOG)
+        self.assertEqual(sorted(order), sorted(HOG))                       # same 8 cards, only the order changes
+        self.assertEqual([card_key(c) for c in order[:3]], ["hogrider", "fireball", "thelog"])
 
     def test_unknown_deck_card_gives_no_link(self):
         from royale.autoplay import model_deck_link

@@ -100,6 +100,8 @@ class RoyaleModelManager(GlassCard):
         self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
         self._chosen = None                   # the copy picked in "choose the emulator" (6.9.67)
         self._hand_outside = 0
+        from royale.model_live import ModelLive
+        self.live = ModelLive()               # 6.9.70: what the playing model sees and does (AI Live panel)
         self._auto_timer = QTimer(self)
         self._auto_timer.setInterval(300)
         self._auto_timer.timeout.connect(self._autoplay_tick)
@@ -580,6 +582,10 @@ class RoyaleModelManager(GlassCard):
         self.phone_feed = phone_feed
         self.native_feed = phone_feed and model.key == "native"
         self.feed_context = context if phone_feed else None
+        if phone_feed:
+            self.live.reset(model=model.name, deck=self.deck.currentText(), device=str(context[1]))
+        else:
+            self.live.reset()
         self.player.reset()
         self.player.dispatch, self.player.enabled = self._no_input, False
         if phone_feed and (self.plays.isChecked() or self._auto_pending):
@@ -756,6 +762,11 @@ class RoyaleModelManager(GlassCard):
                 if played:
                     detail = f"{played}\n{detail}"
                 self.decision.setText(detail)
+            if self.live.active and outcome:
+                self.live.mode, self.live.mode_note = self.play_mode()
+                self.live.update(event, played)
+            elif self.live.active and "status" in event:
+                self.live.update(event)
 
     def read_error(self):
         self.stderr = (self.stderr + bytes(self.worker.readAllStandardError()).decode("utf-8", "replace"))[-4096:]
@@ -961,6 +972,18 @@ class RoyaleModelManager(GlassCard):
         if self.autoplay is not None:
             self.autoplay.stop(tr("rm_stopped"))
 
+    def play_mode(self):
+        """("play" | "dry" | "watch", why it does not tap) - what a proposal of the model leads to right now.
+        Only reports: dry run and the play gate stay exactly as the user set them."""
+        player = self.player
+        if player.enabled:
+            return ("dry", "dry run (Advanced)") if player.dry_run else ("play", "")
+        if self._auto_pending or (self.autoplay is not None and self.autoplay.running):
+            return "watch", "waiting for the battle (Start playing)"
+        if player.dispatch is self._no_input:
+            return "watch", "no input on this device"
+        return "watch", "playing is off"
+
     def stop_analysis(self):
         self.stop_autoplay()
         self.training_cancelled.emit()
@@ -1017,6 +1040,7 @@ class RoyaleModelManager(GlassCard):
             self.refresh_controls()
 
     def finished(self, code, _exit_status):
+        self.live.stop()
         self.read_events()
         self.read_error()
         if self.stopping:

@@ -70,13 +70,40 @@ def tab_button(name, width, height, viewport=None):
     return (x0 + TABS[name] * vw) / width, (y1 - (1 - 0.955) * 1280 / 720 * vw) / height
 
 
+def cards_with_special_forms():
+    """card_key of every card that has an Evolution or Hero form in the game (a `<card>_ev1` / `<card>_hero`
+    picture in assets/royale/cards)."""
+    from pathlib import Path
+    from royale.crbot_play import card_key
+    from royale.vision.constants import IMAGES_DIR
+    special = set()
+    for path in (Path(IMAGES_DIR) / "cards").glob("*.jpg"):
+        stem = path.stem.removesuffix("_user")
+        for mark in ("_ev1", "_hero"):
+            if mark in stem:
+                special.add(card_key(stem.split(mark)[0]))
+    return special
+
+
+def base_form_order(cards):
+    """6.9.70: the deck's first slots are the game's Evolution / Hero slots, so a card copied there plays in its
+    Evolution or Hero form when the account owns it (the Hog deck copied as Hog, Cannon, ... became Evo Cannon,
+    which CR-Bot rejects on every frame: "unsupported card form"). Cards that have no such form go first; the rest
+    keep their order. A model that wants base cards gets base cards."""
+    from royale.crbot_play import card_key
+    special = cards_with_special_forms()
+    plain = [card for card in cards if card_key(card) not in special]
+    return plain + [card for card in cards if card_key(card) in special]
+
+
 def model_deck_link(cards):
-    """The game's copy-deck link for a model's 8 base cards, or None when a card id is unknown."""
+    """The game's copy-deck link for a model's 8 base cards (cards without Evolution / Hero forms first), or None
+    when a card id is unknown."""
     from royale.brain import cards_db
     from royale.crbot_play import card_key
     from royale.deck_pick import deck_link
     ids = {card_key(name): value.get("id") for name, value in cards_db().items() if value.get("id")}
-    picked = [ids.get(card_key(card)) for card in cards]
+    picked = [ids.get(card_key(card)) for card in base_form_order(cards)]
     return deck_link(picked) if len(picked) == 8 and all(picked) else None
 
 

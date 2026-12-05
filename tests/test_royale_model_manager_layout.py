@@ -53,12 +53,14 @@ class ModelManagerLayoutTests(unittest.TestCase):
     def test_worker_shutdown_message_does_not_replace_stop_status(self):
         with tracked_configs():
             from qt_ui.components.royale_model_manager import RoyaleModelManager
+            from royale.model_live import ModelLive
 
             status = QLabel("Stopping analysis…")
             worker = Mock()
             worker.readAllStandardOutput.return_value = b'{"status":"Native Brain finished"}\n'
             manager = SimpleNamespace(pending=b"", stopping=True, phone_feed=True, native_feed=False,
-                                      worker=worker, status=status, player=SimpleNamespace(enabled=False))
+                                      worker=worker, status=status, player=SimpleNamespace(enabled=False),
+                                      live=ModelLive())
             RoyaleModelManager.read_events(manager)
             self.assertEqual(status.text(), "Stopping analysis…")
 

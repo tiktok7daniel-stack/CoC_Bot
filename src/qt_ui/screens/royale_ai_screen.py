@@ -27,6 +27,71 @@ from .base import Screen
 from .royale_live_screen import decision_projection
 
 
+def model_text(live):
+    """The "playing now" panel for a model session (royale.model_live.ModelLive). Proposed, rejected, simulated
+    and played actions are told apart; readings that are missing show as "—", never guessed."""
+    from html import escape
+    from royale.model_live import PLAYED, PROPOSED, REJECTED, SIMULATED
+    ok, bad, warn, dim, crimson = TOKENS["ok"], TOKENS["bad"], TOKENS["warn"], TOKENS["dim"], TOKENS["crimson"]
+    dash = "—"
+    out = [f"<b style='color:{crimson}'>{tr('ml_title')}</b>",
+           f"{escape(live.model)} · {escape(live.deck or dash)}",
+           f"{tr('ml_device')}: <b>{escape(live.device or dash)}</b> · "
+           + (f"<span style='color:{bad}'>{tr('ml_quiet')}</span>" if live.quiet
+              else f"<span style='color:{ok}'>{tr('ml_connected')}</span>")]
+    mode_color = {"play": ok, "dry": warn}.get(live.mode, dim)
+    mode = tr("ml_mode_" + (live.mode or "watch"))
+    if live.mode_note and live.mode != "play":
+        mode += f" · {escape(live.mode_note)}"
+    out.append(f"<span style='color:{mode_color}'>{mode}</span>")
+    if live.battle is None:
+        state = tr("ml_battle_unknown")
+    else:
+        state = tr("ml_battle_yes") if live.battle else tr("ml_battle_no")
+    out.append(f"<br><b>{state}</b> · {tr('ml_timer')} <b>{live.clock_text or dash}</b> · "
+               f"{tr('rl_elixir')} <b>{dash if live.elixir is None else f'{live.elixir:.1f}'}</b>")
+    if live.hand:
+        cards = " · ".join(escape(_nice(card) if card else "?") + (" " + icons.img_tag("check", 10, ok) if ready else "")
+                           for card, ready in live.hand)
+        out.append(f"{tr('rl_hand')} ({live.hand_read}/4): {cards}"
+                   + (f" · {tr('rl_next')}: {escape(_nice(str(live.next_card)))}" if live.next_card else ""))
+    else:
+        out.append(f"{tr('rl_hand')}: {dash}")
+    conf = live.confidence
+    out.append(f"<small>{tr('ml_confidence')} {dash if conf is None else f'{conf * 100:.0f}%'} · "
+               f"{tr('ml_latency')} {dash if live.latency_ms is None else f'{live.latency_ms:.0f} ms'} · "
+               f"{live.frames} {tr('ml_frames')}</small>")
+    out.append(f"<br><b style='color:{crimson}'>{tr('ra_decision')}</b>")
+    if live.decision:
+        target = live.decision["target"]
+        where = tuple(round(v, 2) if isinstance(v, float) else v for v in target) if target else dash
+        out.append(f"<b>{escape(_nice(str(live.decision['card'])))}</b> → {escape(str(where))}")
+    elif live.reason:
+        out.append(f"{tr('ml_waiting')}: <span style='color:{dim}'>{escape(str(live.reason))}</span>")
+    else:
+        out.append(tr("rl_waiting"))
+    counts = live.counts
+    out.append(f"<small>{tr('ml_proposed')} {counts[PROPOSED] + counts[REJECTED] + counts[SIMULATED] + counts[PLAYED]}"
+               f" · {tr('ml_rejected')} {counts[REJECTED]} · {tr('ml_simulated')} {counts[SIMULATED]}"
+               f" · {tr('ml_played')} {counts[PLAYED]}</small>")
+    if live.rejections:
+        top = ", ".join(f"{escape(str(why))} ×{n}" for why, n in live.rejections.most_common(3))
+        out.append(f"<small style='color:{bad}'>{tr('ml_top_rejections')}: {top}</small>")
+    if live.history:
+        out.append(f"<br><b>{tr('rl_events')}</b>")
+        colors = {PLAYED: ok, SIMULATED: warn, REJECTED: bad, PROPOSED: dim}
+        for item in reversed(live.history):
+            target = item["target"]
+            where = tuple(round(v, 2) if isinstance(v, float) else v for v in target) if target else ""
+            why = f" · {escape(str(item['why']))}" if item["why"] else ""
+            out.append(f"<span style='color:{colors[item['kind']]}'>{tr('ml_kind_' + item['kind'])}</span> "
+                       f"{escape(item['t'] or '')} {escape(_nice(str(item['card'])))} {escape(str(where))}"
+                       f"<small>{why}</small>")
+    if live.status and live.quiet:
+        out.append(f"<br><small>{escape(live.status)}</small>")
+    return "<br>".join(out)
+
+
 def _nice(n):
     return " ".join(x.capitalize() for x in str(n or "").replace("-", "_").split("_") if x)[:16]
 
@@ -767,6 +832,9 @@ class RoyaleAiScreen(Screen):
             self._pop._pic.set_data(d, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot)
 
     def text(self, d):
+        live = getattr(getattr(self, "model_manager", None), "live", None)
+        if live is not None and live.active:
+            return model_text(live)            # 6.9.70: a model is playing - show what it sees and does
         if d.get("phase") != "battle" or time.time() - float(d.get("t", 0)) > 8:
             trk = self.mumu_tracker if self._showing_mumu else self.tracker
             state = getattr(trk, "local_state", "waiting")
