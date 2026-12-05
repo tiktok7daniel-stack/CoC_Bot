@@ -535,6 +535,7 @@ class RoyaleBot:
     def results(self, last):
         """The results screen: who won (the WINNER banner over our name = bottom half), then OK."""
         log = self.log
+        recorded = False
         for _ in range(20):
             if not _u().running(): return
             fr = frame()
@@ -548,8 +549,10 @@ class RoyaleBot:
                     time.sleep(1.0)
                     return
             if win or ok:
-                if win:
-                    won = bool(win[1] > 0.45)                 # a plain bool (numpy's broke the saving)
+                if win and not recorded:
+                    # The Training Camp winner banner sits higher than the standard result panel.
+                    won = bool(win[1] > (.28 if self.s.get("training_camp", False) else .45))
+                    recorded = True
                     self.wins += won
                     self.losses += not won
                     if self.account:
@@ -1348,37 +1351,147 @@ def _engine_turn(self, st, d, ready, el):
 
 
 RoyaleBot._engine_turn = _engine_turn
-def _start_training_camp(self):
-    """Lobby -> the menu (the three lines at the top right) -> Training Camp -> its battle button.
-    -> True when a battle is starting."""
-    log = self.log
-    menu = None
-    for _ in range(2):
-        ws = words(frame())
-        if find_word(ws, "training camp", "training", y_max=0.9): break
-        tap(0.93, 0.10)                                       # the menu button (no text on it)
-        time.sleep(1.2)
-    ws = words(frame())
-    tc = find_word(ws, "training camp", "training", y_max=0.9)
-    if not tc:
-        log.info("Clash Royale: the Training Camp button was not found in the menu — closing it")
-        tap(0.5, 0.97)
-        return False
-    log.info("Clash Royale: Training Camp (a battle against the trainer, no trophies)")
-    tap(*tc)
-    time.sleep(1.5)
-    for _ in range(6):                                        # its own screen: a Battle / Play / Start / OK button
-        fr = frame()
-        if __import__("royale.eyes", fromlist=["in_battle"]).in_battle(fr): return True
-        ws = words(fr)
-        if any(any(n in t for n in NEVER) for t, _ in ws): break
-        go = find_word(ws, "battle", "play", "start", "fight", "ok", "yes", y_min=0.3)
-        if go:
-            tap(*go)
-            time.sleep(1.5)
+
+
+def _training_label(fr, bounds, *, dark_on_light=False):
+    import cv2
+
+    if fr is None or fr.ndim != 3:
+        return ""
+    h, w = fr.shape[:2]
+    x0, y0, x1, y1 = bounds
+    roi = fr[round(h * y0):round(h * y1), round(w * x0):round(w * x1)]
+    if w >= h or not roi.size:
+        return ""
+    gray = cv2.cvtColor(roi, cv2.COLOR_RGB2GRAY) if dark_on_light else (roi.min(axis=2) < 190).astype("uint8") * 255
+    gray = cv2.resize(gray, None, fx=max(1, 960 / w), fy=max(1, 960 / w), interpolation=cv2.INTER_CUBIC)
+    return " ".join((_u().Tesseract.read(gray, psm=7) or "").casefold().split()).rstrip("?")
+
+
+def _training_ocr_frame(fr, width=480):
+    import cv2
+
+    if fr is None or fr.shape[1] <= width:
+        return fr
+    h, w = fr.shape[:2]
+    return cv2.resize(fr, (width, round(h * width / w)), interpolation=cv2.INTER_AREA)
+
+
+def _training_camp_menu_point(fr, ws):
+    point = find_word(ws, "training camp", y_max=.9)
+    if point:
+        return point
+    for top, bottom in ((.242, .278), (.30, .35)):
+        if _training_label(fr, (.49, top, .80, bottom)) in {"training camp", "trraining camp"}:
+            return .64, (top + bottom) / 2
+    return None
+
+
+def _training_camp_confirmation(fr, ws):
+    prompt = find_word(ws, "do you want to start a training match", y_min=.28, y_max=.64)
+    if prompt:
+        return find_word(ws, "ok", "yes", y_min=.45, y_max=.73)
+    title = _training_label(fr, (.17, .454, .84, .492), dark_on_light=True)
+    subtitle = _training_label(fr, (.06, .488, .94, .523), dark_on_light=True)
+    if (title in {"do you want to start a training match", "do you want bo start a training match"}
+            or "rewards from the training camp" in subtitle or "rewards from the training carnp" in subtitle):
+        point = find_word(ws, "ok", y_min=.45, y_max=.73)
+        if point:
+            return point
+        for top, bottom in ((.547, .577), (.565, .601)):
+            if _training_label(fr, (.61, top, .77, bottom)) == "ok":
+                return .68, (top + bottom) / 2
+    return None
+
+
+def training_lobby(fr, ws=()):
+    if find_word(ws, "battle", y_min=.74, y_max=.86):
+        return True
+    for width in (353, 480, 720):
+        small = _training_ocr_frame(fr, width)
+        if _training_label(small, (.37, .79, .64, .83)) == "battle":
             return True
-        time.sleep(1.0)
-    return True
+    return False
+
+
+def training_confirmation(fr):
+    for width in (353, 576, 720):
+        point = _training_camp_confirmation(_training_ocr_frame(fr, width), ())
+        if point:
+            return point
+    return None
+
+
+def enter_training_camp(log, *, capture, click, wait):
+    """Use a caller's selected capture and input path; confirm only the training prompt.
+
+    wait(seconds) returns true when the session was stopped.
+    """
+    opened = False
+    for _ in range(5):
+        if wait(0): return False
+        fr = capture()
+        ws = words(fr)
+        ocr_frame = _training_ocr_frame(fr) if fr is not None else None
+        confirmed = _training_camp_confirmation(_training_ocr_frame(fr, 353), ws)
+        if confirmed:
+            if wait(0): return False
+            click(*confirmed)
+            return True
+        menu = _training_camp_menu_point(ocr_frame, ws)
+        if menu:
+            if wait(0): return False
+            click(*menu)
+            log.info("Clash Royale: opened Training Camp")
+            break
+        if not opened and training_lobby(fr, ws):
+            if wait(0): return False
+            # The tall REDMAGIC lobby puts the menu around y=.085; retain the
+            # legacy anchor for the shorter emulator layout.
+            tall = fr is not None and .44 <= fr.shape[1] / fr.shape[0] <= .47
+            click(*((.91, .085) if tall else (.93, .10)))
+            opened = True
+        if wait(.8): return False
+    else:
+        log.warning("Clash Royale: Training Camp menu was not recognized")
+        return False
+
+    for _ in range(8):
+        if wait(.55): return False
+        fr = capture()
+        # A scoped prompt and button read is enough. Full-frame OCR can take
+        # long enough to act on a dialog that has already gone away.
+        small = _training_ocr_frame(fr, 353)
+        go = training_confirmation(fr)
+        if go is None:
+            go = _training_camp_confirmation(small, words(fr))
+        if go:
+            if wait(0): return False
+            click(*go)
+            log.info("Clash Royale: confirmed the Training Camp match")
+            return True
+    log.warning("Clash Royale: Training Camp confirmation was not recognized")
+    return False
+
+
+def _start_training_camp(self):
+    def wait(seconds):
+        time.sleep(seconds)
+        return not _u().running()
+
+    return enter_training_camp(self.log, capture=frame, click=tap, wait=wait)
+
+
+def training_result(fr):
+    """Recognize the Training Camp result and its own dismissal button."""
+    fr = _training_ocr_frame(fr, 353)
+    ok = _training_label(fr, (.40, .80, .60, .85))
+    if ok != "ok":
+        return None
+    for top, bottom, result in ((.15, .214, "loss"), (.34, .455, "win")):
+        if _training_label(fr, (.34, top, .66, bottom)).strip("!") == "winner":
+            return result, (.5, .829)
+    return None
 
 
 RoyaleBot._start_training_camp = _start_training_camp

@@ -2,14 +2,15 @@
 import os
 import sys
 import unittest
+from time import monotonic
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PySide6.QtCore import Qt
-from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout
+from PySide6.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
 from tracked_configs import tracked_configs
 
 
@@ -17,6 +18,59 @@ class ModelManagerLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
+
+    def test_painted_live_badge_uses_plain_text(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import AiPicture
+
+            painter = Mock()
+            painter.fontMetrics().horizontalAdvance.return_value = 120
+            view = SimpleNamespace(live_t=monotonic(), fps=30, source_label="USB", capture_age=.05,
+                                   frame_boxes=[])
+            AiPicture._badge(view, painter, 0, 0, 200, 400, 576, 1273)
+            text = painter.drawText.call_args.args[-1]
+            self.assertIn("LIVE · 30 fps", text)
+            self.assertNotIn("<", text)
+            self.assertNotIn("file:", text)
+
+    def test_completed_native_failure_is_visible_after_analysis_stops(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            reason = "Native placement expired after the card tap; session stopped"
+            job = SimpleNamespace(accept=Mock(), cancel=Mock(), result=reason)
+            manager = Mock(phone_feed=False, info=QLabel())
+            view = SimpleNamespace(_native_training=job, _native_thread=Mock(),
+                                   model_manager=manager, panel=QLabel(), isVisible=lambda: False,
+                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock())
+            view._native_thread.is_alive.return_value = False
+            RoyaleAiScreen.frame_tick(view)
+            self.assertIsNone(view._native_training)
+            manager.stop_analysis.assert_called_once()
+            self.assertEqual(manager.info.text(), reason)
+
+    def test_worker_shutdown_message_does_not_replace_stop_status(self):
+        with tracked_configs():
+            from qt_ui.components.royale_model_manager import RoyaleModelManager
+
+            status = QLabel("Stopping analysis…")
+            worker = Mock()
+            worker.readAllStandardOutput.return_value = b'{"status":"Native Brain finished"}\n'
+            manager = SimpleNamespace(pending=b"", stopping=True, phone_feed=True, native_feed=False,
+                                      worker=worker, status=status, player=SimpleNamespace(enabled=False))
+            RoyaleModelManager.read_events(manager)
+            self.assertEqual(status.text(), "Stopping analysis…")
+
+    def test_live_capture_stays_stopped_during_worker_teardown(self):
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            view = SimpleNamespace(model_manager=SimpleNamespace(phone_feed=True, stopping=True, analyzing=True),
+                                   isVisible=lambda: False, video=Mock(), tracker=Mock(),
+                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock())
+            RoyaleAiScreen.frame_tick(view)
+            view.mumu_video.stop.assert_called_once()
+            view._mumu_tick.assert_not_called()
 
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
@@ -78,6 +132,9 @@ class ModelManagerLayoutTests(unittest.TestCase):
                     card.sync_configured_source()
                     self.assertEqual(card.input.value(), "recording")
                     card.engine.setCurrentIndex(0)
+                    self.assertEqual(card.input.value(), "live")
+                    card.store.APP = {"royale_emulator": "none"}            # no supported device: recording only
+                    card.sync_configured_source()
                     self.assertEqual(card.input.value(), "recording")
                     from qt_ui.i18n import tr
                     self.assertEqual(card.input.currentText(), tr("rm_recording_only"))

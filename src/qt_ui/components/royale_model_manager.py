@@ -1,24 +1,45 @@
 """Model controls hosted by the existing Royale AI screen."""
 import json
 import time
+import zlib
 from collections import deque
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
+from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
+from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
 from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QSpinBox, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
 from royale.crbot_play import CrBotPlayer, device_input
-from royale.model_manager import analysis_command, compatible_decks, models, reviewed_deck_label
+from royale.model_manager import SHARED_LIVE_MODELS, analysis_command, compatible_decks, models, reviewed_deck_label
 
 from ..i18n import on_lang, tr
 from ..widgets import Combo, GlassCard, IconButton, label
 
 
+def encode_native_frame(rgb):
+    import cv2
+    from royale.phone_feed import COMPRESSED, PAYLOAD_SIZE
+
+    height, width = rgb.shape[:2]
+    if width > 576:
+        rgb = cv2.resize(rgb, (576, round(height * 576 / width)), interpolation=cv2.INTER_AREA)
+        height, width = rgb.shape[:2]
+    payload = rgb.tobytes()
+    if len(payload) > 1024 * 1024:
+        packed = zlib.compress(payload, 1)
+        if len(packed) < len(payload):
+            return width | COMPRESSED, height, PAYLOAD_SIZE.pack(len(packed)) + packed
+    return width, height, payload
+
+
 class RoyaleModelManager(GlassCard):
+    training_event = Signal(object, object)
+    training_cancelled = Signal()
     # the phone worker answers one picture every >= 0.245 s: keep a missed unit's box for about two answers
     PHONE_TRACKING = {"draw_age": 0.6, "max_age": 1.0, "tentative_age": 0.8}
 
@@ -72,6 +93,12 @@ class RoyaleModelManager(GlassCard):
         self.source = self.evidence = self.review = self.session = None
         self.stopping = False
         self.phone_feed = False
+        self.native_feed = False
+        self.native_encoder = ThreadPoolExecutor(max_workers=1, thread_name_prefix="native-frame")
+        self.native_pending = None
+        self.native_socket = None
+        self.native_inflight = None
+        self.training_frames = {}
         self.feed_context = None
         self.phone_boxes = {}
         # 6.9.58: the worker answers ~4 pictures a second; the Live pane draws ~30, so its boxes go through a tracker
@@ -274,10 +301,11 @@ class RoyaleModelManager(GlassCard):
         return source if source in {"usb", "wifi"} else app.get("royale_emulator")
 
     def preferred_input(self, model):
-        """Default to the configured live device only for the existing live adapter."""
+        """Default to the configured live device for a shared-frame adapter."""
         if model.mode == "simulator":
             return "simulator"
-        if model.key == "cr-bot" and self.configured_transport() in {"usb", "wifi", "mumu", "ldplayer", "bluestacks"}:
+        if model.key in SHARED_LIVE_MODELS and self.configured_transport() in {"usb", "wifi", "mumu", "ldplayer",
+                                                                                "bluestacks"}:
             return "live"
         return "recording"
 
@@ -368,13 +396,14 @@ class RoyaleModelManager(GlassCard):
         source = self.review if reviewed else self.source
         live = self.input.value() == "live"
         cr_bot = model.key == "cr-bot"
+        shared_live = self.preferred_input(model) == "live"
         app = self.store.APP if self.store is not None else {}
         transport = app.get("royale_live_source")
         label = "ra_wifi" if transport == "wifi" else "rm_usb"
         if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
             label = "rm_mumu_live"
         self.input.setItemText(self.input.findData("live"), tr(label))
-        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" else "rm_clip"
+        recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" and not shared_live else "rm_clip"
         self.input.setItemText(self.input.findData("recording"), tr(recording_label))
         # Re-evaluate the selected transport label without changing a running model.
         self.input.setToolTip(self.input.currentText())
@@ -382,7 +411,7 @@ class RoyaleModelManager(GlassCard):
         self.checkpoint.setEnabled(idle and self.checkpoint.count() > 0)
         self.deck.setEnabled(idle and self.deck.count() > 0)
         self.device.setEnabled(idle and runnable and (cr_bot or reviewed))
-        self.input.setEnabled(idle and runnable and cr_bot)
+        self.input.setEnabled(idle and runnable and shared_live)
         self.recording_button.setText(tr("rm_review_file" if reviewed else "rm_pick_clip"))
         self.recording_button.setEnabled(idle and runnable and not (live or simulator))
         self.evidence_button.setEnabled(idle and runnable and cr_bot and not live and self.source is not None)
@@ -466,7 +495,7 @@ class RoyaleModelManager(GlassCard):
         try:
             mumu = None
             context = self.live_context() if live else None
-            phone_feed = bool(context and model.key == "cr-bot")
+            phone_feed = bool(context and model.key in SHARED_LIVE_MODELS)
             expected_identity = None
             if phone_feed and context[1] == "mumu":
                 from gui_server.emu_setup import account_copy
@@ -507,6 +536,7 @@ class RoyaleModelManager(GlassCard):
             environment.remove("PYTHONHOME")
         self.worker.setProcessEnvironment(environment)
         self.phone_feed = phone_feed
+        self.native_feed = phone_feed and model.key == "native"
         self.feed_context = context if phone_feed else None
         self.player.reset()
         self.player.dispatch, self.player.enabled = self._no_input, False
@@ -526,39 +556,86 @@ class RoyaleModelManager(GlassCard):
         self._phone_times.clear()
         self._phone_serial = expected_identity  # MuMu is pinned before the first frame
         self._phone_sent = 0, 0
+        self.native_pending = None
+        self.training_frames.clear()
+        if self.native_feed:
+            args = [*args, "--local-feed"]
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
-        if not phone_feed:
+        if not phone_feed or self.native_feed:
             self.worker.closeWriteChannel()
         self.refresh_controls()
 
     def offer_phone_frame(self, sample, serial, info=None):
-        from royale.phone_feed import HEADER
-
         if (not self.phone_feed or not serial or not sample or self.stopping
-                or self.worker.state() != QProcess.Running or self.worker.bytesToWrite()):
+                or self.worker.state() != QProcess.Running):
             return
         if self.feed_context != self.live_context() or (self._phone_serial and self._phone_serial != serial):
             self.stop_analysis()
             return
         self._phone_serial = serial
+        if self.native_feed:
+            if (self.native_socket is None or self.native_socket.state() != QAbstractSocket.ConnectedState
+                    or self.native_socket.bytesToWrite() or self.native_inflight is not None):
+                return
+        elif self.worker.bytesToWrite():
+            return
         seq, rgb, received = sample
         last_seq, last_time = self._phone_sent
         h, w = rgb.shape[:2]
         if self.autoplay is not None and self.autoplay.running:
             from royale.android_phone import viewport_bounds
             self._latest_frame = rgb, received, viewport_bounds(info, w, h) if info else None
-        if seq == last_seq or received - last_time < .245 or w >= h:
+        age = time.monotonic() - received
+        if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
+            if not self.native_feed or self.native_pending is None:
+                return
+        if self.native_feed:
+            if self.native_pending is not None:
+                pending_seq, pending_received, future = self.native_pending
+                if not future.done():
+                    return
+                self.native_pending = None
+                if 0 <= time.monotonic() - pending_received <= .65:
+                    self._write_feed_frame(pending_seq, pending_received, *future.result())
+                return
+            self._phone_sent = seq, received
+            self.native_pending = seq, received, self.native_encoder.submit(encode_native_frame, rgb)
             return
         self._phone_sent = seq, received
         viewport = None
         if info:                                   # the game's own rectangle inside the frame (insets, cutouts)
             from royale.android_phone import viewport_bounds
             viewport = viewport_bounds(info, w, h)
-        self._phone_times[seq] = received, w, h, viewport
+        self._phone_times[seq] = received, w, h, viewport     # CR-Bot play gate: monotonic time, size, viewport
         if len(self._phone_times) > 32:
             del self._phone_times[next(iter(self._phone_times))]
-        self.worker.write(HEADER.pack(seq, received, w, h))
-        self.worker.write(rgb.tobytes())
+        self._write_feed_frame(seq, received, w, h, rgb.tobytes())
+
+    def _write_feed_frame(self, seq, received, width, height, payload):
+        from royale.phone_feed import HEADER
+
+        self.training_frames[seq] = received
+        if len(self.training_frames) > 24:
+            del self.training_frames[next(iter(self.training_frames))]
+        # Windows Python can give monotonic() and perf_counter() different
+        # epochs. Preserve the age when crossing into the analysis clock.
+        destination = self.worker
+        if self.native_feed:
+            destination = self.native_socket
+            self.native_inflight = seq
+        destination.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), width, height))
+        destination.write(payload)
+
+    def _connect_native_feed(self, event):
+        if not self.native_feed or self.stopping or self.native_socket is not None:
+            return
+        port, token = event.get("feed_port"), event.get("feed_token")
+        if type(port) is not int or not 1 <= port <= 65535 or not isinstance(token, str):
+            return
+        socket = QTcpSocket(self)
+        self.native_socket = socket
+        socket.connected.connect(lambda: socket.write(token.encode("ascii")))
+        socket.connectToHost("127.0.0.1", port)
 
     def read_events(self):
         self.pending += bytes(self.worker.readAllStandardOutput())
@@ -569,7 +646,14 @@ class RoyaleModelManager(GlassCard):
                 event = json.loads(line)
             except ValueError:
                 continue
-            if "status" in event:
+            if "feed_port" in event:
+                self._connect_native_feed(event)
+                continue
+            if self.native_feed and event.get("frame") == self.native_inflight:
+                self.native_inflight = None
+            if self.phone_feed and not self.stopping:
+                self.training_event.emit(event, self.training_frames.get(event.get("frame")))
+            if "status" in event and not self.stopping:
                 self.status.setText(event["status"])
             if self.phone_feed and "phone_boxes" in event:
                 self.phone_boxes[event["frame"]] = tuple(event["phone_boxes"])
@@ -773,15 +857,19 @@ class RoyaleModelManager(GlassCard):
 
     def stop_analysis(self):
         self.stop_autoplay()
-        if self.worker.state() == QProcess.NotRunning:
+        self.training_cancelled.emit()
+        if self.stopping or self.worker.state() == QProcess.NotRunning:
             return
         self.stopping = True
-        if self.phone_feed:
-            self.worker.closeWriteChannel()
+        self.status.setText(tr("rm_stopping"))
         try:
             (Path(self.session.name) / "stop").touch()
         except OSError:
             self.worker.kill()
+        if self.native_socket is not None:
+            self.native_socket.abort()
+        elif self.phone_feed:
+            self.worker.closeWriteChannel()
         job = self.session
         QTimer.singleShot(5000, lambda: self.worker.kill() if self.session is job else None)
         self.refresh_controls()
@@ -792,11 +880,21 @@ class RoyaleModelManager(GlassCard):
             if not self.worker.waitForFinished(600):
                 self.worker.kill()
                 self.worker.waitForFinished(1000)
+        self.native_encoder.shutdown(wait=False, cancel_futures=True)
 
     def cleanup(self):
         self.active_engine.setText(tr("rm_engine_idle"))
         self.inference_times.clear()
         self.phone_feed = False
+        self.native_feed = False
+        self.native_inflight = None
+        if self.native_socket is not None:
+            self.native_socket.abort()
+            self.native_socket.deleteLater()
+            self.native_socket = None
+        if self.native_pending is not None:
+            self.native_pending[2].cancel()
+            self.native_pending = None
         self.feed_context = None
         self.phone_boxes.clear()
         self.phone_tracker.reset()
@@ -820,5 +918,7 @@ class RoyaleModelManager(GlassCard):
         elif code:
             lines = [line for line in self.stderr.splitlines() if line.strip()]
             self.status.setText(lines[-1] if lines else tr("rm_failed"))
+        self.stopping = False
         self.cleanup()
+        self.training_cancelled.emit()
         self.refresh_controls()

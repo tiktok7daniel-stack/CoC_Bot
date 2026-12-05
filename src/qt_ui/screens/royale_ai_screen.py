@@ -12,6 +12,7 @@ Reads royale.live_view's files (~/.CoC_Bot/learn/royale_live_<account>.json / .j
 """
 import json, time
 from pathlib import Path
+from threading import Thread
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
@@ -454,11 +455,29 @@ class RoyaleAiScreen(Screen):
                 or (imported and app.get("royale_emulator") in ("ldplayer", "bluestacks")))
 
     def frame_tick(self):
+        training = getattr(self, "_native_training", None)
+        if training is not None:
+            if self.model_manager.live_context() != self.model_manager.feed_context:
+                training.cancel.set()
+            if self._native_thread.is_alive():
+                if self.model_manager.analyzing and not self.model_manager.stopping:
+                    self.model_manager.status.setText(training.status)
+            else:
+                self.model_manager.training_event.disconnect(training.accept)
+                self.model_manager.training_cancelled.disconnect(training.cancel.set)
+                self._native_training = None
+                self.model_manager.stop_analysis()
+                if training.result:
+                    self.model_manager.info.setText(training.result)
+                self.panel.setText(tr("ra_none"))
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()
         if (self.model_manager.phone_feed and not self.model_manager.stopping
                 and self.model_manager.live_context() != self.model_manager.feed_context):
             self.model_manager.stop_analysis()
-        if not self.isVisible() and not popped and not self.model_manager.phone_feed:
+        # A stopping worker still owns its feed until QProcess finishes. Do
+        # not restart capture while the toolbar is returning to Royale Home.
+        if ((self.model_manager.stopping and self.model_manager.analyzing)
+                or (not self.isVisible() and not popped and not self.model_manager.phone_feed)):
             self.video.stop()
             self.tracker.stop()
             self.mumu_video.stop()
@@ -545,7 +564,8 @@ class RoyaleAiScreen(Screen):
         if not overlays:
             delay = 0
         elif self.model_manager.phone_feed:
-            delay = .25
+            # Only buffer video while analysis has battle frames to overlay.
+            delay = .25 if self.model_manager.inference_fps else 0
         else:
             delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
         sample = self.mumu_video.picture(self._mumu_seq, delay)
@@ -645,6 +665,38 @@ class RoyaleAiScreen(Screen):
     def on_show(self):
         self.model_manager.sync_configured_source()
         self.refresh(force=True)
+
+    def start_native_training(self, info, limit):
+        from royale.model_manager import CLASH_AI
+        from royale.native_training import NativeTraining
+
+        if getattr(self, "_native_training", None) is not None:
+            return False
+        manager = self.model_manager
+        job = NativeTraining(self.mumu_video, info, manager.deck.currentData() or (),
+                             CLASH_AI / "assets/card_templates.npz", limit)
+        manager.training_event.connect(job.accept)
+        manager.training_cancelled.connect(job.cancel.set)
+        if not manager.start_selected_live("native"):
+            manager.training_event.disconnect(job.accept)
+            manager.training_cancelled.disconnect(job.cancel.set)
+            return False
+        self._native_training = job
+        self._native_thread = Thread(target=job.run, daemon=True, name="royale-native-training")
+        self._native_thread.start()
+        return True
+
+    def stop_live_session(self):
+        training = getattr(self, "_native_training", None)
+        if training is not None:
+            training.cancel.set()
+        self.model_manager.stop_analysis()
+        if getattr(self, "_pop", None) is not None:
+            self._pop.close()
+        self.video.stop()
+        self.tracker.stop()
+        self.mumu_video.stop()
+        self.mumu_tracker.stop()
 
     def refresh(self, force=False):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()

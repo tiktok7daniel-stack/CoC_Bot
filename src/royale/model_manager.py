@@ -21,6 +21,7 @@ EVERLIGHT = Path.home() / ".CoC_Bot/models/everlight/v15-general-il100-kl5e-2-v8
 
 HOG = ("hog-rider", "cannon", "musketeer", "skeletons", "ice-golem", "ice-spirit", "fireball", "the-log")
 NATIVE = ("giant", "knight", "mini-pekka", "cannon", "musketeer", "witch", "minions", "fireball")
+SHARED_LIVE_MODELS = frozenset({"native", "cr-bot"})
 
 
 @dataclass(frozen=True)
@@ -186,8 +187,8 @@ def analysis_command(model, cards, device, source, evidence, output, *, live=Fal
         raise ValueError("The selected device is unavailable for this adapter.")
     if not live and (source is None or not source.is_file()):
         raise ValueError("Select a local recording.")
-    if live and model.key != "cr-bot":
-        raise ValueError("This adapter requires a recording.")
+    if live and model.key != "cr-bot" and not (model.key in SHARED_LIVE_MODELS and phone_feed):
+        raise ValueError("This adapter requires a recording or its supported shared Live source.")
     if evidence is not None and (live or model.key != "cr-bot" or not evidence.is_file()):
         raise ValueError("Select a reviewed CR-Bot JSON file for the exact recording.")
     python, *runtime = clash_ai_runtime()
