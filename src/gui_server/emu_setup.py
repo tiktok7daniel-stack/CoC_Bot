@@ -367,10 +367,13 @@ def best_choice(rows):
 
 # ---------------------------------------------------------------- actions
 
-def account_copy(app, acc, *, discover=False):
-    profile = app_for_account(app, acc)
+def account_copy(app, acc, *, discover=False, royale=None):
+    """royale=True: the account's Clash Royale emulator + link, whatever game the account's own settings name
+    (6.9.68: the AI models always play Clash Royale; reading the Clash of Clans emulator for them opened the wrong
+    emulator copy)."""
+    profile = app_for_game(app, royale) if royale is not None else app_for_account(app, acc)
     con, cps = copies(profile)
-    if discover and profile["emulator"] == "mumu" and is_royale(acc):
+    if discover and profile["emulator"] == "mumu" and (royale if royale is not None else is_royale(acc)):
         copy = setup_copy(profile, acc, cps, adb_exe(profile, con))
     else:
         copy = link_for(acc, cps, profile["emulator_links"])
@@ -383,8 +386,8 @@ def account_copy(app, acc, *, discover=False):
                 "running": bool(fresh.get("is_process_started"))}
     return profile, con, copy
 
-def launch(app, acc):
-    profile, con, c = account_copy(app, acc)
+def launch(app, acc, *, royale=None):
+    profile, con, c = account_copy(app, acc, royale=royale)
     emu = profile["emulator"]
     if c is None: return "no_copy"
     if emu == "mumu":

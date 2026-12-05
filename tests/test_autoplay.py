@@ -269,7 +269,7 @@ class ManagerAutoplayTest(unittest.TestCase):
             boot = patch("royale.crbot_play.AdbTaps._call", lambda self, *words, timeout=4: "1\n")
             with patch("gui_server.emu_setup.account_copy",
                        return_value=({"emulator": "mumu"}, "MuMuManager.exe", {"index": "2"})), \
-                    patch("gui_server.emu_setup.launch", side_effect=lambda app, acc: calls.append("launch") or "ok"), \
+                    patch("gui_server.emu_setup.launch", side_effect=lambda app, acc, royale=None: calls.append("launch") or "ok"), \
                     patch("mumu_runtime.MuMuRuntime", return_value=runtime), boot, \
                     patch.object(manager, "configured_transport", return_value="mumu"), \
                     patch("royale.crbot_play.AdbTaps.start_game", lambda self: calls.append(("game", self.serial))):
@@ -280,6 +280,45 @@ class ManagerAutoplayTest(unittest.TestCase):
                     patch.object(manager, "configured_transport", return_value="mumu"):
                 manager._prepare_emulator({}, "main")
             self.assertIsInstance(manager._prepared, str)          # not linked: a message, no loop
+
+    def test_prepare_never_starts_another_copy_than_the_picked_one(self):
+        import os
+        from unittest.mock import patch
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from PySide6.QtWidgets import QApplication
+        from tracked_configs import tracked_configs
+        QApplication.instance() or QApplication([])
+        launched = []
+        with tracked_configs():
+            from qt_ui.components import royale_model_manager as ui
+            with patch.object(ui, "page", return_value={"total": 0, "items": []}):
+                manager = ui.RoyaleModelManager()
+            manager._chosen = {"emulator": "mumu", "index": "1", "name": "MuMu Player"}
+            with patch("gui_server.emu_setup.account_copy", return_value=({"emulator": "ldplayer"}, "ld", {"index": 0})), \
+                    patch("gui_server.emu_setup.launch", side_effect=lambda *a, **k: launched.append(a) or "ok"), \
+                    patch.object(manager, "configured_transport", return_value="mumu"):
+                manager._prepare_emulator({}, "main")
+            self.assertEqual(launched, [])                       # nothing started
+            self.assertIsInstance(manager._prepared, str)        # a clear message instead
+
+    def test_account_copy_for_royale_ignores_the_accounts_clash_of_clans_emulator(self):
+        from unittest.mock import patch
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        from tracked_configs import tracked_configs
+        with tracked_configs():
+            from gui_server import emu_setup
+            app = {"emulator": "ldplayer", "royale_emulator": "bluestacks", "emulator_links": {"main": 3},
+                   "royale_emulator_links": {"bluestacks": {"main": "1"}}}
+            seen = []
+
+            def fake_copies(profile):
+                seen.append(profile["emulator"])
+                return None, [{"index": "0", "title": "BS", "running": True}, {"index": "1", "title": "BS-1", "running": True}]
+            with patch.object(emu_setup, "copies", fake_copies), patch.object(emu_setup, "is_royale", return_value=False):
+                profile, _console, copy = emu_setup.account_copy(app, "main", royale=True)
+            self.assertEqual((profile["emulator"], copy["index"]), ("bluestacks", "1"))
+            self.assertEqual(seen, ["bluestacks"])
 
     def test_ldplayer_prepared_before_the_loop(self):
         """LDPlayer: same path - copy launched, its ADB (adb.exe next to ldconsole) answers 'device', Android booted,
@@ -298,7 +337,7 @@ class ManagerAutoplayTest(unittest.TestCase):
             with patch.object(ui, "page", return_value={"total": 0, "items": []}):
                 manager = ui.RoyaleModelManager()
             with patch("gui_server.emu_setup.account_copy", return_value=(profile, "C:/LDPlayer9/ldconsole.exe", {"index": 1})), \
-                    patch("gui_server.emu_setup.launch", side_effect=lambda app, acc: calls.append("launch") or "ok"), \
+                    patch("gui_server.emu_setup.launch", side_effect=lambda app, acc, royale=None: calls.append("launch") or "ok"), \
                     patch("gui_server.emu_setup.adb_exe", return_value="C:/LDPlayer9/adb.exe"), \
                     patch("gui_server.emu_setup.address", return_value="127.0.0.1:5557"), \
                     patch("gui_server.emu_setup.adb_state", side_effect=lambda adb, addr: next(states)), \

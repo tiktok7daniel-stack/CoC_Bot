@@ -185,7 +185,7 @@ def emulator_device(app, account):
     """(adb, address, identity) of the emulator copy linked to the account - MuMu, LDPlayer or BlueStacks alike
     (gui_server.emu_setup knows each one's console, copies, adb and address). Raises with what is missing."""
     from gui_server.emu_setup import account_copy, adb_exe, address
-    profile, console, copy = account_copy(app, account)
+    profile, console, copy = account_copy(app, account, royale=True)
     emulator = profile.get("emulator")
     if emulator not in EMULATORS:
         raise RuntimeError(f"no supported emulator selected ({emulator})")

@@ -93,7 +93,8 @@ class PickerTest(unittest.TestCase):
         QApplication.instance() or QApplication([])
         from qt_ui.components.royale_model_manager import RoyaleModelManager
         manager = SimpleNamespace(configured_transport=lambda: "ldplayer", start_autoplay=Mock(), store=None,
-                                  sync_configured_source=Mock(), refresh_controls=Mock())
+                                  sync_configured_source=Mock(), refresh_controls=Mock(), _chosen=None)
+        manager.pick_device = lambda picker=None: RoyaleModelManager.pick_device(manager, picker)
         with patch("qt_ui.components.emulator_picker.EmulatorPicker") as cls:
             cls.Accepted = 1
             cls.return_value.exec.return_value = 0
@@ -101,8 +102,10 @@ class PickerTest(unittest.TestCase):
             self.assertFalse(RoyaleModelManager.choose_device_then_play(manager))
             manager.start_autoplay.assert_not_called()
             cls.return_value.exec.return_value = 1
+            cls.return_value.choice = {"emulator": "mumu", "index": "0", "name": "MuMu Player"}
             self.assertTrue(RoyaleModelManager.choose_device_then_play(manager))
             manager.start_autoplay.assert_called_once()
+            self.assertEqual(manager._chosen["emulator"], "mumu")     # the prepare step starts this copy only
 
 
 if __name__ == "__main__":

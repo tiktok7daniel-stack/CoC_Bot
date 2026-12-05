@@ -98,6 +98,7 @@ class RoyaleModelManager(GlassCard):
         self._latest_frame = None
         self._prepared = None                 # None = preparing the device, True = ready, str = what failed
         self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
+        self._chosen = None                   # the copy picked in "choose the emulator" (6.9.67)
         self._hand_outside = 0
         self._auto_timer = QTimer(self)
         self._auto_timer.setInterval(300)
@@ -541,14 +542,14 @@ class RoyaleModelManager(GlassCard):
             if phone_feed and context[1] == "mumu":
                 from gui_server.emu_setup import account_copy
 
-                profile, manager, copy = account_copy(self.store.APP, self.store.account)
+                profile, manager, copy = account_copy(self.store.APP, self.store.account, royale=True)
                 if profile["emulator"] != "mumu" or not manager or not copy:
                     raise ValueError(tr("rm_mumu_link"))
                 expected_identity = ("mumu", str(manager), str(copy["index"]))
             elif phone_feed and context[1] in ("ldplayer", "bluestacks"):
                 from gui_server.emu_setup import account_copy
 
-                profile, console, copy = account_copy(self.store.APP, self.store.account)
+                profile, console, copy = account_copy(self.store.APP, self.store.account, royale=True)
                 if profile["emulator"] != context[1] or not copy:
                     raise ValueError(tr("rm_emu_link").format(emulator=context[1]))
                 expected_identity = (context[1], str(console), str(copy["index"]))
@@ -775,6 +776,20 @@ class RoyaleModelManager(GlassCard):
         if self.store is not None and self.store.APP is not None and not self.store.filling:
             self.store.set("royale_autoplay_mode", self.auto_mode.value(), "app")
 
+    def pick_device(self, picker=None):
+        """Open "choose the emulator" (every emulator copy on this PC). -> True when a copy was picked and saved."""
+        if picker is None:
+            from .emulator_picker import EmulatorPicker
+            picker = EmulatorPicker(self.store, self.window())
+            picker.scan()
+        from PySide6.QtWidgets import QDialog
+        if picker.exec() != QDialog.Accepted:
+            return False
+        self._chosen = picker.choice
+        self.sync_configured_source()
+        self.refresh_controls()
+        return True
+
     def choose_device_then_play(self, picker=None):
         """6.9.67: Start playing on an emulator first asks which copy (every emulator on this PC is listed), saves it
         as the account's emulator + link, then prepares exactly that copy and plays. A USB / Wi-Fi phone starts at
@@ -782,14 +797,8 @@ class RoyaleModelManager(GlassCard):
         if self.configured_transport() in ("usb", "wifi"):
             self.start_autoplay()
             return True
-        if picker is None:
-            from .emulator_picker import EmulatorPicker
-            picker = EmulatorPicker(self.store, self.window())
-            picker.scan()
-            if picker.exec() != EmulatorPicker.Accepted:
-                return False
-        self.sync_configured_source()
-        self.refresh_controls()
+        if not self.pick_device(picker):
+            return False
         self.start_autoplay()
         return True
 
@@ -827,8 +836,14 @@ class RoyaleModelManager(GlassCard):
         emulator = self.configured_transport()
         self._device = None
         try:
-            profile, manager, copy = account_copy(app, account)
-            if copy is None or launch(app, account) != "ok":
+            profile, manager, copy = account_copy(app, account, royale=True)
+            chosen = self._chosen
+            if chosen and (profile.get("emulator"), str(copy["index"]) if copy else None) != (
+                    chosen["emulator"], chosen["index"]):
+                # never start another copy than the one picked in "choose the emulator"
+                self._prepared = tr("rm_emu_link").format(emulator=chosen["name"])
+                return
+            if copy is None or launch(app, account, royale=True) != "ok":
                 self._prepared = tr("rm_emu_link").format(emulator=emulator)
                 return
             if profile.get("emulator") == "mumu":
