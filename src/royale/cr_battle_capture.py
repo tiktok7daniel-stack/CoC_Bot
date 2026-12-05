@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
+from royale.greyed_hand import GreyedHand
 from royale.health import bar_fraction
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
 
@@ -66,6 +67,20 @@ class ReviewedScreenCountdown(ObservedCountdown):
         return super().choose(readings, elapsed)
 
 
+class FarmerRecognition(HogRecognition):
+    """CR-Bot's released classifiers, plus the greyed cards they cannot read (royale.greyed_hand)."""
+
+    def __init__(self):
+        super().__init__()
+        self.greyed = GreyedHand()
+
+    def read(self, img):
+        from cr_bot.domain.rois import ROIS
+
+        tiles = [self._scaled(img, ROIS[f"hand_card_slot_{i}"]) for i in range(1, 5)]
+        return self.greyed.read(tiles, super().read(img))
+
+
 class FarmerTelemetry(AutomaticTelemetry):
     def reset(self):
         super().reset()
@@ -79,7 +94,10 @@ class FarmerTelemetry(AutomaticTelemetry):
             self.clock.sample = img, self.opening_ocr
         self.clock.corroborated = None
         try:
-            return super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
+            telemetry, tracker = super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
+            # The meter check answers with a numpy bool and the policy gate asks `is True`.
+            telemetry["elixir_bar_verified"] = bool(telemetry["elixir_bar_verified"])
+            return telemetry, tracker
         except ValueError:
             self._confirm_opening(elapsed, units, hud_boxes, row)
             raise
@@ -146,7 +164,7 @@ def run_automatic(args, stop, update):
     hud_worker = KataHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()
     with hud_worker as hud:
         telemetry = FarmerTelemetry(hud, args.opening_ocr)
-        recognizer = HogRecognition()
+        recognizer = FarmerRecognition()
         neural = NeuralAnalysis(policy, ReviewedTelemetry(None, args.source), recognizer, telemetry)
         detector = Detector(weights=str(args.root / "models/yolo/clashai_yolo11s.pt"), track=True,
                             own_names=None, observe_hud=True)
