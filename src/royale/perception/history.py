@@ -1,12 +1,32 @@
 """Opponent play history kept consistent with later team evidence."""
 
+# A troop misread as the opponent's shows its own badge within seconds of landing. A track shown ours much later
+# was handed to another troop: recorded match, f8679, our Hog Rider landed where the opponent's Witch (#74, recorded at
+# f6981) stood and took its track; its badge at f8920 withdrew the Witch play.
+WITHDRAW_S = 3.0
+
+
+class PlayAges:
+    """When each recorded opponent play was first seen."""
+
+    def __init__(self):
+        self.recorded = {}   # track id -> time
+
+    def update(self, tracker, now):
+        for play in tracker.detected_card_plays:
+            self.recorded.setdefault(play.track_id, now)
+
+    def fresh(self, tracks, now):
+        """The tracks whose play is young enough to be withdrawn on team evidence."""
+        return {track for track in tracks if now - self.recorded.get(track, now) <= WITHDRAW_S}
+
 
 def withdraw_plays(tracker, tracks):
-    """Remove recorded opponent plays whose troop was later shown to be ours, and refund their elixir.
+    """Remove recorded opponent plays whose troop was shown to be ours, and refund their elixir.
 
     tracker: an opponent play tracker with detected_card_plays (track_id, card, cost, event_id),
     confirmed_seen_cards, tracks and elixir (CR-Bot's EnemyCardTracker has this shape).
-    tracks: track ids now known to be ours. -> the plays removed.
+    tracks: track ids known to be ours (PlayAges.fresh keeps only plays recorded recently). -> the plays removed.
     """
     removed = [play for play in tracker.detected_card_plays if play.track_id in tracks]
     if not removed:

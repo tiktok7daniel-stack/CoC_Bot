@@ -20,7 +20,8 @@ from royale.perception.unit_health import full_health
 from royale.perception.towers import SUPPORT, FallenTowers
 from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
-from royale.perception.history import SwarmCount, withdraw_plays
+from royale.perception.clocks import guard_clock_claims
+from royale.perception.history import PlayAges, SwarmCount, withdraw_plays
 from royale.perception.identity import SpawnIdentity
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
@@ -190,6 +191,7 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.team_marks = TeamMarks()
         self.spawns = SpawnIdentity()
         self.swarms = SwarmCount()
+        self.play_ages = PlayAges()
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
@@ -223,8 +225,9 @@ class FarmerTelemetry(AutomaticTelemetry):
             units = self._corrected_teams(img, units, row)
             # After the team corrections: a troop its badge shows ours never takes an opponent's clock.
             units = self._split_spawns(img, elapsed, units, row)
+            guard_clock_claims(self.tracker, self.spawns.born_at)
             ours = {track for track, enemy in self.team_marks.teams.items() if not enemy}
-            withdrawn = withdraw_plays(self.tracker, ours)
+            withdrawn = withdraw_plays(self.tracker, self.play_ages.fresh(ours, elapsed))
             if withdrawn:
                 row["farmer_withdrawn_plays"] = [[play.card, play.track_id] for play in withdrawn]
         self.farmer_health = {}
@@ -241,6 +244,7 @@ class FarmerTelemetry(AutomaticTelemetry):
             raise
         finally:
             if self.supplement is not None:
+                self.play_ages.update(self.tracker, elapsed)
                 # Plays are recorded inside the read above, also on frames it then rejects (an unreadable hand), so
                 # this runs either way; a relabel reaches the policy's input from the next frame on.
                 relabelled = self.swarms.update(self.tracker, elapsed, units, img.shape[1])

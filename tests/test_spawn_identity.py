@@ -64,5 +64,40 @@ class SpawnIdentityTest(unittest.TestCase):
         self.assertEqual(splits, [])
 
 
+class TeamSignTest(unittest.TestCase):
+    """6.9.81, recorded match 2026-12-03 f8466-f8573: our Ice Golem (track 639) dies where the opponent's Mega Knight
+    lands; the tracker hands 639 to the Mega Knight on the opponent clock without ever losing it."""
+
+    def setUp(self):
+        self.spawns = SpawnIdentity()
+        golem = Unit(639, False, (211, 736, 292, 828))
+        for t in (139.0, 140.0, 141.0, 141.25):
+            self.spawns.update(t, [golem], [], 1216)
+
+    def test_a_track_of_the_other_side_on_a_fresh_clock_is_split(self):
+        self.spawns.update(141.5, [Unit(639, False, MEGA_KNIGHT.box)], [CLOCK], 1216)
+        units, splits = self.spawns.update(141.75, [Unit(639, True, MEGA_KNIGHT.box)], [CLOCK], 1216)
+        self.assertEqual(splits, [(639, FIRST_ID)])
+        self.assertEqual(self.spawns.born_at(FIRST_ID), 141.75)
+
+    def test_one_red_look_of_our_clock_does_not_make_it_theirs(self):
+        """Recorded match f13703-f13790: our Musketeer's blue clock read red once."""
+        ours = (False, CLOCK[1])
+        for t in (141.3, 141.4, 141.5):
+            self.spawns.update(t, [Unit(639, False, MEGA_KNIGHT.box)], [ours], 1216)
+        self.spawns.update(141.6, [Unit(639, True, MEGA_KNIGHT.box)], [CLOCK], 1216)
+        _, splits = self.spawns.update(141.75, [Unit(639, True, MEGA_KNIGHT.box)], [ours], 1216)
+        self.assertEqual(splits, [])
+
+    def test_one_flickering_look_on_the_other_side_is_not_enough(self):
+        spawns = SpawnIdentity()
+        for t in (139.0, 140.0, 141.0):
+            spawns.update(t, [Unit(639, True, MEGA_KNIGHT.box)], [], 1216)
+        spawns.update(141.25, [Unit(639, False, MEGA_KNIGHT.box)], [], 1216)
+        spawns.update(141.5, [Unit(639, True, MEGA_KNIGHT.box)], [CLOCK], 1216)
+        _, splits = spawns.update(141.75, [Unit(639, True, MEGA_KNIGHT.box)], [CLOCK], 1216)
+        self.assertEqual(splits, [])
+
+
 if __name__ == "__main__":
     unittest.main()
