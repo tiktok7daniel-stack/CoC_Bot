@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, Signal
+from PySide6.QtCore import QEvent, QObject, QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
 from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy,
@@ -41,6 +41,20 @@ def encode_native_frame(rgb):
 def playable(model):
     """6.9.66: the model list shows only models that work (status ready); the others stay registered, unseen."""
     return model.status == "ready"
+
+
+class WrapFit(QObject):
+    """A word-wrapped label's minimum height follows the lines its width needs. A layout's minimum ignores word
+    wrap, so a card held at its minimum gave the wrapped text room taken from its own controls (6.9.66-6.9.77:
+    the advanced fields overlapped the Start row)."""
+
+    def eventFilter(self, label, event):
+        if event.type() == QEvent.Resize:
+            held = label.minimumHeight()
+            label.setMinimumHeight(0)      # QLabel measures at least its own minimum: release it to measure
+            need = label.heightForWidth(label.width())
+            label.setMinimumHeight(max(need, 0) if need != held else held)
+        return False
 
 
 class RoyaleModelManager(GlassCard):
@@ -212,6 +226,10 @@ class RoyaleModelManager(GlassCard):
         self.add(self.active_engine)
         self.add(self.status)
         self.add(self.decision)
+        self.wrap_fit = WrapFit(self)
+        for text in (self.auto_status, self.deck_status, self.info, self.active_engine, self.status, self.decision,
+                     *(caption for _, caption in self.deck_tiles)):
+            text.installEventFilter(self.wrap_fit)
 
         self.worker = QProcess(self)
         self.worker.readyReadStandardOutput.connect(self.read_events)
