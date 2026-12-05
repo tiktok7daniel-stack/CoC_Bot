@@ -244,6 +244,13 @@ class AiPicture(_Base):
                 if box.get("id"):
                     label = f"#{box['id']} {label}"
                 p.drawText(rect.topLeft() - QPointF(0, 3), label)
+            for card_at, target, dry in getattr(self, "tap_marks", ()):     # 6.9.61: CR-Bot plays (dry = not sent)
+                color = QColor("#ffd166" if dry else "#4ade80")
+                p.setPen(QPen(color, 2, Qt.DashLine if dry else Qt.SolidLine))
+                a, b = P(*card_at), P(*target)
+                p.drawLine(a, b)
+                for point, radius in ((a, 9), (b, 12)):
+                    p.drawEllipse(point, radius, radius)
             self._badge(p, ox, oy, w, h, iw, ih)
             return
         if getattr(self, "preview", False):
@@ -509,7 +516,8 @@ class RoyaleAiScreen(Screen):
                 pane.clear_live()
         # The model worker or the bot already provides vision when active.
         if self.model_manager.phone_feed:
-            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity)
+            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity,
+                                                 self.mumu_video.phone_info)
         bot_seen = float(self.pic.d.get("seen_t") or 0)
         use_eyes = not self.model_manager.phone_feed and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
@@ -560,6 +568,7 @@ class RoyaleAiScreen(Screen):
             else:
                 rate = self.model_manager.inference_fps if self.model_manager.phone_feed else self.mumu_tracker.local_fps
                 pane.source_label = f"MuMu · AI {rate:.1f} fps" if rate else "MuMu"
+            pane.tap_marks = self.model_manager.player.recent_marks() if self.model_manager.phone_feed else ()
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):

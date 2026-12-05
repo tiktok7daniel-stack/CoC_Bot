@@ -5,20 +5,24 @@ Until 6.9.60 CR-Bot only proposed moves ("control_disabled"). This is the gate b
 sent only when ALL of these hold, otherwise it is skipped with a reason shown in the AI Models card:
   - the user switched "CR-Bot plays" on (off by default) and the session is the Live frame feed of the linked device
   - the event is a proposal for the frame the app sent, and that frame is at most MAX_FRAME_AGE old now
-  - the frame is a 9:16 portrait picture (the hand-card layout the farmer knows: royale.eyes.card_xy)
-  - the target is a screen fraction inside the arena (never the hand row, the top bar or outside the picture)
+  - the game viewport in the frame matches a measured layout profile (royale.screen_geometry: 9:16 emulators, 20:9
+    phones); the hand slot and the arena come from that profile, never from fixed 9:16 fractions
+  - the target is a screen fraction inside that profile's arena (never the hand row, the top bar or the margins)
   - the proposed card is one of the 4 visible hand cards, marked ready, and the elixir read covers its cost
   - at least MIN_GAP seconds since the last play, and never twice for the same frame
 Input goes through ADB on the exact device the frames come from (`input tap` card, then `input tap` target).
+DRY RUN (6.9.61): with dry_run on, or on a profile not yet verified on a real device (20:9 until the user's REDMAGIC
+screenshots confirm it), the play is computed, checked and drawn on the Live picture but NOT sent.
 """
+from collections import deque
 import subprocess, time
 
 from royale.observation_contract import proposal_target
+from royale.screen_geometry import Geometry
 
 MAX_FRAME_AGE = 0.65        # s between the frame the model saw and the tap (as royale.execution_preview)
 MIN_GAP = 0.8               # s between two plays
-ARENA_Y = (0.06, 0.80)      # screen fractions: below the top bar, above the hand row (card_xy row is ~0.89)
-PORTRAIT = 9 / 16
+MARK_SECONDS = 1.5          # how long a play / dry-run play stays drawn on the Live picture
 
 
 def card_key(name):
@@ -32,17 +36,14 @@ def card_costs():
     return {card_key(name): value.get("cost") for name, value in cards_db().items() if value.get("cost") is not None}
 
 
-def hand_point(slot):
-    from royale.eyes import card_xy
-    return card_xy(slot)
-
-
 class CrBotPlayer:
     def __init__(self, dispatch, *, clock=time.monotonic, costs=None):
         self.dispatch = dispatch            # dispatch((card_x, card_y), (target_x, target_y)) in screen fractions
         self.clock = clock
         self.costs = costs
         self.enabled = False
+        self.dry_run = False
+        self.marks = deque(maxlen=8)        # (monotonic, card point, target, dry) for the Live picture
         self.last_play_t = -1e9
         self.last_frame = None
         self.plays = 0
@@ -50,10 +51,12 @@ class CrBotPlayer:
 
     def reset(self):
         self.last_play_t, self.last_frame, self.plays, self.last_reason = -1e9, None, 0, ""
+        self.marks.clear()
 
     def check(self, event, frame):
-        """event: one worker line; frame: (received monotonic, width, height) of the frame it answered, or None.
-        -> (card point, target point, card name) or a str reason why it is not played."""
+        """event: one worker line; frame: (received monotonic, width, height[, viewport]) of the frame it answered
+        (viewport = the game's rectangle in frame pixels), or None.
+        -> (card point, target point, card name, geometry) or a str reason why it is not played."""
         if not self.enabled:
             return "playing is off"
         decision = event.get("decision")
@@ -61,16 +64,20 @@ class CrBotPlayer:
             return "no proposal"
         if frame is None:
             return "unknown frame"
-        received, width, height = frame
+        received, width, height = frame[:3]
+        viewport = frame[3] if len(frame) > 3 else None
         if event.get("frame") == self.last_frame:
             return "frame already played"
         if not 0 <= self.clock() - received <= MAX_FRAME_AGE:
             return "stale frame"
-        if not (type(width) is int and type(height) is int and width < height
-                and abs(width / height - PORTRAIT) <= 0.03):
-            return f"screen {width}x{height} is not 9:16"
+        if not (type(width) is int and type(height) is int and width < height):
+            return f"screen {width}x{height} is not portrait"
+        geometry = Geometry(width, height, viewport)
+        if not geometry.supported:
+            x0, y0, x1, y1 = geometry.viewport
+            return f"screen {x1 - x0}x{y1 - y0} has no measured layout (9:16 or 20:9 only)"
         target = proposal_target((decision.get("x"), decision.get("y")), "screen_fraction")
-        if target is None or not ARENA_Y[0] <= target[1] <= ARENA_Y[1]:
+        if target is None or not geometry.in_arena(target):
             return "target outside the arena"
         evidence = event.get("battle_evidence") or {}
         hand = evidence.get("hand") or ()
@@ -90,7 +97,7 @@ class CrBotPlayer:
             return f"elixir {elixir:.1f} < {cost}"
         if self.clock() - self.last_play_t < MIN_GAP:
             return "too soon after the last play"
-        return hand_point(slot), target, str(decision.get("card"))
+        return geometry.card(slot), target, str(decision.get("card")), geometry
 
     def offer(self, event, frame):
         """Check one worker event and play it when every rule holds. -> text for the UI or None (not a proposal)."""
@@ -100,16 +107,29 @@ class CrBotPlayer:
                 return None
             self.last_reason = result
             return f"SKIP · {result}"
-        card_at, target, name = result
+        card_at, target, name, geometry = result
+        dry = self.dry_run or not geometry.profile.verified
+        where = f"{name} → ({target[0]:.2f}, {target[1]:.2f}) · card ({card_at[0]:.2f}, {card_at[1]:.2f})"
+        if dry:
+            self.last_play_t, self.last_frame = self.clock(), event.get("frame")
+            self.marks.append((self.clock(), card_at, target, True))
+            why = "dry run" if self.dry_run else f"{geometry.profile.name} layout not verified yet"
+            return f"DRY · {where} · {why}"
         try:
             self.dispatch(card_at, target)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
             self.last_reason = f"input failed: {error}"[:160]
             return f"SKIP · {self.last_reason}"
         self.last_play_t, self.last_frame = self.clock(), event.get("frame")
+        self.marks.append((self.clock(), card_at, target, False))
         self.plays += 1
         self.last_reason = ""
-        return f"PLAYED · {name} → ({target[0]:.2f}, {target[1]:.2f}) · #{self.plays}"
+        return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
+
+    def recent_marks(self):
+        """[(card point, target, dry)] of the plays of the last MARK_SECONDS, for the Live picture."""
+        now = self.clock()
+        return [(card, target, dry) for t, card, target, dry in self.marks if now - t <= MARK_SECONDS]
 
 
 class AdbTaps:

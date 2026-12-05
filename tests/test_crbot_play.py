@@ -54,7 +54,7 @@ class CrBotPlayerTest(unittest.TestCase):
     def test_rejections(self):
         cases = {
             "stale frame": (proposal(), (100.0 - MAX_FRAME_AGE - 0.05, 900, 1600)),
-            "not 9:16": (proposal(), (99.9, 1080, 2400)),
+            "no measured layout": (proposal(), (99.9, 1080, 2340)),
             "outside the arena": (proposal(y=0.9), self.frame),
             "not in hand": (proposal(card="fireball"), self.frame),
             "not ready": (proposal(card="the-log"), self.frame),
@@ -76,6 +76,29 @@ class CrBotPlayerTest(unittest.TestCase):
         self.clock.t += MIN_GAP
         self.assertTrue(self.player.offer(proposal(frame=7), (self.clock.t - 0.1, 900, 1600)).startswith("PLAYED"))
         self.assertEqual(len(self.taps), 2)
+
+    def test_20_9_phone_maps_slots_and_stays_dry(self):
+        text = self.player.offer(proposal(card="musketeer", y=0.5), (99.9, 1080, 2400))
+        self.assertTrue(text.startswith("DRY"), text)
+        self.assertIn("20:9 layout not verified", text)
+        self.assertEqual(self.taps, [])
+        card, target, dry = self.player.recent_marks()[0]
+        self.assertTrue(dry)
+        self.assertAlmostEqual(card[0], 0.8775, places=3)
+        self.assertAlmostEqual(card[1], 0.9059, places=3)
+
+    def test_20_9_target_checked_against_its_own_arena(self):
+        self.assertIn("outside the arena", self.player.offer(proposal(y=0.12), (99.9, 1080, 2400)))
+        self.assertIn("outside the arena", self.player.offer(proposal(y=0.80), (99.9, 1080, 2400)))
+
+    def test_dry_run_switch_on_mumu(self):
+        self.player.dry_run = True
+        self.assertIn("dry run", self.player.offer(proposal(), self.frame))
+        self.assertEqual(self.taps, [])
+
+    def test_viewport_from_frame(self):
+        text = self.player.offer(proposal(y=0.5), (99.9, 1080, 2520, (0, 60, 1080, 2460)))
+        self.assertTrue(text.startswith("DRY"), text)
 
     def test_unknown_elixir_still_plays(self):
         self.assertTrue(self.player.offer(proposal(elixir=None), self.frame).startswith("PLAYED"))

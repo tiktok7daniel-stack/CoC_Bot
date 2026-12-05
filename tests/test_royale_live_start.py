@@ -45,7 +45,7 @@ class LiveStartTests(unittest.TestCase):
             RoyaleModelManager.offer_phone_frame(manager, frame, source)
             self.assertEqual(worker.write.call_count, 2)
             self.assertEqual(HEADER.unpack(worker.write.call_args_list[0].args[0]), (9, 10.0, 4, 8))
-            self.assertEqual(manager._phone_times, {9: (10.0, 4, 8)})   # time + size for tracking and CR-Bot plays
+            self.assertEqual(manager._phone_times, {9: (10.0, 4, 8, None)})   # time, size, game viewport
             worker.reset_mock()
             RoyaleModelManager.offer_phone_frame(manager, frame, ("mumu", "manager.exe", "2"))
             manager.stop_analysis.assert_called_once()

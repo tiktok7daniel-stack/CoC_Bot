@@ -7,7 +7,7 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QLayout, QSizePolicy
+from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
@@ -43,6 +43,8 @@ class RoyaleModelManager(GlassCard):
         self.plays = QCheckBox(tr("rm_crbot_plays"))
         self.plays.setToolTip(tr("rm_crbot_plays_tip"))
         self.player = CrBotPlayer(self._no_input)
+        self.dry_run = QCheckBox(tr("rm_crbot_dry"))
+        self.dry_run.setToolTip(tr("rm_crbot_dry_tip"))
         self.status = label("", "sub", wrap=True)
         self.status.setTextFormat(Qt.PlainText)
         self.decision = label("", "sub", wrap=True)
@@ -102,7 +104,11 @@ class RoyaleModelManager(GlassCard):
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, 0, column)
         self.add(actions)
-        self.add(self.plays)
+        plays_row = QHBoxLayout()
+        plays_row.addWidget(self.plays)
+        plays_row.addWidget(self.dry_run)
+        plays_row.addStretch(1)
+        self.add(plays_row)
         cards = QGridLayout()
         cards.setVerticalSpacing(6)
         for index in range(8):
@@ -137,6 +143,9 @@ class RoyaleModelManager(GlassCard):
         self.stop.clicked.connect(self.stop_analysis)
         self.plays.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_plays")))
         self.plays.toggled.connect(self.toggle_plays)
+        self.dry_run.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_dry_run")))
+        self.player.dry_run = self.dry_run.isChecked()
+        self.dry_run.toggled.connect(self.toggle_dry_run)
         QApplication.instance().aboutToQuit.connect(self.shutdown)
         on_lang(self.describe_model)
         self.select_model()
@@ -181,6 +190,11 @@ class RoyaleModelManager(GlassCard):
         if self.store is not None and self.store.APP is not None:
             self.store.set("royale_crbot_plays", bool(on), "app")
         self.player.enabled = bool(on) and self.player.dispatch is not self._no_input
+
+    def toggle_dry_run(self, on):
+        if self.store is not None and self.store.APP is not None:
+            self.store.set("royale_crbot_dry_run", bool(on), "app")
+        self.player.dry_run = bool(on)
 
     def save_selection(self):
         if self.store is None or self.store.filling or self.filling_selection or not self.store.APP:
@@ -348,6 +362,8 @@ class RoyaleModelManager(GlassCard):
         self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
         self.plays.setVisible(cr_bot)
         self.plays.setEnabled(cr_bot and live)
+        self.dry_run.setVisible(cr_bot)
+        self.dry_run.setEnabled(cr_bot and live)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -473,7 +489,7 @@ class RoyaleModelManager(GlassCard):
             self.worker.closeWriteChannel()
         self.refresh_controls()
 
-    def offer_phone_frame(self, sample, serial):
+    def offer_phone_frame(self, sample, serial, info=None):
         from royale.phone_feed import HEADER
 
         if (not self.phone_feed or not serial or not sample or self.stopping
@@ -489,7 +505,11 @@ class RoyaleModelManager(GlassCard):
         if seq == last_seq or received - last_time < .245 or w >= h:
             return
         self._phone_sent = seq, received
-        self._phone_times[seq] = received, w, h
+        viewport = None
+        if info:                                   # the game's own rectangle inside the frame (insets, cutouts)
+            from royale.android_phone import viewport_bounds
+            viewport = viewport_bounds(info, w, h)
+        self._phone_times[seq] = received, w, h, viewport
         if len(self._phone_times) > 32:
             del self._phone_times[next(iter(self._phone_times))]
         self.worker.write(HEADER.pack(seq, received, w, h))
