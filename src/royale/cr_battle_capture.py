@@ -20,7 +20,7 @@ from royale.perception.unit_health import full_health
 from royale.perception.towers import SUPPORT, FallenTowers
 from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
-from royale.perception.history import withdraw_plays
+from royale.perception.history import SwarmCount, withdraw_plays
 from royale.perception.identity import SpawnIdentity
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
@@ -160,6 +160,16 @@ class FarmerTelemetry(AutomaticTelemetry):
             row["farmer_team_corrections"] = {str(track): enemy for track, enemy in changed.items()}
         return [replace(unit, enemy=changed[unit.track_id]) if unit.track_id in changed else unit for unit in units]
 
+    @staticmethod
+    def _box(unit, img):
+        """The opponent-card tracker and its unit tables are keyed by detector unit names. The released telemetry
+        gave it the policy's card names (skeleton -> skeletons, bat -> bats, archer -> archers, minion -> minions),
+        which map to no card, so those plays never reached the opponent history. The policy still renames for its own
+        lookup."""
+        box = AutomaticTelemetry._box(unit, img)
+        box["class_name"] = unit.name
+        return box
+
     def _split_spawns(self, img, elapsed, units, row):
         """A unit handed a lost, older identity on a fresh deploy clock gets its own (royale.perception.identity)."""
         # The clock's own fill colour (red theirs, blue ours) outranks the HUD reader's team where it is clear.
@@ -179,6 +189,7 @@ class FarmerTelemetry(AutomaticTelemetry):
         super().reset()
         self.team_marks = TeamMarks()
         self.spawns = SpawnIdentity()
+        self.swarms = SwarmCount()
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
@@ -229,6 +240,12 @@ class FarmerTelemetry(AutomaticTelemetry):
             self._confirm_opening(elapsed, units, hud_boxes, row)
             raise
         finally:
+            if self.supplement is not None:
+                # Plays are recorded inside the read above, also on frames it then rejects (an unreadable hand), so
+                # this runs either way; a relabel reaches the policy's input from the next frame on.
+                relabelled = self.swarms.update(self.tracker, elapsed, units, img.shape[1])
+                if relabelled:
+                    row["farmer_swarm_relabels"] = [list(change) for change in relabelled]
             row["farmer_visible_health"] = self.farmer_health
             if self.clock.corroborated is not None:
                 row["farmer_fixed_timer"] = self.clock.corroborated

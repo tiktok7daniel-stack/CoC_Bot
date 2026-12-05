@@ -65,5 +65,21 @@ class NarrowCountdownTest(unittest.TestCase):
         self.assertEqual([timer.parse_time_left_s(original), timer.parse_time_left_s(expert)], [0, 0])
 
 
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class TrackerUnitNameTest(unittest.TestCase):
+    """6.9.80: the opponent-card tracker gets detector unit names; the policy's plural card names map to no card."""
+
+    def test_swarm_units_keep_their_detector_name(self):
+        from collections import namedtuple
+        from cr_bot.trackers.enemy_cards.tracker import DIRECT_UNIT_TO_CARD
+
+        Unit = namedtuple("Unit", "name box track_id enemy conf")
+        img = np.zeros((2400, 1080, 3), np.uint8)
+        for name in ("skeleton", "bat", "archer", "minion"):
+            box = capture.FarmerTelemetry._box(Unit(name, (10, 10, 50, 50), 3, True, .9), img)
+            self.assertEqual(box["class_name"], name)
+        self.assertEqual(DIRECT_UNIT_TO_CARD["skeleton"], "skeletons")
+
+
 if __name__ == "__main__":
     unittest.main()
