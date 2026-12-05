@@ -12,11 +12,34 @@ import cv2
 # The external interpreter is selected by the model manager.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from clashai import neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
-from royale.greyed_hand import GreyedHand
+from royale.greyed_hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
+
+
+# Digits of the countdown on the 1080x2400 reading frame, below the "Time left:" label.
+TIMER_DIGITS = (slice(56, 108), slice(934, 1053))
+_released_timer = neural_telemetry._visible_timer
+
+
+def visible_timer(frame):
+    """The released readers, plus the fixed timer position when their locator finds nothing (narrow 1:11)."""
+    from cr_bot.vision import timer
+
+    original, expert, overtime = _released_timer(frame)
+    if timer.parse_time_left_s(original) or timer.parse_time_left_s(expert):
+        return original, expert, overtime
+    crop = frame[TIMER_DIGITS]
+    digits = re.sub(r"[^0-9]", "", timer.read_number_from_roi(
+        crop, timer.EXPERT_TEMPLATES, semicolon=True, digit_mode="timer") or "")
+    # Exactly M SS; the countdown tracker still has to find it consistent with the frames around it.
+    if not re.fullmatch(r"[0-3][0-5][0-9]", digits):
+        return original, expert, overtime
+    text = f"{digits[0]}:{digits[1:]}"
+    return text, text, bool(timer._measure_timer_text_red_ratio(crop) >= 0.35)
 
 
 def corroborate_timer(img, executable):
@@ -73,12 +96,25 @@ class FarmerRecognition(HogRecognition):
     def __init__(self):
         super().__init__()
         self.greyed = GreyedHand()
+        self.preview = NextPreview()
 
     def read(self, img):
         from cr_bot.domain.rois import ROIS
 
         tiles = [self._scaled(img, ROIS[f"hand_card_slot_{i}"]) for i in range(1, 5)]
         return self.greyed.read(tiles, super().read(img))
+
+    def next_card_state(self, img):
+        from cr_bot.domain.rois import ROIS
+
+        accepted, unsupported = super().next_card_state(img)
+        # Classify a second time only while the preview is doubted or this card still lacks references.
+        if unsupported or (accepted and len(self.preview.references.get(accepted, ())) >= REFERENCES):
+            return accepted, unsupported
+        tile = self._scaled(img, ROIS["next_card_slot"])
+        label, confidence = self.hud._classify_card_with_model(tile, self.hud.NEXT_CLASSIFIER_PATH)
+        label = "log" if label == "the-log" else label
+        return self.preview.read(tile, label, (confidence or 0) / 100, accepted), False
 
 
 class FarmerTelemetry(AutomaticTelemetry):
@@ -159,6 +195,7 @@ class FarmerTelemetry(AutomaticTelemetry):
 
 
 def run_automatic(args, stop, update):
+    neural_telemetry._visible_timer = visible_timer
     update(f"Vision runtime ready · {verify_models()}")
     policy = CrBotPolicy(args.policy_device)
     hud_worker = KataHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()

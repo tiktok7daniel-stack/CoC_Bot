@@ -12,7 +12,7 @@ try:
 except ImportError:                      # pragma: no cover - opencv is optional on bare runners
     cv2 = None
 if cv2 is not None:
-    from royale.greyed_hand import GreyedHand
+    from royale.greyed_hand import GreyedHand, NextPreview
 
 
 @dataclass
@@ -79,6 +79,27 @@ class GreyedHandTest(unittest.TestCase):
     def test_a_recovery_that_would_duplicate_a_card_is_dropped(self):
         out = self.reader.read([greyed(self.tiles[1]), self.tiles[1]], [unread(), seen("musketeer")])
         self.assertIsNone(out[0].card)
+
+
+@unittest.skipIf(cv2 is None, "opencv not installed")
+class NextPreviewTest(unittest.TestCase):
+    """6.9.72: a preview the classifier names correctly but doubts is confirmed by an earlier sure sighting."""
+
+    def setUp(self):
+        self.reader = NextPreview()
+        self.assertEqual(self.reader.read(art(1), "ice-spirit", 0.999, "ice-spirit"), "ice-spirit")
+
+    def test_doubted_preview_is_confirmed_when_picture_and_classifier_agree(self):
+        self.assertEqual(self.reader.read(art(1), "ice-spirit", 0.3, None), "ice-spirit")
+
+    def test_disagreement_or_unknown_picture_stays_unread(self):
+        self.assertIsNone(self.reader.read(art(1), "skeletons", 0.3, None))
+        self.assertIsNone(self.reader.read(art(55), "ice-spirit", 0.3, None))
+
+    def test_a_weak_accepted_read_is_returned_but_not_kept_as_reference(self):
+        fresh = NextPreview()
+        self.assertEqual(fresh.read(art(2), "cannon", 0.96, "cannon"), "cannon")
+        self.assertIsNone(fresh.read(art(2), "cannon", 0.3, None))
 
 
 if __name__ == "__main__":

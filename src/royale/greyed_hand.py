@@ -57,3 +57,20 @@ class GreyedHand:
             if name and names.count(name) == 1:
                 output[i] = replace(slots[i], card=name, status="recognized_greyed")
         return output
+
+
+class NextPreview(GreyedHand):
+    """The small next-card preview, confirmed against sure sightings of the same preview this session."""
+
+    def read(self, tile, label, confidence, accepted):
+        """label/confidence: the classifier's top answer; accepted: the name it passed, or None. -> name."""
+        tile = cv2.resize(tile, (220, 300))
+        if accepted:
+            views = self.references.setdefault(accepted, [])
+            if confidence >= REFERENCE_SCORE and len(views) < REFERENCES:
+                views.append(_structure(tile))
+            if not views:
+                del self.references[accepted]
+            return accepted
+        # Both the classifier and the picture have to name the same card.
+        return label if self._match(tile) == label else None

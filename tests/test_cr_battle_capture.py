@@ -36,5 +36,34 @@ class ElixirMeterFlagTest(unittest.TestCase):
         self.assertIs(self.read(np.False_)[0]["elixir_bar_verified"], False)
 
 
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class NarrowCountdownTest(unittest.TestCase):
+    """6.9.72: the released readers lose the countdown while it shows narrow digits such as 1:11."""
+
+    @classmethod
+    def setUpClass(cls):
+        from clashai.neural_telemetry import _load_upstream
+
+        _load_upstream()
+
+    def frame(self, crop=None):
+        frame = np.zeros((2400, 1080, 3), np.uint8)
+        if crop is not None:
+            frame[56:108, 934:1053] = crop
+        return frame
+
+    def test_narrow_digits_are_read_from_the_fixed_timer_position(self):
+        import cv2
+
+        crop = cv2.imread(str(Path(__file__).parent / "fixtures/timer_1_11.png"))
+        self.assertEqual(capture.visible_timer(self.frame(crop)), ("1:11", "1:11", False))
+
+    def test_a_blank_timer_position_stays_unread(self):
+        from cr_bot.vision import timer
+
+        original, expert, _ = capture.visible_timer(self.frame())
+        self.assertEqual([timer.parse_time_left_s(original), timer.parse_time_left_s(expert)], [0, 0])
+
+
 if __name__ == "__main__":
     unittest.main()
