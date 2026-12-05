@@ -15,6 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clashai import neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
+from royale.full_health import full_health
 from royale.fallen_towers import SUPPORT, FallenTowers
 from royale.greyed_hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
@@ -89,6 +90,15 @@ class ReviewedScreenCountdown(ObservedCountdown):
                     self.anchor = self.pending = self.origin = self.last_change = None
                 return super().choose((candidate,), elapsed)
         return super().choose(readings, elapsed)
+
+
+class LevelHud(KataHud):
+    """KataCR HUD worker that also reports troop level badges (royale.katacr_levels)."""
+
+    def __init__(self, runtime, device="cuda:0"):
+        super().__init__(runtime, device)
+        root = str(Path(sys.modules[KataHud.__module__].__file__).resolve().parents[1])
+        self.command[2:3] = [str(Path(__file__).with_name("katacr_levels.py")), root]
 
 
 class FarmerRecognition(HogRecognition):
@@ -216,14 +226,16 @@ class FarmerTelemetry(AutomaticTelemetry):
             if fraction is not None and 0 < fraction < 1:
                 measured[key] = fraction
                 self.farmer_health[key] = fraction
-        return measured
+        full = full_health(frame, units, hud, measured)
+        self.farmer_health.update(full)
+        return {**measured, **full}
 
 
 def run_automatic(args, stop, update):
     neural_telemetry._visible_timer = visible_timer
     update(f"Vision runtime ready · {verify_models()}")
     policy = CrBotPolicy(args.policy_device)
-    hud_worker = KataHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()
+    hud_worker = LevelHud(args.katacr_hud, args.hud_device) if args.katacr_hud else nullcontext()
     with hud_worker as hud:
         telemetry = FarmerTelemetry(hud, args.opening_ocr)
         recognizer = FarmerRecognition()
