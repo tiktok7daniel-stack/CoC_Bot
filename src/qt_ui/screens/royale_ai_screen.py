@@ -578,7 +578,11 @@ class RoyaleAiScreen(Screen):
             self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity,
                                                  self.mumu_video.phone_info)
         bot_seen = float(self.pic.d.get("seen_t") or 0)
-        use_eyes = not self.model_manager.phone_feed and not self._preview_only and (
+        # 6.9.66: the app's own YOLO + tracker draws the boxes on Live during every session, also while a model
+        # plays (before, a model session switched it off and relied on the model worker's boxes, which only come for
+        # frames that worker accepts as battle - so the boxes vanished). Off only for the picture-only preview and
+        # while the Original bot's own look is fresh.
+        use_eyes = not self._preview_only and (
             self.pic.d.get("phase") != "battle" or not 0 <= time.time() - bot_seen < 1)
         phone = self.mumu_video.phone_capture
         overlays = not phone or self.store.APP.get("royale_phone_overlays", True)
@@ -598,9 +602,6 @@ class RoyaleAiScreen(Screen):
             return
         if not overlays:
             delay = 0
-        elif self.model_manager.phone_feed:
-            # Only buffer video while analysis has battle frames to overlay.
-            delay = .25 if self.model_manager.inference_fps else 0
         else:
             delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
         sample = self.mumu_video.picture(self._mumu_seq, delay)
@@ -608,12 +609,7 @@ class RoyaleAiScreen(Screen):
             return
         self._mumu_seq, image, age = sample
         frame_t = time.monotonic() - age            # when this frame was received (the trackers' clock)
-        if not overlays:
-            boxes = ()
-        elif self.model_manager.phone_feed:
-            boxes = tuple(self.model_manager.phone_tracker.boxes_at(frame_t))
-        else:
-            boxes = self.mumu_tracker.boxes_for(self._mumu_seq, frame_t) if use_eyes else ()
+        boxes = self.mumu_tracker.boxes_for(self._mumu_seq, frame_t) if overlays and use_eyes else ()
         for pane in panes:
             pane.tracker = self.mumu_tracker
             pane.stream_fps = self.mumu_video.fps

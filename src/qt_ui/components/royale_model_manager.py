@@ -10,7 +10,8 @@ from tempfile import TemporaryDirectory
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
-from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QSpinBox, QLayout, QSizePolicy
+from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy,
+                               QSpinBox, QVBoxLayout, QWidget)
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
@@ -37,6 +38,11 @@ def encode_native_frame(rgb):
     return width, height, payload
 
 
+def playable(model):
+    """6.9.66: the model list shows only models that work (status ready); the others stay registered, unseen."""
+    return model.status == "ready"
+
+
 class RoyaleModelManager(GlassCard):
     training_event = Signal(object, object)
     training_cancelled = Signal()
@@ -51,7 +57,9 @@ class RoyaleModelManager(GlassCard):
         self.review_deck = None
         catalogue = page(limit=0)
         self.catalogue = page(limit=catalogue["total"])["items"]
-        self.engine = Combo([(m, m.name) for m in models()])
+        registered = models()
+        shown = [m for m in registered if playable(m)] or registered      # never an empty list
+        self.engine = Combo([(m, m.name) for m in shown])
         self.checkpoint = Combo([])
         self.deck = Combo([])
         self.device = Combo([("cuda", "GPU · CUDA"), ("cpu", "CPU")])
@@ -78,6 +86,12 @@ class RoyaleModelManager(GlassCard):
         self.auto_mode.setToolTip(tr("rm_autoplay_mode_tip"))
         self.auto_status = label("", "sub", wrap=True)
         self.auto_status.setTextFormat(Qt.PlainText)
+        self.play_stop = IconButton("stop", "rm_play_stop")
+        # 6.9.66: test tools (checkpoint, device, input source, recordings, analysis, dry run) live here, closed
+        self.advanced_toggle = IconButton("sliders", "rm_advanced", size=14)
+        self.advanced_toggle.setCheckable(True)
+        self.advanced_box = QWidget()
+        self.advanced_box.setVisible(False)
         self.autoplay = None
         self._auto_text = ""
         self._auto_pending = False
@@ -131,19 +145,25 @@ class RoyaleModelManager(GlassCard):
             combo.setSizeAdjustPolicy(Combo.AdjustToMinimumContentsLengthWithIcon)
             combo.setMinimumContentsLength(12)
 
-        fields = QGridLayout()
-        fields.setHorizontalSpacing(8)
-        fields.setVerticalSpacing(6)
-        fields.setRowMinimumHeight(1, 42)
-        for column, (key, control) in enumerate((
-            ("rm_model", self.engine), ("rm_checkpoint", self.checkpoint),
-            ("rm_deck", self.deck), ("rm_device", self.device), ("rm_input", self.input),
-        )):
-            caption = label(key=key, role="sub")
-            caption.setBuddy(control)
-            fields.addWidget(caption, 0, column)
-            fields.addWidget(control, 1, column)
-        self.add(fields)
+        def field_grid(items):
+            grid = QGridLayout()
+            grid.setHorizontalSpacing(8)
+            grid.setVerticalSpacing(6)
+            grid.setRowMinimumHeight(1, 42)
+            for column, (key, control) in enumerate(items):
+                caption = label(key=key, role="sub")
+                caption.setBuddy(control)
+                grid.addWidget(caption, 0, column)
+                grid.addWidget(control, 1, column)
+            return grid
+
+        # main: which model, its deck (pictures below), how to play, Start / Stop
+        self.add(field_grid((("rm_model", self.engine), ("rm_deck", self.deck))))
+        advanced = QVBoxLayout(self.advanced_box)
+        advanced.setContentsMargins(0, 4, 0, 0)
+        advanced.setSpacing(8)
+        advanced.addLayout(field_grid((("rm_checkpoint", self.checkpoint), ("rm_device", self.device),
+                                       ("rm_input", self.input))))
         actions = QGridLayout()
         actions.setHorizontalSpacing(8)
         actions.setRowMinimumHeight(0, 40)
@@ -152,15 +172,18 @@ class RoyaleModelManager(GlassCard):
             button.setMinimumHeight(40)
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, 0, column)
-        self.add(actions)
-        plays_row = QHBoxLayout()
-        plays_row.addWidget(self.plays)
-        plays_row.addWidget(self.dry_run)
-        plays_row.addStretch(1)
-        plays_row.addWidget(self.auto_mode)
-        plays_row.addWidget(self.auto_matches)
-        plays_row.addWidget(self.auto_button)
-        self.add(plays_row)
+        advanced.addLayout(actions)
+        checks = QHBoxLayout()
+        checks.addWidget(self.plays)
+        checks.addWidget(self.dry_run)
+        checks.addStretch(1)
+        advanced.addLayout(checks)
+        play_row = QHBoxLayout()
+        play_row.setSpacing(8)
+        for control in (self.auto_mode, self.auto_matches, self.auto_button, self.play_stop):
+            control.setMinimumHeight(42)
+            play_row.addWidget(control, 1 if control in (self.auto_button, self.play_stop) else 0)
+        self.add(play_row)
         self.add(self.auto_status)
         cards = QGridLayout()
         cards.setVerticalSpacing(6)
@@ -174,6 +197,13 @@ class RoyaleModelManager(GlassCard):
             cards.addWidget(caption, 1, index)
             self.deck_tiles.append((picture, caption))
         self.add(cards)
+        toggle_row = QHBoxLayout()
+        toggle_row.addWidget(self.advanced_toggle)
+        toggle_row.addStretch(1)
+        self.add(toggle_row)
+        self.add(self.advanced_box)
+        self.advanced_toggle.toggled.connect(self.advanced_box.setVisible)
+        self.play_stop.clicked.connect(self.stop_analysis)
         self.add(self.deck_status)
         self.add(self.info)
         self.add(self.active_engine)
@@ -435,6 +465,8 @@ class RoyaleModelManager(GlassCard):
             shown = cr_bot or (native_auto and control is not self.auto_mode)
             control.setVisible(shown)
             control.setEnabled(shown and live and runnable and not auto_running and not self._auto_pending)
+        self.play_stop.setVisible(cr_bot or native_auto)
+        self.play_stop.setEnabled(auto_running or self._auto_pending or not idle)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -887,6 +919,10 @@ class RoyaleModelManager(GlassCard):
             self.refresh_controls()
 
     def stop_autoplay(self):
+        if self._auto_pending:                       # still preparing the device: the loop never starts
+            self._auto_pending, self._prepared = False, None
+            self._auto_timer.stop()
+            self.auto_status.setText(tr("rm_stopped"))
         if self.autoplay is not None:
             self.autoplay.stop(tr("rm_stopped"))
 

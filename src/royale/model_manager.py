@@ -52,8 +52,9 @@ class Model:
             return "needs_files"
         if self.mode == "replay" and any(not path.is_file() for path in clash_ai_runtime()):
             return "needs_files"
-        # 6.9.60: CR-Bot plays Live matches through royale.crbot_play, so it is a working model, not a preview
-        return "ready" if self.mode == "simulator" or self.key == "cr-bot" else "experimental"
+        # 6.9.60: CR-Bot plays Live matches through royale.crbot_play; 6.9.64: Native plays Training Camp
+        # (royale.native_training). Both are working models, not previews.
+        return "ready" if self.mode == "simulator" or self.key in SHARED_LIVE_MODELS else "experimental"
 
 
 def firstlight_python():

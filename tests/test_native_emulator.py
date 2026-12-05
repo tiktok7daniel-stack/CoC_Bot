@@ -72,7 +72,8 @@ class NativeOnEmulatorTest(unittest.TestCase):
         QApplication.instance() or QApplication([])
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui
-            with patch.object(ui, "page", return_value={"total": 0, "items": []}):
+            with patch.object(ui, "page", return_value={"total": 0, "items": []}), \
+                    patch.object(ui, "playable", return_value=True):     # no Clash-AI runtime on this machine
                 manager = ui.RoyaleModelManager()
             got = []
             manager.native_device_ready.connect(lambda info, limit: got.append((info, limit)))

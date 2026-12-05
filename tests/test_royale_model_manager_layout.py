@@ -118,6 +118,38 @@ class ModelManagerLayoutTests(unittest.TestCase):
             RoyaleAiScreen.frame_tick(bot)
             bot._mumu_tick.assert_called_once()
 
+    def test_yolo_keeps_drawing_while_a_model_plays(self):
+        """6.9.66: a running model session (phone_feed) no longer switches the app's own YOLO tracker off."""
+        with tracked_configs():
+            from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
+
+            for preview_only, expected in ((False, True), (True, False)):
+                manager = SimpleNamespace(phone_feed=True, inference_fps=2.0, offer_phone_frame=Mock(),
+                                          player=SimpleNamespace(recent_marks=lambda: ()))
+                view = SimpleNamespace(model_manager=manager, isVisible=lambda: True, pic=Mock(d={"phase": "none"}),
+                                       mumu_video=Mock(phone_capture=False, phone_info={}),
+                                       mumu_tracker=Mock(local_ms=20.0, local_fps=10.0), store=Mock(APP={}),
+                                       panel=QLabel(), _txt="", _vision_panel_t=0.0, _mumu_seq=0,
+                                       _preview_only=preview_only, text=lambda d: "")
+                view.mumu_video.start.return_value = False
+                view.mumu_video.is_fresh.return_value = False
+                with self.subTest(preview_only=preview_only):
+                    RoyaleAiScreen._mumu_tick(view, False)
+                    self.assertEqual(view.mumu_tracker.start.called, expected)
+                    self.assertEqual(view.mumu_tracker.stop.called, not expected)
+
+    def test_only_working_models_are_listed(self):
+        with tracked_configs():
+            from qt_ui.components import royale_model_manager as ui
+            from royale.model_manager import Model, HOG
+            ready = Model("cr-bot", "CR-Bot", "x", cards=HOG, mode="replay")
+            hidden = Model("firstlight-general", "FirstLight", "x", mode="reviewed")
+            with patch.object(ui, "models", return_value=[ready, hidden]), \
+                    patch.object(ui, "page", return_value={"total": 0, "items": []}), \
+                    patch.object(ui, "playable", side_effect=lambda m: m is ready):
+                card = ui.RoyaleModelManager()
+            self.assertEqual([card.engine.itemData(i).key for i in range(card.engine.count())], ["cr-bot"])
+
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui
@@ -131,7 +163,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
                            cards=HOG, deck_name="Hog 2.6 (base cards)", mode="replay")
             original = Model("original", "Clash Farmer Original AI", "ONNX", mode="simulator")
             with patch.object(ui, "models", return_value=[native, neural, original]), patch.object(
-                    ui, "page", return_value={"total": 0, "items": []}):
+                    ui, "page", return_value={"total": 0, "items": []}), patch.object(ui, "playable", return_value=True):
                 card = ui.RoyaleModelManager()
                 host = QWidget()
                 host.setStyleSheet(qss())
@@ -144,7 +176,17 @@ class ModelManagerLayoutTests(unittest.TestCase):
                             host.resize(width, 420)
                             host.show()
                             self.app.processEvents()
-                            fields = (card.engine, card.checkpoint, card.deck, card.device, card.input)
+                            # 6.9.66: main = model + deck, deck pictures; test tools closed under Advanced
+                            card.advanced_toggle.setChecked(False)
+                            self.app.processEvents()
+                            self.assertTrue(card.advanced_box.isHidden())
+                            for control in (card.engine, card.deck):
+                                self.assertGreaterEqual(control.height(), 42, control.currentText())
+                            self.assertLess(max(c.geometry().bottom() for c in (card.engine, card.deck)),
+                                            min(picture.geometry().top() for picture, _ in card.deck_tiles))
+                            card.advanced_toggle.setChecked(True)
+                            self.app.processEvents()
+                            fields = (card.checkpoint, card.device, card.input)
                             buttons = (card.recording_button, card.evidence_button, card.start, card.stop)
                             for control in fields:
                                 self.assertGreaterEqual(control.height(), 42, control.currentText())
@@ -152,8 +194,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
                                 self.assertGreaterEqual(button.height(), 40, button.text())
                             self.assertLess(max(control.geometry().bottom() for control in fields),
                                             min(button.geometry().top() for button in buttons))
-                            self.assertLess(max(button.geometry().bottom() for button in buttons),
-                                            min(picture.geometry().top() for picture, _ in card.deck_tiles))
+                            card.advanced_toggle.setChecked(False)
                     self.assertEqual(signature(card.deck.currentData()), signature(NATIVE))
                     self.assertTrue(all(not picture.isHidden() for picture, _ in card.deck_tiles))
                     card.store = SimpleNamespace(APP={"royale_emulator": "mumu"},
