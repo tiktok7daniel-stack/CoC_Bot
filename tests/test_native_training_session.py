@@ -40,7 +40,7 @@ class NativeTrainingTests(unittest.TestCase):
 
     def test_restart_reverifies_deck_and_stops_at_the_limit(self):
         cancel = SimpleNamespace(is_set=Mock(return_value=False), wait=Mock(return_value=False))
-        job = SimpleNamespace(cancel=cancel, model_ready=True, target="usb", bank=Path("cards.npz"), limit=2,
+        job = SimpleNamespace(cancel=cancel, model_ready=True, target="usb", identity="usb", device="USB", bank=Path("cards.npz"), limit=2,
                               video=SimpleNamespace(is_fresh=lambda: True, source_identity="usb"),
                               _verify_deck=Mock(), _match=Mock(side_effect=("loss", "win")), _record=Mock())
         NativeTraining.run(job)
@@ -76,7 +76,7 @@ class NativeTrainingTests(unittest.TestCase):
         from threading import Event
 
         message = "Native placement expired after the card tap; session stopped"
-        job = SimpleNamespace(cancel=Event(), model_ready=True, target="usb", bank=Path("cards.npz"), limit=2,
+        job = SimpleNamespace(cancel=Event(), model_ready=True, target="usb", identity="usb", device="USB", bank=Path("cards.npz"), limit=2,
                               video=SimpleNamespace(is_fresh=lambda: True, source_identity="usb"),
                               _verify_deck=Mock(), _match=Mock(side_effect=RuntimeError(message)), _record=Mock())
         NativeTraining.run(job)

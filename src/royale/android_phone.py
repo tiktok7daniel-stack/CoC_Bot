@@ -153,6 +153,21 @@ def phone_info(adb, serial, name, *, require_game=True):
     return info
 
 
+def emulator_info(adb, address, identity):
+    """The same display facts as phone_info for an emulator copy (MuMu / LDPlayer / BlueStacks) on its own ADB:
+    size, density, the game's rectangle - plus the identity its Live stream carries, so a session stays bound to it."""
+    def shell(*words):
+        return adb_output(adb, "-s", address, "shell", *words)
+
+    package = shell("cmd", "package", "list", "packages", "-i", "com.supercell.clashroyale")
+    if not re.search(r"^package:com\.supercell\.clashroyale(?:\s|$)", package, re.M):
+        raise RuntimeError(f"Official Clash Royale is not installed on {identity[0]} copy {identity[2]}")
+    info = display_geometry(shell("wm", "size"), shell("wm", "density"), shell("dumpsys", "window", "displays"))
+    info.update(model=f"{identity[0]} {identity[2]}", android=shell("getprop", "ro.build.version.release").strip(),
+                serial=address, identity=identity, adb=str(adb))
+    return info
+
+
 def selected_phone(adb, transport, selected):
     if transport == "usb":
         devices = usb_devices(adb)

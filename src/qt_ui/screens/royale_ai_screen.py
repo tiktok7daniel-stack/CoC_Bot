@@ -406,6 +406,7 @@ class RoyaleAiScreen(Screen):
         top.addStretch(1)
         self.root.addLayout(top)
         self.model_manager = RoyaleModelManager(self.store)
+        self.model_manager.native_device_ready.connect(self._native_on_emulator)
         self.root.addWidget(self.model_manager)
         row = QHBoxLayout()
         row.setSpacing(12)
@@ -665,6 +666,14 @@ class RoyaleAiScreen(Screen):
     def on_show(self):
         self.model_manager.sync_configured_source()
         self.refresh(force=True)
+
+    def _native_on_emulator(self, info, limit):
+        """6.9.64: the emulator copy is ready - run Native Brain's Training Camp session on it."""
+        try:
+            if not self.start_native_training(info, limit):
+                self.model_manager.auto_status.setText(self.model_manager.status.text() or tr("rm_live_unavailable"))
+        except (OSError, ValueError, RuntimeError) as error:
+            self.model_manager.auto_status.setText(str(error)[:200])
 
     def start_native_training(self, info, limit):
         from royale.model_manager import CLASH_AI

@@ -40,6 +40,7 @@ def encode_native_frame(rgb):
 class RoyaleModelManager(GlassCard):
     training_event = Signal(object, object)
     training_cancelled = Signal()
+    native_device_ready = Signal(object, int)       # 6.9.64: emulator info for the Native Training Camp session
     # the phone worker answers one picture every >= 0.245 s: keep a missed unit's box for about two answers
     PHONE_TRACKING = {"draw_age": 0.6, "max_age": 1.0, "tentative_age": 0.8}
 
@@ -82,6 +83,7 @@ class RoyaleModelManager(GlassCard):
         self._auto_pending = False
         self._latest_frame = None
         self._prepared = None                 # None = preparing the device, True = ready, str = what failed
+        self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
         self._hand_outside = 0
         self._auto_timer = QTimer(self)
         self._auto_timer.setInterval(300)
@@ -400,9 +402,13 @@ class RoyaleModelManager(GlassCard):
         app = self.store.APP if self.store is not None else {}
         transport = app.get("royale_live_source")
         label = "ra_wifi" if transport == "wifi" else "rm_usb"
-        if transport not in {"usb", "wifi"} and app.get("royale_emulator") == "mumu":
+        emulator = app.get("royale_emulator")
+        if transport not in {"usb", "wifi"} and emulator == "mumu":
             label = "rm_mumu_live"
-        self.input.setItemText(self.input.findData("live"), tr(label))
+        text = tr(label)
+        if transport not in {"usb", "wifi"} and emulator in ("ldplayer", "bluestacks"):
+            text = tr("rm_emu_live").format(emulator={"ldplayer": "LDPlayer", "bluestacks": "BlueStacks"}[emulator])
+        self.input.setItemText(self.input.findData("live"), text)
         recording_label = "rm_review_file" if reviewed else "rm_recording_only" if model.key == "native" and not shared_live else "rm_clip"
         self.input.setItemText(self.input.findData("recording"), tr(recording_label))
         # Re-evaluate the selected transport label without changing a running model.
@@ -423,9 +429,12 @@ class RoyaleModelManager(GlassCard):
         self.dry_run.setVisible(cr_bot)
         self.dry_run.setEnabled(cr_bot and live)
         auto_running = self.autoplay is not None and self.autoplay.running
+        # 6.9.64: Native Brain plays too - its own Training Camp session on an emulator (no ladder mode)
+        native_auto = model.key == "native" and self.configured_transport() in ("mumu", "ldplayer", "bluestacks")
         for control in (self.auto_button, self.auto_matches, self.auto_mode):
-            control.setVisible(cr_bot)
-            control.setEnabled(cr_bot and live and runnable and not auto_running and not self._auto_pending)
+            shown = cr_bot or (native_auto and control is not self.auto_mode)
+            control.setVisible(shown)
+            control.setEnabled(shown and live and runnable and not auto_running and not self._auto_pending)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -739,10 +748,12 @@ class RoyaleModelManager(GlassCard):
         Live with its input, put the model's deck in, and run the battle loop (Training Camp or ladder)."""
         if self._auto_pending or (self.autoplay is not None and self.autoplay.running):
             return
-        if self.engine.value().key != "cr-bot":
+        key = self.engine.value().key
+        if key not in ("cr-bot", "native") or (key == "native" and self.configured_transport()
+                                                not in ("mumu", "ldplayer", "bluestacks")):
             self.auto_status.setText(tr("rm_live_unavailable"))
             return
-        if self.worker.state() != QProcess.NotRunning and self.player.dispatch is self._no_input:
+        if key == "cr-bot" and self.worker.state() != QProcess.NotRunning and self.player.dispatch is self._no_input:
             self.auto_status.setText(tr("rm_autoplay_restart"))
             return
         self.input.set_value("live")
@@ -764,6 +775,7 @@ class RoyaleModelManager(GlassCard):
         from gui_server.emu_setup import account_copy, adb_state, launch
         from royale.crbot_play import AdbTaps, emulator_device
         emulator = self.configured_transport()
+        self._device = None
         try:
             profile, manager, copy = account_copy(app, account)
             if copy is None or launch(app, account) != "ok":
@@ -787,9 +799,29 @@ class RoyaleModelManager(GlassCard):
                     raise RuntimeError(f"{emulator}: Android did not finish starting")
                 time.sleep(2)
             device.start_game()
+            identity = (profile.get("emulator"), str(manager), str(copy["index"]))
+            self._device = adb, address, identity
             self._prepared = True
         except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
             self._prepared = f"{emulator}: {error}"[:200]
+
+    def _launch_native(self):
+        """Native Brain on an emulator: its own guarded Training Camp session (royale.native_training), bound to the
+        copy that was just prepared - the same session the USB phone uses."""
+        import subprocess
+        from royale.android_phone import emulator_info
+        self._auto_pending = False
+        self._auto_timer.stop()
+        try:
+            adb, address, identity = self._device
+            info = emulator_info(adb, address, identity)
+        except (OSError, RuntimeError, ValueError, TypeError, subprocess.SubprocessError) as error:
+            self.auto_status.setText(f"Native: {error}"[:200])
+            self.refresh_controls()
+            return
+        self.auto_status.setText(tr("rm_autoplay_training"))
+        self.native_device_ready.emit(info, self.auto_matches.value())
+        self.refresh_controls()
 
     def _launch_loop(self):
         """Main thread, once the device is ready: Live analysis with input, then the loop."""
@@ -844,7 +876,10 @@ class RoyaleModelManager(GlassCard):
                 self.refresh_controls()
                 return
             self._prepared = None
-            self._launch_loop()
+            if self.engine.value().key == "native":
+                self._launch_native()
+            else:
+                self._launch_loop()
         if self._auto_text:
             self.auto_status.setText(self._auto_text)
         if self.autoplay is None or not self.autoplay.running:

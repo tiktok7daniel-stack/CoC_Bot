@@ -57,11 +57,15 @@ class NativeTraining:
         self.cancel = Event()
         self.lock = Lock()
         self.events = deque(maxlen=1)
-        self.status = "Waiting for Native Brain and USB Live"
+        self.status = "Waiting for Native Brain and Live"
         self.model_ready = False
         self.result = None
-        self.adb = adb_executable()
+        # 6.9.64: an emulator copy brings its own ADB and the identity its Live stream carries; a USB phone is
+        # identified by its serial as before
+        self.adb = info.get("adb") or adb_executable()
         self.target = info["serial"]
+        self.identity = info.get("identity") or self.target
+        self.device = "USB" if self.identity == self.target else str(self.identity[0])
         self.deck = {variant_key(card) for card in self.cards}
         self.costs = {variant_key(card): cost for card, _, _, _, cost in display_cards(self.cards)
                       if type(cost) in (int, float)}
@@ -89,8 +93,8 @@ class NativeTraining:
 
     def _sample(self):
         sample = self.video.latest_array()
-        if self.cancel.is_set() or sample is None or self.video.source_identity != self.target:
-            raise ConnectionError("The selected USB Live source is unavailable")
+        if self.cancel.is_set() or sample is None or self.video.source_identity != self.identity:
+            raise ConnectionError(f"The selected {self.device} Live source is unavailable")
         return sample
 
     def _geometry(self):
@@ -100,7 +104,7 @@ class NativeTraining:
     def _tap_pixels(self, points, *, deadline=None):
         focus = adb_output(self.adb, "-s", self.target, "shell", "dumpsys", "window")
         if not any("mCurrentFocus=" in line and f" {game.PKG}/" in line for line in focus.splitlines()):
-            raise RuntimeError("Official Clash Royale is not in the foreground on the selected USB phone")
+            raise RuntimeError(f"Official Clash Royale is not in the foreground on the selected {self.device} device")
         for index, (x, y) in enumerate(points):
             self._sample()
             if self.cancel.is_set():
@@ -116,7 +120,7 @@ class NativeTraining:
         _, frame, display, _ = self._geometry()
         point = phone_display_point((x, y), frame, display)
         if point is None:
-            raise ValueError("USB gameplay coordinates do not match the live viewport")
+            raise ValueError(f"{self.device} gameplay coordinates do not match the live viewport")
         self._tap_pixels((point,))
 
     def _play(self, target, card, placement):
@@ -259,12 +263,12 @@ class NativeTraining:
     def run(self):
         try:
             deadline = monotonic() + 45
-            while not (self.model_ready and self.video.is_fresh() and self.video.source_identity == self.target):
+            while not (self.model_ready and self.video.is_fresh() and self.video.source_identity == self.identity):
                 if self.cancel.wait(.05): return
                 if monotonic() >= deadline:
-                    raise TimeoutError("Native Brain or USB Live did not become ready")
+                    raise TimeoutError(f"Native Brain or {self.device} Live did not become ready")
             battles = 0
-            self._record(f"Native Brain session started on USB · template bank {self.bank.name}")
+            self._record(f"Native Brain session started on {self.device} · template bank {self.bank.name}")
             while not self.cancel.is_set() and (not self.limit or battles < self.limit):
                 self.status = "Verifying the eight active cards and forms"
                 self._verify_deck()

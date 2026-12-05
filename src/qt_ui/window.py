@@ -385,7 +385,7 @@ class MainWindow(QMainWindow):
         key = selection.get("model") if isinstance(selection, dict) else None
         self.show_screen("royale_ai")
         manager = self.screens["royale_ai"].model_manager
-        if key == "cr-bot" and manager.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
+        if key in ("cr-bot", "native") and manager.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
             # 6.9.63: Start = the emulator (MuMu / LDPlayer / BlueStacks) + the game + the model's deck +
             # Training Camp / Battle, the model plays
             manager.start_autoplay()
