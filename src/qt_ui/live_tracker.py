@@ -54,6 +54,10 @@ class LiveTracker:
         self.video = video
         self.exact_frames = exact_frames
         self._frame_boxes = {}
+        # 6.9.58: persistent ids, smoothing and short prediction across missed inferences (royale.box_tracker);
+        # every video frame gets the boxes placed for its own capture time, not only the frames that were inferred
+        from royale.box_tracker import BoxTracker
+        self.box_tracker = BoxTracker()
         self.tracks = []
         self._ids = count(1)
         self.local_tracker = LiveTracker() if video is not None else None
@@ -81,9 +85,14 @@ class LiveTracker:
     def stop(self):
         self._want = False
 
-    def boxes_for(self, frame_seq):
+    def boxes_for(self, frame_seq, frame_t=None):
+        """Boxes to draw on one video frame. frame_t = the monotonic time that frame was received: the tracked boxes
+        placed for that moment (predicted ones carry "pred": True). Without it, the raw boxes of that exact inferred
+        frame (empty for frames the detector skipped)."""
         with self._lock:
-            return self._frame_boxes.get(frame_seq, ())
+            if frame_t is None:
+                return self._frame_boxes.get(frame_seq, ())
+            return tuple(self.box_tracker.boxes_at(frame_t))
 
     def _vision_loop(self):
         """Latest-frame-only fallback; it yields to bot detections and never queues stale screenshots."""
@@ -137,7 +146,7 @@ class LiveTracker:
                 else:
                     detections = strong_eyes.detect(frame, conf=self.LOW)
                 colors.prepare(frame)
-                boxes, found = [], []
+                boxes, found, dets = [], [], []
                 for name, conf, x0, y0, x1, y1 in detections:
                     unit = strong_eyes.unit_name(name)
                     if not unit:
@@ -148,14 +157,16 @@ class LiveTracker:
                     a, b0, c, d = b
                     if a >= c or b0 >= d:
                         continue
+                    dets.append({"n": unit, "m": mine, "c": float(conf), "b": b})
                     if conf >= self.HIGH:
-                        boxes.append({"n": unit, "m": mine, "c": float(conf), "b": b})
+                        boxes.append(dets[-1])
                     found.append([unit, mine, (a + c) / 2, (b0 + d) / 2, float(conf), c - a, d - b0])
                 captured_at = time.time() - max(0.0, time.monotonic() - _decoded_t)
                 self.local_tracker.feed(found[:50], captured_at)
                 self.local_boxes = boxes[:50]
                 if self.exact_frames:
                     with self._lock:
+                        self.box_tracker.update(dets[:80], _decoded_t)
                         self._frame_boxes[frame_seq] = tuple(self.local_boxes)
                         if len(self._frame_boxes) > 18:
                             del self._frame_boxes[next(iter(self._frame_boxes))]

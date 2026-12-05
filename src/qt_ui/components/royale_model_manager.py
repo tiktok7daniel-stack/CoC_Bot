@@ -18,6 +18,9 @@ from ..widgets import Combo, GlassCard, IconButton, label
 
 
 class RoyaleModelManager(GlassCard):
+    # the phone worker answers one picture every >= 0.245 s: keep a missed unit's box for about two answers
+    PHONE_TRACKING = {"draw_age": 0.6, "max_age": 1.0, "tentative_age": 0.8}
+
     def __init__(self, store=None):
         super().__init__("rm_title", "bolt", pad=10)
         self.store = store
@@ -44,6 +47,11 @@ class RoyaleModelManager(GlassCard):
         self.phone_feed = False
         self.feed_context = None
         self.phone_boxes = {}
+        # 6.9.58: the worker answers ~4 pictures a second; the Live pane draws ~30, so its boxes go through a tracker
+        # placed for each shown frame's own time (persistent ids, no blinking between two answers)
+        from royale.box_tracker import BoxTracker
+        self.phone_tracker = BoxTracker(**self.PHONE_TRACKING)
+        self._phone_times = {}
         self.inference_times = deque(maxlen=32)
         self.active_engine = label("", "sub", wrap=True)
         self.active_engine.setTextFormat(Qt.PlainText)
@@ -426,6 +434,8 @@ class RoyaleModelManager(GlassCard):
         self.phone_feed = phone_feed
         self.feed_context = context if phone_feed else None
         self.phone_boxes.clear()
+        self.phone_tracker.reset()
+        self._phone_times.clear()
         self._phone_serial = expected_identity  # MuMu is pinned before the first frame
         self._phone_sent = 0, 0
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
@@ -449,6 +459,9 @@ class RoyaleModelManager(GlassCard):
         if seq == last_seq or received - last_time < .245 or w >= h:
             return
         self._phone_sent = seq, received
+        self._phone_times[seq] = received
+        if len(self._phone_times) > 32:
+            del self._phone_times[next(iter(self._phone_times))]
         self.worker.write(HEADER.pack(seq, received, w, h))
         self.worker.write(rgb.tobytes())
 
@@ -467,6 +480,10 @@ class RoyaleModelManager(GlassCard):
                 self.phone_boxes[event["frame"]] = tuple(event["phone_boxes"])
                 if len(self.phone_boxes) > 18:
                     del self.phone_boxes[next(iter(self.phone_boxes))]
+                received = self._phone_times.get(event["frame"])
+                if received is not None:
+                    self.phone_tracker.update([dict(box, c=box.get("c", 1.0)) for box in event["phone_boxes"]],
+                                              received)
             decision = event.get("decision")
             outcome = event.get("outcome")
             if outcome:
@@ -551,6 +568,8 @@ class RoyaleModelManager(GlassCard):
         self.phone_feed = False
         self.feed_context = None
         self.phone_boxes.clear()
+        self.phone_tracker.reset()
+        self._phone_times.clear()
         if self.session is not None:
             self.session.cleanup()
             self.session = None

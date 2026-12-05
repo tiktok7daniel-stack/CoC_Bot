@@ -60,8 +60,9 @@ class AiPicture(_Base):
             tag += f" · {self.source_label} · {self.capture_age * 1000:.0f} ms"
         trk = getattr(self, "tracker", None)
         if self.frame_boxes is not None:
+            seen = sum(1 for box in self.frame_boxes if not box.get("pred"))
             if self.frame_boxes:
-                tag += f" · YOLO {len(self.frame_boxes)}"
+                tag += f" · YOLO {seen}"
         elif trk is not None:
             bot_boxes = trk.visible() if self.d.get("phase") == "battle" and trk.active() else []
             if bot_boxes:
@@ -220,9 +221,17 @@ class AiPicture(_Base):
                 a, b, c, d = box["b"]
                 color = QColor({True: "#3fa9ff", False: "#ff4d4d", None: "#ffd166"}[box["m"]])
                 rect = QRectF(P(a, b), P(c, d))
-                p.setPen(QPen(color, 2))
+                if box.get("pred"):                      # 6.9.58: predicted, not seen on this frame: dashed, faded
+                    color.setAlpha(150)
+                    pen = QPen(color, 1.5, Qt.DashLine)
+                else:
+                    pen = QPen(color, 2)
+                p.setPen(pen)
                 p.drawRect(rect)
-                p.drawText(rect.topLeft() - QPointF(0, 3), _nice(box["n"]))
+                label = _nice(box["n"])
+                if box.get("id"):
+                    label = f"#{box['id']} {label}"
+                p.drawText(rect.topLeft() - QPointF(0, 3), label)
             self._badge(p, ox, oy, w, h, iw, ih)
             return
         if getattr(self, "preview", False):
@@ -518,12 +527,13 @@ class RoyaleAiScreen(Screen):
         if sample is None:
             return
         self._mumu_seq, image, age = sample
+        frame_t = time.monotonic() - age            # when this frame was received (the trackers' clock)
         if not overlays:
             boxes = ()
         elif self.model_manager.phone_feed:
-            boxes = self.model_manager.phone_boxes.get(self._mumu_seq, ())
+            boxes = tuple(self.model_manager.phone_tracker.boxes_at(frame_t))
         else:
-            boxes = self.mumu_tracker.boxes_for(self._mumu_seq) if use_eyes else ()
+            boxes = self.mumu_tracker.boxes_for(self._mumu_seq, frame_t) if use_eyes else ()
         for pane in panes:
             pane.tracker = self.mumu_tracker
             pane.stream_fps = self.mumu_video.fps

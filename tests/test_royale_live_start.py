@@ -39,11 +39,13 @@ class LiveStartTests(unittest.TestCase):
             worker.bytesToWrite.return_value = 0
             manager = SimpleNamespace(phone_feed=True, stopping=False, worker=worker,
                                       feed_context=context, live_context=lambda: context,
-                                      _phone_serial=source, _phone_sent=(0, 0), stop_analysis=Mock())
+                                      _phone_serial=source, _phone_sent=(0, 0), _phone_times={},
+                                      stop_analysis=Mock())
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
             RoyaleModelManager.offer_phone_frame(manager, frame, source)
             self.assertEqual(worker.write.call_count, 2)
             self.assertEqual(HEADER.unpack(worker.write.call_args_list[0].args[0]), (9, 10.0, 4, 8))
+            self.assertEqual(manager._phone_times, {9: 10.0})   # the Live tracker places boxes on this time
             worker.reset_mock()
             RoyaleModelManager.offer_phone_frame(manager, frame, ("mumu", "manager.exe", "2"))
             manager.stop_analysis.assert_called_once()
