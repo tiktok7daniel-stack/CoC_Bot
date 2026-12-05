@@ -52,9 +52,11 @@ class AiPicture(_Base):
         if time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5): return
         p.setFont(ui_font(8, QFont.Bold))
         fps = getattr(self, "stream_fps", 0) or self.fps
-        live_dot = icons.img_tag("dot", 10, "#4ade80")
-        tag = f"{live_dot} LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"{live_dot} LIVE · {iw}x{ih}"
-        if getattr(self, "preview", False):
+        # the live dot is painted (a filled circle), not put in the text: QPainter.drawText is plain text, so an
+        # HTML <img> tag there shows as literal markup and makes the badge far too wide
+        live = not getattr(self, "preview", False)
+        tag = f"LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"LIVE · {iw}x{ih}"
+        if not live:
             tag = f"{tr('ra_emulator_preview')} · {iw}x{ih}"
         if self.source_label and self.capture_age is not None:
             tag += f" · {self.source_label} · {self.capture_age * 1000:.0f} ms"
@@ -69,10 +71,20 @@ class AiPicture(_Base):
                 tag += f" · YOLO {len(bot_boxes)}"
             elif trk.local_state == "ready" and time.time() - trk._local_t < 0.75:
                 tag += f" · YOLO {len(trk.local_tracker.visible_rich())}"
-        r = QRectF(ox + 6, oy + h * 0.78, p.fontMetrics().horizontalAdvance(tag) + 10, 16)
+        dot = 8 if live else 0
+        gap = 4 if live else 0
+        r = QRectF(ox + 6, oy + h * 0.78, p.fontMetrics().horizontalAdvance(tag) + 10 + dot + gap, 16)
         p.fillRect(r, QColor(0, 0, 0, 170))
-        p.setPen(QColor("#4ade80"))
-        p.drawText(r, Qt.AlignCenter, tag)
+        green = QColor("#4ade80")
+        if live:
+            p.save()
+            p.setRenderHint(QPainter.Antialiasing)
+            p.setPen(Qt.NoPen)
+            p.setBrush(green)
+            p.drawEllipse(QRectF(r.left() + 5, r.center().y() - dot / 2, dot, dot))
+            p.restore()
+        p.setPen(green)
+        p.drawText(r.adjusted(dot + gap, 0, 0, 0), Qt.AlignCenter, tag)
 
     def set_frame(self, img, ts=None, preview=False, frame_boxes=None, frame_age=None):
         """A full-size picture straight from the bot's video; ts = the wall-clock time it arrived (6.9.17: the boxes
