@@ -14,7 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from clashai import neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
-from clashai.neural_telemetry import AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
+from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
+from royale.fallen_towers import SUPPORT, FallenTowers
 from royale.greyed_hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
@@ -123,8 +124,32 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
+        self.fallen = FallenTowers()
+        self.now = None
+
+    def _towers(self, frame, hud):
+        hp, active, details = super()._towers(frame, hud)
+        # Without the KataCR HUD reader a missing HP bar proves nothing.
+        if self.supplement is None or self.now is None:
+            return hp, active, details
+        from cr_bot.domain.rois import ROIS
+
+        bars = set()
+        for i in SUPPORT:
+            x, y, width, height = ROIS[TOWER_TEXT_ROIS[i]]
+            if any(box["class_name"] == "tower-bar" and abs(box["center_x"] - x - width / 2) < 65
+                   and abs(box["center_y"] - y - height / 2) < 130 for box in hud):
+                bars.add(i)
+        # An emote over our side stops the released reader from looking there.
+        covered = any(box["class_name"] == "emote" and box["center_y"] > 1000 for box in hud)
+        judged = self.fallen.update(self.now, hp, bars, active, hidden=(0, 2) if covered else ())
+        for i in SUPPORT:
+            if hp[i] is None and judged[i] == 0:
+                details[TOWERS[i]] = dict(value=0, source="fallen_tower_evidence")
+        return judged, active, details
 
     def read(self, img, elapsed, cards, ready, units, hud_boxes, next_card, row):
+        self.now = elapsed
         self.farmer_health = {}
         if self.opening_ocr is not None and self.history_status == "match_opening_not_observed" and row.get("offline"):
             self.clock.sample = img, self.opening_ocr
