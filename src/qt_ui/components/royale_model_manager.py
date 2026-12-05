@@ -7,10 +7,11 @@ from tempfile import TemporaryDirectory
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, QTimer, Qt
 from PySide6.QtGui import QPixmap
-from PySide6.QtWidgets import QApplication, QFileDialog, QGridLayout, QLayout, QSizePolicy
+from PySide6.QtWidgets import QApplication, QCheckBox, QFileDialog, QGridLayout, QLayout, QSizePolicy
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
+from royale.crbot_play import CrBotPlayer, device_input
 from royale.model_manager import analysis_command, compatible_decks, models, reviewed_deck_label
 
 from ..i18n import on_lang, tr
@@ -38,6 +39,10 @@ class RoyaleModelManager(GlassCard):
         self.recording_button = IconButton(key="rm_pick_clip")
         self.evidence_button = IconButton(key="rm_pick_evidence")
         self.info = label("", "sub", wrap=True)
+        # 6.9.60: CR-Bot can play the match itself on the Live device (off by default, safety-gated: royale.crbot_play)
+        self.plays = QCheckBox(tr("rm_crbot_plays"))
+        self.plays.setToolTip(tr("rm_crbot_plays_tip"))
+        self.player = CrBotPlayer(self._no_input)
         self.status = label("", "sub", wrap=True)
         self.status.setTextFormat(Qt.PlainText)
         self.decision = label("", "sub", wrap=True)
@@ -97,6 +102,7 @@ class RoyaleModelManager(GlassCard):
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, 0, column)
         self.add(actions)
+        self.add(self.plays)
         cards = QGridLayout()
         cards.setVerticalSpacing(6)
         for index in range(8):
@@ -129,6 +135,8 @@ class RoyaleModelManager(GlassCard):
         self.evidence_button.clicked.connect(self.pick_evidence)
         self.start.clicked.connect(self.run)
         self.stop.clicked.connect(self.stop_analysis)
+        self.plays.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_plays")))
+        self.plays.toggled.connect(self.toggle_plays)
         QApplication.instance().aboutToQuit.connect(self.shutdown)
         on_lang(self.describe_model)
         self.select_model()
@@ -164,6 +172,15 @@ class RoyaleModelManager(GlassCard):
                         self.deck.setToolTip(reviewed_deck_label(cards, forms))
         finally:
             self.filling_selection = False
+
+    @staticmethod
+    def _no_input(card_at, target):
+        raise RuntimeError("no input device for this session")
+
+    def toggle_plays(self, on):
+        if self.store is not None and self.store.APP is not None:
+            self.store.set("royale_crbot_plays", bool(on), "app")
+        self.player.enabled = bool(on) and self.player.dispatch is not self._no_input
 
     def save_selection(self):
         if self.store is None or self.store.filling or self.filling_selection or not self.store.APP:
@@ -329,6 +346,8 @@ class RoyaleModelManager(GlassCard):
         self.recording_button.setToolTip(str(source or tr("rm_review_file" if reviewed else "rm_pick_clip")))
         self.evidence_button.setToolTip(str(self.evidence or ""))
         self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
+        self.plays.setVisible(cr_bot)
+        self.plays.setEnabled(cr_bot and live)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -433,6 +452,17 @@ class RoyaleModelManager(GlassCard):
         self.worker.setProcessEnvironment(environment)
         self.phone_feed = phone_feed
         self.feed_context = context if phone_feed else None
+        self.player.reset()
+        self.player.dispatch, self.player.enabled = self._no_input, False
+        if phone_feed and self.plays.isChecked():
+            try:
+                if context[1] == "mumu":
+                    dispatch = device_input("mumu", manager=expected_identity[1], index=expected_identity[2])
+                else:
+                    dispatch = device_input(context[1], serial=context[2])
+                self.player.dispatch, self.player.enabled = dispatch, True
+            except (OSError, RuntimeError, ValueError) as error:
+                self.decision.setText(f"{tr('rm_crbot_no_input')}: {error}"[:200])
         self.phone_boxes.clear()
         self.phone_tracker.reset()
         self._phone_times.clear()
@@ -459,7 +489,7 @@ class RoyaleModelManager(GlassCard):
         if seq == last_seq or received - last_time < .245 or w >= h:
             return
         self._phone_sent = seq, received
-        self._phone_times[seq] = received
+        self._phone_times[seq] = received, w, h
         if len(self._phone_times) > 32:
             del self._phone_times[next(iter(self._phone_times))]
         self.worker.write(HEADER.pack(seq, received, w, h))
@@ -480,12 +510,15 @@ class RoyaleModelManager(GlassCard):
                 self.phone_boxes[event["frame"]] = tuple(event["phone_boxes"])
                 if len(self.phone_boxes) > 18:
                     del self.phone_boxes[next(iter(self.phone_boxes))]
-                received = self._phone_times.get(event["frame"])
-                if received is not None:
+                sent = self._phone_times.get(event["frame"])
+                if sent is not None:
                     self.phone_tracker.update([dict(box, c=box.get("c", 1.0)) for box in event["phone_boxes"]],
-                                              received)
+                                              sent[0])
             decision = event.get("decision")
             outcome = event.get("outcome")
+            played = None
+            if self.phone_feed and self.player.enabled and "frame" in event:
+                played = self.player.offer(event, self._phone_times.get(event["frame"]))
             if outcome:
                 reason = event.get("wait_reason") or outcome
                 latency = event.get("inference_ms")
@@ -525,6 +558,8 @@ class RoyaleModelManager(GlassCard):
                         if outside:
                             hand_status += " · " + tr("rm_hand_outside") + ": " + ", ".join(outside)
                         detail += "\n" + hand_status
+                if played:
+                    detail = f"{played}\n{detail}"
                 self.decision.setText(detail)
 
     def read_error(self):
@@ -569,6 +604,7 @@ class RoyaleModelManager(GlassCard):
         self.feed_context = None
         self.phone_boxes.clear()
         self.phone_tracker.reset()
+        self.player.enabled = False
         self._phone_times.clear()
         if self.session is not None:
             self.session.cleanup()

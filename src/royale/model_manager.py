@@ -51,7 +51,8 @@ class Model:
             return "needs_files"
         if self.mode == "replay" and any(not path.is_file() for path in clash_ai_runtime()):
             return "needs_files"
-        return "ready" if self.mode == "simulator" else "experimental"
+        # 6.9.60: CR-Bot plays Live matches through royale.crbot_play, so it is a working model, not a preview
+        return "ready" if self.mode == "simulator" or self.key == "cr-bot" else "experimental"
 
 
 def firstlight_python():
