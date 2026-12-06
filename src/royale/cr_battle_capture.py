@@ -99,6 +99,9 @@ class LevelHud(KataHud):
         self.command[2:3] = [str(Path(__file__).parent / "perception" / "katacr_levels.py"), root]
 
 
+ART_AGREEMENT = 0.70
+
+
 class FarmerRecognition(HogRecognition):
     """CR-Bot's released classifiers, plus the greyed cards they cannot read (royale.perception.hand)."""
 
@@ -119,7 +122,24 @@ class FarmerRecognition(HogRecognition):
             slots = super().read(img)
         finally:
             self._form_frame = None
-        return self.greyed.read(tiles, slots)
+        return self._art_agreed(img, self.greyed.read(tiles, slots))
+
+    def _art_agreed(self, img, slots):
+        """6.9.85: a deck card our classifier names below its 0.95 bar (at least ART_AGREEMENT) is read when its art
+        is closest to that same card too (royale.perception.card_forms; deck cards, their evolved arts and the empty
+        slot compared). Recorded Hog 2.6 match: 34 such slots (17 Ice Golem at 0.79-0.85, 17 raised or greyed cards);
+        the 17 others all right by eye, the Ice Golem on 8 sampled frames; the 2 in that score range where the two
+        disagreed stay unread, as do empty slots (our classifier below 0.3 there)."""
+        from clashai.neural import DECK
+
+        out = list(slots)
+        for i, slot in enumerate(slots):
+            if slot.status != "unknown_card" or not slot.candidates:
+                continue
+            name, score = slot.candidates[0]
+            if name in DECK and score >= ART_AGREEMENT and self.forms.nearest(self.forms.face(img, i + 1), DECK) == name:
+                out[i] = replace(slot, card=name, status="recognized_art_agreed")
+        return out
 
     def _unsupported_form(self, name, tile):
         """6.9.83: a hand card is an evolution when its art says so (royale.perception.card_forms), not when the

@@ -47,6 +47,18 @@ class CardFormTest(unittest.TestCase):
                 self.assertIs(self.forms.evolved(frame, 1, "skeletons"), False)
                 self.assertIs(self.forms.evolved(frame, 2, "ice-spirit"), False)
 
+    def test_nearest_art_names_the_card_or_nothing(self):
+        """6.9.85: recorded frame where our classifier gave the Ice Golem 0.82; the art match names it."""
+        strip = cv2.imread(os.path.join(FIXTURES, "hand_musketeer_ice-golem_fireball_cannon_7344.png"))
+        frame = np.zeros((2688, 1216, 3), np.uint8)
+        frame[-strip.shape[0]:] = strip
+        deck = ["hog-rider", "musketeer", "ice-golem", "skeletons", "ice-spirit", "cannon", "fireball", "log"]
+        self.assertEqual([self.forms.nearest(self.forms.face(frame, slot), deck) for slot in (1, 2, 3, 4)],
+                         ["musketeer", "ice-golem", "fireball", "cannon"])
+        empty = frame.copy()
+        empty[:] = (120, 60, 20)                                       # the empty slot's dark blue
+        self.assertIsNone(self.forms.nearest(self.forms.face(empty, 2), deck))
+
     def test_card_without_an_evolved_art_is_unknown(self):
         self.assertIsNone(self.forms.evolved_face(katacr_face("katacr_cannon_00030_2.jpg"), "not-a-card"))
 

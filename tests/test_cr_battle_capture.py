@@ -60,6 +60,18 @@ class EvolutionSlotTest(unittest.TestCase):
         self.assertEqual([slot.status for slot in slots], ["recognized"] * 4)
         self.assertEqual(slots[3].card, "cannon")
 
+    def test_an_unsure_deck_card_named_by_its_art_too_is_read(self):
+        """6.9.85: our classifier gave the Ice Golem 0.82 (below 0.95); the art match names the same card."""
+        import cv2
+
+        strip = cv2.imread(str(Path(__file__).parent /
+                               "fixtures/royale_cards/hand_musketeer_ice-golem_fireball_cannon_7344.png"))
+        frame = np.zeros((2688, 1216, 3), np.uint8)
+        frame[-strip.shape[0]:] = strip
+        slots = self.recognition.read(frame)
+        self.assertEqual([slot.card for slot in slots], ["musketeer", "ice-golem", "fireball", "cannon"])
+        self.assertEqual(slots[1].status, "recognized_art_agreed")
+
     def test_explicit_evolution_labels_stay_unsupported(self):
         self.recognition._form_frame, self.recognition._form_slot = self.frame, 4
         self.assertTrue(self.recognition._unsupported_form("evo-cannon", None))

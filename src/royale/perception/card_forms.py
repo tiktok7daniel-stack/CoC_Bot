@@ -38,6 +38,7 @@ class CardForms:
         self.net = cv2.dnn.readNetFromONNX(EMBEDDER)
         data = np.load(EMBEDDINGS)
         self.art = {str(name): vector for name, vector in zip(data["names"], data["vectors"])}
+        self.blank = [name for name in self.art if name.startswith("blank")]
 
     @staticmethod
     def face(img, slot: int):
@@ -49,18 +50,36 @@ class CardForms:
         x0, y0, x1, y1 = FACES[slot]
         return small[bottom - (652 - y0):bottom - (652 - y1), x0:x1, ::-1]
 
+    def _embed(self, face_rgb):
+        size = (56, 72)
+        crop = cv2.resize(np.ascontiguousarray(face_rgb), size,
+                          interpolation=cv2.INTER_AREA if face_rgb.shape[0] > size[1] else cv2.INTER_LINEAR)
+        self.net.setInput(crop[None])
+        vector = self.net.forward()[0]
+        return vector / (np.linalg.norm(vector) + 1e-9)
+
+    def nearest(self, face_rgb, cards) -> str | None:
+        """6.9.85: which of cards (our names) the face's art is closest to, counting each card's base and evolved art
+        and the empty slot's; None when the empty slot is closest. Raises when a card has no art."""
+        arts, owners = [], []
+        for card in cards:
+            base = NAMES.get(card, card).replace("-", "_")
+            if base not in self.art:
+                raise KeyError(f"no card art for {card}")
+            for name in (base, f"{base}_ev1"):
+                if name in self.art:
+                    arts.append(self.art[name]); owners.append(card)
+        for name in self.blank:
+            arts.append(self.art[name]); owners.append(None)
+        return owners[int(np.argmax(np.stack(arts) @ self._embed(face_rgb)))]
+
     def evolved_face(self, face_rgb, card: str) -> bool | None:
         """True when the face is closer to the card's evolved art than to its base art; None when either art is
         unknown."""
         base = NAMES.get(card, card).replace("-", "_")
         if base not in self.art or f"{base}_ev1" not in self.art:
             return None
-        size = (56, 72)
-        crop = cv2.resize(np.ascontiguousarray(face_rgb), size,
-                          interpolation=cv2.INTER_AREA if face_rgb.shape[0] > size[1] else cv2.INTER_LINEAR)
-        self.net.setInput(crop[None])
-        vector = self.net.forward()[0]
-        vector = vector / (np.linalg.norm(vector) + 1e-9)
+        vector = self._embed(face_rgb)
         return bool(vector @ self.art[f"{base}_ev1"] > vector @ self.art[base])
 
     def evolved(self, img, slot: int, card: str) -> bool | None:
