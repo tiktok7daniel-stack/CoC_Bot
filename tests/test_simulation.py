@@ -19,15 +19,16 @@ class NumbersTest(unittest.TestCase):
         low, high = S.wilson(5, 10)
         self.assertTrue(0.2 < low < 0.3 and 0.7 < high < 0.8)
 
-    def test_crforge_never_claims_battles(self):
-        row = next(r for r in S.status() if r["key"] == "crforge")
+    def test_crforge_claims_battles_only_with_its_tables(self):
+        with unittest.mock.patch.object(S, "crforge_tables", return_value=None):
+            row = next(r for r in S.status() if r["key"] == "crforge")
         self.assertFalse(row["battles"])
         self.assertTrue(row["why"])
 
 
     def test_crforge_is_the_primary_engine_and_is_never_silently_replaced(self):
         self.assertEqual(S.PRIMARY, "crforge")
-        with unittest.mock.patch.object(S, "CRFORGE_TABLES", ""), self.assertRaises(S.EngineUnavailable):
+        with unittest.mock.patch.object(S, "crforge_tables", return_value=None), unittest.mock.patch.dict(S.CRForgeBattle._vectors, clear=True), self.assertRaises(S.EngineUnavailable):
             S.evaluate(S.Wait(), S.Wait(), [("hog", S.decks()["hog"], S.decks()["hog"])], [0], engine=S.PRIMARY)
 
     def test_a_fault_is_not_a_result(self):
@@ -54,7 +55,7 @@ class CppBattleTest(unittest.TestCase):
         self.assertTrue(b.env.set_hand_for_team(1, others[:4]))
         b.env.set_elixir_for_team(1, 9.0)
         for field in dataclasses.fields(S.SeatView):
-            if field.name != "legal":
+            if field.name not in ("legal", "tiles"):
                 self.assertEqual(getattr(a.view(0), field.name), getattr(b.view(0), field.name), field.name)
 
     def test_the_estimate_follows_visible_plays(self):

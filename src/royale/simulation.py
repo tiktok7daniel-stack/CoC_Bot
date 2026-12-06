@@ -20,6 +20,7 @@ import os
 import random
 import sys
 import time
+import weakref
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -30,7 +31,8 @@ ELIXIR_PER_TICK = 0.035                               # the C++ engine's own rat
 HAND_DELAY_TICKS = 20                                 # a card that just came into the hand cannot be played yet
 CRFORGE = Path(os.environ.get("CLASH_FARMER_CRFORGE", "C:/AI/External-Survey/voonhous_crforge"))
 CRFORGE_PYTHON = Path(os.environ.get("CLASH_FARMER_CRFORGE_PYTHON", "C:/AI/crforge-venv/Scripts/python.exe"))
-CRFORGE_TABLES = os.environ.get("CLASH_FARMER_CRFORGE_TABLES", "")
+CRFORGE_CACHE = Path(os.environ.get("CLASH_FARMER_CRFORGE_CACHE", "C:/AI/crforge-cache"))
+CRFORGE_THREADS = max(1, min(8, (os.cpu_count() or 2) // 2))
 
 
 class EngineUnavailable(RuntimeError):
@@ -79,6 +81,7 @@ class SeatView:
     our_towers: tuple                                 # life left 0..1: left, right, king
     their_towers: tuple
     legal: object                                     # legal(slot, x, y) -> bool
+    tiles: object                                     # tiles(slot) -> the legal tiles as WIDTH * HEIGHT booleans
     schema: str = SCHEMA
 
     @property
@@ -98,7 +101,30 @@ class ElixirEstimate:
             self.value = min(10.0, self.value + ELIXIR_PER_TICK * multiplier(i))
 
 
-class CppBattle:
+class Battle:
+    """What every engine's battle shares: many of them are opened and stepped together."""
+
+    fault = None                                      # why the engine stopped it with no result
+
+    @classmethod
+    def many(cls, jobs):
+        """[(decks, seed)] -> battles, None for one the engine refused to start."""
+        out = []
+        for decks, seed in jobs:
+            try:
+                out.append(cls(decks, seed))
+            except SimulationFault:
+                out.append(None)
+        return out
+
+    @classmethod
+    def step_many(cls, fights, plays, ticks):
+        for fight, acts in zip(fights, plays):
+            if not fight.done and fight.fault is None:
+                fight.step(acts, ticks)
+
+
+class CppBattle(Battle):
     """A whole battle on the C++ engine (third_party/clash_royale_env, MIT)."""
 
     backend = "cpp"
@@ -160,9 +186,11 @@ class CppBattle:
         def legal(slot, x, y):
             return (0 <= slot < len(native) and 0 <= x < WIDTH and 0 <= y < HEIGHT
                     and bool(env.is_valid_placement(native[slot], *self._point(seat, x, y), seat)))
+        def tiles(slot):
+            return [legal(slot, n % WIDTH, n // WIDTH) for n in range(WIDTH * HEIGHT)]
         return SeatView(tick / 10.0, elixir, self.estimates[other].value, tuple(hand), tuple(units),
                         tuple(self._life(seat, s) for s in (left, right, 0)),
-                        tuple(self._life(other, s) for s in (left, right, 0)), legal)
+                        tuple(self._life(other, s) for s in (left, right, 0)), legal, tiles)
 
     def step(self, plays, ticks=DECISION_TICKS):
         """plays: (seat 0's Play or None, seat 1's)."""
@@ -201,85 +229,148 @@ def _card_key(name):
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
 
-# The tables' row names that are not simply our card's name.
-CRFORGE_NAMES = {"archers": "Archer", "ice_golem": "IceGolemite", "ice_spirit": "IceSpirits", "the_log": "Log"}
+def crforge_tables():
+    """The folder of the game tables of the data version this CRForge is built against."""
+    lock = CRFORGE / "crforge-data.lock"
+    if not lock.is_file():
+        return None
+    version = next((line[8:].strip() for line in lock.read_text(encoding="utf-8").splitlines()
+                    if line.startswith("version=")), "")
+    folder = CRFORGE_CACHE / "tables" / version
+    return folder if version and (folder / "build.properties").is_file() else None
 
 
-class CRForgeBattle:
-    """A whole battle on CRForge (Apache-2.0), one environment of its VectorBattle.
+def data_version(engine):
+    """Which version of the game an engine plays, where it says so."""
+    folder = crforge_tables() if engine == "crforge" else None
+    return folder.name if folder else None
+
+
+class CRForgeCards:
+    """Our card names and CRForge's rows, joined by the game's own card ids, never by guessing at names."""
+
+    def __init__(self, tables):
+        from royale.brain import cards_db
+        from royale.deck_catalog import EXTRA_CARD_IDS
+        ids = {v.get("id") or EXTRA_CARD_IDS.get(_card_key(c)): c for c, v in cards_db().items()}
+        self.row, unit_cards = {}, {}
+        for table in ("spells_characters", "spells_buildings", "spells_other"):
+            data = json.loads((Path(tables) / f"{table}.json").read_text(encoding="utf-8"))
+            for name, row in data["rows"].items():
+                card = ids.get(data["id"] * 1_000_000 + row["index"])
+                if card is None:
+                    continue
+                self.row[card] = name
+                columns = row["columns"]
+                for key in ("SummonCharacter", "SummonCharacterSecond"):
+                    if columns.get(key):
+                        unit_cards.setdefault(columns[key], []).append((columns.get("ManaCost") or 99, card))
+        # A unit several cards bring (a Skeleton) goes by the cheapest of them.
+        self.unit = {unit: min(cards)[1] for unit, cards in unit_cards.items()}
+        self.card = {name: card for card, name in self.row.items()}
+
+
+class CRForgeBattle(Battle):
+    """A whole battle on CRForge (Apache-2.0): one environment of a VectorBattle, stepped with the others of it.
 
     A seat's view is CRForge's own seat observation, which already leaves out what that player's screen does not show.
-    NOT verified on a real battle yet: that needs the game tables (royale.simulation.status says so).
     """
 
     backend = "crforge"
     FRAME, DECISION = 5, 20                            # 50 ms ticks: four pictures and one decision a second
+    _vectors, _cards, _owner = {}, None, {}
 
-    def __init__(self, decks, seed, vector=None):
-        self.v = vector or self._vector()
-        self.s = self.v.schema
-        rows = {_card_key(n): n for n in self.v.vocabulary}
-        from royale.brain import cards_db
-        row_of = {c: CRFORGE_NAMES.get(c, rows.get(_card_key(c))) for c in cards_db()}
-        self.ours = {row: card for card, row in row_of.items() if row in self.v.vocabulary}
-        named = []
-        for deck in decks:
-            missing = [c for c in deck if row_of.get(c) not in self.v.vocabulary]
-            if missing or len(set(deck)) != 8:
-                raise ValueError(f"CRForge cannot play this deck exactly: {missing or deck}")
-            named.append([row_of[c] for c in deck])
-        self.v.set_autoreset(False)
-        self.v.reset([int(seed)], *named)
-        self.first, self.plays, self.refused, self.done = ({}, {}), [0, 0], [0, 0], False
-        self._fault()
+    def __init__(self, decks, seed):
+        fight, = self.many([(decks, seed)], self)
+        if fight is None:
+            raise SimulationFault(self.fault)
 
-    @staticmethod
-    def _vector():
+    @classmethod
+    def many(cls, jobs, only=None):
+        vector = cls._vector(len(jobs))
+        rows = []
+        for decks, _ in jobs:
+            for deck in decks:
+                missing = [c for c in deck if cls._cards.row.get(c) not in vector.vocabulary]
+                if missing or len(set(deck)) != 8:
+                    raise ValueError(f"CRForge cannot play this deck exactly: {missing or deck}")
+            rows.append([[cls._cards.row[c] for c in deck] for deck in decks])
+        vector.reset([int(seed) for _, seed in jobs], [d[0] for d in rows], [d[1] for d in rows])
+        fights = [only or cls.__new__(cls) for _ in jobs]
+        for index, fight in enumerate(fights):
+            fight._open(vector, index)
+        # The vector plays these battles now: one it played before can no longer be read by mistake.
+        cls._owner[len(jobs)] = [weakref.ref(f) for f in fights]
+        return [f if f.fault is None else None for f in fights]
+
+    @classmethod
+    def _vector(cls, count):
+        if count in cls._vectors:
+            return cls._vectors[count]
         row = next(r for r in status() if r["key"] == "crforge")
-        if row["status"] != "tables_found":
+        if not row["battles"]:
             raise EngineUnavailable(f"CRForge: {row['why']}")
         try:
             from crforge_env import LadderConfig, VectorBattle
         except ImportError as error:
             raise EngineUnavailable(f"CRForge runs in its own Python ({CRFORGE_PYTHON}): {error}") from None
-        return VectorBattle(1, install=CRFORGE / "env/build/install/env", engine="ladder", tables=CRFORGE_TABLES,
-                            config=LadderConfig(decision_ticks=CRForgeBattle.FRAME))
+        tables = crforge_tables()
+        cls._cards = cls._cards or CRForgeCards(tables)
+        vector = VectorBattle(count, min(count, CRFORGE_THREADS), install=CRFORGE / "env/build/install/env",
+                              engine="ladder", tables=tables, config=LadderConfig(decision_ticks=cls.FRAME))
+        vector.set_autoreset(True)                     # a finished battle must not hold up the others of its vector
+        cls._vectors[count] = vector
+        return vector
+
+    def _open(self, vector, index):
+        self.v, self.i, self.s = vector, index, vector.schema
+        self.first, self.plays, self.refused, self.done = ({}, {}), [0, 0], [0, 0], False
+        self.fault = None
+        self.obs, self.masks, self.info = vector.observations[index], vector.masks[index], vector.infos[index]
+        self._read_fault()
+
+    def _mine(self):
+        owner = self._owner[self.v.count][self.i]()
+        if owner is not self:
+            raise RuntimeError("CRForge is playing another battle in this one's place")
 
     def _info(self, name):
-        return int(self.v.infos[0, self.s.info[name]])
+        return int(self.info[self.s.info[name]])
 
-    def _fault(self):
+    def _read_fault(self):
         if self._info("fault"):
-            raise SimulationFault(f"CRForge stopped the battle: {self.s.fault_names[self._info('fault')]}")
+            self.fault = f"CRForge stopped the battle: {self.s.fault_names[self._info('fault')]}"
 
     @property
     def tick(self):
         return self._info("tick")
 
-    def _card(self, vocabulary_id):
-        row = self.v.vocabulary[vocabulary_id]
-        return self.ours.get(row, _card_key(row))
+    def _unit(self, row):
+        name = self.v.vocabulary[row]
+        return self._cards.unit.get(name) or self._cards.card.get(name) or _card_key(name)
 
     def view(self, seat):
-        s, obs, mask = self.s, self.v.observations[0, seat], self.v.masks[0, seat]
-        scale = s.scales["elixir_scale"]
+        self._mine()
+        s, obs, mask = self.s, self.obs[seat], self.masks[seat]
+        scale, cells = s.scales["elixir_scale"], s.cols * s.rows
         seconds = s.field(obs, "time_ms") / 1000.0
-        cells = s.cols * s.rows
-        hand = [CardInHand(slot, self._card(int(card)), int(cost),
-                           bool(mask[1 + slot * cells:1 + (slot + 1) * cells].any()))
+
+        def tiles(slot):
+            return mask[1 + slot * cells:1 + (slot + 1) * cells].astype(bool)
+        hand = [CardInHand(slot, self._cards.card.get(self.v.vocabulary[card], _card_key(self.v.vocabulary[card])),
+                           int(cost), bool(tiles(slot).any()))
                 for slot, (card, cost) in enumerate(zip(s.field(obs, "hand_card"), s.field(obs, "hand_cost")))
                 if card >= 0]
-        units, flag = [], s.flags
-        for row in s.entities(obs):
-            e = {name: int(row[i]) for name, i in s.entity.items()}
-            if e["kind"] != s.kinds["character"] or e["side"] not in (0, 1) or e["row"] < 0:
+        units, flag, born = [], s.flags, self.first[seat]
+        fields = [s.entity[n] for n in ("kind", "side", "row", "x", "y", "hp", "max_hp", "flags", "deploy_ms", "id")]
+        for kind, side, row, x, y, hp, full, flags, deploy, number in s.entities(obs)[:, fields].tolist():
+            if kind != s.kinds["character"] or side not in (0, 1) or row < 0:
                 continue
-            born = self.first[seat].setdefault(e["id"], seconds)
             # no health bar on the screen: the unit is at full health
-            life = 1.0 if e["hp"] == s.unknown or e["max_hp"] <= 0 else max(0.0, min(1.0, e["hp"] / e["max_hp"]))
-            units.append(UnitSeen(e["side"] == 0, self._card(e["row"]), e["x"] / s.tile_units, e["y"] / s.tile_units,
-                                  life, bool(e["flags"] & flag["air"]), bool(e["flags"] & flag["building"]),
-                                  e["deploy_ms"] > 0, seconds - born))
+            life = 1.0 if hp == s.unknown or full <= 0 else max(0.0, min(1.0, hp / full))
+            units.append(UnitSeen(side == 0, self._unit(row), x / s.tile_units, y / s.tile_units, life,
+                                  bool(flags & flag["air"]), bool(flags & flag["building"]), deploy > 0,
+                                  seconds - born.setdefault(number, seconds)))
 
         def towers(side):
             return tuple(s.field(obs, f"{side}_{t}_hp") / max(1, s.field(obs, f"{side}_{t}_max_hp"))
@@ -290,25 +381,49 @@ class CRForgeBattle:
                     and bool(mask[s.play(slot, x, y)]))
         elixir = (s.field(obs, "elixir") - s.field(obs, "elixir_reserved")) / scale
         return SeatView(seconds, max(0.0, elixir), s.field(obs, "enemy_elixir") / scale, tuple(hand), tuple(units),
-                        towers("own"), towers("enemy"), legal)
+                        towers("own"), towers("enemy"), legal, tiles)
 
     def step(self, plays, ticks=DECISION):
         if self.done:
             raise RuntimeError("the battle is over")
-        if ticks % self.FRAME:
-            raise ValueError(f"CRForge steps {self.FRAME} ticks at a time")
-        for frame in range(ticks // self.FRAME):
-            before = [self._info(f"illegal_{seat}") for seat in (0, 1)]
-            self.v.step([[self.s.wait if frame or p is None else self.s.play(p.slot, p.x, p.y) for p in plays]])
-            if not frame:
-                for seat, p in enumerate(plays):
-                    if p is not None:
-                        refused = self._info(f"illegal_{seat}") > before[seat]
-                        (self.refused if refused else self.plays)[seat] += 1
-            self._fault()
-            if self.v.dones[0]:
-                self.done = True
+        if self.v.count != 1:
+            raise RuntimeError("this battle is stepped with the others of its vector")
+        self.step_many([self], [plays], ticks)
+        if self.fault:
+            raise SimulationFault(self.fault)
+
+    @classmethod
+    def step_many(cls, fights, plays, ticks):
+        if ticks % cls.FRAME:
+            raise ValueError(f"CRForge steps {cls.FRAME} ticks at a time")
+        live = [(f, p) for f, p in zip(fights, plays) if not f.done and f.fault is None]
+        if not live:
+            return
+        vector = live[0][0].v
+        for fight, _ in live:
+            fight._mine()
+        for frame in range(ticks // cls.FRAME):
+            live = [(f, p) for f, p in live if not f.done and f.fault is None]
+            if not live:
                 return
+            vector.actions[:] = fights[0].s.wait
+            before = []
+            for fight, acts in live:
+                before.append([fight._info(f"illegal_{seat}") for seat in (0, 1)])
+                for seat, p in enumerate(acts):
+                    if p is not None and not frame:
+                        vector.actions[fight.i, seat] = fight.s.play(p.slot, p.x, p.y)
+            vector.step()
+            for (fight, acts), had in zip(live, before):
+                if not frame:
+                    for seat, p in enumerate(acts):
+                        if p is not None:
+                            refused = fight._info(f"illegal_{seat}") > had[seat]
+                            (fight.refused if refused else fight.plays)[seat] += 1
+                fight._read_fault()
+                fight.done = fight.fault is None and bool(vector.dones[fight.i])
+                if fight.done or fight.fault:          # the next step starts a new battle here: keep how this one ended
+                    fight.obs, fight.masks, fight.info = fight.obs.copy(), fight.masks.copy(), fight.info.copy()
 
     def winner(self):
         won = self._info("winner")
@@ -509,15 +624,13 @@ def status():
     from royale import engine
     cpp = engine.selftest()
     built = any((CRFORGE / "env/build/install/env/lib").glob("*.jar")) and CRFORGE_PYTHON.is_file()
-    tables = bool(CRFORGE_TABLES) and Path(CRFORGE_TABLES).is_dir()
+    tables = crforge_tables() is not None
     return [
         {"key": "cpp", "name": "ClashRoyaleEnv (C++)", "licence": "MIT", "battles": bool(cpp),
          "status": "ready" if cpp else "unavailable", "why": "" if cpp else engine._S["why"]},
-        # Battles stay False until a CRForge battle adapter is verified: its bridge alone plays none.
-        {"key": "crforge", "name": "CRForge", "licence": "Apache-2.0", "battles": False,
-         "status": "unavailable" if not built else "tables_found" if tables else "bridge_only",
-         "why": "CRForge is not built on this PC" if not built else
-                "its battle adapter is not verified yet" if tables else
+        {"key": "crforge", "name": "CRForge", "licence": "Apache-2.0", "battles": built and tables,
+         "status": "unavailable" if not built else "ready" if tables else "bridge_only",
+         "why": "CRForge is not built on this PC" if not built else "" if tables else
                 "its game tables are not on this PC, so it plays no battles"},
     ]
 

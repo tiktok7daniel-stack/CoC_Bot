@@ -46,7 +46,7 @@ class ControlTest(unittest.TestCase):
 class EngineChoiceTest(unittest.TestCase):
     def test_crforge_without_its_tables_says_so_and_nothing_else_plays(self):
         events = []
-        with unittest.mock.patch.object(S, "CRFORGE_TABLES", ""):
+        with unittest.mock.patch.object(S, "crforge_tables", return_value=None), unittest.mock.patch.dict(S.CRForgeBattle._vectors, clear=True):
             args = W.parse(["watch", "--engine", "crforge", "--policy", "wait", "--opponent", "wait"])
             self.assertEqual(W.run(args, W.Control(0), events.append), 1)
         self.assertEqual([e["event"] for e in events], ["battle", "error", "end"])
@@ -124,13 +124,16 @@ class SessionTest(unittest.TestCase):
                                     str(self.home))
         self.assertEqual((code, events[0]["event"]), (1, "error"))      # a run is never continued over another's
 
-    def test_the_process_stops_when_told(self):
+    def test_the_process_plays_while_it_waits_for_commands_and_stops_when_told(self):
         env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONDONTWRITEBYTECODE": "1",
                "USERPROFILE": str(self.home), "HOME": str(self.home)}
         p = subprocess.Popen([sys.executable, str(SRC / "royale/sim_session.py"), "watch", "--engine", "cpp",
-                              "--policy", "random", "--opponent", "random"], stdin=subprocess.PIPE,
+                              "--policy", "board", "--opponent", "board"], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
         self.addCleanup(p.kill)
+        watchdog = threading.Timer(60, p.kill)            # the app's pipe stays open: loading must not wait for it
+        watchdog.start()
+        self.addCleanup(watchdog.cancel)
         self.assertEqual(json.loads(p.stdout.readline())["event"], "battle")
         self.assertEqual(json.loads(p.stdout.readline())["event"], "frame")
         started = time.monotonic()

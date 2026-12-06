@@ -35,7 +35,7 @@ class Arena(QWidget):
     def __init__(self):
         super().__init__()
         self.state, self.marks, self._pictures = None, [], {}
-        self.setMinimumSize(QSize(270, 480))
+        self.setMinimumSize(QSize(360, 640))
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
     def clear(self):
@@ -255,7 +255,7 @@ class RoyaleSimulationScreen(Screen):
         """Why the chosen engine cannot play here, or ''. The other engine is never used in its place."""
         from royale import simulation
         row = next(r for r in simulation.status() if r["key"] == self.engine.value())
-        return "" if row["battles"] or row["status"] == "tables_found" else row["why"]
+        return "" if row["battles"] else row["why"]
 
     def running(self):
         return self.process is not None

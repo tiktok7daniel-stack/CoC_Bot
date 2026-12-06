@@ -88,8 +88,7 @@ class TorchBoard:
             for k, i in enumerate(idx):
                 if going[k]:
                     slot = slots[k] = next(s for s, c in options[i].items() if c == chosen[k])
-                    legal[k] = t.tensor([views[i].legal(slot, n % S.WIDTH, n // S.WIDTH)
-                                         for n in range(S.WIDTH * S.HEIGHT)])
+                    legal[k] = t.as_tensor(views[i].tiles(slot))
             some = legal.any(1)
             logp_t = t.log_softmax(t.where(legal | ~some[:, None], tile_l, t.full_like(tile_l, -1e9)), 1)
             tile = logp_t.argmax(1) if greedy else t.multinomial(logp_t.exp(), 1)[:, 0]
@@ -127,18 +126,15 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
     -> [(fight or None for a fault, [seat 0's steps, seat 1's])], or None when stopped. A step is (record, balance).
     on_frame / on_play follow the first battle.
     """
-    runs = []
-    for policies, pair, seed in jobs:
-        try:
-            runs.append([S.BATTLES[engine](pair, seed), policies, [[], []], random.Random(seed)])
-        except S.SimulationFault:
-            runs.append([None, policies, [[], []], None])
+    Battle = S.BATTLES[engine]
+    runs = [[fight, policies, [[], []], random.Random(seed)] for fight, (policies, _, seed)
+            in zip(Battle.many([(pair, seed) for _, pair, seed in jobs]), jobs)]
     if on_frame and runs and runs[0][0]:
         on_frame(runs[0][0])
     while True:
-        live = [r for r in runs if r[0] is not None and not r[0].done]
+        live = [r for r in runs if r[0] is not None and r[0].fault is None and not r[0].done]
         if not live:
-            return [(r[0], r[2]) for r in runs]
+            return [(r[0] if r[0] is not None and r[0].fault is None else None, r[2]) for r in runs]
         if stop():
             return None
         asked, acts = {}, {id(r): [None, None] for r in live}
@@ -156,22 +152,21 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                 if act is not None and on_play and r is runs[0]:
                     on_play(r[0], seat, act, next(c.card for c in view.hand if c.slot == act.slot),
                             round(record["p"], 3))
-        for r in live:
-            fight, shown = r[0], on_frame is not None and r is runs[0]
-            try:
-                if not shown:
-                    fight.step(acts[id(r)], fight.DECISION)
-                    continue
-                for frame in range(fight.DECISION // fight.FRAME):
-                    if fight.done or stop():
-                        break
-                    fight.step(acts[id(r)] if not frame else (None, None), fight.FRAME)
-                    on_frame(fight)
-            except S.SimulationFault:
-                r[0] = None
+        fights, plays = [r[0] for r in live], [acts[id(r)] for r in live]
+        if on_frame is None or live[0] is not runs[0]:
+            Battle.step_many(fights, plays, Battle.DECISION)
+            continue
+        for frame in range(Battle.DECISION // Battle.FRAME):
+            if stop():
+                break
+            Battle.step_many(fights, plays if not frame else [(None, None)] * len(fights), Battle.FRAME)
+            if fights[0].fault is None:
+                on_frame(fights[0])
+            if fights[0].done or fights[0].fault:
+                break
 
 
-def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False):
+def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False, batch=48):
     """The candidate against the opponent, greedy, on seeds training never uses, from both seats."""
     jobs, seats = [], []
     for ours, theirs in pairs:
@@ -180,11 +175,15 @@ def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False):
                 jobs.append(((candidate, opponent)[::1 if seat == 0 else -1], (ours, theirs)[::1 if seat == 0 else -1],
                              seed))
                 seats.append(seat)
-    done = lockstep(jobs, engine, greedy=True, stop=stop)
-    if done is None:
-        return None
-    won = [None if f is None else "draws" if f.winner() is None else "wins" if f.winner() == s else "losses"
-           for (f, _), s in zip(done, seats)]
+    done = []
+    for n in range(0, len(jobs), batch):
+        part = lockstep(jobs[n:n + batch], engine, greedy=True, stop=stop)
+        if part is None:
+            return None
+        # A result is read now: the next batch plays in these battles' place.
+        done += [None if f is None else (f.winner(),) for f, _ in part]
+    won = [None if d is None else "draws" if d[0] is None else "wins" if d[0] == s else "losses"
+           for d, s in zip(done, seats)]
     out = {k: won.count(k) for k in ("wins", "losses", "draws")}
     out["faults"], out["games"] = won.count(None), len(won) - won.count(None)
     out["win_rate"] = round(out["wins"] / out["games"], 3) if out["games"] else None
@@ -335,6 +334,7 @@ class Trainer:
         folder.mkdir(parents=True, exist_ok=False)
         self.policy.save(folder / "weights.npz")
         manifest = {"schema": "sim-checkpoint/1", "model": "board", "view": S.SCHEMA, "engine": self.engine,
+                    "data_version": S.data_version(self.engine),
                     "licence": next(r["licence"] for r in S.status() if r["key"] == self.engine),
                     "iteration": self.iteration, "deck": self.deck, "opponents": self.opponents, "seed": self.seed,
                     "started_from": str(self.parent), "started_from_sha256": sha256(self.parent),

@@ -76,6 +76,27 @@ class Control:
         self.command({"cmd": "stop"})
 
 
+def command_lines():
+    """The lines of stdin. On Windows a thread that waits inside a read of a pipe freezes every library loaded
+    meanwhile (its start-up asks about stdin), so the pipe is only read when something is in it."""
+    if os.name != "nt":
+        yield from sys.stdin
+        return
+    import ctypes
+    import msvcrt
+    from ctypes import wintypes
+    peek = ctypes.WinDLL("kernel32", use_last_error=True).PeekNamedPipe
+    peek.argtypes = [wintypes.HANDLE, wintypes.LPVOID, wintypes.DWORD, wintypes.LPVOID,
+                     ctypes.POINTER(wintypes.DWORD), wintypes.LPVOID]
+    handle, waiting, held = msvcrt.get_osfhandle(0), wintypes.DWORD(), b""
+    while peek(handle, None, 0, None, ctypes.byref(waiting), None):
+        if not waiting.value:
+            time.sleep(0.03)
+            continue
+        *lines, held = (held + os.read(0, waiting.value)).split(bytes([10]))
+        yield from lines
+
+
 class Recorded:
     """One seat of a recorded battle, played again."""
 
@@ -116,10 +137,10 @@ def load_replay(path):
 
 
 def policy(name, checkpoint=None):
-    if checkpoint and Path(checkpoint).suffix == ".npz":
-        from royale.sim_train import TorchBoard
-        return TorchBoard(checkpoint)
-    return S.policy(name, checkpoint)
+    if name != "board":
+        return S.policy(name)
+    from royale.sim_train import START, TorchBoard
+    return TorchBoard(checkpoint or START)
 
 
 class Session:
@@ -275,7 +296,7 @@ def run(args, control, send, replays=None):
 def main(argv=None):
     args = parse(argv)
     control = Control(args.speed)
-    threading.Thread(target=control.listen, args=(sys.stdin,), daemon=True).start()
+    threading.Thread(target=control.listen, args=(command_lines(),), daemon=True).start()
     out = sys.stdout
     sys.stdout = sys.stderr                               # only events go to the app
 
