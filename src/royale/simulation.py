@@ -706,12 +706,22 @@ def status():
     ]
 
 
+# Decks other projects trained a specialist for, as base cards: to play and train on here, not ready models.
+SPECIALIST_DECKS = {
+    "x-bow 3.0": ("x-bow", "knight", "archers", "tesla", "skeletons", "electro-spirit", "fireball", "the-log"),
+    "furnace graveyard": ("furnace", "knight", "ice-wizard", "barbarian-barrel", "goblin-hut", "graveyard", "poison",
+                          "skeletons"),
+    "minion giant 2.8": ("cannon", "bats", "ice-wizard", "knight", "minion-giant", "barbarian-barrel", "fireball",
+                         "skeletons"),
+}
+
+
 def decks():
     """{name: eight of our card names} both models' decks and the ladder decks shipped with the C++ engine."""
     from royale.brain import cards_db
     from royale.model_manager import HOG, NATIVE
     by = {_card_key(c): c for c in cards_db()}
-    out = {"hog": HOG, "native": NATIVE}
+    out = {"hog": HOG, "native": NATIVE, **SPECIALIST_DECKS}
     path = (Path(__file__).resolve().parents[2]
             / "third_party/clash_royale_env/python_ai/opponents/decks/meta_decks.json")
     if path.is_file():

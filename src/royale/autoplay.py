@@ -29,6 +29,8 @@ UNKNOWN_LIMIT = 25.0        # s on screens it does not recognise before it gives
 BATTLE_START_LIMIT = 45.0   # s from Training Camp's battle button to the battle
 MATCHMAKING_LIMIT = 120.0   # s of ladder matchmaking
 DECK_LIMIT = 20.0           # s for the game's copy-deck window
+DECK_PAGE_LIMIT = 40.0      # s to open the Decks page and read the eight cards on it
+DECK_READS = 4              # readings of the Decks page that must fail before its deck is refused
 FIRST_FRAME_LIMIT = 150.0   # s for the emulator + game to show a first picture
 READY_LIMIT = 120.0         # s for the model to analyse its first frames (6.9.87)
 BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
@@ -73,6 +75,11 @@ def tab_button(name, width, height, viewport=None):
     x0, y0, x1, y1 = viewport or (0, 0, width, height)
     vw = x1 - x0
     return (x0 + TABS[name] * vw) / width, (y1 - (1 - 0.955) * 1280 / 720 * vw) / height
+
+
+def deck_page(words):
+    """The Decks page: its two headings, at the top."""
+    return all(find_word(words, name, y_max=0.15) for name in ("decks", "collection"))
 
 
 def cards_with_special_forms():
@@ -144,14 +151,20 @@ class MatchLoop:
     battle_player: object with .enabled (switched on only while a battle runs)
     dry() -> True when taps must not be sent;  report(text) -> status line for the UI
     mark(point) -> draw a planned / sent tap on the Live picture
+    verify_deck(rgb) -> the cards on the Decks page, ValueError when they are not the model's: no battle without it
+    choose() -> None while the user decides, {"mode", "matches"} once they pressed Start, False when they cancelled:
+                asked after the deck is verified, no battle without it
     ready() -> True once the model analyses the Live frames: no battle is started before (6.9.87: a battle started
                while CR-Bot was still loading began unseen, and a match whose opening was not seen is never played)"""
 
     def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
                  report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep,
-                 mode="training", deck_link=None, open_link=None, ready=lambda: True, restart_game=None):
+                 mode="training", deck_link=None, open_link=None, ready=lambda: True, restart_game=None,
+                 verify_deck=None, choose=None):
         self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
         self.ready = ready
+        self.verify_deck, self.choose = verify_deck, choose
+        self.verified = ()                  # the model's cards, as read off the game's Decks page
         self.restart_game = restart_game
         self.restarts = 0                   # game restarts in a row
         self.results = []                   # one record per finished battle: battle, seconds, result
@@ -189,8 +202,15 @@ class MatchLoop:
         rgb = sample[0]
         return sample, (self.words(rgb) if not self.in_battle(rgb) else ())
 
+    def _unverified(self):
+        """A session that began dry was not verified: it does not turn into a real one."""
+        return self.verify_deck is not None and not self.verified and self.state not in ("deck", "verify")
+
     def _press(self, point, what):
         dry = self.dry()
+        if not dry and self._unverified():
+            self.stop("the deck was not verified: press Start again")
+            return
         self.mark(point, dry)
         if dry:
             self.report(f"DRY · would tap {what} at ({point[0]:.2f}, {point[1]:.2f})")
@@ -232,6 +252,68 @@ class MatchLoop:
             self.stop("the game's copy-deck window did not open: put the model's deck in the game by hand")
         return copied
 
+    def _verify(self):
+        """Open the Decks page and read the model's eight cards on it. -> True when they are there, or dry."""
+        self._say("verify", "checking the eight cards in the game")
+        if self.dry():
+            self.report("DRY · would open the Decks page and check the eight cards")
+            return True
+        start, failed, why = self.clock(), 0, ""
+        while not self.stop_event.is_set() and self.clock() - start < DECK_PAGE_LIMIT:
+            self.sleep(1.2)
+            sample, words = self._look()
+            if sample is None:
+                continue
+            rgb, _received, viewport = sample
+            if self.in_battle(rgb):
+                self.stop("a battle is already running: finish it, then press Start again")
+                return False
+            if deck_page(words):
+                try:
+                    cards = tuple(self.verify_deck(rgb))
+                except ValueError as error:
+                    failed, why = failed + 1, str(error)
+                    self.report(f"checking the deck · {why}")
+                    if failed >= DECK_READS:
+                        break
+                    continue
+                self.verified = cards
+                self._say("verify", "deck verified: " + ", ".join(cards))
+                height, width = rgb.shape[:2]
+                x = viewport or (0, 0, width, height)
+                # the open tab is the wide one, which moves the Battle tab right
+                self._press(((x[0] + 0.59 * (x[2] - x[0])) / width, tab_button("battle", width, height, viewport)[1]),
+                            "the Battle tab")
+                return True
+            if find_word(words, "battle", y_min=0.55, y_max=0.92) and not risky(words, top=0.3, bottom=0.7):
+                self._press(tab_button("cards", rgb.shape[1], rgb.shape[0], viewport), "the Cards tab")
+                continue
+            if risky(words):
+                self._refuse()
+                return False
+            ok = find_word(words, "ok", "continue", "close", y_min=0.5)
+            if ok:
+                self._press(ok, "OK")
+        self.stop("the deck in the game is not verified, no battle was started: "
+                  + (why or "its Decks page did not open"))
+        return False
+
+    def _ask(self):
+        """Wait for the user's choice of match. -> True when they pressed Start."""
+        self._say("choose", "deck ready · choose the match in Clash Farmer")
+        while not self.stop_event.is_set():
+            choice = self.choose()
+            if choice is False:
+                self.stop("cancelled")
+                return False
+            if choice is not None:
+                if choice["mode"] not in ("training", "ladder") or not 1 <= choice["matches"] <= 50:
+                    raise ValueError(f"unknown match choice: {choice}")
+                self.mode, self.matches = choice["mode"], choice["matches"]
+                return True
+            self.sleep(0.3)
+        return False
+
     def run(self):
         unknown_since = away_since = finish_t = None
         battle_t = asked_t = None
@@ -252,6 +334,10 @@ class MatchLoop:
                 self.sleep(1.0)
             if self.deck_link and not self.stop_event.is_set() and not self._copy_deck():
                 return
+            if self.verify_deck and not self.stop_event.is_set() and not self._verify():
+                return
+            if self.choose and not self.stop_event.is_set() and not self._ask():
+                return
             while not self.stop_event.is_set():
                 sample, words = self._look()
                 now = self.clock()
@@ -260,6 +346,9 @@ class MatchLoop:
                     self.sleep(STEP)
                     continue
                 rgb, _received, viewport = sample
+                if self._unverified() and not self.dry():
+                    self.stop("the deck was not verified: press Start again")
+                    break
                 if self.in_battle(rgb):
                     unknown_since = asked_t = away_since = None
                     if battle_t is None:
@@ -391,7 +480,7 @@ class MatchLoop:
             self._say("lobby", "lobby · opening the menu")
             self._press(menu_button(width, height, viewport), "the menu (top right)")
             return "lobby"
-        if find_word(words, "shop", "cards", "clan", "events", "social", y_min=0.88):
+        if find_word(words, "shop", "cards", "collection", "clan", "events", "social", y_min=0.88):
             self._say("lobby", "another lobby tab · back to Battle")    # never anything on the Shop page
             self._press(tab_button("battle", width, height, viewport), "the Battle tab")
             return "lobby"

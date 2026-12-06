@@ -81,10 +81,18 @@ class NativeOnEmulatorTest(unittest.TestCase):
             native = next(i for i in range(manager.engine.count()) if manager.engine.itemData(i).key == "native")
             manager.engine.setCurrentIndex(native)
             manager.auto_matches.setValue(3)
-            with patch("royale.android_phone.emulator_info", return_value={"serial": "127.0.0.1:5557"}) as info:
+            device = {"serial": "127.0.0.1:5557", "size": (720, 1280)}
+            with patch("royale.android_phone.emulator_info", return_value=device) as info:
+                manager._launch_native()                    # a layout it cannot read: refused, nothing asked
+                self.assertIsNone(manager._match_dialog)
+                device["size"] = (1080, 2400)
                 manager._launch_native()
-            info.assert_called_once_with("adb.exe", "127.0.0.1:5557", self.identity)
-            self.assertEqual(got, [({"serial": "127.0.0.1:5557"}, 3)])
+            info.assert_called_with("adb.exe", "127.0.0.1:5557", self.identity)
+            self.assertEqual(got, [])                       # not before the user chose
+            self.assertTrue(manager._match_dialog.battle.isHidden())
+            manager._match_dialog.training.setChecked(True)
+            manager._match_dialog.go.click()
+            self.assertEqual(got, [(device, 3)])
             manager._device = None                          # nothing prepared: a message, no session
             manager._launch_native()
             self.assertEqual(len(got), 1)

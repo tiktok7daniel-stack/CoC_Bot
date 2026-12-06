@@ -244,6 +244,18 @@ class RoyaleSimulationScreen(Screen):
         self._loaded = True
         self.refresh()
 
+    def choose(self, model, checkpoint=""):
+        """Set the model up to be watched or trained, on CRForge; the user starts it."""
+        if self.running():
+            return False
+        self.engine.set_value("crforge")
+        self.load()
+        self.model.set_value(f"{model}|{checkpoint}")
+        from royale.firstlight_sim import HOG_ONLY
+        if model in HOG_ONLY:
+            self.deck.set_value("hog")
+        return self.model.value() == f"{model}|{checkpoint}"
+
     @staticmethod
     def _fill(combo, items):
         keep = combo.value()

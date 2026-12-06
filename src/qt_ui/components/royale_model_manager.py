@@ -104,6 +104,7 @@ class RoyaleModelManager(GlassCard):
         # 6.9.66: test tools (checkpoint, device, input source, recordings, analysis, dry run) live here, closed
         self.advanced_toggle = IconButton("sliders", "rm_advanced", size=14)
         self.advanced_toggle.setCheckable(True)
+        self.library_button = IconButton("bot", "lib_open", size=14)
         self.advanced_box = QWidget()
         self.advanced_box.setVisible(False)
         self.autoplay = None
@@ -112,6 +113,9 @@ class RoyaleModelManager(GlassCard):
         self._latest_frame = None
         self._prepared = None                 # None = preparing the device, True = ready, str = what failed
         self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
+        self._match_dialog = None             # 6.9.89: "which match", open while the loop waits for the answer
+        self._play_cards = ()                 # the deck Start was pressed for
+        self._match_choice = None             # its answer: None, {"mode", "matches"} or False
         self._chosen = None                   # the copy picked in "choose the emulator" (6.9.67)
         self._hand_outside = 0
         self._analysing = False               # 6.9.87: the worker answered a frame with an outcome (model loaded)
@@ -220,11 +224,13 @@ class RoyaleModelManager(GlassCard):
             self.deck_tiles.append((picture, caption))
         self.add(cards)
         toggle_row = QHBoxLayout()
+        toggle_row.addWidget(self.library_button)
         toggle_row.addWidget(self.advanced_toggle)
         toggle_row.addStretch(1)
         self.add(toggle_row)
         self.add(self.advanced_box)
         self.advanced_toggle.toggled.connect(self.advanced_box.setVisible)
+        self.library_button.clicked.connect(lambda _checked=False: self.open_library())
         self.play_stop.clicked.connect(self.stop_analysis)
         self.add(self.deck_status)
         self.add(self.info)
@@ -820,6 +826,31 @@ class RoyaleModelManager(GlassCard):
     def analyzing(self):
         return self.worker.state() != QProcess.NotRunning
 
+    # ------------------------------------------------------------------------------------------------ all models
+    def open_library(self):
+        from royale import model_library, sim_train
+        from .model_library import ModelLibrary
+        dialog = ModelLibrary(model_library.entries(sim_train.checkpoints()), self.window())
+        dialog.play.connect(self.choose_model)
+        dialog.simulate.connect(self.open_simulation)
+        dialog.open()
+        return dialog
+
+    def choose_model(self, key):
+        """Select it here (Start stays the user's press). A running session keeps its own model."""
+        if self.analyzing or self._auto_pending or (self.autoplay is not None and self.autoplay.running):
+            self.status.setText(tr("lib_busy"))
+            return
+        for index in range(self.engine.count()):
+            if self.engine.itemData(index).key == key:
+                self.engine.setCurrentIndex(index)
+
+    def open_simulation(self, model, checkpoint):
+        window = self.window()
+        if hasattr(window, "show_screen"):
+            window.show_screen("royale_sim")
+            window.screens["royale_sim"].choose(model, checkpoint)
+
     # ------------------------------------------------------------------------------------------------ auto play
     def _save_auto_mode(self):
         if self.store is not None and self.store.APP is not None and not self.store.filling:
@@ -868,6 +899,7 @@ class RoyaleModelManager(GlassCard):
             return
         self.input.set_value("live")
         self._auto_pending, self._prepared, self._hand_outside = True, None, 0
+        self._play_cards = tuple(self.deck.currentData() or self.engine.value().cards)
         self.auto_status.setText(tr("rm_autoplay_starting"))
         self.refresh_controls()
         if self.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
@@ -917,9 +949,32 @@ class RoyaleModelManager(GlassCard):
             device.start_game()
             identity = (profile.get("emulator"), str(manager), str(copy["index"]))
             self._device = adb, address, identity
-            self._prepared = True
+            self._prepare_deck(account)
         except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
             self._prepared = f"{emulator}: {error}"[:200]
+
+    def _prepare_deck(self, account):
+        """The account owns the model's eight cards (official API; without it the game itself is the check)."""
+        from royale.deck_check import missing_cards
+        missing = missing_cards(account, self._play_cards) if self._play_cards else None
+        self._prepared = tr("rm_missing_cards").format(cards=", ".join(missing)) if missing else True
+
+    def _ask_match(self):
+        """Main thread: the loop verified the deck and waits - show "which match" once."""
+        if self._match_dialog is not None or self._match_choice is not None:
+            return
+        from .match_dialog import MatchDialog
+        self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
+                                                  self.auto_matches.value(), parent=self.window())
+        dialog.finished.connect(self._match_answered)
+        dialog.open()
+        dialog.raise_()                       # the emulator may be in front
+        dialog.activateWindow()
+
+    def _match_answered(self, _code=None):
+        if self._match_dialog is not None:
+            self._match_choice = self._match_dialog.choice
+            self._match_dialog = None
 
     def _launch_native(self):
         """Native Brain on an emulator: its own guarded Training Camp session (royale.native_training), bound to the
@@ -931,13 +986,32 @@ class RoyaleModelManager(GlassCard):
         try:
             adb, address, identity = self._device
             info = emulator_info(adb, address, identity)
+            from royale.screen_geometry import profile_for
+            profile = profile_for(*info["size"])
+            if profile is None or profile.name != "20:9":
+                # its card reader knows the 20:9 phone layout only: on 9:16 it read no hand at all (193 LDPlayer
+                # frames, 2026-12-06), so it would stand in the battle and play nothing
+                raise RuntimeError(tr("rm_native_layout"))
         except (OSError, RuntimeError, ValueError, TypeError, subprocess.SubprocessError) as error:
             self.auto_status.setText(f"Native: {error}"[:200])
             self.refresh_controls()
             return
-        self.auto_status.setText(tr("rm_autoplay_training"))
-        self.native_device_ready.emit(info, self.auto_matches.value())
-        self.refresh_controls()
+        from .match_dialog import MatchDialog
+        # its session plays Training Camp only, and checks the eight cards itself before every match
+        self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
+                                                  self.auto_matches.value(), battle=False, verified=False,
+                                                  parent=self.window())
+
+        def answered(_code):
+            self._match_dialog = None
+            if dialog.choice:
+                self.auto_status.setText(tr("rm_autoplay_training"))
+                self.native_device_ready.emit(info, dialog.choice["matches"])
+            else:
+                self.auto_status.setText(tr("rm_stopped"))
+            self.refresh_controls()
+        dialog.finished.connect(answered)
+        dialog.open()
 
     def _launch_loop(self):
         """Main thread, once the device is ready: Live analysis with input, then the loop."""
@@ -972,10 +1046,19 @@ class RoyaleModelManager(GlassCard):
 
         device = self.player.dispatch
         self.player.enabled = False
+        cards = self._play_cards
+        self._match_choice = None
+
+        def verify_deck(rgb):
+            from royale.deck_check import check
+            from royale.model_manager import CLASH_AI
+            return check(rgb, cards, CLASH_AI / "assets/card_templates.npz")
+
         self.autoplay = MatchLoop(frames, read_words, device.tap, in_battle, self.player,
                                   matches=self.auto_matches.value(), dry=dry, report=report, mark=mark,
                                   mode=self.auto_mode.value(),
-                                  deck_link=model_deck_link(self.deck.currentData() or self.engine.value().cards),
+                                  deck_link=model_deck_link(cards), verify_deck=verify_deck,
+                                  choose=lambda: self._match_choice,
                                   open_link=getattr(device, "open_link", None),
                                   ready=lambda: self._analysing,
                                   restart_game=getattr(device, "restart_game", None))
@@ -1002,6 +1085,8 @@ class RoyaleModelManager(GlassCard):
         if self._auto_text:
             self.auto_status.setText(self._auto_text)
         self._log_results()
+        if self.autoplay is not None and self.autoplay.running and self.autoplay.state == "choose":
+            self._ask_match()
         if self.autoplay is None or not self.autoplay.running:
             self._auto_timer.stop()
             self.refresh_controls()
@@ -1026,6 +1111,8 @@ class RoyaleModelManager(GlassCard):
             self.auto_status.setText(tr("rm_stopped"))
         if self.autoplay is not None:
             self.autoplay.stop(tr("rm_stopped"))
+        if self._match_dialog is not None:
+            self._match_dialog.reject()
 
     def play_mode(self):
         """("play" | "dry" | "watch", why it does not tap) - what a proposal of the model leads to right now.

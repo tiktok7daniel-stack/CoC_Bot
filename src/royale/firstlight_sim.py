@@ -11,6 +11,7 @@ evolutions and what caused an effect. Units of one card that appeared together a
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -32,7 +33,15 @@ RELEASED = {
     "active-il": "769ead4de0bb77a799ebb28d0baa44b221e9b2620a83cc6b4bc96a011b777594",
     "hog-specialist-1": "aa4e9f7ae3bd975cf112f73744255ca36ff1ef3aadc411754ae66c11aad96628",
     "hog-specialist-2": "dcd4f272f7c2277c32a6008a489d2995bf4d507a80053ac04140673d43976186",
+    "royalefish-hog": "3f1ddb5d1947a1d290f8cf418e0d6a38daa9bc1f8d669d529ed17f1d9eeb94bc",
+    "royalefish-general": "fd756235ec2583f67672efd299091392713fbac4d506c6f3c8d5be6f55af781c",
 }
+# RoyaleFish (Apache-2.0) is FirstLight V4 trained further, on rules 16.635. Its author allows no use against the real
+# game, so these two play and train in the simulator only.
+ROYALEFISH = Path(os.environ.get("CLASH_FARMER_ROYALEFISH", "C:/AI/External-Survey/RoyaleFish"))
+ROYALEFISH_MODELS = {"royalefish-hog": ("RoyaleFish Hog 2.6 v1881", "models/A-hog26-v1881.pt"),
+                     "royalefish-general": ("RoyaleFish General v275", "models/B-general-v275.pt")}
+HOG_ONLY = ("hog-specialist-1", "hog-specialist-2", "royalefish-hog")
 
 
 def available():
@@ -41,12 +50,16 @@ def available():
     from royale.simulation import CRFORGE_PYTHON
     out, known = [], {m.key: m for m in M.models()}
     for key in RELEASED:
-        runtime = M.EVERLIGHT_RUNTIME if key == "everlight" else M.FIRSTLIGHT / "upstream/firstlight"
-        model = known[key]
-        missing = next((p for p in (model.checkpoint, runtime / "native_runner/contracts.py", CRFORGE_PYTHON)
+        if key in ROYALEFISH_MODELS:
+            name, relative = ROYALEFISH_MODELS[key]
+            runtime, checkpoint = M.FIRSTLIGHT / "runtime/royalefish-16635", ROYALEFISH / relative
+        else:
+            runtime = M.EVERLIGHT_RUNTIME if key == "everlight" else M.FIRSTLIGHT / "upstream/firstlight"
+            name, checkpoint = known[key].name, known[key].checkpoint
+        missing = next((p for p in (checkpoint, runtime / "native_runner/contracts.py", CRFORGE_PYTHON)
                         if not Path(p).is_file()), None)
-        out.append({"key": key, "name": model.name, "checkpoint": model.checkpoint, "runtime": runtime,
-                    "hog_only": bool(model.cards), "why": f"missing: {missing}" if missing else ""})
+        out.append({"key": key, "name": name, "checkpoint": checkpoint, "runtime": runtime,
+                    "hog_only": key in HOG_ONLY, "why": f"missing: {missing}" if missing else ""})
     return out
 
 
@@ -72,7 +85,7 @@ class FirstLight:
 
     def __init__(self, key, python, runtime, checkpoint, sha256, device="cuda"):
         self.key, self.weights = key, Path(checkpoint)
-        self.name = key if key == "everlight" else f"firstlight:{key}"
+        self.name = key if key == "everlight" or key in ROYALEFISH_MODELS else f"firstlight:{key}"
         if sha256 != RELEASED.get(key):
             self.name += f":{self.weights.parent.parent.name}/{self.weights.parent.name}"
         self.device = device
@@ -110,7 +123,7 @@ class FirstLight:
 
     def check_deck(self, deck):
         from royale.simulation import decks
-        if self.key.startswith("hog-") and sorted(deck) != sorted(decks()["hog"]):
+        if self.key in HOG_ONLY and sorted(deck) != sorted(decks()["hog"]):
             raise ValueError(f"{self.name} plays the Hog 2.6 deck only")
         if "mirror" in deck:
             raise ValueError(f"{self.name} does not know this card: mirror")
