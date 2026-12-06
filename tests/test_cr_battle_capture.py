@@ -66,6 +66,53 @@ class EvolutionSlotTest(unittest.TestCase):
 
 
 @unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class KingHpTest(unittest.TestCase):
+    """6.9.84: recorded King bars where the released reader gave 703 (own, 7032 on screen) and nothing (enemy 1449)."""
+
+    @staticmethod
+    def frame_with(name, row):
+        import cv2
+        import re
+
+        strip = cv2.imread(str(Path(__file__).parent / "fixtures/royale_towers" / name))
+        x1, y1, x2, y2 = map(int, re.findall(r"\d+", name)[-4:])
+        frame = np.zeros((2400, 1080, 3), np.uint8)
+        frame[row:row + strip.shape[0]] = strip
+        return frame, dict(x1=x1, y1=y1 + row, x2=x2, y2=y2 + row, center_x=(x1 + x2) / 2,
+                           center_y=(y1 + y2) / 2 + row, confidence=.97, class_name="king-tower-bar")
+
+    def telemetry(self):
+        telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)
+        telemetry.kings, telemetry.king_health = [True, True], capture.KingHealth()
+        return telemetry
+
+    def test_own_king_dropped_digit_is_replaced(self):
+        frame, bar = self.frame_with("king_own_7032_phone1203a_11738_411_90_670_167.png", 1600)
+        hp, details = [2828, 703, 4424, 3067, None, 4032], {"own_king": {"value": 703}}
+        self.telemetry()._king_hp(frame, [dict(bar, team="ally")], hp, details)
+        self.assertEqual(hp[1], 7032)
+        self.assertEqual(details["own_king"]["source"], "king_digits")
+
+    def test_enemy_king_number_above_its_bar_is_read(self):
+        frame, bar = self.frame_with("king_enemy_1449_player_2545_410_90_665_118.png", 80)
+        hp = [1400, None, 1400, 0, None, 1400]
+        self.telemetry()._king_hp(frame, [dict(bar, team="enemy")], hp, {})
+        self.assertEqual(hp[4], 1449)
+
+    def test_no_bar_keeps_the_released_reading(self):
+        hp = [2828, 7032, 4424, 3067, None, 4032]
+        self.telemetry()._king_hp(np.zeros((2400, 1080, 3), np.uint8), [], hp, {})
+        self.assertEqual(hp, [2828, 7032, 4424, 3067, None, 4032])
+
+    def test_an_emote_over_our_side_keeps_the_own_king_unread_by_the_new_reader(self):
+        frame, bar = self.frame_with("king_own_7032_phone1203a_11738_411_90_670_167.png", 1600)
+        emote = dict(class_name="emote", team="ally", confidence=.9, center_x=500, center_y=1500)
+        hp = [2828, 703, 4424, 3067, None, 4032]
+        self.telemetry()._king_hp(frame, [dict(bar, team="ally"), emote], hp, {})
+        self.assertEqual(hp[1], 703)
+
+
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
 class ElixirMeterFlagTest(unittest.TestCase):
     def read(self, flag):
         telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)

@@ -24,6 +24,7 @@ from royale.perception.clocks import guard_clock_claims
 from royale.perception.history import PlayAges, SwarmCount, withdraw_plays
 from royale.perception.card_forms import CardForms
 from royale.perception.identity import SpawnIdentity
+from royale.perception.king_hp import KingHealth, read_king_hp
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
@@ -219,10 +220,37 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.pending_opening = None
         self.farmer_health = {}
         self.fallen = FallenTowers()
+        self.king_health = KingHealth()
         self.now = None
+
+    def _king_hp(self, frame, hud, hp, details):
+        """6.9.84: each active King's HP from BuildABot's digit model on the King's detected bar, combined with the
+        released reading (royale.perception.king_hp). hp and details are changed in place."""
+        from cr_bot.domain.rois import ROIS
+
+        covered = any(box["class_name"] == "emote" and box["center_y"] > 1000 for box in hud)
+        for i, (name, enemy) in ((1, ("own_king", False)), (4, ("enemy_king", True))):
+            if not self.kings[int(enemy)] or (covered and not enemy):
+                continue
+            # The released reader's choice of bar: one confident King bar of that team near the King's HP.
+            x, y, width, height = ROIS[TOWER_TEXT_ROIS[i]]
+            bars = [box for box in hud if box["class_name"] == "king-tower-bar" and box["confidence"] >= .65
+                    and box["team"] == ("enemy" if enemy else "ally")
+                    and abs(box["center_x"] - x - width / 2) < 65 and abs(box["center_y"] - y - height / 2) < 130
+                    and box["x2"] - box["x1"] >= 80 and box["y2"] - box["y1"] >= 20]
+            if len(bars) != 1:
+                continue
+            bar = bars[0]
+            digits, confidence = read_king_hp(frame, (bar["x1"], bar["y1"], bar["x2"], bar["y2"]), enemy)
+            ours = hp[i]
+            hp[i] = self.king_health.update("enemy" if enemy else "own", ours, digits)
+            if hp[i] != ours:
+                details[name] = dict(details.get(name) or {}, value=hp[i], released=ours, digits=digits,
+                                     digits_confidence=confidence, source="king_digits")
 
     def _towers(self, frame, hud):
         hp, active, details = super()._towers(frame, hud)
+        self._king_hp(frame, hud, hp, details)
         # Without the KataCR HUD reader a missing HP bar proves nothing.
         if self.supplement is None or self.now is None:
             return hp, active, details

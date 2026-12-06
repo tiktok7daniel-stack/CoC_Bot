@@ -62,3 +62,8 @@ src/royale/perception/card_forms.py to tell an evolved hand card from its base f
 ## tests/fixtures/royale_cards/katacr_*.jpg
 Card crops from the KataCR Clash Royale detection dataset (https://github.com/wty-yy/Clash-Royale-Detection-Dataset),
 MIT License, Copyright (c) wty-yy. Used only by tests/test_card_forms.py.
+
+## models/tower_hp_digits.onnx
+Tower HP digit reader (CTC) from ClashRoyaleBuildABot's model release (https://huggingface.co/PBatch23888/clashroyale,
+file SHA-256 74b5357ad631a8898f09a3fb011c4eabf84f099b13e2644d8f0a2c6f09cda760), MIT License, Copyright (c) 2022
+Peter Batchelor. Run with OpenCV DNN by src/royale/perception/king_hp.py to read each King tower's HP.
