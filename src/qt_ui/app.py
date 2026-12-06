@@ -76,6 +76,13 @@ def _saved_language():
 
 
 def run_qt(port, pipe=None, debug=False):
+    import traceback
+    from gui import start_log
+
+    def failed(kind, error, trace):
+        start_log("".join(traceback.format_exception(kind, error, trace)))
+        sys.__excepthook__(kind, error, trace)
+    sys.excepthook = failed             # an error in a button's code: written down, the window stays
     app = create_app()
     from .window import MainWindow
     api = Api(port)
@@ -96,7 +103,15 @@ def run_qt(port, pipe=None, debug=False):
         holder = {}
 
         def build():
-            holder["win"] = MainWindow(api, pipe)
+            try:
+                holder["win"] = MainWindow(api, pipe)
+            except Exception:           # without this the intro would play forever, with no word why
+                path = start_log(traceback.format_exc())
+                from PySide6.QtWidgets import QMessageBox
+                intro.hide()
+                QMessageBox.critical(None, "Clash Farmer", f"{traceback.format_exc(limit=-1)}\n{path}")
+                app.exit(1)
+                return
             intro.mark_ready()
 
         def reveal():

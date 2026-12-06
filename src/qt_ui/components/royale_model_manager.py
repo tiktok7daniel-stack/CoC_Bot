@@ -1052,7 +1052,13 @@ class RoyaleModelManager(GlassCard):
         def verify_deck(rgb):
             from royale.deck_check import check
             from royale.model_manager import CLASH_AI
-            return check(rgb, cards, CLASH_AI / "assets/card_templates.npz")
+            try:
+                return check(rgb, cards, CLASH_AI / "assets/card_templates.npz")
+            except ValueError:
+                import cv2                      # the page it refused, to see why
+                picture = Path.home() / ".CoC_Bot" / "royale_deck_refused.png"
+                cv2.imencode(".png", rgb[:, :, ::-1])[1].tofile(picture)
+                raise
 
         self.autoplay = MatchLoop(frames, read_words, device.tap, in_battle, self.player,
                                   matches=self.auto_matches.value(), dry=dry, report=report, mark=mark,

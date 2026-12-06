@@ -78,8 +78,8 @@ def tab_button(name, width, height, viewport=None):
 
 
 def deck_page(words):
-    """The Decks page: its two headings, at the top."""
-    return all(find_word(words, name, y_max=0.15) for name in ("decks", "collection"))
+    """The Decks page: one of its two headings, at the top (its cards are what is checked, not its name)."""
+    return any(find_word(words, name, y_max=0.15) for name in ("decks", "collection"))
 
 
 def cards_with_special_forms():

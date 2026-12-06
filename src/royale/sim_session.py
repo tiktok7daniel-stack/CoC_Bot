@@ -314,7 +314,7 @@ def run(args, control, send, replays=None):
             if missing:
                 raise ValueError(f"Unknown deck: {missing[0]}")
             getattr(session, args.job)(args, [known[args.deck], known[args.opponent_deck]])
-    except (S.EngineUnavailable, S.SimulationFault, ValueError, OSError, RuntimeError, ImportError) as error:
+    except Exception as error:      # whatever it is (the engine's Java errors too), the screen is told what ended it
         send({"event": "error", "kind": type(error).__name__, "text": str(error)})
         send({"event": "end", "ok": False})
         return 1

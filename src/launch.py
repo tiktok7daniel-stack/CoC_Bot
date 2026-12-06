@@ -179,6 +179,12 @@ def gui_launch(args):
         procs[id] = p
     try:
         while True:
+            if not pipe.poll(1):            # the window died without saying so: never stay behind unseen
+                if not get_gui().window_proc.is_alive():
+                    from gui import start_log
+                    start_log(f"the window ended by itself (code {get_gui().window_proc.exitcode})")
+                    raise SystemExit
+                continue
             data = pipe.recv()
             if data == -1: raise SystemExit
             action, id = data.get("action"), data.get("id")

@@ -11,6 +11,19 @@ def find_open_port():
         s.bind(('', 0))
         return s.getsockname()[1]
 
+def start_log(text):
+    """Why the window did not open or ended: pythonw has no console, so it is written down here."""
+    from datetime import datetime
+    from pathlib import Path
+    path = Path.home() / ".CoC_Bot" / "window.log"
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        old = path.read_text(encoding="utf-8", errors="replace")[-100_000:] if path.is_file() else ""
+        path.write_text(f"{old}{datetime.now().astimezone().isoformat(timespec='seconds')} {text}\n", encoding="utf-8")
+    except OSError:
+        pass
+    return path
+
 def _want_qt():
     """The v4 Qt window unless the user chose the classic web window (or PySide6 is missing)."""
     try:
@@ -29,6 +42,7 @@ def run_gui(server_port, pipe, debug=False):
             return
         except Exception:
             import traceback
+            start_log(traceback.format_exc())
             traceback.print_exc() # fall back to the classic window below
     import sys, webview
     
