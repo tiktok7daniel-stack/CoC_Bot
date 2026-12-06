@@ -100,6 +100,14 @@ class LevelHud(KataHud):
 
 
 ART_AGREEMENT = 0.70
+KING_SETTLE_S = 1.5         # s a King activation without a detected King HP bar must hold (a deploy clock lasts ~1 s)
+
+
+# 6.9.87: the first clear battle frame may already be past 3:00. On LDPlayer (720x1280) Training Camp the VS banner
+# covers the arena until the clock reads 2:57 (recording 2026-12-06: banner at 68.57 s, 2:57 at 68.61 s). A play made in
+# those seconds is still on screen (a troop walks for seconds, a building stays, a clock marks a deploy), so an empty
+# arena at 2:56 or later with a steady clock is the opening; later than that, a fast spell could have come and gone.
+OPENING_LATEST_S = 176
 
 
 def unit_kind(name):
@@ -131,6 +139,67 @@ def arena_units(units, shape):
         else:
             kept.append(unit)
     return kept, excluded
+
+
+def opening_activity(units):
+    """6.9.87: the detections that say a card may already have been played before the opening is confirmed. Left out:
+    towers; spells (the same rule as arena_units: on LDPlayer Training Camp the left bridge read as The Log at 0.45);
+    and anything whose middle sits on a tower (the enemy king's gate read as Tesla Evolution and Dark Prince on an
+    empty arena, recording 2026-12-06 69-70 s): no card can be placed on a tower and a troop needs seconds to walk
+    onto one, while the opening is decided within 4 s of 3:00."""
+    towers = [item for item in units if item.name in TOWER_LABELS]
+    return [item for item in units if not item.coasted and item.name not in TOWER_LABELS
+            and unit_kind(item.name) != "spell" and not on_tower(item, towers)]
+
+
+def on_tower(item, towers):
+    """The towers (detections) the middle of item is on. A tower's detected box stops short of its picture (the
+    King's gate is below it), so each is grown by a quarter of its height."""
+    x, y = (item.box[0] + item.box[2]) / 2, (item.box[1] + item.box[3]) / 2
+    found = []
+    for tower in towers:
+        x1, y1, x2, y2 = tower.box
+        grow = (y2 - y1) / 4
+        if x1 - grow <= x <= x2 + grow and y1 - grow <= y <= y2 + grow:
+            found.append(tower)
+    return found
+
+
+class TowerFurniture:
+    """6.9.87: a detection that stays still on a tower of its own side is part of the tower's picture, not a unit:
+    the enemy King's gate read as Dark Prince (conf ~0.4) for 22 s of an empty-handed Training Camp opening
+    (recording 2026-12-06 69.6-92 s) and the policy rejected every frame for its missing health. No card is placed on
+    a tower and a troop keeps walking, so one that has not moved for STILL_S on its own tower, with no opponent there
+    to fight, is left out of the policy's units; it is reported, and anything that moves is a unit again."""
+    STILL_S = 2.0
+    STILL_PX = 8.0
+
+    def __init__(self):
+        self.first = {}                   # track -> (elapsed, middle) when it was first seen there
+
+    def split(self, units, all_units, elapsed):
+        towers = [item for item in all_units if item.name in TOWER_LABELS]
+        others = [item for item in all_units if not item.coasted and item.name not in TOWER_LABELS]
+        kept, furniture, seen = [], [], set()
+        for unit in units:
+            middle = ((unit.box[0] + unit.box[2]) / 2, (unit.box[1] + unit.box[3]) / 2)
+            own = [tower for tower in on_tower(unit, towers) if tower.enemy == unit.enemy]
+            contested = any(other.enemy != unit.enemy and on_tower(other, own) for other in others)
+            if not own or contested:
+                kept.append(unit)
+                continue
+            seen.add(unit.track_id)
+            since, start = self.first.setdefault(unit.track_id, (elapsed, middle))
+            if abs(middle[0] - start[0]) > self.STILL_PX or abs(middle[1] - start[1]) > self.STILL_PX:
+                self.first[unit.track_id] = (elapsed, middle)
+                kept.append(unit)
+            elif elapsed - since >= self.STILL_S:
+                furniture.append(unit)
+            else:
+                kept.append(unit)
+        for track in set(self.first) - seen:
+            del self.first[track]
+        return kept, furniture
 
 
 class FarmerRecognition(HogRecognition):
@@ -273,6 +342,8 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.marked = set()               # tracks once seen with a bar over them
         self.fallen = FallenTowers()
         self.king_health = KingHealth()
+        self.furniture = TowerFurniture()
+        self.king_signal = {}             # king index -> elapsed when its unconfirmed activation signal began
         self.now = None
 
     def _king_hp(self, frame, hud, hp, details):
@@ -300,8 +371,36 @@ class FarmerTelemetry(AutomaticTelemetry):
                 details[name] = dict(details.get(name) or {}, value=hp[i], released=ours, digits=digits,
                                      digits_confidence=confidence, source="king_digits")
 
+    def _settle_kings(self, frame, hud, before, hp, details):
+        """6.9.87: CR-Bot latches a King as active for the rest of the match from one frame of its colour check. A
+        deploy clock over the King's head passes that check (LDPlayer Training Camp, recording 2026-12-06 79.7 s:
+        a Giant placed behind the enemy King), and an active King whose HP cannot be read rejects every frame. A new
+        activation is kept when a King HP bar is detected, or when the check holds on every read for KING_SETTLE_S."""
+        if self.now is None:
+            return list(self.kings)
+        from cr_bot.domain.rois import ROIS
+
+        for i, index in enumerate((1, 4)):
+            name = TOWERS[index]
+            if before[i] or not self.kings[i]:
+                self.king_signal.pop(i, None)
+                continue
+            if self._tower_bar_crop(frame, hud, name, ROIS[TOWER_TEXT_ROIS[index]]) is not None:
+                self.king_signal.pop(i, None)
+                continue
+            since = self.king_signal.setdefault(i, self.now)
+            if self.now - since < KING_SETTLE_S:
+                self.kings[i] = False
+                hp[index] = None
+                details[name] = dict(details.get(name) or {}, value=None, rejection="king_activation_unconfirmed")
+            else:
+                self.king_signal.pop(i, None)
+        return list(self.kings)
+
     def _towers(self, frame, hud):
+        before = list(self.kings)
         hp, active, details = super()._towers(frame, hud)
+        active = self._settle_kings(frame, hud, before, hp, details)
         self._king_hp(frame, hud, hp, details)
         # Without the KataCR HUD reader a missing HP bar proves nothing.
         if self.supplement is None or self.now is None:
@@ -343,6 +442,8 @@ class FarmerTelemetry(AutomaticTelemetry):
             telemetry["elixir_bar_verified"] = bool(telemetry["elixir_bar_verified"])
             if "visible_units" in telemetry:
                 telemetry["visible_units"], excluded = arena_units(telemetry["visible_units"], img.shape)
+                telemetry["visible_units"], furniture = self.furniture.split(telemetry["visible_units"], units, elapsed)
+                excluded += [[unit.name, unit.track_id, "still_on_own_tower"] for unit in furniture]
                 if excluded:
                     row["farmer_excluded_units"] = excluded
             return telemetry, tracker
@@ -368,25 +469,28 @@ class FarmerTelemetry(AutomaticTelemetry):
         previous = self.pending_opening
         self.pending_opening = None
         activity = {"clock", "clock-unknown", "goblin-barrel"}
-        if (row.get("raw_overtime") or any(not item.coasted and item.name not in TOWER_LABELS for item in units)
+        if (row.get("raw_overtime") or opening_activity(units)
                 or any(item.name in activity for item in hud_boxes)
                 or any(item["name"] in activity for item in row.get("katacr_hud", ()))):
             return
-        if row.get("timer_candidates_s") == [180]:
-            self.pending_opening = elapsed
+        candidates = row.get("timer_candidates_s") or []
+        if len(candidates) == 1 and OPENING_LATEST_S <= candidates[0] <= 180:
+            self.pending_opening = (elapsed, candidates[0])
         current = row.get("public_time_left_s")
-        if (previous is None or not 0 < elapsed - previous <= MAX_HISTORY_GAP
-                or current not in (179, 180) or self.clock.anchor is None
-                or self.clock.anchor[1] != elapsed):
+        if (previous is None or not 0 < elapsed - previous[0] <= MAX_HISTORY_GAP
+                or not isinstance(current, int) or not previous[1] - 1 <= current <= previous[1]
+                or self.clock.anchor is None or self.clock.anchor[1] != elapsed):
             return
         from cr_bot.vision.timer import total_remaining_seconds
 
-        self.tracker.start_match(180, total_remaining_seconds(180, False), now_s=previous)
+        seen_at, time_left = previous
+        self.tracker.start_match(time_left, total_remaining_seconds(time_left, False), now_s=seen_at)
         self.history_status = "screen_since_opening"
         self.last_history_frame = elapsed
         self.pending_opening = None
-        row.update(public_opening_evidence="confirmed_3_00_then_clear_arena",
-                   public_history_status=self.history_status)
+        evidence = ("confirmed_3_00_then_clear_arena" if time_left == 180
+                    else f"confirmed_clear_arena_from_{time_left // 60}_{time_left % 60:02d}")
+        row.update(public_opening_evidence=evidence, public_history_status=self.history_status)
 
     def _health(self, frame, units, hud):
         """6.9.86: a troop reads only the bar drawn in its own seat (royale.perception.unit_health.seated_bars; the

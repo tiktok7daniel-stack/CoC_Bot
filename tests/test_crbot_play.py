@@ -51,6 +51,11 @@ class CrBotPlayerTest(unittest.TestCase):
         self.assertIsNone(player.offer(proposal(), self.frame))
         self.assertEqual(self.taps, [])
 
+    def test_emergency_stop_wins_over_enabled(self):
+        self.player.halted = True
+        self.assertEqual(self.player.offer(proposal(), self.frame), "SKIP · emergency stop")
+        self.assertEqual(self.taps, [])
+
     def test_rejections(self):
         cases = {
             "stale frame": (proposal(), (100.0 - MAX_FRAME_AGE - 0.05, 900, 1600)),
@@ -172,3 +177,13 @@ class ManagerWiringTest(unittest.TestCase):
             manager.read_events()
             self.assertEqual(len(taps), 1)
             self.assertIn("PLAYED", manager.decision.text())
+            # 6.9.87: F9 - nothing more is tapped, even when the battle loop switches playing on again.
+            manager.stop_analysis = Mock()
+            manager.emergency_stop()
+            manager.stop_analysis.assert_called_once()
+            manager.player.enabled = True
+            manager._phone_times[6] = (time.monotonic() - 0.1, 900, 1600)
+            manager.player.last_play_t = -1e9
+            manager.worker.readAllStandardOutput.return_value = json.dumps(proposal(frame=6)).encode() + b"\n"
+            manager.read_events()
+            self.assertEqual(len(taps), 1)

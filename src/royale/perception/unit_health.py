@@ -40,12 +40,17 @@ def full_health(frame, units, hud, measured):
         track = unit["track_id"]
         if track is None or str(track) in measured or unit["confidence"] < UNIT_CONFIDENCE:
             continue
-        near = [badge for badge in badges if pair_score(unit, badge) is not None]
-        if len(near) != 1 or near[0]["confidence"] < BADGE_CONFIDENCE:
+        # 6.9.87: a second badge near the troop (a small troop beside a Giant, LDPlayer Training Camp 2026-12-06) no
+        # longer hides its own one: the closest badge, where a troop's own badge sits, clearly ahead of the next, and
+        # no bar beside any of them - whichever is really its own, it shows no damage.
+        near = sorted((score, i) for i, badge in enumerate(badges) if (score := pair_score(unit, badge)) is not None)
+        if (not near or len(near) > 1 and near[1][0] - near[0][0] <= MARGIN
+                or any(_bar_beside(frame, badges[i], bars) for _score, i in near[1:])):
             continue
-        badge, = near
+        badge = badges[near[0][1]]
         height = unit["y2"] - unit["y1"]
-        if not HEAD[0] <= (badge["center_y"] - unit["y1"]) / height <= HEAD[1]:
+        if (badge["confidence"] < BADGE_CONFIDENCE
+                or not HEAD[0] <= (badge["center_y"] - unit["y1"]) / height <= HEAD[1]):
             continue
         scores = sorted(score for other in units if (score := pair_score(other, badge)) is not None)
         if len(scores) > 1 and scores[1] - scores[0] <= MARGIN or pair_score(unit, badge) != scores[0]:

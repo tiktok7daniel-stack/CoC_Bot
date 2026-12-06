@@ -42,6 +42,7 @@ class CrBotPlayer:
         self.clock = clock
         self.costs = costs
         self.enabled = False
+        self.halted = False                 # 6.9.87 emergency stop (F9): no tap until a new session, whatever enables it
         self.dry_run = False
         self.marks = deque(maxlen=8)        # (monotonic, card point, target, dry) for the Live picture
         self.last_play_t = -1e9
@@ -57,6 +58,8 @@ class CrBotPlayer:
         """event: one worker line; frame: (received monotonic, width, height[, viewport]) of the frame it answered
         (viewport = the game's rectangle in frame pixels), or None.
         -> (card point, target point, card name, geometry) or a str reason why it is not played."""
+        if self.halted:
+            return "emergency stop"
         if not self.enabled:
             return "playing is off"
         decision = event.get("decision")

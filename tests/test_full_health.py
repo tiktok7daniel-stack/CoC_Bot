@@ -53,9 +53,15 @@ class FullHealthTest(unittest.TestCase):
         twin = box("skeleton", "enemy", 210, 698, 320, 826, track=8)
         self.assertEqual(full_health(self.frame, [WITCH, twin], [BADGE], {}), {})
 
-    def test_a_troop_with_two_badges_near_it_is_not_guessed(self):
+    def test_a_second_badge_near_the_head_is_judged_with_it(self):
+        # 6.9.87: whichever of two bar-less badges is the troop's own, it shows no damage (a Giant beside a small
+        # troop, LDPlayer Training Camp 2026-12-06); a bar beside either one, or two equally close, is not guessed.
         other = box("bar-level", "enemy", 230, 600, 265, 640)
-        self.assertEqual(full_health(self.frame, [WITCH], [BADGE, other], {}), {})
+        self.assertEqual(full_health(self.frame, [WITCH], [BADGE, other], {}), {"7": 1.0})
+        bar = box("bar", "enemy", 267, 608, 340, 632)
+        self.assertEqual(full_health(self.frame, [WITCH], [BADGE, other, bar], {}), {})
+        twin = box("bar-level", "enemy", 252, 667, 287, 707)
+        self.assertEqual(full_health(self.frame, [WITCH], [BADGE, twin], {}), {})
 
     def test_a_closer_marker_of_the_other_team_means_the_team_label_is_doubtful(self):
         # Our own troop in the enemy half, labelled enemy by the detector, under its own blue bar.

@@ -116,6 +116,9 @@ class RoyaleModelManager(GlassCard):
         self._hand_outside = 0
         from royale.model_live import ModelLive
         self.live = ModelLive()               # 6.9.70: what the playing model sees and does (AI Live panel)
+        # 6.9.87: F9 anywhere in Windows (also with the emulator in front) stops play, the loop and the analysis.
+        from .global_hotkey import GlobalHotkey, VK_F9
+        self.estop = GlobalHotkey(0xCF09, VK_F9, self.emergency_stop)
         self._auto_timer = QTimer(self)
         self._auto_timer.setInterval(300)
         self._auto_timer.timeout.connect(self._autoplay_tick)
@@ -124,6 +127,7 @@ class RoyaleModelManager(GlassCard):
         self.decision = label("", "sub", wrap=True)
         self.decision.setTextFormat(Qt.PlainText)
         self.source = self.evidence = self.review = self.session = None
+        self.session_log = None
         self.stopping = False
         self.phone_feed = False
         self.native_feed = False
@@ -576,6 +580,11 @@ class RoyaleModelManager(GlassCard):
             if live and not phone_feed:
                 raise ValueError(tr("rm_live_unavailable"))
             self.session = TemporaryDirectory(prefix="clash-farmer-ai-")
+            # The worker's folder goes at Stop; this record of what it saw and what was played stays.
+            from royale.session_log import SessionLog
+
+            self.session_log = SessionLog(model.name, self.deck.currentText(),
+                                          context[1] if context else "recording")
             python, args = analysis_command(model, self.deck.currentData(), self.device.value(),
                                             source, evidence, Path(self.session.name), live=live, mumu=mumu,
                                             phone_feed=phone_feed)
@@ -626,7 +635,10 @@ class RoyaleModelManager(GlassCard):
         self.training_frames.clear()
         if self.native_feed:
             args = [*args, "--local-feed"]
+        self.player.halted = False
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
+        if phone_feed:
+            self.estop.register()
         if not phone_feed or self.native_feed:
             self.worker.closeWriteChannel()
         self.refresh_controls()
@@ -732,8 +744,12 @@ class RoyaleModelManager(GlassCard):
             decision = event.get("decision")
             outcome = event.get("outcome")
             played = None
+            if self.session_log is not None:
+                self.session_log.event(line)
             if self.phone_feed and self.player.enabled and "frame" in event:
                 played = self.player.offer(event, self._phone_times.get(event["frame"]))
+                if played is not None and self.session_log is not None:
+                    self.session_log.play(event, played)
             if outcome:
                 reason = event.get("wait_reason") or outcome
                 latency = event.get("inference_ms")
@@ -1002,6 +1018,16 @@ class RoyaleModelManager(GlassCard):
             return "watch", "no input on this device"
         return "watch", "playing is off"
 
+    def emergency_stop(self):
+        """F9: no tap from now on (the play gate refuses even if the battle loop enables it), then stop everything."""
+        self.player.halted = True
+        self.player.enabled = False
+        if self.session_log is not None:
+            self.session_log.play({}, "STOP · emergency stop (F9)")
+        self.stop_analysis()
+        self.auto_status.setText(tr("rm_estop_done"))
+        self.status.setText(tr("rm_estop_done"))
+
     def stop_analysis(self):
         self.stop_autoplay()
         self.training_cancelled.emit()
@@ -1050,6 +1076,10 @@ class RoyaleModelManager(GlassCard):
         if self.session is not None:
             self.session.cleanup()
             self.session = None
+        if self.session_log is not None:
+            self.session_log.close()
+            self.session_log = None
+        self.estop.unregister()
 
     def process_error(self, error):
         if error == QProcess.FailedToStart:

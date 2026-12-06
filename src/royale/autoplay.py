@@ -235,7 +235,7 @@ class MatchLoop:
                     unknown_since = asked_t = None
                     if battle_t is None:
                         battle_t = now
-                        self.player.enabled = True
+                        self.player.enabled = not self.stop_event.is_set()
                         self._say("battle", "battle · the model plays")
                     elif now - battle_t > BATTLE_LIMIT:
                         self.stop("the battle did not end in time")
