@@ -3,6 +3,7 @@ import dataclasses
 import random
 import sys
 import unittest
+import unittest.mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -24,10 +25,24 @@ class NumbersTest(unittest.TestCase):
         self.assertTrue(row["why"])
 
 
+    def test_crforge_is_the_primary_engine_and_is_never_silently_replaced(self):
+        self.assertEqual(S.PRIMARY, "crforge")
+        with unittest.mock.patch.object(S, "CRFORGE_TABLES", ""), self.assertRaises(S.EngineUnavailable):
+            S.evaluate(S.Wait(), S.Wait(), [("hog", S.decks()["hog"], S.decks()["hog"])], [0], engine=S.PRIMARY)
+
+    def test_a_fault_is_not_a_result(self):
+        class Broken:
+            def __init__(self, *_):
+                raise S.SimulationFault("refusal")
+        with unittest.mock.patch.dict(S.BATTLES, {"cpp": Broken}):
+            r = S.evaluate(S.Wait(), S.Wait(), [("d", [], [])], range(2), engine="cpp")
+        self.assertEqual((r["faults"], r["games"], r["win_rate"]), (4, 0, None))
+
+
 @unittest.skipUnless(HAVE, "no C++ engine for this Python")
 class CppBattleTest(unittest.TestCase):
     def setUp(self):
-        self.deck = S.deck_pairs(["hog"])[0][1]
+        self.deck = S.decks()["hog"]
 
     def fight(self, seed=3):
         return S.CppBattle((self.deck, self.deck), seed)
@@ -68,13 +83,13 @@ class CppBattleTest(unittest.TestCase):
 
     def test_the_same_seed_is_the_same_battle(self):
         ends = []
-        for _ in (0, 1):
-            f = S.play((S.RandomLegal(), S.RandomLegal()), (self.deck, self.deck), 11)
+        for frame in (None, lambda fight: None):        # watching a battle does not change it
+            f = S.play((S.RandomLegal(), S.RandomLegal()), (self.deck, self.deck), 11, engine="cpp", on_frame=frame)
             ends.append((f.tick, f.plays, f.winner(), f.view(0).our_towers))
         self.assertEqual(*ends)
 
     def test_both_seats_are_played_and_counted(self):
-        r = S.evaluate(S.RandomLegal(), S.Wait(), [("hog", self.deck, self.deck)], range(2))
+        r = S.evaluate(S.RandomLegal(), S.Wait(), [("hog", self.deck, self.deck)], range(2), engine="cpp")
         self.assertEqual((r["games"], r["wins"] + r["losses"] + r["draws"]), (4, 4))
         self.assertGreater(r["wins"], r["losses"])
         self.assertEqual(r["refused_plays"], 0)
@@ -92,7 +107,7 @@ class CppBattleTest(unittest.TestCase):
         self.assertEqual(fight.plays, [1, 0])
 
     def test_stop_ends_the_run(self):
-        r = S.evaluate(S.Wait(), S.Wait(), [("hog", self.deck, self.deck)], range(5), stop=lambda: True)
+        r = S.evaluate(S.Wait(), S.Wait(), [("hog", self.deck, self.deck)], range(5), engine="cpp", stop=lambda: True)
         self.assertEqual((r["games"], r["stopped"]), (0, True))
 
     def test_a_deck_the_engine_cannot_play_exactly_is_refused(self):

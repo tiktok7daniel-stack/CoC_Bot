@@ -6,10 +6,12 @@ estimated from the plays that were visible, as on a phone. Both seats see the ar
 from the left, y 0..31 from our back edge.
 
     python -m royale.simulation status
-    python -m royale.simulation bench --battles 20
-    python -m royale.simulation evaluate --policy board --opponent random --seeds 10
+    python -m royale.simulation bench --engine cpp --battles 20
+    python -m royale.simulation evaluate --engine cpp --policy board --opponent random --seeds 10
 
-Simulators are not interchangeable: every report names its backend, and results of two backends are never merged.
+CRForge is the primary engine and the C++ engine the alternative. The engine is always named by the caller: one that
+cannot run says why (EngineUnavailable) and is never replaced by the other. Simulators are not interchangeable: every
+report names its backend, and results of two backends are never merged.
 """
 import argparse
 import json
@@ -29,6 +31,14 @@ HAND_DELAY_TICKS = 20                                 # a card that just came in
 CRFORGE = Path(os.environ.get("CLASH_FARMER_CRFORGE", "C:/AI/External-Survey/voonhous_crforge"))
 CRFORGE_PYTHON = Path(os.environ.get("CLASH_FARMER_CRFORGE_PYTHON", "C:/AI/crforge-venv/Scripts/python.exe"))
 CRFORGE_TABLES = os.environ.get("CLASH_FARMER_CRFORGE_TABLES", "")
+
+
+class EngineUnavailable(RuntimeError):
+    """The engine that was asked for cannot play battles on this PC."""
+
+
+class SimulationFault(RuntimeError):
+    """The engine stopped a battle with no result: never counted as a win, a loss or a draw."""
 
 
 @dataclass(frozen=True)
@@ -92,12 +102,13 @@ class CppBattle:
     """A whole battle on the C++ engine (third_party/clash_royale_env, MIT)."""
 
     backend = "cpp"
+    FRAME, DECISION = 2, DECISION_TICKS                # ticks shown as one picture, ticks between decisions
 
     def __init__(self, decks, seed):
         from royale import engine
         self.E, self.m = engine, engine.module()
-        if self.m is None:
-            raise RuntimeError(engine._S["why"])
+        if not engine.selftest():
+            raise EngineUnavailable(f"C++ engine: {engine._S['why']}")
         known = engine.card_ids()
         ids = []
         for deck in decks:
@@ -186,6 +197,142 @@ class CppBattle:
         return None if low[0] == low[1] else 0 if low[0] > low[1] else 1
 
 
+def _card_key(name):
+    return "".join(ch for ch in str(name).lower() if ch.isalnum())
+
+
+# The tables' row names that are not simply our card's name.
+CRFORGE_NAMES = {"archers": "Archer", "ice_golem": "IceGolemite", "ice_spirit": "IceSpirits", "the_log": "Log"}
+
+
+class CRForgeBattle:
+    """A whole battle on CRForge (Apache-2.0), one environment of its VectorBattle.
+
+    A seat's view is CRForge's own seat observation, which already leaves out what that player's screen does not show.
+    NOT verified on a real battle yet: that needs the game tables (royale.simulation.status says so).
+    """
+
+    backend = "crforge"
+    FRAME, DECISION = 5, 20                            # 50 ms ticks: four pictures and one decision a second
+
+    def __init__(self, decks, seed, vector=None):
+        self.v = vector or self._vector()
+        self.s = self.v.schema
+        rows = {_card_key(n): n for n in self.v.vocabulary}
+        from royale.brain import cards_db
+        row_of = {c: CRFORGE_NAMES.get(c, rows.get(_card_key(c))) for c in cards_db()}
+        self.ours = {row: card for card, row in row_of.items() if row in self.v.vocabulary}
+        named = []
+        for deck in decks:
+            missing = [c for c in deck if row_of.get(c) not in self.v.vocabulary]
+            if missing or len(set(deck)) != 8:
+                raise ValueError(f"CRForge cannot play this deck exactly: {missing or deck}")
+            named.append([row_of[c] for c in deck])
+        self.v.set_autoreset(False)
+        self.v.reset([int(seed)], *named)
+        self.first, self.plays, self.refused, self.done = ({}, {}), [0, 0], [0, 0], False
+        self._fault()
+
+    @staticmethod
+    def _vector():
+        row = next(r for r in status() if r["key"] == "crforge")
+        if row["status"] != "tables_found":
+            raise EngineUnavailable(f"CRForge: {row['why']}")
+        try:
+            from crforge_env import LadderConfig, VectorBattle
+        except ImportError as error:
+            raise EngineUnavailable(f"CRForge runs in its own Python ({CRFORGE_PYTHON}): {error}") from None
+        return VectorBattle(1, install=CRFORGE / "env/build/install/env", engine="ladder", tables=CRFORGE_TABLES,
+                            config=LadderConfig(decision_ticks=CRForgeBattle.FRAME))
+
+    def _info(self, name):
+        return int(self.v.infos[0, self.s.info[name]])
+
+    def _fault(self):
+        if self._info("fault"):
+            raise SimulationFault(f"CRForge stopped the battle: {self.s.fault_names[self._info('fault')]}")
+
+    @property
+    def tick(self):
+        return self._info("tick")
+
+    def _card(self, vocabulary_id):
+        row = self.v.vocabulary[vocabulary_id]
+        return self.ours.get(row, _card_key(row))
+
+    def view(self, seat):
+        s, obs, mask = self.s, self.v.observations[0, seat], self.v.masks[0, seat]
+        scale = s.scales["elixir_scale"]
+        seconds = s.field(obs, "time_ms") / 1000.0
+        cells = s.cols * s.rows
+        hand = [CardInHand(slot, self._card(int(card)), int(cost),
+                           bool(mask[1 + slot * cells:1 + (slot + 1) * cells].any()))
+                for slot, (card, cost) in enumerate(zip(s.field(obs, "hand_card"), s.field(obs, "hand_cost")))
+                if card >= 0]
+        units, flag = [], s.flags
+        for row in s.entities(obs):
+            e = {name: int(row[i]) for name, i in s.entity.items()}
+            if e["kind"] != s.kinds["character"] or e["side"] not in (0, 1) or e["row"] < 0:
+                continue
+            born = self.first[seat].setdefault(e["id"], seconds)
+            # no health bar on the screen: the unit is at full health
+            life = 1.0 if e["hp"] == s.unknown or e["max_hp"] <= 0 else max(0.0, min(1.0, e["hp"] / e["max_hp"]))
+            units.append(UnitSeen(e["side"] == 0, self._card(e["row"]), e["x"] / s.tile_units, e["y"] / s.tile_units,
+                                  life, bool(e["flags"] & flag["air"]), bool(e["flags"] & flag["building"]),
+                                  e["deploy_ms"] > 0, seconds - born))
+
+        def towers(side):
+            return tuple(s.field(obs, f"{side}_{t}_hp") / max(1, s.field(obs, f"{side}_{t}_max_hp"))
+                         for t in ("left", "right", "king"))
+
+        def legal(slot, x, y):
+            return (0 <= slot < s.hand_slots and 0 <= x < s.cols and 0 <= y < s.rows
+                    and bool(mask[s.play(slot, x, y)]))
+        elixir = (s.field(obs, "elixir") - s.field(obs, "elixir_reserved")) / scale
+        return SeatView(seconds, max(0.0, elixir), s.field(obs, "enemy_elixir") / scale, tuple(hand), tuple(units),
+                        towers("own"), towers("enemy"), legal)
+
+    def step(self, plays, ticks=DECISION):
+        if self.done:
+            raise RuntimeError("the battle is over")
+        if ticks % self.FRAME:
+            raise ValueError(f"CRForge steps {self.FRAME} ticks at a time")
+        for frame in range(ticks // self.FRAME):
+            before = [self._info(f"illegal_{seat}") for seat in (0, 1)]
+            self.v.step([[self.s.wait if frame or p is None else self.s.play(p.slot, p.x, p.y) for p in plays]])
+            if not frame:
+                for seat, p in enumerate(plays):
+                    if p is not None:
+                        refused = self._info(f"illegal_{seat}") > before[seat]
+                        (self.refused if refused else self.plays)[seat] += 1
+            self._fault()
+            if self.v.dones[0]:
+                self.done = True
+                return
+
+    def winner(self):
+        won = self._info("winner")
+        return won if won in (0, 1) else None
+
+
+BATTLES = {"crforge": CRForgeBattle, "cpp": CppBattle}
+PRIMARY = "crforge"
+
+
+def spectate(fight):
+    """Everything for the person watching, both hands included, seen from seat 0. Never given to a policy."""
+    views = [fight.view(0), fight.view(1)]
+    return {"engine": fight.backend, "tick": fight.tick, "seconds": round(views[0].seconds, 2),
+            "elixir": [round(v.elixir, 2) for v in views],
+            "hands": [[{"card": c.card, "cost": c.cost, "ready": c.ready} for c in v.hand] for v in views],
+            "towers": [[round(x, 4) for x in t] for t in (views[0].our_towers, views[0].their_towers)],
+            "units": [{"side": 0 if u.mine else 1, "card": u.card, "x": round(u.x, 2), "y": round(u.y, 2),
+                       "life": round(u.life, 3), "flying": u.flying, "building": u.building,
+                       "deploying": u.deploying} for u in views[0].units],
+            "balance": round((sum(views[0].our_towers) - sum(views[0].their_towers)) / 3, 4),
+            "done": fight.done, "winner": fight.winner() if fight.done else None}
+
+
 # ------------------------------------------------------------------ policies
 class Wait:
     name = "wait"
@@ -237,6 +384,7 @@ class Board:
             return None
         inp = self.inputs(view)
         play, cards, _ = self.run(self.cx, inp)
+        self.confidence = round(1 / (1 + math.exp(-float(play[0]))), 3)      # how sure it is to play now
         if 1 / (1 + math.exp(-float(play[0]))) < 0.5:
             return None
         for c in sorted(view.playable, key=lambda c: -float(cards[0][self.cx.vid(c.card)])):
@@ -271,67 +419,86 @@ def wilson(wins, games, z=1.96):
     return (round(max(0.0, mid - half), 3), round(min(1.0, mid + half), 3))
 
 
-def play(policies, decks, seed, *, stop=None, decision_ms=None, battle=CppBattle):
-    """One whole battle -> the finished battle, or None when `stop` was set."""
-    fight = battle(decks, seed)
+def play(policies, decks, seed, *, engine, stop=None, decision_ms=None, on_frame=None, on_play=None,
+         bind=None):
+    """One whole battle on the named engine -> the finished battle, or None when `stop` was set.
+
+    on_frame(fight) is called after every picture's worth of ticks, on_play(fight, seat, Play, card, confidence)
+    for every card a policy plays. bind(fight) is called once before anything is played.
+    """
+    fight = BATTLES[engine](decks, seed)
     rngs = [random.Random(f"{seed}/{seat}") for seat in (0, 1)]
+    if bind:
+        bind(fight)
+    if on_frame:
+        on_frame(fight)
     while not fight.done:
         if stop is not None and stop():
             return None
         acts = []
         for seat in (0, 1):
             t = time.perf_counter()
-            acts.append(policies[seat](fight.view(seat), rngs[seat]))
+            view = fight.view(seat)
+            act = policies[seat](view, rngs[seat])
+            acts.append(act)
             if decision_ms is not None:
                 decision_ms[seat].append((time.perf_counter() - t) * 1000)
-        fight.step(acts)
+            if act is not None and on_play:
+                card = next(c.card for c in view.hand if c.slot == act.slot)
+                on_play(fight, seat, act, card, getattr(policies[seat], "confidence", None))
+        if not on_frame:
+            fight.step(acts, fight.DECISION)
+            continue
+        for frame in range(fight.DECISION // fight.FRAME):
+            if fight.done or (stop is not None and stop()):
+                break
+            fight.step(acts if not frame else (None, None), fight.FRAME)
+            on_frame(fight)
     return fight
 
 
-def evaluate(candidate, opponent, decks, seeds, *, stop=None):
+def evaluate(candidate, opponent, decks, seeds, *, engine, stop=None):
     """Every (deck, opponent deck) pair on every seed, from both seats."""
-    result = {"schema": "simulation-result/1", "backend": CppBattle.backend, "view": SCHEMA,
+    result = {"schema": "simulation-result/1", "backend": engine, "view": SCHEMA,
               "candidate": candidate.name, "opponent": opponent.name, "games": 0, "wins": 0, "losses": 0,
-              "draws": 0, "plays": 0, "refused_plays": 0, "stopped": False, "by_deck": {}}
+              "draws": 0, "faults": 0, "plays": 0, "refused_plays": 0, "stopped": False, "by_deck": {}}
     ms = []
-    for name, ours, theirs in decks:
+    jobs = [(name, ours, theirs, seed, seat) for name, ours, theirs in decks for seed in seeds for seat in (0, 1)]
+    for name, ours, theirs, seed, seat in jobs:
         row = result["by_deck"].setdefault(name, {"wins": 0, "losses": 0, "draws": 0})
-        for seed in seeds:
-            for seat in (0, 1):
-                pair, cards = (candidate, opponent), (ours, theirs)
-                timing = [[], []]
-                fight = play(pair if seat == 0 else pair[::-1], cards if seat == 0 else cards[::-1], seed,
-                             stop=stop, decision_ms=timing)
-                if fight is None:
-                    result["stopped"] = True
-                    break
-                won = fight.winner()
-                key = "draws" if won is None else "wins" if won == seat else "losses"
-                result[key] += 1
-                row[key] += 1
-                result["games"] += 1
-                result["plays"] += fight.plays[seat]
-                result["refused_plays"] += fight.refused[seat]
-                ms += timing[seat]
-            if result["stopped"]:
-                break
-        if result["stopped"]:
+        pair, cards, timing = (candidate, opponent), (ours, theirs), [[], []]
+        try:
+            fight = play(pair if seat == 0 else pair[::-1], cards if seat == 0 else cards[::-1], seed, engine=engine,
+                         stop=stop, decision_ms=timing)
+        except SimulationFault:
+            result["faults"] += 1
+            continue
+        if fight is None:
+            result["stopped"] = True
             break
+        won = fight.winner()
+        key = "draws" if won is None else "wins" if won == seat else "losses"
+        for counts in (result, row):
+            counts[key] += 1
+        result["games"] += 1
+        result["plays"] += fight.plays[seat]
+        result["refused_plays"] += fight.refused[seat]
+        ms += timing[seat]
     result["win_rate"] = round(result["wins"] / result["games"], 3) if result["games"] else None
     result["win_rate_95"] = wilson(result["wins"], result["games"])
     result["decision_ms"] = percentiles(ms)
     return result
 
 
-def bench(battles, deck):
+def bench(battles, deck, *, engine):
     """Full battles with both sides playing; the policies' own time is inside the measure."""
     ticks, seconds, started = 0, [], time.perf_counter()
     for seed in range(battles):
         t = time.perf_counter()
-        ticks += play((RandomLegal(), RandomLegal()), (deck, deck), seed).tick
+        ticks += play((RandomLegal(), RandomLegal()), (deck, deck), seed, engine=engine).tick
         seconds.append((time.perf_counter() - t) * 1000)
     total = time.perf_counter() - started
-    return {"backend": CppBattle.backend, "what": "full battles, random play on both sides, one process",
+    return {"backend": engine, "what": "full battles, random play on both sides, one process",
             "battles": battles, "ticks": ticks, "ticks_per_s": round(ticks / total),
             "battles_per_s": round(battles / total, 2), "battle_ms": percentiles(seconds)}
 
@@ -355,13 +522,25 @@ def status():
     ]
 
 
+def decks():
+    """{name: eight of our card names} both models' decks and the ladder decks shipped with the C++ engine."""
+    from royale.brain import cards_db
+    from royale.model_manager import HOG, NATIVE
+    by = {_card_key(c): c for c in cards_db()}
+    out = {"hog": HOG, "native": NATIVE}
+    path = (Path(__file__).resolve().parents[2]
+            / "third_party/clash_royale_env/python_ai/opponents/decks/meta_decks.json")
+    if path.is_file():
+        for row in json.loads(path.read_text(encoding="utf-8")).get("decks", []):
+            if row.get("enabled", True):
+                out[row["name"]] = row["cards"]
+    out = {n: [by.get(_card_key(c)) for c in cards] for n, cards in out.items()}
+    return {n: c for n, c in out.items() if None not in c and len(set(c)) == 8}
+
+
 def deck_pairs(names):
-    from royale.model_manager import HOG, NATIVE, training_deck
-    known = {"hog": HOG, "native": NATIVE}
-    decks = {n: training_deck(known[n]) for n in names}
-    if None in decks.values():
-        raise ValueError("The C++ engine cannot play one of these decks exactly")
-    return [(f"{a} vs {b}", decks[a], decks[b]) for a in decks for b in decks]
+    known = decks()
+    return [(f"{a} vs {b}", known[a], known[b]) for a in names for b in names]
 
 
 def main(argv=None):
@@ -371,6 +550,8 @@ def main(argv=None):
     b = sub.add_parser("bench")
     b.add_argument("--battles", type=int, default=20)
     e = sub.add_parser("evaluate")
+    for p in (b, e):
+        p.add_argument("--engine", choices=tuple(BATTLES), default=PRIMARY)
     for side in ("policy", "opponent"):
         e.add_argument(f"--{side}", choices=("board", "random", "wait"), required=True)
         e.add_argument(f"--{side}-checkpoint", type=Path)
@@ -381,14 +562,22 @@ def main(argv=None):
     if args.job == "status":
         out = status()
     elif args.job == "bench":
-        out = bench(args.battles, deck_pairs(["hog"])[0][1])
+        out = bench(args.battles, decks()["hog"], engine=args.engine)
     else:
         out = evaluate(policy(args.policy, args.policy_checkpoint), policy(args.opponent, args.opponent_checkpoint),
-                       deck_pairs(args.decks), range(args.seeds),
+                       deck_pairs(args.decks), range(args.seeds), engine=args.engine,
                        stop=args.stop_file.exists if args.stop_file else None)
     print(json.dumps(out, indent=1))
 
 
+def cli():
+    try:
+        main()
+    except EngineUnavailable as error:
+        sys.exit(str(error))
+
+
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    main()
+    from royale import simulation                     # the module itself, not a second copy named __main__
+    simulation.cli()

@@ -1,0 +1,290 @@
+"""The simulation process behind the Simulation screen: battles, self-play training and replays.
+
+    python src/royale/sim_session.py watch  --engine cpp --policy board --opponent random --deck hog --opponent-deck native
+    python src/royale/sim_session.py train  --engine cpp --deck hog --run my-run [--headless]
+    python src/royale/sim_session.py replay --file replay.json
+
+Events go out as one JSON object a line. Every "frame" event is the state of the battle being played, read from the
+engine after it stepped: nothing is drawn that was not simulated. Commands come in one JSON object a line:
+{"cmd": "pause" | "resume" | "stop"} or {"cmd": "speed", "value": 2.0} (0: as fast as it can).
+
+It never talks to a phone or an emulator.
+"""
+import argparse
+import json
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path[0] = str(Path(__file__).resolve().parents[1])
+
+from royale import simulation as S  # noqa: E402
+
+REPLAYS = Path.home() / ".CoC_Bot/royale_ai/sim_replays"
+KEEP_REPLAYS = 200
+
+
+class Control:
+    """Pause, speed and stop, safe to set from the thread that reads the commands."""
+
+    def __init__(self, speed=1.0):
+        self.speed, self._stop = speed, threading.Event()
+        self._go = threading.Event()
+        self._go.set()
+        self._due = None
+
+    def command(self, row):
+        cmd = row.get("cmd")
+        if cmd == "pause":
+            self._go.clear()
+        elif cmd == "resume":
+            self._due = None
+            self._go.set()
+        elif cmd == "stop":
+            self._stop.set()
+            self._go.set()
+        elif cmd == "speed":
+            value = row.get("value")
+            if isinstance(value, (int, float)) and not isinstance(value, bool) and 0 <= value <= 100:
+                self.speed, self._due = float(value), None
+
+    def stopped(self):
+        """True after Stop. While paused it waits here, so nothing is simulated."""
+        self._go.wait()
+        return self._stop.is_set()
+
+    def pace(self, seconds):
+        """Waits until `seconds` of battle should have passed on screen."""
+        if self.speed <= 0:
+            return
+        now = time.perf_counter()
+        self._due = max(now, (self._due if self._due is not None else now) + seconds / self.speed)
+        self._stop.wait(max(0.0, self._due - now))
+
+    def listen(self, stream):
+        """Follows the commands; the app closing its end is a Stop."""
+        for line in stream:
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(row, dict):
+                self.command(row)
+        self.command({"cmd": "stop"})
+
+
+class Recorded:
+    """One seat of a recorded battle, played again."""
+
+    name = "replay"
+
+    def __init__(self, actions, seat):
+        self.todo = {a[0]: S.Play(*a[2:5]) for a in actions if a[1] == seat}
+        self.fight = None
+
+    def __call__(self, view, rng):
+        return self.todo.get(self.fight.tick)
+
+
+def outcome(fight):
+    return {"winner": fight.winner(), "tick": fight.tick, "seconds": round(fight.view(0).seconds, 2),
+            "plays": list(fight.plays), "refused": list(fight.refused), "towers": S.spectate(fight)["towers"]}
+
+
+def save_replay(fight, decks, seed, actions, names, folder=None):
+    folder = Path(folder or REPLAYS)
+    folder.mkdir(parents=True, exist_ok=True)
+    row = {"schema": "sim-replay/1", "engine": fight.backend, "seed": seed, "decks": decks, "policies": names,
+           "actions": actions, "outcome": outcome(fight), "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    path = folder / f"{time.strftime('%Y%m%d-%H%M%S')}-{fight.backend}-{seed}-{time.time_ns() % 1000000:06d}.json"
+    temporary = path.with_suffix(".tmp")
+    temporary.write_text(json.dumps(row), encoding="utf-8")
+    os.replace(temporary, path)
+    for old in sorted(folder.glob("*.json"))[:-KEEP_REPLAYS]:
+        old.unlink()
+    return path
+
+
+def load_replay(path):
+    row = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(row, dict) or row.get("schema") != "sim-replay/1" or row.get("engine") not in S.BATTLES:
+        raise ValueError("This file is not a simulation replay.")
+    return row
+
+
+def policy(name, checkpoint=None):
+    if checkpoint and Path(checkpoint).suffix == ".npz":
+        from royale.sim_train import TorchBoard
+        return TorchBoard(checkpoint)
+    return S.policy(name, checkpoint)
+
+
+class Session:
+    def __init__(self, control, send, replays=None):
+        self.control, self.send, self.replays = control, send, replays
+        self._shown = None
+
+    def frame(self, fight):
+        state = S.spectate(fight)
+        seconds = state["seconds"]
+        if self._shown is not None and seconds > self._shown:
+            self.control.pace(seconds - self._shown)
+        self._shown = seconds
+        self.send({"event": "frame", **state})
+
+    def decision(self, actions):
+        def on_play(fight, seat, act, card, confidence):
+            actions.append([fight.tick, seat, act.slot, act.x, act.y])
+            x, y = (act.x, act.y) if seat == 0 else (S.WIDTH - 1 - act.x, S.HEIGHT - 1 - act.y)
+            self.send({"event": "decision", "tick": fight.tick, "seat": seat, "card": card, "x": x, "y": y,
+                       "confidence": confidence})
+        return on_play
+
+    def battle(self, engine, players, names, decks, seed, *, show=True, keep=True):
+        self._shown, actions = None, []
+        self.send({"event": "battle", "engine": engine, "policies": names, "decks": decks, "seed": seed})
+        fight = S.play(players, decks, seed, engine=engine, stop=self.control.stopped,
+                       on_frame=self.frame if show else None, on_play=self.decision(actions))
+        if fight is None or not fight.done:
+            return None
+        path = save_replay(fight, decks, seed, actions, names, self.replays) if keep else None
+        self.send({"event": "result", **outcome(fight), "replay": str(path) if path else None})
+        return fight
+
+    def watch(self, args, decks):
+        players = policy(args.policy, args.policy_checkpoint), policy(args.opponent, args.opponent_checkpoint)
+        names, score = [p.name for p in players], [0, 0, 0]
+        for n in range(args.battles):
+            if self.control.stopped():
+                break
+            try:
+                fight = self.battle(args.engine, players, names, decks, args.seed + n, show=not args.headless)
+            except S.SimulationFault as error:
+                self.send({"event": "fault", "text": str(error)})
+                continue
+            if fight is None:
+                break
+            won = fight.winner()
+            score[2 if won is None else won] += 1
+            self.send({"event": "score", "wins": score[0], "losses": score[1], "draws": score[2]})
+
+    def replay(self, path):
+        row = load_replay(path)
+        players = [Recorded(row["actions"], seat) for seat in (0, 1)]
+
+        def bind(fight):
+            for p in players:
+                p.fight = fight
+        self._shown = None
+        self.send({"event": "battle", "engine": row["engine"], "policies": row["policies"], "decks": row["decks"],
+                   "seed": row["seed"], "replay": str(path)})
+        fight = S.play(players, row["decks"], row["seed"], engine=row["engine"], stop=self.control.stopped,
+                       on_frame=self.frame, on_play=self.decision([]), bind=bind)
+        if fight is None or not fight.done:
+            return
+        again = outcome(fight)
+        self.send({"event": "result", **again, "replay": str(path),
+                   "same_as_recorded": json.loads(json.dumps(again)) == row["outcome"]})
+
+    def train(self, args, decks):
+        from royale import sim_train
+        known = S.decks()
+        opponents = {n: known[n] for n in args.opponents} if args.opponents else {args.opponent_deck: decks[1]}
+        trainer = sim_train.Trainer(args.run, args.engine, decks[0], opponents, battles=args.battles,
+                                    start=args.policy_checkpoint or sim_train.START, home=args.home or sim_train.HOME,
+                                    seed=args.seed)
+        if trainer.dir.exists():
+            raise ValueError(f"A training run named {args.run} already exists.")
+        self.send({"event": "training", "run": args.run, "engine": args.engine, "device": trainer.policy.device,
+                   "parent": str(trainer.parent)})
+        names = ["training", "training"]
+        while trainer.iteration < args.iterations and not self.control.stopped():
+            self._shown, watch = None, {"stop": self.control.stopped}
+            if not args.headless:
+                self.send({"event": "battle", "engine": args.engine, "policies": names, "decks": None, "seed": None})
+                watch.update(on_frame=self.frame, on_play=self.decision([]))
+            stats = trainer.iterate(**watch)
+            if stats is None:
+                break
+            evaluation = None
+            if trainer.iteration % args.evaluate_every == 0 or trainer.iteration == args.iterations:
+                self.send({"event": "status", "text": "evaluating"})
+                evaluation = sim_train.score(trainer.policy, trainer.start,
+                                             [(decks[0], d) for d in opponents.values()], range(args.evaluate_seeds),
+                                             args.engine, self.control.stopped)
+            folder = trainer.checkpoint(stats, evaluation)
+            self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder)})
+
+
+def parse(argv=None):
+    parser = argparse.ArgumentParser(prog="royale.sim_session")
+    sub = parser.add_subparsers(dest="job", required=True)
+    w, t, r = (sub.add_parser(n) for n in ("watch", "train", "replay"))
+    for p in (w, t):
+        p.add_argument("--engine", choices=tuple(S.BATTLES), required=True)
+        p.add_argument("--deck", default="hog")
+        p.add_argument("--opponent-deck", default="hog")
+        p.add_argument("--policy-checkpoint")
+        p.add_argument("--seed", type=int, default=0)
+        p.add_argument("--headless", action="store_true")
+    for side in ("policy", "opponent"):
+        w.add_argument(f"--{side}", choices=("board", "random", "wait"), default="board")
+    w.add_argument("--opponent-checkpoint")
+    w.add_argument("--battles", type=int, default=1)
+    t.add_argument("--run", required=True)
+    t.add_argument("--opponents", nargs="*")
+    t.add_argument("--battles", type=int, default=16)
+    t.add_argument("--iterations", type=int, default=100000)
+    t.add_argument("--evaluate-every", type=int, default=10)
+    t.add_argument("--evaluate-seeds", type=int, default=10)
+    t.add_argument("--home")
+    r.add_argument("--file", type=Path, required=True)
+    for p in (w, t, r):
+        p.add_argument("--speed", type=float, default=1.0)
+    args = parser.parse_args(argv)
+    if args.job == "train" and (not args.run.replace("-", "").replace("_", "").isalnum()):
+        parser.error("a run's name holds letters, digits, - and _ only")
+    if args.job == "train" and min(args.battles, args.iterations, args.evaluate_every, args.evaluate_seeds) < 1:
+        parser.error("these numbers start at 1")
+    return args
+
+
+def run(args, control, send, replays=None):
+    """-> the exit code. Always ends with one "end" event."""
+    session = Session(control, send, replays)
+    try:
+        if args.job == "replay":
+            session.replay(args.file)
+        else:
+            known = S.decks()
+            missing = [d for d in (args.deck, args.opponent_deck) if d not in known]
+            if missing:
+                raise ValueError(f"Unknown deck: {missing[0]}")
+            getattr(session, args.job)(args, [known[args.deck], known[args.opponent_deck]])
+    except (S.EngineUnavailable, S.SimulationFault, ValueError, OSError, RuntimeError, ImportError) as error:
+        send({"event": "error", "kind": type(error).__name__, "text": str(error)})
+        send({"event": "end", "ok": False})
+        return 1
+    send({"event": "end", "ok": True})
+    return 0
+
+
+def main(argv=None):
+    args = parse(argv)
+    control = Control(args.speed)
+    threading.Thread(target=control.listen, args=(sys.stdin,), daemon=True).start()
+    out = sys.stdout
+    sys.stdout = sys.stderr                               # only events go to the app
+
+    def send(event):
+        out.write(json.dumps(event) + "\n")
+        out.flush()
+    return run(args, control, send)
+
+
+if __name__ == "__main__":
+    from royale import sim_session                        # the module itself, not a second copy named __main__
+    os._exit(sim_session.main())
