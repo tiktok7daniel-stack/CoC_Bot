@@ -30,6 +30,7 @@ BATTLE_START_LIMIT = 45.0   # s from Training Camp's battle button to the battle
 MATCHMAKING_LIMIT = 120.0   # s of ladder matchmaking
 DECK_LIMIT = 20.0           # s for the game's copy-deck window
 FIRST_FRAME_LIMIT = 150.0   # s for the emulator + game to show a first picture
+READY_LIMIT = 120.0         # s for the model to analyse its first frames (6.9.87)
 BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
 STEP = 0.8                  # s between two looks at the screen when navigating
 
@@ -127,12 +128,15 @@ class MatchLoop:
     words(rgb) -> OCR words;  tap(point) -> one tap at a frame fraction;  in_battle(rgb) -> bool
     battle_player: object with .enabled (switched on only while a battle runs)
     dry() -> True when taps must not be sent;  report(text) -> status line for the UI
-    mark(point) -> draw a planned / sent tap on the Live picture"""
+    mark(point) -> draw a planned / sent tap on the Live picture
+    ready() -> True once the model analyses the Live frames: no battle is started before (6.9.87: a battle started
+               while CR-Bot was still loading began unseen, and a match whose opening was not seen is never played)"""
 
     def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
                  report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep,
-                 mode="training", deck_link=None, open_link=None):
+                 mode="training", deck_link=None, open_link=None, ready=lambda: True):
         self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
+        self.ready = ready
         self.player, self.matches, self.dry, self.report, self.mark = battle_player, matches, dry, report, mark
         self.clock, self.sleep = clock, sleep
         if mode not in ("training", "ladder"):
@@ -220,6 +224,13 @@ class MatchLoop:
                     self.stop("no Live picture from the device")
                     return
                 self._say("waiting", "waiting for the game picture")
+                self.sleep(1.0)
+            start = self.clock()
+            while not self.ready() and not self.stop_event.is_set():
+                if self.clock() - start > READY_LIMIT:
+                    self.stop("the model did not start analysing the Live picture")
+                    return
+                self._say("waiting", "waiting for the model to analyse the picture")
                 self.sleep(1.0)
             if self.deck_link and not self.stop_event.is_set() and not self._copy_deck():
                 return

@@ -114,6 +114,7 @@ class RoyaleModelManager(GlassCard):
         self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
         self._chosen = None                   # the copy picked in "choose the emulator" (6.9.67)
         self._hand_outside = 0
+        self._analysing = False               # 6.9.87: the worker answered a frame with an outcome (model loaded)
         from royale.model_live import ModelLive
         self.live = ModelLive()               # 6.9.70: what the playing model sees and does (AI Live panel)
         # 6.9.87: F9 anywhere in Windows (also with the emulator in front) stops play, the loop and the analysis.
@@ -595,6 +596,7 @@ class RoyaleModelManager(GlassCard):
         self.pending = b""
         self.stderr = ""
         self.stopping = False
+        self._analysing = False
         self.status.setText(tr("rm_starting"))
         self.inference_times.clear()
         self.active_engine.setText(tr("rm_engine_pending").format(name=model.name))
@@ -743,6 +745,8 @@ class RoyaleModelManager(GlassCard):
                                               sent[0])
             decision = event.get("decision")
             outcome = event.get("outcome")
+            if outcome and outcome != "stale_frame":
+                self._analysing = True
             played = None
             if self.session_log is not None:
                 self.session_log.event(line)
@@ -972,7 +976,8 @@ class RoyaleModelManager(GlassCard):
                                   matches=self.auto_matches.value(), dry=dry, report=report, mark=mark,
                                   mode=self.auto_mode.value(),
                                   deck_link=model_deck_link(self.deck.currentData() or self.engine.value().cards),
-                                  open_link=getattr(device, "open_link", None))
+                                  open_link=getattr(device, "open_link", None),
+                                  ready=lambda: self._analysing)
         self._latest_frame = None
         self.autoplay.start()
         self.refresh_controls()

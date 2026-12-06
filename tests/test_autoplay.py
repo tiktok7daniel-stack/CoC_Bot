@@ -113,6 +113,21 @@ class MatchLoopTest(unittest.TestCase):
         m.run()
         self.assertEqual(m.done, 1)
 
+    def test_no_battle_is_started_before_the_model_analyses(self):
+        # 6.9.87: a battle started while CR-Bot was still loading began unseen and could not be played.
+        phone = FakePhone()
+        loaded = []
+        m, *_ = loop(phone, matches=1, ready=lambda: len(loaded) > 0)
+        m.sleep = lambda s: (m.clock.sleep(s), loaded.append(1) if m.clock.t >= 10 else None)
+        m.run()
+        self.assertEqual(m.done, 1)
+        self.assertGreaterEqual(m.clock.t, 10)
+        phone = FakePhone()
+        m, *_ = loop(phone, matches=1, ready=lambda: False)
+        m.run()
+        self.assertEqual(phone.taps, [])
+        self.assertIn("did not start", m.reason)
+
     def test_purchase_popup_is_never_tapped(self):
         phone = FakePhone(extra=[w("Buy for 500 gems?", 0.5, 0.5), w("OK", 0.5, 0.8)])
         phone.screen = "offer"
