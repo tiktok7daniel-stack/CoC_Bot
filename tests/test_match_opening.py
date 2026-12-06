@@ -91,5 +91,38 @@ class MatchOpeningTest(unittest.TestCase):
         self.assertEqual(telemetry.history_status, "match_opening_not_observed")
 
 
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class FullElixirMessageTest(unittest.TestCase):
+    """6.9.88: "Elixir bar is full!" covers the bar clashai.battle.in_battle reads (recording tc1 76.51-76.84 s, live
+    2026-12-06 15:48 56.55-57.07 s); the hand bar continues a live match instead of opening a history gap."""
+
+    def telemetry(self, status="screen_since_opening", anchor=(156, 56.28), hand_bar=True):
+        telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)
+        telemetry.history_status = status
+        telemetry.clock = SimpleNamespace(anchor=anchor)
+        telemetry.hand_bar = lambda img: hand_bar
+        return telemetry
+
+    def continued(self, telemetry, elapsed):
+        from unittest.mock import patch
+        with patch.object(capture.AutomaticTelemetry, "full_elixir_hud", return_value=False):
+            return telemetry.full_elixir_hud(object(), elapsed)
+
+    def test_the_hand_bar_continues_a_live_match(self):
+        self.assertTrue(self.continued(self.telemetry(), 57.07))
+
+    def test_not_without_a_recent_clock(self):
+        self.assertFalse(self.continued(self.telemetry(), 57.5))          # clock confirmed 1.22 s ago
+
+    def test_not_before_the_opening_was_seen(self):
+        self.assertFalse(self.continued(self.telemetry(status="match_opening_not_observed"), 56.5))
+
+    def test_not_without_the_hand_bar(self):
+        self.assertFalse(self.continued(self.telemetry(hand_bar=False), 56.5))
+        unset = self.telemetry()
+        unset.hand_bar = None
+        self.assertFalse(self.continued(unset, 56.5))
+
+
 if __name__ == "__main__":
     unittest.main()

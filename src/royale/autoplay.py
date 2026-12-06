@@ -32,6 +32,8 @@ DECK_LIMIT = 20.0           # s for the game's copy-deck window
 FIRST_FRAME_LIMIT = 150.0   # s for the emulator + game to show a first picture
 READY_LIMIT = 120.0         # s for the model to analyse its first frames (6.9.87)
 BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
+BATTLE_END_S = 2.0          # s without the battle HUD before a battle counts as over (6.9.88: a HUD message can
+                            # hide it for a moment; the end screen stays for many seconds)
 STEP = 0.8                  # s between two looks at the screen when navigating
 
 NEVER = ("gem", "buy", "purchase", "speed up", "open now", "open for", "skip", "pass royale", "offer", "shop", "$", "€",
@@ -215,7 +217,7 @@ class MatchLoop:
         return copied
 
     def run(self):
-        unknown_since = None
+        unknown_since = away_since = None
         battle_t = asked_t = None
         try:
             start = self.clock()
@@ -243,7 +245,7 @@ class MatchLoop:
                     continue
                 rgb, _received, viewport = sample
                 if self.in_battle(rgb):
-                    unknown_since = asked_t = None
+                    unknown_since = asked_t = away_since = None
                     if battle_t is None:
                         battle_t = now
                         self.player.enabled = not self.stop_event.is_set()
@@ -253,8 +255,12 @@ class MatchLoop:
                         break
                     self.sleep(0.5)
                     continue
+                if battle_t is not None and (away_since is None or now - away_since < BATTLE_END_S):
+                    away_since = away_since if away_since is not None else now
+                    self.sleep(0.5)                            # the HUD gone for a moment: not yet the end
+                    continue
                 if battle_t is not None:                       # the battle just ended
-                    battle_t = None
+                    battle_t = away_since = None
                     self.player.enabled = False
                     self.done += 1
                     self._say("result", "battle over")

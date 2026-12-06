@@ -326,9 +326,24 @@ class OnceHud:
 
 class FarmerTelemetry(AutomaticTelemetry):
     identities = None   # the detector's per-track identity votes, when the detector exposes them
+    hand_bar = None     # img -> True when the battle hand bar is on screen (the shared card reader's check)
 
     def __init__(self, supplement=None, opening_ocr=None, **options):
         super().__init__(OnceHud(supplement) if supplement is not None else None, opening_ocr, **options)
+
+    def full_elixir_hud(self, img, elapsed):
+        """6.9.88: the game's "Elixir bar is full!" message covers the elixir bar that clashai.battle.in_battle reads,
+        and the released continuation also needs both timer readers to agree on that frame; when it did not, the
+        frames under the message were taken as outside the battle, the next battle frame came > 1 s later and the
+        rest of the match was rejected as partial_after_gap (live session 2026-12-06 15:48: 3 frames, 56.55-57.07 s;
+        recording tc1 76.51-76.84 s). Here the hand bar itself (the shared card reader's elixir drop) continues a match
+        whose history is live and whose clock was confirmed less than MAX_HISTORY_GAP ago; the frame is then read
+        like any other (a timer it cannot read still rejects it)."""
+        if super().full_elixir_hud(img, elapsed):
+            return True
+        anchor = self.clock.anchor
+        return bool(self.hand_bar is not None and self.history_status in {"screen_since_opening", "partial_after_gap"}
+                    and anchor is not None and 0 < elapsed - anchor[1] <= MAX_HISTORY_GAP and self.hand_bar(img))
 
     def _corrected_teams(self, img, units, row):
         """Detector teams replaced where a troop's own badge colour says otherwise (royale.perception.teams)."""
@@ -603,6 +618,7 @@ def run_automatic(args, stop, update):
                 return super()._analyze(img, elapsed, row)
 
         telemetry.identities = lambda: detector.ident
+        telemetry.hand_bar = lambda img: recognizer.cards.find_hand(recognizer.cards.reference(img)) is not None
         analyzer = ScreenAnalysis(recognizer, neural=neural, detector=detector)
         if args.source:
             frames = offline_frames(args.source, policy.interval, args.duration, args.folder_fps)

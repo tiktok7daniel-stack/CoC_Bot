@@ -166,6 +166,26 @@ class MatchLoopTest(unittest.TestCase):
         m.stop()
         self.assertFalse(player.enabled)
 
+    def test_a_moment_without_the_battle_hud_is_not_the_end_of_the_battle(self):
+        # 6.9.88: "Elixir bar is full!" hid the HUD for ~0.8 s in a recorded match; that is not a battle end.
+        phone = FakePhone(battle_looks=6)
+        real = phone.in_battle
+        hidden = {"looks": 0}
+
+        def blinking(rgb):
+            if phone.screen == "battle" and phone.looks == 3 and hidden["looks"] < 2:
+                hidden["looks"] += 1
+                return False
+            return real(rgb)
+
+        phone.in_battle = blinking
+        m, *_ = loop(phone, matches=1)
+        m.run()
+        self.assertEqual(hidden["looks"], 2)
+        self.assertEqual(m.done, 1)
+        self.assertEqual(phone.screen, "result")            # counted when the battle really ended, not at the blink
+        self.assertEqual([s for s, _ in phone.taps], ["lobby", "menu", "camp"])   # nothing tapped mid-battle
+
     def test_battle_that_never_ends_stops(self):
         phone = FakePhone(battle_looks=10 ** 9)
         m, *_ = loop(phone)
