@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from clashai import battle, neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
-from royale.perception.unit_health import full_health
+from royale.perception.unit_health import PAINT_PIXELS, bar_paint, enemy_fill, full_health, seat, seated, seated_bars, unmarked
 from royale.perception.towers import SUPPORT, FallenTowers
 from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
@@ -100,6 +100,37 @@ class LevelHud(KataHud):
 
 
 ART_AGREEMENT = 0.70
+
+
+def unit_kind(name):
+    """CR-Bot's card kind of a detected unit: troop, building, spell or None (no card)."""
+    from cr_bot.domain.card_metadata import CARD_METADATA
+    from clashai.neural import UNIT_ALIASES
+
+    name = {"the-log": "log"}.get(name, name)
+    return (CARD_METADATA.get(UNIT_ALIASES.get(name, name)) or {}).get("kind")
+
+
+def arena_units(units, shape):
+    """6.9.86: the units the policy can be given -> (kept, [[name, track, why]]). CR-Bot's policy never saw a spell as
+    a unit (its simulator leaves spells out of the units it shows: simulator/soa.py), so a detected Arrows or Log is
+    left out instead of asking it for a health bar; a detection whose feet are over a tile beyond the arena is screen
+    furniture (a sign beside the timer read as a Heal Spirit for 51 s of one recording)."""
+    from clashai.tiles import PHONE
+
+    h, w = shape[:2]
+    kept, excluded = [], []
+    for unit in units:
+        x1, y1, x2, y2 = unit.box
+        column = ((x1 + x2) / 2 / w - PHONE.x0) / PHONE.tw
+        row = (y2 / h - PHONE.y0) / PHONE.th
+        if unit_kind(unit.name) == "spell":
+            excluded.append([unit.name, unit.track_id, "spell"])
+        elif not (-1 <= column <= 19 and -1 <= row <= 33):
+            excluded.append([unit.name, unit.track_id, "off_arena"])
+        else:
+            kept.append(unit)
+    return kept, excluded
 
 
 class FarmerRecognition(HogRecognition):
@@ -239,6 +270,7 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.clock = ReviewedScreenCountdown()
         self.pending_opening = None
         self.farmer_health = {}
+        self.marked = set()               # tracks once seen with a bar over them
         self.fallen = FallenTowers()
         self.king_health = KingHealth()
         self.now = None
@@ -309,6 +341,10 @@ class FarmerTelemetry(AutomaticTelemetry):
             telemetry, tracker = super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
             # The meter check answers with a numpy bool and the policy gate asks `is True`.
             telemetry["elixir_bar_verified"] = bool(telemetry["elixir_bar_verified"])
+            if "visible_units" in telemetry:
+                telemetry["visible_units"], excluded = arena_units(telemetry["visible_units"], img.shape)
+                if excluded:
+                    row["farmer_excluded_units"] = excluded
             return telemetry, tracker
         except ValueError:
             self._confirm_opening(elapsed, units, hud_boxes, row)
@@ -353,30 +389,51 @@ class FarmerTelemetry(AutomaticTelemetry):
                    public_history_status=self.history_status)
 
     def _health(self, frame, units, hud):
-        measured = super()._health(frame, units, hud)
-        from cr_bot.vision.units import pair_score
+        """6.9.86: a troop reads only the bar drawn in its own seat (royale.perception.unit_health.seated_bars; the
+        released pairing reached 120 px aside and 220 px up and gave 44 + 54 troops of two recordings another troop's
+        bar), then the badge rule, then a troop never seen with a bar and with none over its head now is unhurt: the
+        game draws a troop's bar from its first damage on (our troops show nothing before it, checked on whole tracks)."""
+        from cr_bot.vision.health import estimate_health
 
-        bars = [box for box in hud if box["class_name"] == "bar" and box["confidence"] >= .75]
-        for unit in units:
-            track = unit["track_id"]
-            key = str(track)
-            if track is None or key in measured or unit["confidence"] < .75:
+        bars = [box for box in hud if box["class_name"] == "bar"
+                and box["x2"] - box["x1"] >= 6 and box["y2"] - box["y1"] >= 9]
+        measured = {}
+        for key, bar in seated_bars(units, bars).items():
+            # Enemy fill in this phone's pink-red first (unit_health.ENEMY_FILL); CR-Bot's reader for ours and for a
+            # bar flashing white on a hit.
+            fill = enemy_fill(frame, bar) if bar["team"] == "enemy" else 0.0
+            if fill > 0:
+                measured[key] = fill
                 continue
-            candidates = [bar for bar in bars if pair_score(unit, bar) is not None]
-            if len(candidates) != 1:
+            try:
+                estimate_health(frame, [bar])
+            except cv2.error:
                 continue
-            bar, = candidates
-            if sum(pair_score(item, bar) is not None for item in units) != 1:
-                continue
-            box = tuple(unit[k] for k in ("x1", "y1", "x2", "y2"))
-            rgb = frame[..., ::-1]
-            fraction = bar_fraction(rgb, box, theirs=unit["team"] == "enemy")
-            if fraction is not None and 0 < fraction < 1:
-                measured[key] = fraction
-                self.farmer_health[key] = fraction
+            if bar["estimated_hp"] > 0:
+                measured[key] = bar["estimated_hp"]
+            elif bar["confidence"] >= .75:
+                unit = next(unit for unit in units if str(unit["track_id"]) == key)
+                box = tuple(unit[k] for k in ("x1", "y1", "x2", "y2"))
+                fraction = bar_fraction(frame[..., ::-1], box, theirs=unit["team"] == "enemy")
+                if fraction is not None and 0 < fraction < 1:
+                    measured[key] = fraction
+                    self.farmer_health[key] = fraction
         full = full_health(frame, units, hud, measured)
         self.farmer_health.update(full)
-        return {**measured, **full}
+        unhurt = {}
+        for unit in units:
+            key = str(unit["track_id"])
+            if unit["track_id"] is None:
+                continue
+            # Its own bar marks a troop for good; a bar anywhere over its head only holds it back this frame.
+            if ((key in measured and measured[key] < 1) or any(seated(unit, bar) for bar in bars)
+                    or bar_paint(frame, unit, seat) >= PAINT_PIXELS):
+                self.marked.add(key)
+            elif (key not in measured and key not in full and key not in self.marked and unit["confidence"] >= .75
+                  and unit_kind(unit["class_name"]) == "troop" and unmarked(frame, unit, hud)):
+                unhurt[key] = 1.0
+        self.farmer_health.update({key: "unmarked" for key in unhurt})
+        return {**measured, **full, **unhurt}
 
 
 def run_automatic(args, stop, update):
