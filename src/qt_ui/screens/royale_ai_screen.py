@@ -23,7 +23,7 @@ from ..theme import TOKENS, ui_font
 from ..widgets import GlassCard, IconButton, label
 from .. import icons
 from ..components.royale_model_manager import RoyaleModelManager
-from .base import Screen
+from .base import Screen, scroll
 from .royale_live_screen import decision_projection
 
 
@@ -464,6 +464,14 @@ class RoyaleAiScreen(Screen):
 
     def __init__(self, ctx):
         super().__init__(ctx)
+        # 6.9.86: the page scrolls when it needs more height than the window has. Unscrolled, a maximised laptop
+        # window squeezed the picture row up over the model card, hiding Advanced (vision source, Dry run).
+        body = QWidget()
+        inner = QVBoxLayout(body)
+        inner.setContentsMargins(0, 0, 0, 0)
+        inner.setSpacing(self.root.spacing())
+        self.root.addWidget(scroll(body))
+        self.root = inner
         top = QHBoxLayout()
         pop = IconButton("expand", "rl_popout", kind="go", size=14)
         pop.clicked.connect(self.pop_out)
