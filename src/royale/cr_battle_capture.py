@@ -23,6 +23,7 @@ from royale.health import bar_fraction
 from royale.perception.clocks import guard_clock_claims
 from royale.perception.history import PlayAges, SwarmCount, withdraw_plays
 from royale.perception.card_forms import CardForms
+from royale.perception.card_recognition import CardReader
 from royale.perception.identity import SpawnIdentity
 from royale.perception.king_hp import KingHealth, read_king_hp
 from royale.perception.teams import TeamMarks, marker_colour
@@ -210,6 +211,8 @@ class FarmerRecognition(HogRecognition):
         self.greyed = GreyedHand()
         self.preview = NextPreview()
         self.forms = CardForms()
+        self.cards = CardReader(self.forms)
+        self._reading_frame = self.reading = None
         self._form_frame, self._form_slot = None, 0
 
     def read(self, img):
@@ -222,7 +225,36 @@ class FarmerRecognition(HogRecognition):
             slots = super().read(img)
         finally:
             self._form_frame = None
-        return self._art_agreed(img, self.greyed.read(tiles, slots))
+        return self._card_reader(img, self._art_agreed(img, self.greyed.read(tiles, slots)))
+
+    def card_reading(self, img):
+        """The shared card reader's reading of this frame (royale.perception.card_recognition), once per frame."""
+        from clashai.neural import DECK
+
+        if img is not self._reading_frame:
+            self.reading, self._reading_frame = self.cards.read(img, DECK), img
+        return self.reading
+
+    def _card_reader(self, img, slots):
+        """6.9.88: the shared card reader fills the hand slots CR-Bot's classifier left unread (measured on the
+        labelled LDPlayer frames: the gold-framed Log, Hog Rider and the Ice Golem, 44 of 283 cards, 0 wrong) and
+        overrules nothing by itself: where both read a card and disagree the slot is not read at all. An evolved
+        form stays unsupported (CR-Bot's policy knows base forms only)."""
+        reading = self.card_reading(img)
+        if not reading.present:
+            return slots
+        out = list(slots)
+        for i, (slot, card) in enumerate(zip(slots, reading.slots)):
+            if not card.read:
+                continue
+            if card.form == "evolved":
+                if slot.card is not None:
+                    out[i] = replace(slot, card=None, status="unsupported_form")
+            elif slot.card is None and slot.status == "unknown_card":
+                out[i] = replace(slot, card=card.card, status="recognized_card_reader")
+            elif slot.card is not None and slot.card != card.card:
+                out[i] = replace(slot, card=None, status="card_reader_conflict")
+        return out
 
     def _art_agreed(self, img, slots):
         """6.9.85: a deck card our classifier names below its 0.95 bar (at least ART_AGREEMENT) is read when its art
@@ -260,6 +292,15 @@ class FarmerRecognition(HogRecognition):
         from cr_bot.domain.rois import ROIS
 
         accepted, unsupported = super().next_card_state(img)
+        if not unsupported:
+            # 6.9.88: the shared card reader (royale.perception.card_recognition); measured on the labelled LDPlayer
+            # frames 73/73 next cards, 0 wrong (CR-Bot's next classifier: 66/71). A disagreement reads nothing.
+            card = self.card_reading(img).next
+            if card is not None and card.read:
+                if accepted is None:
+                    return card.card, False
+                if accepted != card.card:
+                    return None, False
         # Classify a second time only while the preview is doubted or this card still lacks references.
         if unsupported or (accepted and len(self.preview.references.get(accepted, ())) >= REFERENCES):
             return accepted, unsupported
