@@ -253,10 +253,15 @@ class CRForgeCards:
         from royale.brain import cards_db
         from royale.deck_catalog import EXTRA_CARD_IDS
         ids = {v.get("id") or EXTRA_CARD_IDS.get(_card_key(c)): c for c, v in cards_db().items()}
-        self.row, unit_cards = {}, {}
+        self.row, unit_cards, brought = {}, {}, {}
+        self.number = {}                               # every card row -> the game's card id
         for table in ("spells_characters", "spells_buildings", "spells_other"):
             data = json.loads((Path(tables) / f"{table}.json").read_text(encoding="utf-8"))
             for name, row in data["rows"].items():
+                number = self.number[name] = data["id"] * 1_000_000 + row["index"]
+                for key in ("SummonCharacter", "SummonCharacterSecond", "Projectile", "AreaEffectObject"):
+                    if row["columns"].get(key):
+                        brought.setdefault(row["columns"][key], []).append((row["columns"].get("ManaCost") or 99, number))
                 card = ids.get(data["id"] * 1_000_000 + row["index"])
                 if card is None:
                     continue
@@ -268,6 +273,7 @@ class CRForgeCards:
         # A unit several cards bring (a Skeleton) goes by the cheapest of them.
         self.unit = {unit: min(cards)[1] for unit, cards in unit_cards.items()}
         self.card = {name: card for card, name in self.row.items()}
+        self.source = {thing: min(numbers)[1] for thing, numbers in brought.items()}
 
 
 class CRForgeBattle(Battle):
@@ -382,6 +388,67 @@ class CRForgeBattle(Battle):
         elixir = (s.field(obs, "elixir") - s.field(obs, "elixir_reserved")) / scale
         return SeatView(seconds, max(0.0, elixir), s.field(obs, "enemy_elixir") / scale, tuple(hand), tuple(units),
                         towers("own"), towers("enemy"), legal, tiles)
+
+    def seat_state(self, seat):
+        """What one seat is shown, in the game's own ids and units, for a policy that reads more than a SeatView.
+
+        All of it is CRForge's seat observation; the enemy's deck, hand and elixir are not in it.
+        """
+        self._mine()
+        s, obs, mask, names = self.s, self.obs[seat], self.masks[seat], self.v.vocabulary
+        cells, scale, number = s.cols * s.rows, s.scales["elixir_scale"], self._cards.number
+
+        def card(row):
+            return number.get(names[row]) if row >= 0 else None
+
+        def group(*fields):
+            return list(zip(*(s.field(obs, f).tolist() for f in fields)))
+        hand = []
+        for slot, (row, cost) in enumerate(group("hand_card", "hand_cost")):
+            if row >= 0:
+                grid = mask[1 + slot * cells:1 + (slot + 1) * cells].astype(bool).reshape(s.rows, s.cols)
+                hand.append({"slot": slot, "id": card(row), "cost": cost,
+                             "tiles": ["".join("1" if c else "0" for c in line) for line in grid.tolist()]})
+        entities, tower_ids, targets, awake = [], [], {}, {}
+        kinds, columns = {v: k for k, v in s.kinds.items()}, s.entity
+        for line in s.entities(obs).tolist():
+            e = {f: line[i] for f, i in columns.items()}
+            kind = kinds.get(e["kind"])
+            if kind == "tower":
+                place = "king" if e["flags"] & s.flags["king"] else "left" if e["x"] < s.width_units / 2 else "right"
+                tower_ids.append([e["id"], e["side"], place])
+                awake[f"{e['side']}/{place}"] = bool(e["flags"] & s.flags["awake"])
+                if e["target"] != s.no_target:
+                    targets[f"{e['side']}/{place}"] = e["target"]
+            elif kind and e["row"] >= 0:
+                name = names[e["row"]]
+                buffs = [[self.v.buff_names[e[f"buff_{b}"]], e[f"buff_ms_{b}"]] for b in range(s.buff_slots)
+                         if e[f"buff_{b}"] >= 0]
+                aimed = kind == "projectile" and (e["aim_x"], e["aim_y"]) != (-1, -1)
+                entities.append({"row": name, "kind": kind, "card": self._cards.source.get(name) or number.get(name),
+                                 "building": bool(e["flags"] & s.flags["building"]), "buffs": buffs,
+                                 "aim": [e["aim_x"], e["aim_y"]] if aimed else None,
+                                 **{k: e[k] for k in ("id", "side", "x", "y", "dx", "dy", "hp", "max_hp", "shield",
+                                                      "target", "deploy_ms")}})
+        seen, plays = s.field(obs, "enemy_play_count"), []
+        for i, (row, cast, ticks, flags) in enumerate(group("enemy_play_card", "enemy_play_cast", "enemy_play_ticks",
+                                                            "enemy_play_flags")):
+            if row >= 0 and flags & s.play_flags["card_shown"]:
+                plays.append({"number": seen - i, "card": card(row), "cast": card(cast), "ticks": ticks,
+                              "mirror": bool(flags & s.play_flags["mirror"])})
+        return {
+            "seat": seat, "tick": s.field(obs, "tick"), "elixir": s.field(obs, "elixir") / scale,
+            "reserved": s.field(obs, "elixir_reserved") / scale, "full_bar_ms": s.field(obs, "full_bar_ms"),
+            "overtime": bool(s.field(obs, "overtime")),
+            "crowns": [s.field(obs, "crowns"), s.field(obs, "crowns_enemy")], "hand": hand,
+            "deck": [card(c) for c in s.field(obs, "deck")], "queue": [card(c) for c in s.field(obs, "queue") if c >= 0],
+            "enemy_seen": [c for c in map(card, s.field(obs, "enemy_seen")) if c], "enemy_plays": plays[::-1],
+            "towers": [{w: [s.field(obs, f"{side}_{w}_hp"), s.field(obs, f"{side}_{w}_max_hp")]
+                        for w in ("king", "left", "right")} for side in ("own", "enemy")],
+            "tower_ids": tower_ids, "tower_targets": targets, "tower_awake": awake, "entities": entities,
+            "entity_overflow": s.field(obs, "entity_overflow"),
+            "pending": [{"card": card(c), "x": x, "y": y, "ticks": n} for c, x, y, n in
+                        group("pending_card", "pending_x", "pending_y", "pending_ticks") if c >= 0]}
 
     def step(self, plays, ticks=DECISION):
         if self.done:
@@ -545,26 +612,30 @@ def play(policies, decks, seed, *, engine, stop=None, decision_ms=None, on_frame
     rngs = [random.Random(f"{seed}/{seat}") for seat in (0, 1)]
     if bind:
         bind(fight)
+    policies = [p.begin(fight, seat) if hasattr(p, "begin") else p for seat, p in enumerate(policies)]
+    # A policy may ask to decide more often than the engine's usual.
+    periods = [getattr(p, "period", None) or fight.DECISION for p in policies]
     if on_frame:
         on_frame(fight)
     while not fight.done:
         if stop is not None and stop():
             return None
-        acts = []
+        acts = [None, None]
         for seat in (0, 1):
+            if fight.tick % periods[seat]:
+                continue
             t = time.perf_counter()
             view = fight.view(seat)
-            act = policies[seat](view, rngs[seat])
-            acts.append(act)
+            act = acts[seat] = policies[seat](view, rngs[seat])
             if decision_ms is not None:
                 decision_ms[seat].append((time.perf_counter() - t) * 1000)
             if act is not None and on_play:
                 card = next(c.card for c in view.hand if c.slot == act.slot)
                 on_play(fight, seat, act, card, getattr(policies[seat], "confidence", None))
         if not on_frame:
-            fight.step(acts, fight.DECISION)
+            fight.step(acts, min(periods))
             continue
-        for frame in range(fight.DECISION // fight.FRAME):
+        for frame in range(min(periods) // fight.FRAME):
             if fight.done or (stop is not None and stop()):
                 break
             fight.step(acts if not frame else (None, None), fight.FRAME)

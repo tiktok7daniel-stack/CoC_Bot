@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 
 from royale import simulation as S
+from royale.firstlight_sim import FIRST_TICK, FirstLight, FirstLightSeat
 
 HOME = Path.home() / ".CoC_Bot/royale_ai/sim"
 ROOT = Path(__file__).resolve().parents[2]
@@ -127,8 +128,15 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
     on_frame / on_play follow the first battle.
     """
     Battle = S.BATTLES[engine]
-    runs = [[fight, policies, [[], []], random.Random(seed)] for fight, (policies, _, seed)
+    runs = [[fight, list(policies), [[], []], random.Random(seed)] for fight, (policies, _, seed)
             in zip(Battle.many([(pair, seed) for _, pair, seed in jobs]), jobs)]
+    for fight, players, _, _ in runs:
+        if fight is not None:
+            players[:] = [p.begin(fight, seat) if hasattr(p, "begin") else p for seat, p in enumerate(players)]
+
+    def period(p):
+        return getattr(p, "period", None) or Battle.DECISION
+    step, now = min([Battle.DECISION, *(period(p) for r in runs for p in r[1])]), -1
     if on_frame and runs and runs[0][0]:
         on_frame(runs[0][0])
     while True:
@@ -137,14 +145,28 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
             return [(r[0] if r[0] is not None and r[0].fault is None else None, r[2]) for r in runs]
         if stop():
             return None
-        asked, acts = {}, {id(r): [None, None] for r in live}
+        now += 1
+        asked, others, acts = {}, {}, {id(r): [None, None] for r in live}
         for r in live:
             for seat in (0, 1):
+                player = r[1][seat]
+                if now * step % period(player):
+                    continue
                 view = r[0].view(seat)
-                if isinstance(r[1][seat], TorchBoard):
-                    asked.setdefault(id(r[1][seat]), (r[1][seat], []))[1].append((r, seat, view))
+                if isinstance(player, TorchBoard):
+                    asked.setdefault(id(player), (player, []))[1].append((r, seat, view))
+                elif isinstance(player, FirstLightSeat):
+                    others.setdefault(id(player.owner), (player.owner, []))[1].append((r, seat, view))
                 else:
-                    acts[id(r)][seat] = r[1][seat](view, r[3])
+                    acts[id(r)][seat] = player(view, r[3])
+        for owner, rows in others.values():
+            done = owner.act([(r[1][seat], view) for r, seat, view in rows], owner.sample and not greedy)
+            for (r, seat, view), act in zip(rows, done):
+                acts[id(r)][seat] = act
+                if r[0].tick >= FIRST_TICK:
+                    r[2][seat].append((r[1][seat].id, balance(view)))
+                if act is not None and on_play and r is runs[0]:
+                    on_play(r[0], seat, act, next(c.card for c in view.hand if c.slot == act.slot), None)
         for net, rows in asked.values():
             for (r, seat, view), (act, record) in zip(rows, net.act([v for _, _, v in rows], greedy)):
                 acts[id(r)][seat] = act
@@ -154,9 +176,9 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                             round(record["p"], 3))
         fights, plays = [r[0] for r in live], [acts[id(r)] for r in live]
         if on_frame is None or live[0] is not runs[0]:
-            Battle.step_many(fights, plays, Battle.DECISION)
+            Battle.step_many(fights, plays, step)
             continue
-        for frame in range(Battle.DECISION // Battle.FRAME):
+        for frame in range(step // Battle.FRAME):
             if stop():
                 break
             Battle.step_many(fights, plays if not frame else [(None, None)] * len(fights), Battle.FRAME)
@@ -182,6 +204,8 @@ def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False, batch=4
             return None
         # A result is read now: the next batch plays in these battles' place.
         done += [None if f is None else (f.winner(),) for f, _ in part]
+        for p in {id(p): p for p in (candidate, opponent) if isinstance(p, FirstLight)}.values():
+            p.forget()
     won = [None if d is None else "draws" if d[0] is None else "wins" if d[0] == s else "losses"
            for d, s in zip(done, seats)]
     out = {k: won.count(k) for k in ("wins", "losses", "draws")}
@@ -192,14 +216,22 @@ def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False, batch=4
 
 
 class Trainer:
-    def __init__(self, run, engine, deck, opponents, *, start=START, home=HOME, battles=16, device=None, seed=0,
-                 lr=1e-4):
-        import torch
-        self.torch, self.engine, self.deck, self.opponents = torch, engine, list(deck), dict(opponents)
+    model, file = "board", "weights.npz"
+
+    def __init__(self, run, engine, deck, opponents, *, start=None, home=HOME, battles=16, seed=0, rival=None, **more):
+        self.engine, self.deck, self.opponents, self.rival = engine, list(deck), dict(opponents), rival
         self.dir, self.battles, self.seed = Path(home) / run, battles, seed
-        torch.manual_seed(seed)
-        self.rng = random.Random(seed)
-        self.parent = Path(start)
+        self.rng, self.iteration = random.Random(seed), 0
+        if hasattr(rival, "check_deck"):
+            for cards in self.opponents.values():
+                rival.check_deck(cards)
+        self.prepare(start, **more)
+
+    def prepare(self, start, device=None, lr=1e-4):
+        import torch
+        self.torch = torch
+        torch.manual_seed(self.seed)
+        self.parent = start = Path(start or START)
         self.policy, self.start = TorchBoard(start, device), TorchBoard(start, device)
         for cards in (self.deck, *self.opponents.values()):
             self.policy.check_deck(cards)
@@ -208,21 +240,28 @@ class Trainer:
         torch.nn.init.zeros_(self.critic.play.bias)
         self.optimizer = torch.optim.AdamW([*self.policy.net.parameters(), *self.critic.parameters()], lr=lr,
                                            weight_decay=0.0)
-        self.iteration = 0
+
+    def exploring(self, on):
+        self.policy.net.eval()
 
     def collect(self, **watch):
-        """-> (records with their advantage and return, battle statistics) or None when stopped."""
+        """-> (what there is to learn from, battle statistics) or None when stopped."""
         jobs, learns = [], []
         for n in range(self.battles):
             name, theirs = self.rng.choice(sorted(self.opponents.items()))
-            against_start = n % 3 == 2
+            against = n % 3 == 2                          # the rest are against itself
             seat = self.rng.randrange(2)
-            players, pair = (self.policy, self.start if against_start else self.policy), (self.deck, theirs)
+            players, pair = (self.policy, (self.rival or self.start) if against else self.policy), (self.deck, theirs)
             step = 1 if seat == 0 else -1
             jobs.append((players[::step], pair[::step], TRAIN_SEEDS + self.rng.randrange(10 ** 9)))
-            learns.append(((seat,) if against_start else (0, 1), seat))
-        self.policy.net.eval()
-        done = lockstep(jobs, self.engine, **watch)
+            learns.append(((seat,) if against else (0, 1), seat))
+        self.exploring(True)
+        try:
+            done = lockstep(jobs, self.engine, **watch)
+        finally:
+            self.exploring(False)
+            if isinstance(self.rival, FirstLight):
+                self.rival.forget()
         if done is None:
             return None
         data, stats = [], {"battles": 0, "faults": 0, "wins": 0, "losses": 0, "draws": 0, "return": 0.0}
@@ -332,17 +371,69 @@ class Trainer:
     def checkpoint(self, stats, evaluation=None):
         folder = self.dir / f"{self.iteration:05d}"
         folder.mkdir(parents=True, exist_ok=False)
-        self.policy.save(folder / "weights.npz")
-        manifest = {"schema": "sim-checkpoint/1", "model": "board", "view": S.SCHEMA, "engine": self.engine,
-                    "data_version": S.data_version(self.engine),
+        self.policy.save(folder / self.file)
+        manifest = {"schema": "sim-checkpoint/1", "model": self.model, "file": self.file, "view": S.SCHEMA,
+                    "engine": self.engine, "data_version": S.data_version(self.engine),
                     "licence": next(r["licence"] for r in S.status() if r["key"] == self.engine),
                     "iteration": self.iteration, "deck": self.deck, "opponents": self.opponents, "seed": self.seed,
+                    "against": self.rival.name if self.rival else None,
                     "started_from": str(self.parent), "started_from_sha256": sha256(self.parent),
-                    "sha256": sha256(folder / "weights.npz"), "stats": stats, "evaluation": evaluation,
+                    "sha256": sha256(folder / self.file), "stats": stats, "evaluation": evaluation,
                     "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
         temporary = folder / "manifest.tmp"
         temporary.write_text(json.dumps(manifest, indent=1), encoding="utf-8")
         os.replace(temporary, folder / "manifest.json")
+        return folder
+
+
+class FirstLightTrainer(Trainer):
+    """A FirstLight model learning on CRForge, by FirstLight's own PPO, in the model's own process.
+
+    Its rewards are like FirstLight's: the battle's result, and a little for the towers on the way.
+    """
+
+    file, shaping, keep = "policy.pt", 0.05, 2
+
+    def prepare(self, start, key):
+        from royale import firstlight_sim
+        if self.engine != "crforge":
+            raise ValueError("FirstLight models train on CRForge only")
+        self.model = key
+        self.policy, self.start = firstlight_sim.policy(key, start), firstlight_sim.policy(key, start)
+        self.parent = self.policy.weights
+        for cards in (self.deck, *self.opponents.values()):     # it plays both sides of the battles against itself
+            self.policy.check_deck(cards)
+
+    def exploring(self, on):
+        self.policy.sample = on
+        if not on:
+            self.start.forget()
+
+    def _advantages(self, trajectories, data, stats):
+        self.rewards = {}
+        for steps, last, final in trajectories:
+            if not steps:
+                continue
+            after = [b for _, b in steps[1:]] + [last]
+            row = [self.shaping * (b - a) for (_, a), b in zip(steps, after)]
+            row[-1] += final
+            self.rewards[steps[0][0]] = row
+            data.extend(row)
+            stats["return"] += sum(row) / len(trajectories)
+
+    def update(self, data):
+        stats = self.policy.ask({"op": "learn", "rewards": self.rewards})["stats"]
+        return {k: round(v, 5) if isinstance(v, float) else v for k, v in stats.items()}
+
+    def checkpoint(self, stats, evaluation=None):
+        folder = super().checkpoint(stats, evaluation)
+        # Each is 16 MB or more: one that was never measured goes when newer ones are there.
+        names = sorted(p.parent for p in self.dir.glob("*/manifest.json"))
+        unmeasured = [p for p in names if not json.loads((p / "manifest.json").read_text("utf-8"))["evaluation"]]
+        for old in unmeasured[:-self.keep]:
+            for name in (self.file, "manifest.json"):
+                (old / name).unlink()
+            old.rmdir()
         return folder
 
 
@@ -352,8 +443,9 @@ def checkpoints(home=HOME):
     for path in Path(home).glob("*/*/manifest.json"):
         try:
             row = json.loads(path.read_text(encoding="utf-8"))
-            if row["schema"] == "sim-checkpoint/1" and sha256(path.with_name("weights.npz")) == row["sha256"]:
-                out.append({**row, "path": str(path.with_name("weights.npz")),
+            weights = path.with_name(row.get("file", "weights.npz"))
+            if row["schema"] == "sim-checkpoint/1" and sha256(weights) == row["sha256"]:
+                out.append({**row, "path": str(weights),
                             "name": f"{path.parent.parent.name}/{path.parent.name}"})
         except (OSError, ValueError, KeyError):
             continue

@@ -51,6 +51,29 @@ class SimulationScreenTest(unittest.TestCase):
         self.assertIn("no tables", self.screen.status.text())
         self.assertEqual(self.screen.engine.value(), "crforge")
 
+    def test_firstlight_is_offered_on_crforge_only(self):
+        row = {"key": "general", "name": "FirstLight General", "why": ""}
+        with patch("royale.firstlight_sim.available", return_value=[row, {**row, "key": "il", "why": "missing"}]):
+            for engine_key, offered in (("cpp", False), ("crforge", True)):
+                self.screen.engine.set_value(engine_key)
+                for combo in (self.screen.model, self.screen.opponent):
+                    self.assertEqual(combo.findData("general|") >= 0, offered)
+                    self.assertLess(combo.findData("il|"), 0)
+
+    def test_training_uses_the_chosen_model_and_opponent(self):
+        row = {"key": "general", "name": "FirstLight General", "why": ""}
+        with patch("royale.firstlight_sim.available", return_value=[row]):
+            self.screen.load()
+        self.screen.model.set_value("general|")
+        self.screen.opponent.set_value("random|")
+        with patch.object(self.screen, "start") as start:
+            self.screen.train()
+        args = start.call_args.args[0]
+        self.assertEqual(args[args.index("--policy") + 1], "general")
+        self.assertEqual(args[args.index("--opponent") + 1], "random")
+        from royale import sim_session
+        sim_session.parse(args)
+
     def test_the_arena_is_empty_until_something_is_simulated(self):
         self.assertIsNone(self.screen.arena.state)
         self.assertFalse(self.screen.arena.grab().isNull())

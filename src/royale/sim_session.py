@@ -21,7 +21,7 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path[0] = str(Path(__file__).resolve().parents[1])
 
-from royale import simulation as S  # noqa: E402
+from royale import firstlight_sim, simulation as S  # noqa: E402
 
 REPLAYS = Path.home() / ".CoC_Bot/royale_ai/sim_replays"
 KEEP_REPLAYS = 200
@@ -106,6 +106,10 @@ class Recorded:
         self.todo = {a[0]: S.Play(*a[2:5]) for a in actions if a[1] == seat}
         self.fight = None
 
+    @property
+    def period(self):
+        return self.fight.FRAME                           # whoever played it may have decided this often
+
     def __call__(self, view, rng):
         return self.todo.get(self.fight.tick)
 
@@ -137,6 +141,8 @@ def load_replay(path):
 
 
 def policy(name, checkpoint=None):
+    if name in firstlight_sim.RELEASED:
+        return firstlight_sim.policy(name, checkpoint)
     if name != "board":
         return S.policy(name)
     from royale.sim_train import START, TorchBoard
@@ -146,7 +152,12 @@ def policy(name, checkpoint=None):
 class Session:
     def __init__(self, control, send, replays=None):
         self.control, self.send, self.replays = control, send, replays
-        self._shown = None
+        self._shown, self.open = None, []
+
+    def close(self):
+        for p in self.open:
+            if hasattr(p, "close"):
+                p.close()
 
     def frame(self, fight):
         state = S.spectate(fight)
@@ -177,6 +188,10 @@ class Session:
 
     def watch(self, args, decks):
         players = policy(args.policy, args.policy_checkpoint), policy(args.opponent, args.opponent_checkpoint)
+        self.open += players
+        for p, deck in zip(players, decks):
+            if isinstance(p, firstlight_sim.FirstLight):
+                p.check_deck(deck)
         names, score = [p.name for p in players], [0, 0, 0]
         for n in range(args.battles):
             if self.control.stopped():
@@ -214,13 +229,21 @@ class Session:
         from royale import sim_train
         known = S.decks()
         opponents = {n: known[n] for n in args.opponents} if args.opponents else {args.opponent_deck: decks[1]}
-        trainer = sim_train.Trainer(args.run, args.engine, decks[0], opponents, battles=args.battles,
-                                    start=args.policy_checkpoint or sim_train.START, home=args.home or sim_train.HOME,
-                                    seed=args.seed)
+        rival = None
+        if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
+            rival = policy(args.opponent, args.opponent_checkpoint)
+            self.open.append(rival)
+        common = {"battles": args.battles, "start": args.policy_checkpoint, "home": args.home or sim_train.HOME,
+                  "seed": args.seed, "rival": rival}
+        if args.policy == "board":
+            trainer = sim_train.Trainer(args.run, args.engine, decks[0], opponents, **common)
+        else:
+            trainer = sim_train.FirstLightTrainer(args.run, args.engine, decks[0], opponents, key=args.policy, **common)
+        self.open += [trainer.policy, trainer.start]
         if trainer.dir.exists():
             raise ValueError(f"A training run named {args.run} already exists.")
         self.send({"event": "training", "run": args.run, "engine": args.engine, "device": trainer.policy.device,
-                   "parent": str(trainer.parent)})
+                   "model": args.policy, "against": rival.name if rival else None, "parent": str(trainer.parent)})
         names = ["training", "training"]
         while trainer.iteration < args.iterations and not self.control.stopped():
             self._shown, watch = None, {"stop": self.control.stopped}
@@ -252,12 +275,16 @@ def parse(argv=None):
         p.add_argument("--seed", type=int, default=0)
         p.add_argument("--headless", action="store_true")
     for side in ("policy", "opponent"):
-        w.add_argument(f"--{side}", choices=("board", "random", "wait"), default="board")
-    w.add_argument("--opponent-checkpoint")
+        w.add_argument(f"--{side}", choices=("board", "random", "wait", *firstlight_sim.RELEASED), default="board")
+    t.add_argument("--policy", choices=("board", *firstlight_sim.RELEASED), default="board", help="the one that learns")
+    t.add_argument("--opponent", choices=("board", "random", "wait", *firstlight_sim.RELEASED),
+                   help="plays a third of the battles against it (without: the one it started as)")
+    for p in (w, t):
+        p.add_argument("--opponent-checkpoint")
     w.add_argument("--battles", type=int, default=1)
     t.add_argument("--run", required=True)
     t.add_argument("--opponents", nargs="*")
-    t.add_argument("--battles", type=int, default=16)
+    t.add_argument("--battles", type=int)
     t.add_argument("--iterations", type=int, default=100000)
     t.add_argument("--evaluate-every", type=int, default=10)
     t.add_argument("--evaluate-seeds", type=int, default=10)
@@ -268,6 +295,8 @@ def parse(argv=None):
     args = parser.parse_args(argv)
     if args.job == "train" and (not args.run.replace("-", "").replace("_", "").isalnum()):
         parser.error("a run's name holds letters, digits, - and _ only")
+    if args.job == "train" and args.battles is None:
+        args.battles = 16 if args.policy == "board" else 8
     if args.job == "train" and min(args.battles, args.iterations, args.evaluate_every, args.evaluate_seeds) < 1:
         parser.error("these numbers start at 1")
     return args
@@ -289,6 +318,8 @@ def run(args, control, send, replays=None):
         send({"event": "error", "kind": type(error).__name__, "text": str(error)})
         send({"event": "end", "ok": False})
         return 1
+    finally:
+        session.close()
     send({"event": "end", "ok": True})
     return 0
 

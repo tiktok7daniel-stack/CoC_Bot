@@ -199,7 +199,7 @@ class RoyaleSimulationScreen(Screen):
         hold.setLayout(body)
         v.addWidget(hold, 1)
         self.speed.currentIndexChanged.connect(lambda _i: self.command("speed", value=self.speed.value()))
-        self.engine.currentIndexChanged.connect(lambda _i: self.refresh())
+        self.engine.currentIndexChanged.connect(lambda _i: self.load(fresh=not self._loaded))
         on_lang(self.refresh)
 
     @staticmethod
@@ -216,17 +216,23 @@ class RoyaleSimulationScreen(Screen):
         if not self.running():
             self.load()
 
-    def load(self):
+    def load(self, fresh=True):
         """The decks, and every network the simulator can play with."""
-        from royale import simulation, sim_train
+        from royale import firstlight_sim, simulation, sim_train
         decks = [(n, n) for n in simulation.decks()]
         for combo in (self.deck, self.opponent_deck):
             self._fill(combo, decks)
         base = [("board|", "sim_model_board")]
+        crforge = self.engine.value() == "crforge"        # FirstLight's models play on CRForge only
+        if crforge:
+            base += [(f"{m['key']}|", m["name"]) for m in firstlight_sim.available() if not m["why"]]
         for path in sorted((Path.home() / ".CoC_Bot/models").glob("royale_board_*.npz")):
             base.append((f"board|{path}", path.stem))
-        found = sim_train.checkpoints()
-        base += [(f"board|{c['path']}", f"{c['name']} · {c['engine']}") for c in found[:50]]
+        if fresh:
+            self._found = sim_train.checkpoints()
+        found = self._found
+        base += [(f"{c['model']}|{c['path']}", f"{c['name']} · {c['model']} · {c['engine']}") for c in found[:50]
+                 if crforge or c["model"] == "board"]
         self._fill(self.model, base)
         self._fill(self.opponent, base + [("random|", "sim_model_random"), ("wait|", "sim_model_wait")])
         lines = []
@@ -290,11 +296,13 @@ class RoyaleSimulationScreen(Screen):
         self.start(args + (["--headless"] if self.view.value() else []))
 
     def train(self):
-        path = self.model.value().split("|", 1)[1]
+        (kind, path), (kind2, path2) = (c.value().split("|", 1) for c in (self.model, self.opponent))
         args = ["train", "--engine", self.engine.value(), "--run", time.strftime("run-%Y%m%d-%H%M%S"),
-                "--deck", self.deck.value(), "--opponent-deck", self.opponent_deck.value()]
-        if path:
-            args += ["--policy-checkpoint", path]
+                "--deck", self.deck.value(), "--opponent-deck", self.opponent_deck.value(), "--policy", kind, "--opponent", kind2,
+                "--seed", str(int(time.time()) % 1_000_000)]
+        for flag, value in (("--policy-checkpoint", path), ("--opponent-checkpoint", path2)):
+            if value:
+                args += [flag, value]
         self.start(args + (["--headless"] if self.view.value() else []))
 
     def choose_replay(self):
