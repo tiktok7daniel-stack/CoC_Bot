@@ -60,7 +60,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
             worker.readAllStandardOutput.return_value = b'{"status":"Native Brain finished"}\n'
             manager = SimpleNamespace(pending=b"", stopping=True, phone_feed=True, native_feed=False,
                                       worker=worker, status=status, player=SimpleNamespace(enabled=False),
-                                      live=ModelLive())
+                                      live=ModelLive(), session_log=None)
             RoyaleModelManager.read_events(manager)
             self.assertEqual(status.text(), "Stopping analysis…")
 
