@@ -129,7 +129,8 @@ class LiveStartTests(unittest.TestCase):
             manager.device.currentText.return_value = "GPU"
             with patch("gui_server.emu_setup.account_copy",
                        return_value=({"emulator": "mumu"}, "manager.exe", {"index": "1"})), patch.object(
-                           ui, "analysis_command", return_value=("python", ["worker"])) as command:
+                           ui, "analysis_command", return_value=("python", ["worker"])) as command, patch(
+                           "royale.session_log.SessionLog"):        # 6.9.87: no session folder in the user's home
                 try:
                     ui.RoyaleModelManager.run(manager)
                     self.assertTrue(command.call_args.kwargs["phone_feed"])

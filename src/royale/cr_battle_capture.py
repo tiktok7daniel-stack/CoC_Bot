@@ -433,7 +433,10 @@ class FarmerTelemetry(AutomaticTelemetry):
             if withdrawn:
                 row["farmer_withdrawn_plays"] = [[play.card, play.track_id] for play in withdrawn]
         self.farmer_health = {}
-        if self.opening_ocr is not None and self.history_status == "match_opening_not_observed" and row.get("offline"):
+        # 6.9.87: also live. Until the opening is confirmed nothing can be played, so the OCR's time costs no play;
+        # live LDPlayer Training Camp (2026-12-06) showed only disputed clocks from 2:59 to 2:52 without it, so the
+        # opening was never confirmed and CR-Bot never played.
+        if self.opening_ocr is not None and self.history_status == "match_opening_not_observed":
             self.clock.sample = img, self.opening_ocr
         self.clock.corroborated = None
         try:
