@@ -6,6 +6,7 @@ Defaults come from configs.py, so an untouched account behaves exactly as before
 The bot re-reads the file at the start of every cycle, so changes saved in the GUI
 apply without restarting the bot.
 """
+import time
 import sys, json, copy, os
 from pathlib import Path
 
@@ -274,7 +275,15 @@ def _write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     with open(tmp, "w", encoding="utf-8") as f: json.dump(data, f, indent=2, ensure_ascii=False)
-    os.replace(tmp, path)
+    for attempt in range(20):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError:             # Windows: another of the app's processes is reading it this moment
+            if attempt == 19:
+                tmp.unlink(missing_ok=True)
+                raise
+            time.sleep(0.05)
 
 def _safe_id(id):
     return "".join(c for c in str(id) if c.isalnum() or c in "-_") or "main"

@@ -122,6 +122,37 @@ class StartFlowTest(unittest.TestCase):
         self.assertIn("not verified", m.reason)
 
 
+def real(*rows):
+    return [(t, x - .05, y - .01, x + .05, y + .01, .9) for t, x, y in rows]
+
+
+class RealScreensTest(unittest.TestCase):
+    """The words the app's own reader gave for LDPlayer screens recorded on 2026-12-06."""
+    QUESTION = real(("Pass Royale", .6, .18), ("Do you want to start a training match?", .5, .47),
+                    ("Note: You don't get rewards From the Training Camp.", .5, .51), ("No", .31, .57),
+                    ("OK", .69, .57), ("Catch Up", .5, .66), ("Battle", .5, .76), ("Battle", .5, .97))
+    RESULT = real(("WinNeR!", .5, .1), ("Trainer Cheddar II", .5, .27), ("Royal TraineRs", .5, .31), ("VS", .5, .37),
+                  ("DANIEL BS", .5, .57), ("OK", .5, .91))
+
+    def step(self, words, mode="training"):
+        taps = []
+        m, *_ = loop(FakePhone(), mode=mode)
+        m.tap_point = taps.append
+        return m._navigate(words, 720, 1280, None), taps
+
+    def test_the_training_question_is_answered_not_taken_for_the_lobby(self):
+        did, taps = self.step(self.QUESTION)
+        self.assertEqual(did, "battle asked")
+        self.assertAlmostEqual(taps[0][0], .69)
+        did, taps = self.step(self.QUESTION, "ladder")
+        self.assertAlmostEqual(taps[0][0], .31)
+
+    def test_a_result_against_a_trainer_is_not_the_training_camp(self):
+        did, taps = self.step(self.RESULT)
+        self.assertEqual(did, "ok")
+        self.assertAlmostEqual(taps[0][1], .91)
+
+
 class DialogTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

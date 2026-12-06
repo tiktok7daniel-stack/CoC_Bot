@@ -9,20 +9,22 @@ from ..widgets.controls import IconButton, label
 class MatchDialog(QDialog):
     """`choice`: None while open, {"mode": "training" | "ladder", "matches"} after Start, False after Cancel."""
 
-    def __init__(self, model, deck, matches=1, battle=True, verified=True, parent=None):
+    def __init__(self, model, deck, matches=1, battle=True, verified=True, dry=False, parent=None):
         super().__init__(parent, Qt.Dialog)
         self.choice = None
-        self.setWindowTitle(tr("md_title"))
+        self.setWindowTitle(tr("md_title" if verified else "md_title_plain"))
         self.setObjectName("matchDialog")
         self.setStyleSheet("#matchDialog { background: #0E0C12; }")
         self.setMinimumWidth(460)
         v = QVBoxLayout(self)
         v.setContentsMargins(18, 16, 18, 14)
         v.setSpacing(10)
-        v.addWidget(label(key="md_title", role="h2"))
+        v.addWidget(label(key="md_title" if verified else "md_title_plain", role="h2"))
         ready = label(tr("md_ready").format(model=model, deck=deck) if verified else f"{model} · {deck}", "sub", wrap=True)
         ready.setTextFormat(Qt.PlainText)
         v.addWidget(ready)
+        if dry:
+            v.addWidget(label(key="md_dry", role="sub", wrap=True))
         self.training = QRadioButton(tr("md_training"))
         self.battle = QRadioButton(tr("md_battle"))
         self.risk = QCheckBox(tr("md_risk_ok"))

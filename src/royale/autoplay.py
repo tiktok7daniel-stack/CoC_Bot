@@ -239,7 +239,7 @@ class MatchLoop:
             button = find_word(words, "copy", "use deck", y_min=0.3)
             if not button and copied:
                 button = find_word(words, "ok", "confirm", "yes", y_min=0.3)
-            if button and risky(words):
+            if button and risky(words, top=0.25):       # the lobby's Pass Royale banner may show above it
                 self._refuse()
                 return False
             if button:
@@ -288,7 +288,7 @@ class MatchLoop:
             if find_word(words, "battle", y_min=0.55, y_max=0.92) and not risky(words, top=0.3, bottom=0.7):
                 self._press(tab_button("cards", rgb.shape[1], rgb.shape[0], viewport), "the Cards tab")
                 continue
-            if risky(words):
+            if risky(words, top=0.25):
                 self._refuse()
                 return False
             ok = find_word(words, "ok", "continue", "close", y_min=0.5)
@@ -442,6 +442,19 @@ class MatchLoop:
         if find_word(words, "cancel", y_min=0.3):           # matchmaking: wait (never Cancel)
             self._say("search", "looking for an opponent")
             return "battle asked"
+        if any("training match" in text.lower() for text, *_ in words):     # "Do you want to start a training match?"
+            # the lobby's Battle button shows behind it, so it is recognised before the lobby
+            answer = find_word(words, *(("ok", "yes") if self.mode == "training" else ("no",)), y_min=0.4, y_max=0.8)
+            if answer is None or risky(words, top=0.3, bottom=0.7):
+                return None
+            self._say("camp", "Training Camp · its question")
+            self._press(answer, "OK" if self.mode == "training" else "No")
+            return "battle asked" if self.mode == "training" else "menu"
+        over = find_word(words, "ok", y_min=0.5) if any("winner" in text.lower() for text, *_ in words) else None
+        if over and not risky(words):                       # before the menus: the opponent's name says "Trainer"
+            self._say("result", "result · OK")
+            self._press(over, "OK")
+            return "ok"
         if find_word(words, "choose") and find_word(words, "reward", "rewards"):
             self._say("result", "a reward to choose · the first one")
             self._press((0.3, 0.5), "the first reward")

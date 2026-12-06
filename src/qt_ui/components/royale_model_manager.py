@@ -965,7 +965,9 @@ class RoyaleModelManager(GlassCard):
             return
         from .match_dialog import MatchDialog
         self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
-                                                  self.auto_matches.value(), parent=self.window())
+                                                  self.auto_matches.value(), parent=self.window(),
+                                                  verified=bool(self.autoplay.verified),
+                                                  dry=self.player.dry_run)
         dialog.finished.connect(self._match_answered)
         dialog.open()
         dialog.raise_()                       # the emulator may be in front
