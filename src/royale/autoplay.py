@@ -444,7 +444,8 @@ class MatchLoop:
             return "battle asked"
         if any("training match" in text.lower() for text, *_ in words):     # "Do you want to start a training match?"
             # the lobby's Battle button shows behind it, so it is recognised before the lobby
-            answer = find_word(words, *(("ok", "yes") if self.mode == "training" else ("no",)), y_min=0.4, y_max=0.8)
+            buttons = [row for row in words if len(row[0].strip()) <= 3]            # not the "Note:" above "No"
+            answer = find_word(buttons, *(("ok", "yes") if self.mode == "training" else ("no",)), y_min=0.4, y_max=0.8)
             if answer is None or risky(words, top=0.3, bottom=0.7):
                 return None
             self._say("camp", "Training Camp · its question")
