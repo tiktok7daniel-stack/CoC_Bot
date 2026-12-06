@@ -239,6 +239,9 @@ def default_app_settings():
         "intro": True,               # 3D animated intro at startup
         "auto_update": False,
         "royale_model_selection": {},
+        # CR-Bot Live: the checkboxes were not kept (keys without a default are dropped on load); Dry run starts on
+        "royale_crbot_dry_run": True,
+        "royale_crbot_plays": False,
         "ask_plan": True,            # ask "what do you want to do today?" once a day when the game is open        # download new versions by itself, then only ask to restart
         "profiles": {},              # account -> {"name": display name} (pictures: ~/.CoC_Bot/avatars)
         "learn_repo": "",            # "owner/name" of the (private) GitHub repo Claude learns from
