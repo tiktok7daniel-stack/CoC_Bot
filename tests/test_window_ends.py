@@ -19,7 +19,7 @@ class WindowEndsTest(unittest.TestCase):
             app = SimpleNamespace(server_port=1, window_proc=window, stop=Mock())
             args = SimpleNamespace(id=None, ids=None)
             with patch.object(gui, "init_gui", return_value=pipe), patch.object(gui, "get_gui", return_value=app), \
-                    patch.object(gui, "start_log") as log, patch.object(launch, "DISABLE_DEVICE_SLEEP", False):
+                    patch.object(gui, "start_log") as log, patch.object(launch, "DISABLE_DEVICE_SLEEP", False, create=True):
                 launch.gui_launch(args)
             return app, log
 
