@@ -32,6 +32,8 @@ DECK_LIMIT = 20.0           # s for the game's copy-deck window
 FIRST_FRAME_LIMIT = 150.0   # s for the emulator + game to show a first picture
 READY_LIMIT = 120.0         # s for the model to analyse its first frames (6.9.87)
 BATTLE_LIMIT = 6 * 60.0     # s a battle may last (3 min + overtime + margin)
+RESULT_WAIT_S = 8.0         # s the last battle's result screen is read before the loop ends (nothing is tapped)
+MAX_GAME_RESTARTS = 2       # 6.9.88: game restarts in a row (no battle between) before the loop gives up
 BATTLE_END_S = 2.0          # s without the battle HUD before a battle counts as over (6.9.88: a HUD message can
                             # hide it for a moment; the end screen stays for many seconds)
 STEP = 0.8                  # s between two looks at the screen when navigating
@@ -110,6 +112,17 @@ def model_deck_link(cards):
     return deck_link(picked) if len(picked) == 8 and all(picked) else None
 
 
+def battle_result(words):
+    """6.9.88: "win" / "loss" from the result screen's words, None when they do not say. The game writes "Winner!"
+    over the winner's banner: the opponent's at the top, the player's in the middle (a lost Training Camp match,
+    LDPlayer 2026-12-06: "WINNeR!" at height 0.10, the player's name at 0.57). The win layout is inferred (no win recorded
+    yet); a draw shows no Winner and stays None."""
+    winners = [(y0 + y1) / 2 for text, _x0, y0, _x1, y1, *_ in words if "winner" in text.lower()]
+    if len(winners) != 1:
+        return None
+    return "loss" if winners[0] < 0.4 else "win" if winners[0] < 0.8 else None
+
+
 def read_words(rgb):
     """[(text, x0, y0, x1, y1, conf)] frame fractions: PaddleOCR (the bot's reader), else utils.ocr_boxes."""
     import cv2
@@ -136,9 +149,12 @@ class MatchLoop:
 
     def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
                  report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep,
-                 mode="training", deck_link=None, open_link=None, ready=lambda: True):
+                 mode="training", deck_link=None, open_link=None, ready=lambda: True, restart_game=None):
         self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
         self.ready = ready
+        self.restart_game = restart_game
+        self.restarts = 0                   # game restarts in a row
+        self.results = []                   # one record per finished battle: battle, seconds, result
         self.player, self.matches, self.dry, self.report, self.mark = battle_player, matches, dry, report, mark
         self.clock, self.sleep = clock, sleep
         if mode not in ("training", "ladder"):
@@ -217,7 +233,7 @@ class MatchLoop:
         return copied
 
     def run(self):
-        unknown_since = away_since = None
+        unknown_since = away_since = finish_t = None
         battle_t = asked_t = None
         try:
             start = self.clock()
@@ -260,15 +276,28 @@ class MatchLoop:
                     self.sleep(0.5)                            # the HUD gone for a moment: not yet the end
                     continue
                 if battle_t is not None:                       # the battle just ended
+                    self.results.append({"battle": self.done + 1, "seconds": round(away_since - battle_t, 1),
+                                         "result": None})
                     battle_t = away_since = None
+                    self.restarts = 0
                     self.player.enabled = False
                     self.done += 1
                     self._say("result", "battle over")
                     if self.done >= self.matches:
                         self.reason = f"done · {self.done} battles"
+                        finish_t = now
+                if self.results and self.results[-1]["result"] is None:
+                    self.results[-1]["result"] = battle_result(words)
+                if finish_t is not None:                       # the last battle: only its result is still read
+                    if self.results[-1]["result"] is not None or now - finish_t > RESULT_WAIT_S:
                         break
+                    self.sleep(STEP)
+                    continue
                 limit = MATCHMAKING_LIMIT if self.mode == "ladder" else BATTLE_START_LIMIT
                 if asked_t is not None and now - asked_t > limit:
+                    if self._recover("no battle started after the battle button"):
+                        asked_t = unknown_since = None
+                        continue
                     self.stop("no battle started after the battle button")
                     break
                 step = self._navigate(words, rgb.shape[1], rgb.shape[0], viewport)
@@ -279,13 +308,41 @@ class MatchLoop:
                 elif unknown_since is None:
                     unknown_since = now
                 elif now - unknown_since > UNKNOWN_LIMIT:
+                    if self._recover("an unknown screen"):
+                        unknown_since = None
+                        continue
                     self.stop("an unknown screen: open the lobby (Battle tab) and press Start again")
                     break
                 self.sleep(STEP * (3 if self.dry() else 1))
         finally:
             self.player.enabled = False
             self.state = "stopped"
-            self.report(f"{self.done}/{self.matches} · {self.reason or 'stopped'}")
+            stats = self.stats()
+            self.report(f"{self.done}/{self.matches} · {self.reason or 'stopped'} · W {stats['wins']} / L "
+                        f"{stats['losses']}")
+
+    def stats(self):
+        """The session so far: battles, wins, losses, unknown results, game restarts."""
+        counts = {"win": 0, "loss": 0, None: 0}
+        for record in self.results:
+            counts[record["result"]] += 1
+        return {"battles": len(self.results), "wins": counts["win"], "losses": counts["loss"],
+                "unknown": counts[None], "restarts": self.restarts}
+
+    def _recover(self, why):
+        """Bounded recovery: the game is closed and opened again, at most MAX_GAME_RESTARTS times in a row (never in a
+        dry run, never without a device that can do it). -> True when the game was restarted."""
+        if self.restart_game is None or self.dry() or self.restarts >= MAX_GAME_RESTARTS:
+            return False
+        self.restarts += 1
+        self.player.enabled = False
+        self.report(f"{self.done}/{self.matches} · {why} · restarting the game ({self.restarts}/{MAX_GAME_RESTARTS})")
+        try:
+            self.restart_game()
+        except (OSError, RuntimeError, ValueError) as error:
+            self.stop(f"{why}; the game could not be restarted: {error}"[:200])
+            return False
+        return True
 
     def _refuse(self):
         self.stop("a popup with gems / buy / offer words: not touched")

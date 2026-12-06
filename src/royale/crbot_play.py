@@ -169,6 +169,12 @@ class AdbTaps:
         from royale.game import ACT
         self._call("am", "start", "-n", ACT, timeout=10)
 
+    def restart_game(self):
+        """6.9.88: close the game and open it again (the session's bounded recovery from a screen it cannot leave)."""
+        from royale.game import ACT
+        self._call("am", "force-stop", ACT.split("/")[0], timeout=10)
+        self._call("am", "start", "-n", ACT, timeout=10)
+
     def tap(self, point):
         """One tap at a frame fraction (menus: Training Camp, OK)."""
         w, h = self.display_size()

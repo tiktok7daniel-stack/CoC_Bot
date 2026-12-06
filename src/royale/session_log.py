@@ -5,6 +5,7 @@ each) and what became of every proposal at the play gate (PLAYED / DRY / SKIP an
   ~/.CoC_Bot/royale_sessions/<YYYYMMDD-HHMMSS>/session.json   model, deck, device, start / end
                                               events.jsonl   worker events as the app received them
                                               plays.jsonl    {"t", "frame", "result", "text"} per gate answer
+                                              results.jsonl  one line per finished battle (6.9.88)
 Only the latest KEEP sessions stay. Logging never stops a session: a write that fails is dropped.
 """
 import json
@@ -64,6 +65,10 @@ class SessionLog:
         record = {"t": round(self.clock(), 3), "frame": event.get("frame"), "result": str(text).split(" ", 1)[0],
                   "text": str(text)}
         self._append("plays.jsonl", json.dumps(record, ensure_ascii=False))
+
+    def result(self, record):
+        """One finished battle: {"battle", "seconds", "result": "win" / "loss" / None, "stats": {...}}."""
+        self._append("results.jsonl", json.dumps({"t": round(self.clock(), 3), **record}, ensure_ascii=False))
 
     def close(self):
         if self.folder is None:

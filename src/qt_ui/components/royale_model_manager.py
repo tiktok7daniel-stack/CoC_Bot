@@ -977,7 +977,9 @@ class RoyaleModelManager(GlassCard):
                                   mode=self.auto_mode.value(),
                                   deck_link=model_deck_link(self.deck.currentData() or self.engine.value().cards),
                                   open_link=getattr(device, "open_link", None),
-                                  ready=lambda: self._analysing)
+                                  ready=lambda: self._analysing,
+                                  restart_game=getattr(device, "restart_game", None))
+        self._results_logged = 0
         self._latest_frame = None
         self.autoplay.start()
         self.refresh_controls()
@@ -999,9 +1001,23 @@ class RoyaleModelManager(GlassCard):
                 self._launch_loop()
         if self._auto_text:
             self.auto_status.setText(self._auto_text)
+        self._log_results()
         if self.autoplay is None or not self.autoplay.running:
             self._auto_timer.stop()
             self.refresh_controls()
+
+    def _log_results(self):
+        """6.9.88: every finished battle (and its result, when the result screen said it) into the session log."""
+        loop = self.autoplay
+        if loop is None or self.session_log is None:
+            return
+        done = getattr(self, "_results_logged", 0)
+        for record in list(loop.results)[done:]:
+            if record["result"] is None and loop.running and record is loop.results[-1]:
+                break                                   # its result screen may still be read
+            self.session_log.result({**record, "stats": loop.stats()})
+            done += 1
+        self._results_logged = done
 
     def stop_autoplay(self):
         if self._auto_pending:                       # still preparing the device: the loop never starts

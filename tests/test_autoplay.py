@@ -193,6 +193,72 @@ class MatchLoopTest(unittest.TestCase):
         self.assertIn("did not end", m.reason)
 
 
+class SessionResultsAndRecoveryTest(unittest.TestCase):
+    """6.9.88: one result per battle, session statistics, bounded game restarts."""
+
+    def test_result_words_of_a_real_loss_screen(self):
+        # read_words on the LDPlayer Training Camp loss screen (2026-12-06 15:50:13): Winner over the trainer's banner.
+        loss = [("WINNeR!", 0.32, 0.09, 0.42, 0.11, 0.9), ("Trainer", 0.24, 0.26, 0.34, 0.28, 0.9),
+                ("DANIEL", 0.32, 0.56, 0.42, 0.58, 0.9)]
+        self.assertEqual(autoplay.battle_result(loss), "loss")
+        self.assertEqual(autoplay.battle_result([w("Winner!", 0.5, 0.52)]), "win")
+        self.assertIsNone(autoplay.battle_result([w("OK", 0.5, 0.9)]))                    # no Winner: not a result
+        self.assertIsNone(autoplay.battle_result([w("Winner!", 0.5, 0.1), w("Winner!", 0.5, 0.5)]))
+
+    def test_every_battle_gets_its_result_and_the_session_counts_them(self):
+        global RESULT
+        saved = RESULT
+        RESULT = [w("Winner!", 0.5, 0.1), w("OK", 0.5, 0.9)]
+        try:
+            phone = FakePhone()
+            m, _player, seen, _marks = loop(phone, matches=2)
+            m.run()
+        finally:
+            RESULT = saved
+        self.assertEqual([r["result"] for r in m.results], ["loss", "loss"])     # the last one read before the end
+        self.assertEqual(m.stats(), {"battles": 2, "wins": 0, "losses": 2, "unknown": 0, "restarts": 0})
+        self.assertIn("W 0 / L 2", [s for s in seen if isinstance(s, str)][-1])           # the final status line
+
+    def stuck_phone(self, recover_after):
+        phone = FakePhone(battle_looks=2)
+        phone.screen = "unknown"
+        phone.restarts = 0
+
+        def restart():
+            phone.restarts += 1
+            if phone.restarts >= recover_after:
+                phone.screen = "lobby"
+
+        return phone, restart
+
+    def test_a_screen_it_cannot_leave_restarts_the_game_and_the_session_goes_on(self):
+        phone, restart = self.stuck_phone(recover_after=1)
+        m, *_ = loop(phone, matches=1, restart_game=restart)
+        m.run()
+        self.assertEqual(phone.restarts, 1)
+        self.assertEqual(m.done, 1)
+        self.assertEqual(m.stats()["restarts"], 0)          # counted in a row: a battle since resets it
+
+    def test_restarts_are_bounded(self):
+        phone, restart = self.stuck_phone(recover_after=99)
+        m, *_ = loop(phone, matches=1, restart_game=restart)
+        m.run()
+        self.assertEqual(phone.restarts, autoplay.MAX_GAME_RESTARTS)
+        self.assertEqual(m.done, 0)
+        self.assertIn("unknown screen", m.reason)
+        self.assertEqual([t for t in phone.taps], [])        # never a random tap on the unknown screen
+
+    def test_no_restart_in_a_dry_run_or_without_a_device_that_can(self):
+        phone, restart = self.stuck_phone(recover_after=1)
+        m, *_ = loop(phone, matches=1, dry=True, restart_game=restart)
+        m.run()
+        self.assertEqual(phone.restarts, 0)
+        phone, _ = self.stuck_phone(recover_after=1)
+        m, *_ = loop(phone, matches=1)
+        m.run()
+        self.assertIn("unknown screen", m.reason)
+
+
 class ModesAndDeckTest(unittest.TestCase):
     def test_ladder_presses_battle_and_waits_matchmaking(self):
         phone = FakePhone()

@@ -31,6 +31,14 @@ class SessionLogTest(unittest.TestCase):
         self.assertEqual((play["frame"], play["result"]), (12, "PLAYED"))
         self.assertIn("hog-rider", play["text"])
 
+    def test_each_finished_battle_is_kept_with_its_result(self):
+        log = SessionLog("CR-Bot v0.5", "Hog 2.6", "ldplayer", root=self.root, clock=lambda: 1796567000.0)
+        log.result({"battle": 1, "seconds": 181.5, "result": "loss", "stats": {"battles": 1, "losses": 1}})
+        log.result({"battle": 2, "seconds": 95.0, "result": None, "stats": {"battles": 2, "losses": 1}})
+        folder, = self.root.iterdir()
+        rows = [json.loads(line) for line in (folder / "results.jsonl").read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([(r["battle"], r["result"]) for r in rows], [(1, "loss"), (2, None)])
+
     def test_only_the_latest_sessions_are_kept(self):
         for second in range(5):
             SessionLog("m", "d", "x", root=self.root, keep=3, clock=lambda s=second: 1796567000.0 + s).close()
