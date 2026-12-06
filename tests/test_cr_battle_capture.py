@@ -41,6 +41,31 @@ class ElixirDigitTest(unittest.TestCase):
 
 
 @unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class EvolutionSlotTest(unittest.TestCase):
+    """6.9.83: a base Cannon below the evolution header (pips empty) was refused as an unsupported form."""
+
+    @classmethod
+    def setUpClass(cls):
+        import cv2
+
+        strip = cv2.imread(str(Path(__file__).parent /
+                               "fixtures/royale_cards/hand_skeletons_ice-spirit_fireball_cannon-evo-slot_8152.png"))
+        bottom = cv2.resize(strip, (1080, round(strip.shape[0] * 1080 / 368)), interpolation=cv2.INTER_CUBIC)
+        cls.frame = np.zeros((2400, 1080, 3), np.uint8)
+        cls.frame[-bottom.shape[0]:] = bottom
+        cls.recognition = capture.FarmerRecognition()
+
+    def test_the_base_cannon_in_the_evolution_slot_is_read(self):
+        slots = self.recognition.read(self.frame)
+        self.assertEqual([slot.status for slot in slots], ["recognized"] * 4)
+        self.assertEqual(slots[3].card, "cannon")
+
+    def test_explicit_evolution_labels_stay_unsupported(self):
+        self.recognition._form_frame, self.recognition._form_slot = self.frame, 4
+        self.assertTrue(self.recognition._unsupported_form("evo-cannon", None))
+
+
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
 class ElixirMeterFlagTest(unittest.TestCase):
     def read(self, flag):
         telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)

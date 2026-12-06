@@ -22,6 +22,7 @@ from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
 from royale.health import bar_fraction
 from royale.perception.clocks import guard_clock_claims
 from royale.perception.history import PlayAges, SwarmCount, withdraw_plays
+from royale.perception.card_forms import CardForms
 from royale.perception.identity import SpawnIdentity
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
@@ -104,12 +105,35 @@ class FarmerRecognition(HogRecognition):
         super().__init__()
         self.greyed = GreyedHand()
         self.preview = NextPreview()
+        self.forms = CardForms()
+        self._form_frame, self._form_slot = None, 0
 
     def read(self, img):
         from cr_bot.domain.rois import ROIS
 
         tiles = [self._scaled(img, ROIS[f"hand_card_slot_{i}"]) for i in range(1, 5)]
-        return self.greyed.read(tiles, super().read(img))
+        # HogRecognition.read checks the form of hand slots 1-4 in order.
+        self._form_frame, self._form_slot = img, 1
+        try:
+            slots = super().read(img)
+        finally:
+            self._form_frame = None
+        return self.greyed.read(tiles, slots)
+
+    def _unsupported_form(self, name, tile):
+        """6.9.83: a hand card is an evolution when its art says so (royale.perception.card_forms), not when the
+        slot only carries the purple evolution header: that header shows over the base card while its pips fill.
+        Explicit evolution or hero labels stay unsupported; cards without a known evolved art keep cr-bot's rule
+        (header AND filled pips). The next card keeps the released check (not measured)."""
+        if self._form_frame is None:
+            return super()._unsupported_form(name, tile)
+        slot, self._form_slot = self._form_slot, self._form_slot + 1
+        if not name or name.startswith("evo-") or name.endswith(("-ev1", "-evolution", "-hero")):
+            return bool(name)
+        verdict = self.forms.evolved(self._form_frame, slot, name)
+        if verdict is not None:
+            return verdict
+        return all(self.hud._is_evolved_slot(tile))
 
     def next_card_state(self, img):
         from cr_bot.domain.rois import ROIS

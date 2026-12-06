@@ -52,3 +52,13 @@ for the commit); built for Windows by .github/workflows/royale_engine.yml. Used 
 Elixir digit reader (CTC) from ClashRoyaleBuildABot's model release (https://huggingface.co/PBatch23888/clashroyale,
 file SHA-256 39b8ef9a1f0bd1ba1e2c8b4410990928c4e9bfcd85773ee6df1cc746b45b8f92), MIT License, Copyright (c) 2022
 Peter Batchelor. Run with OpenCV DNN by src/royale/perception/elixir.py.
+
+## models/card_embedder.onnx, models/card_embeddings.npz
+Card-art embedder and the reference embeddings of every card's base and evolved art, from ClashRoyaleBuildABot's
+model release (https://huggingface.co/PBatch23888/clashroyale), MIT License, Copyright (c) 2022 Peter Batchelor.
+File SHA-256: card_embedder.onnx 54e92ad95c049ac807c8739e0d794aa370b4f34ec713188ee17e185c6b8bb9e4, card_embeddings.npz 76e024955f247d96bc788cbe7541b898715b6e55d631e48f4f70d7b887088cfc. Run with OpenCV DNN by
+src/royale/perception/card_forms.py to tell an evolved hand card from its base form.
+
+## tests/fixtures/royale_cards/katacr_*.jpg
+Card crops from the KataCR Clash Royale detection dataset (https://github.com/wty-yy/Clash-Royale-Detection-Dataset),
+MIT License, Copyright (c) wty-yy. Used only by tests/test_card_forms.py.
