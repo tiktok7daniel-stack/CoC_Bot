@@ -47,3 +47,8 @@ bowler_hero.jpg: cut from the user's own deck screenshot (not in cr-api-assets y
 ## engine/ (the battle engine)
 clash_royale_env: itzik123/ClashRoyaleAi (MIT), vendored unchanged in third_party/clash_royale_env (see its README
 for the commit); built for Windows by .github/workflows/royale_engine.yml. Used by src/royale/engine.py.
+
+## models/elixir_digits.onnx
+Elixir digit reader (CTC) from ClashRoyaleBuildABot's model release (https://huggingface.co/PBatch23888/clashroyale,
+file SHA-256 39b8ef9a1f0bd1ba1e2c8b4410990928c4e9bfcd85773ee6df1cc746b45b8f92), MIT License, Copyright (c) 2022
+Peter Batchelor. Run with OpenCV DNN by src/royale/perception/elixir.py.

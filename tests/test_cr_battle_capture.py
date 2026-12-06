@@ -18,6 +18,29 @@ except ImportError:                      # pragma: no cover - the runtime exists
 
 
 @unittest.skipIf(capture is None, "local Clash-AI runtime not available")
+class ElixirDigitTest(unittest.TestCase):
+    """6.9.82: recorded frame showing 1 elixir, where cr-bot's digit read 7 and the meter alone reads below 1."""
+
+    def test_the_visible_one_bounds_the_meter(self):
+        import cv2
+        strip = cv2.imread(str(Path(__file__).parent / "fixtures/royale_elixir/elixir_1_Screenreco_1695.png"))
+        bottom = cv2.resize(strip, (1216, round(strip.shape[0] * 1216 / 368)), interpolation=cv2.INTER_CUBIC)
+        frame = np.zeros((2688, 1216, 3), np.uint8)
+        frame[-bottom.shape[0]:] = bottom
+        self.assertTrue(1.0 <= capture.visible_elixir(frame) <= 1.9)
+
+    def test_upstream_digit_checks_use_the_shared_reader(self):
+        stop = type("Stop", (), {"is_set": lambda self: True})()
+        with patch.object(capture, "verify_models", side_effect=RuntimeError("stop here")), \
+                patch.object(capture.neural_telemetry, "_visible_elixir", None), \
+                patch.object(capture.neural_telemetry, "_visible_timer", None), \
+                patch.object(capture.battle, "read_elixir", None):
+            with self.assertRaises(RuntimeError):
+                capture.run_automatic(None, stop, lambda message: None)
+            self.assertIs(capture.neural_telemetry._visible_elixir, capture.shared_elixir.read_digit_scored)
+
+
+@unittest.skipIf(capture is None, "local Clash-AI runtime not available")
 class ElixirMeterFlagTest(unittest.TestCase):
     def read(self, flag):
         telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)

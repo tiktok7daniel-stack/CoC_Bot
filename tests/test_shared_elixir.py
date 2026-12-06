@@ -1,8 +1,10 @@
+import os
 import unittest
 
+import cv2
 import numpy as np
 
-from royale.perception.elixir import METER_X, METER_Y, fill_level, reconcile
+from royale.perception.elixir import METER_X, METER_Y, fill_level, read_digit, reconcile
 
 W, H = 1216, 2688
 
@@ -36,6 +38,33 @@ class SharedElixirTest(unittest.TestCase):
         self.assertEqual(reconcile(4.6, 4), 4.6)
         self.assertEqual(reconcile(9.6, 10), 10.0)
         self.assertEqual(reconcile(3.9, None), 3.9)
+
+
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures", "royale_elixir")
+
+
+def phone_frame(strip, width=1080, height=2400):
+    """A tall phone frame whose bottom is the recorded hand bar (fixtures: bottom 80 px of a 368-wide frame)."""
+    scale = width / strip.shape[1]
+    bottom = cv2.resize(strip, (width, round(strip.shape[0] * scale)), interpolation=cv2.INTER_CUBIC)
+    frame = np.zeros((height, width, 3), np.uint8)
+    frame[-bottom.shape[0]:] = bottom
+    return frame
+
+
+class ElixirDigitTest(unittest.TestCase):
+    """Recorded frames, digit checked by eye. cr-bot's digit reader gave None (1, 9) or 7 for the 1 here."""
+
+    def test_recorded_digits(self):
+        for name in sorted(os.listdir(FIXTURES)):
+            want = int(name.split("_")[1])
+            strip = cv2.imread(os.path.join(FIXTURES, name))
+            for size in ((1080, 2400), (1216, 2688), (624, 1400)):
+                with self.subTest(name=name, size=size):
+                    self.assertEqual(read_digit(phone_frame(strip, *size)), want)
+
+    def test_no_digit_on_an_empty_bar(self):
+        self.assertIsNone(read_digit(np.zeros((2400, 1080, 3), np.uint8)))
 
 
 if __name__ == "__main__":

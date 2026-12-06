@@ -33,8 +33,7 @@ _released_timer = neural_telemetry._visible_timer
 
 def visible_elixir(img):
     """Own elixir from the meter's fill edge, kept inside the visible digit (royale.perception.elixir)."""
-    digit, _ = neural_telemetry._visible_elixir(cv2.resize(img, (1080, 2400), interpolation=cv2.INTER_LINEAR))
-    return shared_elixir.reconcile(shared_elixir.fill_level(img), digit)
+    return shared_elixir.reconcile(shared_elixir.fill_level(img), shared_elixir.read_digit(img))
 
 
 def visible_timer(frame):
@@ -310,6 +309,7 @@ class FarmerTelemetry(AutomaticTelemetry):
 
 def run_automatic(args, stop, update):
     neural_telemetry._visible_timer = visible_timer
+    neural_telemetry._visible_elixir = shared_elixir.read_digit_scored   # upstream digit checks use the same reader
     battle.read_elixir = visible_elixir
     update(f"Vision runtime ready · {verify_models()}")
     policy = CrBotPolicy(args.policy_device)
