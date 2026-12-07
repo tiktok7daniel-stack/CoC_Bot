@@ -14,10 +14,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from PySide6.QtCore import QProcess  # noqa: E402
 from PySide6.QtWidgets import QApplication  # noqa: E402
 from tracked_configs import tracked_configs  # noqa: E402
-from royale import engine, simulation as S, sim_train  # noqa: E402
+from royale import engine, sim_train  # noqa: E402
 
 
-class SimulationScreenTest(unittest.TestCase):
+class TrainingPanelTest(unittest.TestCase):
+    """The panel beside CRForge's window says what the training said, and leaves nothing running."""
+
+    DECK = ["hog_rider", "cannon", "musketeer", "skeletons", "ice_golem", "ice_spirit", "fireball", "the_log"]
+
     @classmethod
     def setUpClass(cls):
         cls.app = QApplication.instance() or QApplication([])
@@ -29,11 +33,9 @@ class SimulationScreenTest(unittest.TestCase):
         home.start()
         self.addCleanup(home.stop)
         with tracked_configs():
-            from qt_ui.components.crforge_lab import CRForgeLab
-            self.screen = CRForgeLab()
-        with patch.object(sim_train, "checkpoints", return_value=[]):
-            self.screen.load()
-        self.addCleanup(self.screen.shutdown)
+            from qt_ui.components.crforge_lab import TrainingPanel
+            self.panel = TrainingPanel()
+        self.addCleanup(self.panel.shutdown)
 
     def until(self, done, seconds=20):
         end = time.monotonic() + seconds
@@ -42,149 +44,81 @@ class SimulationScreenTest(unittest.TestCase):
             time.sleep(0.005)
         self.assertTrue(done())
 
-    def test_crforge_is_not_replaced(self):
-        blocked = [{"key": "crforge", "battles": False, "status": "bridge_only", "why": "no tables"}]
-        with patch.object(S, "status", return_value=blocked):
-            self.screen.refresh()
-        self.assertFalse(self.screen.buttons["start"].isEnabled())
-        self.assertIn("no tables", self.screen.status.text())
+    def told(self, **more):
+        p, saved, mirrored = self.panel, [], []
+        p.saved.connect(lambda: saved.append(1))
+        p.mirror.connect(mirrored.append)
+        p.on_event({"event": "training", "run": "Pekka-1", "engine": "crforge", "device": "cuda", "model": "general",
+                    "against": None, "mode": "league", "title": "Pekka-1", "deck": self.DECK, "opponents": {},
+                    "iteration": 0, "totals": {}, "parallel": 8, "parent": "C:/x/general.pt", "rounds": 4,
+                    "minutes": None, "scratch": False})
+        p.on_event({"event": "mirror", "number": 1, "command": ["java"]})
+        p.on_event({"event": "iteration", "iteration": 1, "return": .25, "battle_speed": 90.0, "seconds": 60.0,
+                    "play_seconds": 40.0, "steps_per_s": 900, "battles_per_minute": 8.0, "decisions_per_s": 70,
+                    "rival": "everlight", "file": "C:/models/Pekka-1/Pekka-1.pt", "checkpoint": "C:/sim/Pekka-1/00001",
+                    "parallel": 8, "totals": {"battles": 8, "wins": 5, "losses": 2, "draws": 1, "updates": 4,
+                                              "decisions": 5000, "seconds": 60.0},
+                    "league": {"decks": {"hog": [5, 2, 1]}, "rivals": {"everlight": [5, 2, 1]}},
+                    "evaluation": None, **more})
+        return saved, mirrored
 
-    ROW = {"key": "general", "name": "FirstLight General", "why": ""}
+    def test_everything_the_training_said_is_shown(self):
+        saved, mirrored = self.told()
+        text = self.panel.results.text()
+        for word in ("Pekka-1", "everlight", "5\u20132\u20131", "900", "8.0", "+0.250", "C:/models/Pekka-1/Pekka-1.pt"):
+            self.assertIn(word, text)
+        self.assertEqual((len(saved), [m["number"] for m in mirrored]), (1, [1]))
+        self.assertTrue(self.panel.buttons["compare"].isEnabled())
+        self.assertEqual(len(self.panel.cards.shown), 8)
 
-    def offered(self):
-        rows = [self.ROW, {**self.ROW, "key": "il", "name": "IL"}, {**self.ROW, "key": "everlight", "why": "missing"}]
-        with patch("royale.firstlight_sim.available", return_value=rows), \
-                patch.object(sim_train, "checkpoints", return_value=[]):
-            self.screen.load()
-        return self.screen
+    def test_what_was_not_measured_says_so(self):
+        from qt_ui.i18n import tr
+        self.told()
+        self.assertIn(tr("lib_v_unmeasured"), self.panel.results.text())
 
-    def started(self):
-        from royale import sim_session
-        with patch.object(self.screen, "start") as start:
-            self.screen.begin()
-        if not start.called:
-            return None
-        sim_session.parse(start.call_args.args[0])
-        return start.call_args.args[0]
-
-    def test_only_models_that_play_here_are_offered(self):
-        s = self.offered()
-        for combo in (s.model, s.rival):
-            self.assertGreaterEqual(combo.findData("general|"), 0)
-            self.assertLess(combo.findData("everlight|"), 0)
-
-    def test_a_specialist_is_trained_with_what_was_chosen(self):
-        s = self.offered()
-        s.what.set_value("frozen")
-        s.model.set_value("general|")
-        s.deck.set_value("pekka_bridge_spam")
-        s.rivals.set_values(["il|"])
-        s.decks.set_values(["hog", "miner_poison_control"])
-        s.name.setText("My Pekka 1")
-        with patch.object(sim_train, "HOME", Path(os.environ["HOME"])):
-            args = self.started()
-        at = lambda flag: args[args.index(flag) + 1]
-        self.assertEqual((args[0], at("--mode"), at("--policy"), at("--deck"), at("--title"), at("--run")),
-                         ("train", "frozen", "general", "pekka_bridge_spam", "My Pekka 1", "My-Pekka-1"))
-        n = args.index("--opponents")
-        self.assertEqual(set(args[n + 1:n + 3]), {"hog", "miner_poison_control"})
-        self.assertTrue(at("--rivals").startswith("il"))
-
-    def test_a_name_that_is_taken_is_refused(self):
-        s = self.offered()
-        s.what.set_value("self")
-        s.name.setText("same")
-        (Path(os.environ["HOME"]) / "same").mkdir()
-        with patch.object(sim_train, "HOME", Path(os.environ["HOME"])):
-            self.assertIsNone(self.started())
-
-    def test_every_job_shows_its_own_fields_in_both_languages(self):
-        from qt_ui import i18n
-        from qt_ui.components.crforge_lab import JOBS, SHOWN
-        s = self.offered()
-        for lang in ("ar", "en"):
-            table = i18n.EXTRA[lang]
-            for key in (*s.fields, *(f"job_{j}" for j in JOBS), *(f"help_{j}" for j in JOBS)):
-                self.assertIn(f"lab_{key}", table)
-            for n in range(6):
-                for end in ("", "_short", "_text"):
-                    self.assertIn(f"flh_{n}{end}", table)
-        for job in JOBS:
-            s.what.set_value(job)
-            self.assertEqual({k for k, w in s.fields.items() if not w.isHidden()}, set(SHOWN[job]))
-
-    def test_the_old_page_is_gone(self):
-        from qt_ui.components import sidebar
-        src = Path(__file__).resolve().parents[1] / "src"
-        self.assertFalse((src / "qt_ui/screens/royale_simulation_screen.py").exists())
-        self.assertNotIn('"royale_sim"', Path(sidebar.__file__).read_text(encoding="utf-8"))
-
-    def test_the_arena_is_empty_until_something_is_simulated(self):
-        self.assertIsNone(self.screen.arena.state)
-        self.assertFalse(self.screen.arena.grab().isNull())
-
-    @unittest.skipIf(engine.module() is None, "no C++ engine for this Python")
-    def test_a_real_battle_is_shown_paused_resumed_and_stopped(self):
-        s = self.screen
-        s.speed.set_value(8.0)
-        with patch.object(s, "python", return_value=sys.executable):
-            s.start(["watch", "--engine", "cpp", "--policy", "random", "--opponent", "random"])
-        self.until(lambda: s.arena.state is not None and s.arena.state["tick"] > 100 and s.log)
-        self.assertEqual(s.arena.state["engine"], "cpp")
-        self.assertFalse(s.arena.grab().isNull())
-        s.toggle_pause()
-        self.until_quiet()
-        held = s.arena.state["tick"]
-        self.until_quiet()
-        self.assertEqual(s.arena.state["tick"], held)
-        s.toggle_pause()
-        self.until(lambda: s.arena.state["tick"] > held)
-        s.stop()
-        self.until(lambda: not s.running())
-        self.assertEqual(s._error, "")
-        self.assertIsNone(s.process)
-
-    def until_quiet(self):
-        end = time.monotonic() + 0.6
-        while time.monotonic() < end:
-            self.app.processEvents()
-            time.sleep(0.01)
+    def test_comparing_measures_the_version_that_was_trained(self):
+        self.told()
+        with patch.object(self.panel, "start") as start:
+            self.panel.compare()
+        self.assertEqual(start.call_args.args[0][:3],
+                         ["compare", "--checkpoint", str(Path("C:/sim/Pekka-1/00001/policy.pt"))])
 
     @unittest.skipIf(engine.module() is None, "no C++ engine for this Python")
     def test_closing_the_app_ends_the_process(self):
-        s = self.screen
-        with patch.object(s, "python", return_value=sys.executable):
-            s.start(["watch", "--engine", "cpp", "--policy", "random", "--opponent", "random"])
-        self.until(lambda: s.arena.state is not None)
-        process = s.process
-        s.shutdown()
-        self.assertTrue(s.process is None or process.state() == QProcess.NotRunning)
+        p = self.panel
+        with patch.object(p, "python", return_value=sys.executable):
+            p.start(["watch", "--engine", "cpp", "--policy", "random", "--opponent", "random", "--battles", "1000"])
+        self.until(lambda: p.process.state() == QProcess.Running)
+        process = p.process
+        p.shutdown()
+        self.assertTrue(p.process is None or process.state() == QProcess.NotRunning)
 
     def test_the_apps_libraries_do_not_reach_the_engines_own_python(self):
         with patch.dict(os.environ, {"PYTHONPATH": "C:/other-python", "PYTHONHOME": "C:/other-home"}), \
                 patch.object(QProcess, "start"):
-            self.screen.start(["watch"])
-            environment = self.screen.process.processEnvironment()
-            self.screen.process = None
+            self.panel.start(["watch"])
+            environment = self.panel.process.processEnvironment()
+            self.panel.process = None
             self.assertFalse(environment.contains("PYTHONPATH") or environment.contains("PYTHONHOME"))
 
-    def test_a_model_of_one_deck_gets_that_deck(self):
-        rows = [{"key": "royalefish-hog", "name": "RoyaleFish", "why": ""}]
-        with patch("royale.firstlight_sim.available", return_value=rows):
-            self.screen.load()
-        self.screen.rival_deck.set_value("native")
-        self.screen.rival.set_value("royalefish-hog|")
-        self.assertEqual(self.screen.rival_deck.value(), "hog")
-
     def test_an_error_from_the_process_is_shown(self):
-        self.screen.on_event({"event": "error", "kind": "EngineUnavailable", "text": "CRForge: no tables"})
-        self.assertIn("no tables", self.screen.status.text())
+        self.panel.on_event({"event": "error", "kind": "EngineUnavailable", "text": "CRForge: no tables"})
+        self.assertIn("no tables", self.panel.status.text())
+
+    def test_the_old_page_is_gone(self):
+        from qt_ui.components import crforge_lab, sidebar
+        src = Path(__file__).resolve().parents[1] / "src"
+        self.assertFalse((src / "qt_ui/screens/royale_simulation_screen.py").exists())
+        self.assertNotIn('"royale_sim"', Path(sidebar.__file__).read_text(encoding="utf-8"))
+        self.assertFalse(hasattr(crforge_lab, "Arena"))
 
     def test_every_text_exists_in_both_languages(self):
         from qt_ui.i18n import EXTRA
         keys = [{k for k in EXTRA[lang] if k.startswith(("sim_", "eng_", "lab_", "flh_", "lib_"))} for lang in ("ar", "en")]
         self.assertEqual(*keys)
-        self.assertGreater(len(keys[0]), 30)
+        for n in range(7):
+            for end in ("", "_short", "_text"):
+                self.assertIn(f"flh_{n}{end}", keys[0])
 
 
 class SectionsTest(unittest.TestCase):
@@ -231,21 +165,54 @@ class SectionsTest(unittest.TestCase):
         self.crforge.on_event({"event": "halted", "text": "tick 5"})
         self.assertIn("tick 5", self.crforge.status.text())
 
-    def test_training_opens_in_crforge_and_waits_for_start(self):
-        self.firstlight.chosen = {"x": 1}
-        names = ("chosen:blue", "chosen:red")
-        with patch("royale.bridge.request", return_value=self.asked), \
-                patch("royale.bridge.choose_decks", return_value=names), \
-                patch.object(self.crforge.lab, "choose", return_value=True) as choose, \
-                patch.object(self.crforge.lab, "start") as start:
-            self.firstlight.train()
-        choose.assert_called_once_with("general", "", None, "", names, job="frozen")
-        self.window.show_screen.assert_called_with("royale_crforge", "lab")
+    ROW = {"event": "train", "model": "C:/general.pt", "name": "Pekka 1", "scratch": False, "rounds": 3, "minutes": None,
+           "parallel": "auto", "every": 5, "show": True,
+           "side": {"deck": [26000004, 26000036, 26000050, 26000093, 26000046, 26000042, 28000008, 28000009],
+                    "forms": [1, 1, 0, 0, 0, 0, 0, 0], "tower": 159000000}}
+
+    def test_a_training_asked_for_in_firstlight_runs_in_crforge(self):
+        from royale import sim_session
+        with tempfile.TemporaryDirectory() as folder, patch("royale.bridge.model", return_value=("general", None)), \
+                patch.object(sim_train, "HOME", Path(folder) / "a"), patch.object(sim_train, "MODELS", Path(folder) / "b"), \
+                patch("qt_ui.screens.royale_engines_screen.LOGS", Path(folder)), \
+                patch.object(self.firstlight, "tell"), patch.object(self.crforge.lab, "start") as start:
+            self.firstlight.on_event(self.ROW)
+            given = json.loads((Path(folder) / "training_setup.json").read_text(encoding="utf-8"))
+        args = sim_session.parse(start.call_args.args[0])
+        self.assertEqual((args.job, args.mode, args.run, args.policy, args.iterations, args.mirror, args.evaluate_every),
+                         ("train", "league", "Pekka-1", "general", 3, True, 5))
+        self.assertEqual(given["deck"][:2], ["pekka:evo", "battle_ram:evo"])
+        self.window.show_screen.assert_called_with("royale_crforge")
+        self.assertTrue(self.crforge.lab.show_battle.isChecked())
+
+    def test_the_window_follows_the_training_and_never_holds_it(self):
+        s = self.crforge
+        s.lab.show_battle.setChecked(True)
+        opened = []
+
+        def open_window(program, arguments):
+            s.viewer = Mock()
+            s.processes.append(s.viewer)
+            opened.append((program, arguments))
+        with patch.object(s, "open_window", side_effect=open_window):
+            s.follow({"event": "mirror", "number": 1, "command": ["java", "-x"]})
+            s.follow({"event": "mirror", "number": 2, "command": ["java", "-x"]})
+            s.viewer.write.assert_not_called()                  # it is still showing the first
+            s.follow({"event": "mirror_end", "number": 1, "checked": 9, "same": True})
+            s.viewer.write.assert_called_once_with(b"restart\n")
+        self.assertEqual(opened, [("java", ["-x"])])
+        s.processes.clear()
+
+    def test_only_one_training_at_a_time(self):
+        self.crforge.lab.process = Mock()
+        with patch.object(self.firstlight, "tell"), patch.object(self.crforge.lab, "start") as start:
+            self.firstlight.on_event(self.ROW)
         start.assert_not_called()
+        self.crforge.lab.process = None
 
     def test_a_menu_that_cannot_start_a_battle_has_no_battle_button(self):
         self.firstlight.chosen = {"x": 1}
-        for n, on in enumerate((True, True, True, False, False, False)):
+        for n, on in enumerate((True, True, True, False, False, False, False)):
             self.firstlight.on_event({"event": "page", "page": n})
             self.assertEqual(self.firstlight.buttons["battle"].isEnabled(), on)
         self.firstlight.show_help().close()

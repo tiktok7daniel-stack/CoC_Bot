@@ -17,6 +17,7 @@ ART = Path(__file__).resolve().parents[3] / "assets/royale/cards"
 class ModelLibrary(QDialog):
     play = Signal(str)                  # the model manager's key
     simulate = Signal(str)              # the same, to play in CRForge now
+    compare = Signal(str)               # the file of a version trained here
     resume = Signal(str, str)           # the same, and the training to go on with
 
     def __init__(self, entries, parent=None):
@@ -98,6 +99,7 @@ class ModelLibrary(QDialog):
             for name, icon, act in (("play", "check", lambda key=key: self.play.emit(key)),
                                     ("sim", "film", lambda key=key: self.simulate.emit(key)),
                                     ("resume", "school", lambda key=key, run=c["run"]: self.resume.emit(key, run)),
+                                    ("compare", "chart", lambda path=c["path"]: self.compare.emit(path)),
                                     ("folder", "folder", lambda path=c["path"]: self.open_folder(path))):
                 if name == "resume" and ("#" in key or not c.get("goes_on")):
                     continue

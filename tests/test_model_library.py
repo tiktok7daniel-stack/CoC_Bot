@@ -56,7 +56,7 @@ class DialogTest(unittest.TestCase):
         self.assertEqual(d.pictures, 16)                        # real card pictures, not names
         self.assertEqual(set(d.buttons), {("board", "play"), ("board", "sim"), ("general", "play"), ("general", "sim"),
                                           ("zero", "play"), *(("general@run", n) for n in
-                                                              ("play", "sim", "resume", "folder"))})
+                                                              ("play", "sim", "resume", "compare", "folder"))})
         got = []
         d.play.connect(got.append)
         d.simulate.connect(lambda key: got.append(("sim", key)))

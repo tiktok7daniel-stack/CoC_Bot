@@ -741,6 +741,14 @@ class Seats:
         self.torch.save({"optimizer": self.optimizer.state_dict() if self.optimizer else None,
                          "updates": self.updates}, path)
 
+    def scratch(self, seed):
+        """The same network with none of what it was taught."""
+        from native_runner.training.v4.policy_session import build_production_model_v4
+        self.torch.manual_seed(seed)
+        fresh = build_production_model_v4(device=self.torch.device(self.device))
+        self.model.load_state_dict(fresh.state_dict())
+        self.updates = 0
+
     def restore(self, path):
         state = self.torch.load(path, map_location=self.device, weights_only=True)
         self.updates = state["updates"]
@@ -779,6 +787,9 @@ def serve(checkpoint, sha256, device, lines, send):
             seats.save(row["path"])
             if row.get("state"):
                 seats.keep_state(row["state"])
+            send({"ok": True})
+        elif row["op"] == "scratch":
+            seats.scratch(row["seed"])
             send({"ok": True})
         elif row["op"] == "restore":
             seats.restore(row["path"])

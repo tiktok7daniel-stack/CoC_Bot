@@ -892,6 +892,7 @@ class RoyaleModelManager(GlassCard):
         dialog.play.connect(self.choose_model)
         dialog.simulate.connect(self.open_simulation)
         dialog.resume.connect(self.open_training)
+        dialog.compare.connect(self.compare)
         dialog.open()
         return dialog
 
@@ -951,8 +952,13 @@ class RoyaleModelManager(GlassCard):
     def open_training(self, key, run):
         window = self.window()
         if hasattr(window, "show_screen"):
-            window.show_screen("royale_firstlight")
             window.screens["royale_firstlight"].open_training(run=run)
+
+    def compare(self, checkpoint):
+        window = self.window()
+        if hasattr(window, "show_screen"):
+            window.show_screen("royale_crforge")
+            window.screens["royale_crforge"].compare(checkpoint)
 
     # ------------------------------------------------------------------------------------------------ auto play
     def _save_auto_mode(self):

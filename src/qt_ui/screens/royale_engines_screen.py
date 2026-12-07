@@ -10,12 +10,12 @@ import time
 from pathlib import Path
 
 from PySide6.QtCore import QProcess, QProcessEnvironment, Qt, QTimer
-from PySide6.QtWidgets import QDialog, QFileDialog, QHBoxLayout, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QDialog, QFileDialog, QHBoxLayout, QVBoxLayout, QWidget
 
-from ..components.crforge_lab import CRForgeLab, DeckRow, fill, models
+from ..components.crforge_lab import DeckRow, TrainingPanel, fill, models
 from ..components.native_dock import NativeDock, window_of
 from ..i18n import on_lang, tr
-from ..widgets import Combo, IconButton, SegTabs, Toggle, label
+from ..widgets import Combo, IconButton, Toggle, label
 from .base import Screen
 
 SRC = Path(__file__).resolve().parents[2]
@@ -143,10 +143,9 @@ class FirstLightScreen(EngineScreen):
 
     def __init__(self, ctx):
         super().__init__(ctx)
-        self.chosen, self.page = None, 0
+        self.chosen, self.page, self.state, self.select = None, 0, {}, None
         self.button("open", "play", "eng_open", self.open, "go")
         self.button("battle", "eye", "eng_battle", self.battle)
-        self.button("train", "school", "eng_train", self.train)
         self.button("help", "info", "eng_help", self.show_help)
         self.button("free", "film", "eng_free", self.toggle_free)
         self.button("close", "x", "eng_close", self.end)
@@ -156,8 +155,7 @@ class FirstLightScreen(EngineScreen):
     def refresh(self):
         super().refresh()
         self.buttons["open"].setEnabled(not self.running())
-        for name in ("battle", "train"):
-            self.buttons[name].setEnabled(self.chosen is not None and self.page < 3)
+        self.buttons["battle"].setEnabled(self.chosen is not None and self.page < 3)
         if self.running() and self.note == "eng_firstlight_open":
             self.status.setText(tr(f"flh_{self.page}_short"))
 
@@ -169,8 +167,35 @@ class FirstLightScreen(EngineScreen):
         models.write_text(json.dumps(bridge.checkpoints()), encoding="utf-8")
         replays = LOGS / "firstlight_replays.json"
         replays.write_text(json.dumps(bridge.replays()), encoding="utf-8")
-        return bridge.PYTHON, ["-u", SRC / "royale/firstlight_ui.py", "--models", models, "--replays", replays], (
-            bridge.environment())
+        self.tell(fresh=True)
+        return bridge.PYTHON, ["-u", SRC / "royale/firstlight_ui.py", "--models", models, "--replays", replays,
+                               "--training", LOGS / "firstlight_training.json"], bridge.environment()
+
+    def tell(self, status=None, fresh=False):
+        """What FirstLight's Training page offers and says."""
+        from royale import bridge
+        if fresh or not self.state:
+            self.state = bridge.training_state(self.state.get("status", ""))
+        if status is not None:
+            self.state["status"] = status
+        self.state["select"] = self.select
+        LOGS.mkdir(parents=True, exist_ok=True)
+        file = LOGS / "firstlight_training.json"
+        temporary = file.with_suffix(".tmp")
+        temporary.write_text(json.dumps(self.state), encoding="utf-8")
+        try:
+            temporary.replace(file)
+        except PermissionError:                           # it is being read: the next one gets there
+            pass
+
+    def open_training(self, run=None, model=None):
+        """FirstLight's Training page, with this training or model chosen."""
+        self.select = {"run": run, "model": model, "asked": time.time()}
+        self.ctx.window.show_screen(self.key)
+        if self.running():
+            self.tell(fresh=True)
+        else:
+            self.open()
 
     def open(self):
         from royale import bridge
@@ -194,6 +219,8 @@ class FirstLightScreen(EngineScreen):
             self.refresh()
         elif e.get("event") == "match":
             self.play(e)
+        elif e.get("event") == "train":
+            self.train(e)
         elif e.get("event") == "page":
             self.page = int(e["page"])
             self.refresh()
@@ -206,12 +233,12 @@ class FirstLightScreen(EngineScreen):
             crforge.replay(e["path"])
 
     def show_help(self):
-        """What each of FirstLight's six menus is for, here."""
+        """What each of FirstLight's menus is for, here."""
         box = QDialog(self)
         box.setWindowTitle(tr("eng_help"))
         box.setMinimumWidth(640)
         v = QVBoxLayout(box)
-        for n in range(6):
+        for n in range(7):
             v.addWidget(label(tr(f"flh_{n}"), "h3"))
             text = label(tr(f"flh_{n}_text"), wrap=True)
             text.setTextFormat(Qt.RichText)
@@ -247,23 +274,23 @@ class FirstLightScreen(EngineScreen):
         if self.chosen:
             self.play(self.chosen)
 
-    def train(self):
-        """Sets the training of a deck's specialist up with what is chosen here: the first model learns its deck."""
+    def train(self, row):
+        """Start Training on FirstLight's page: CRForge does it."""
         from royale import bridge
-        asked = self._request(self.chosen) if self.chosen else None
-        if not asked:
-            return
-        if asked["seat1"] == "human":
-            self.say("eng_train_model")
-            return
-        names = bridge.choose_decks(asked["deck1"], asked["deck0"])     # FirstLight's first side is the one at the top
-        rival = None if asked["seat0"] == "human" else asked["seat0"]
         crforge = self.ctx.window.screens["royale_crforge"]
-        if not crforge.lab.choose(asked["seat1"], asked["checkpoint1"] or "", rival, asked["checkpoint0"] or "", names,
-                                  job="frozen"):
+        if crforge.lab.running():
             self.say("eng_sim_busy")
+            self.tell("A training is running already. Stop it in the CRForge section first.")
             return
-        self.ctx.window.show_screen("royale_crforge", "lab")
+        try:
+            args = bridge.training(row, LOGS / "training_setup.json")
+        except (ValueError, KeyError, OSError) as error:
+            self.say(str(error))
+            self.tell(str(error))
+            return
+        self.tell("Starting in the CRForge section.")
+        self.ctx.window.show_screen("royale_crforge")
+        crforge.train(args, row["show"])
 
 
 class Side(QWidget):
@@ -323,37 +350,86 @@ class CRForgeScreen(EngineScreen):
             sides.addWidget(side, 1)
         now.addLayout(sides)
         self.keys = label(key="eng_keys", role="dim", wrap=True)
-        # The two pages: a battle in CRForge's own window, and training.
-        self.tabs = SegTabs([("battle", "eng_tab_battle", "swords"), ("lab", "eng_tab_lab", "school")])
-        self.lab = CRForgeLab()
-        page = QWidget()
-        inside = QVBoxLayout(page)
-        inside.setContentsMargins(0, 0, 0, 0)
-        self.root.removeItem(self.bar)
-        self.bar.setParent(None)
-        inside.addLayout(self.bar)
-        for w in (self.pick, self.now, self.keys, self.status):
-            inside.addWidget(w)
-        inside.addWidget(self.dock, 1)
-        self.stack = QStackedWidget()
-        self.stack.addWidget(page)
-        self.stack.addWidget(self.lab)
-        self.sub_pages = {"battle": page, "lab": self.lab}
-        self.root.addWidget(self.tabs)
-        self.root.addWidget(self.stack, 1)
-        self.tabs.changed.connect(self._show_sub)
-        self.tabs.select("battle")
+        self.lab = TrainingPanel()
+        self.lab.setFixedWidth(400)
+        self.lab.hide()
+        self.command = None                   # the battle of the training its window can follow
+        self.following = self.busy = self.behind = False
+        self.lab.mirror.connect(self.follow)
+        self.lab.show_battle.clicked.connect(lambda _c=False: self.show_training())
+        self.lab.changed.connect(self._training_says)
+        self.lab.saved.connect(self._training_saved)
+        for w in (self.pick, self.now, self.keys):
+            self.root.insertWidget(self.root.indexOf(self.status), w)
+        self.root.removeWidget(self.dock)
+        body = QHBoxLayout()
+        body.addWidget(self.dock, 1)
+        body.addWidget(self.lab)
+        self.root.addLayout(body, 1)
         self.refresh()
 
-    def on_sub(self, key):
-        if key == "lab" and not self.lab.running():
-            self.lab.load()
+    # ------------------------------------------------------------------ training
+    def train(self, args, show):
+        self.end()
+        self.command, self.behind = None, False
+        self.lab.show()
+        self.lab.train(args, show)
+        self.refresh()
+
+    def compare(self, checkpoint):
+        self.lab.show()
+        if self.lab.running():
+            self.say("eng_sim_busy")
+        else:
+            self.lab.compare(checkpoint)
+
+    def _firstlight(self):
+        return self.ctx.window.screens.get("royale_firstlight")
+
+    def _training_says(self, text):
+        if self._firstlight():
+            self._firstlight().tell(text)
+
+    def _training_saved(self):
+        if self._firstlight():
+            self._firstlight().tell(fresh=True)
+        if not self.lab.running():
+            if self.following:
+                self.end()
+            self.command = None
+            self.refresh()
+
+    def follow(self, e):
+        """A battle of the training began, or its window has shown one to the end."""
+        if e["event"] == "mirror":
+            self.command, self.behind = e["command"], True
+        elif e["event"] == "mirror_end":
+            self.busy = False
+        else:
+            self.say(f"{tr('lab_differs')} (tick {e['tick']})")
+        if self.behind and self.lab.show_battle.isChecked():
+            if not self.following:
+                self.show_training()
+            elif not self.busy and self.viewer is not None:
+                self.behind, self.busy = False, True
+                self.viewer.write(b"restart\n")
+
+    def show_training(self):
+        """CRForge's own window on one battle of the training, or not: the training goes on either way."""
+        if not self.lab.show_battle.isChecked():
+            self.end()
+        elif self.command and not self.running():
+            self.following = self.busy = True
+            self.behind = False
+            program, *arguments = self.command
+            self.open_window(program, arguments)
+        self.lab.refresh()
 
     def refresh(self):
         super().refresh()
         for name in ("manual", "watch", "replay"):
-            self.buttons[name].setEnabled(not self.running())
-        self.pick.setVisible(self.asked is None)
+            self.buttons[name].setEnabled(not self.running() and not self.lab.training())
+        self.pick.setVisible(self.asked is None and not self.lab.training())
         self.now.setVisible(self.asked is not None)
         if self.asked is not None:
             self.source.setText(tr("eng_from_firstlight" if self.asked.get("source") == "firstlight" else "eng_from_here"))
@@ -362,8 +438,6 @@ class CRForgeScreen(EngineScreen):
                                self.asked[f"deck{seat}"])
 
     def on_show(self):
-        if self.tabs.current == "lab":
-            self.on_sub("lab")
         if self.running():
             return
         from royale import bridge, sim_train
@@ -406,6 +480,8 @@ class CRForgeScreen(EngineScreen):
         problem = crforge_view.problem()
         if problem:
             self.say(problem)
+        elif self.lab.training():
+            self.say("eng_sim_busy")
         elif self.running():
             self.say("eng_busy")
         else:
@@ -440,7 +516,6 @@ class CRForgeScreen(EngineScreen):
 
     def replay(self, path):
         from royale import crforge_view
-        self.tabs.select("battle")
         if self._ready():
             program, *rest = crforge_view.command(["--replay", path])
             self.open_window(program, rest)
@@ -456,7 +531,6 @@ class CRForgeScreen(EngineScreen):
         """The models' process first; its "ready" opens the window. A battle asked for in FirstLight replaces an open
         one: its Start was pressed for it."""
         from royale import simulation
-        self.tabs.select("battle")
         if asked.get("source") == "firstlight" and self.running():
             self.end()
         if not self._ready():
@@ -517,7 +591,9 @@ class CRForgeScreen(EngineScreen):
         self.tries += 1
         if hwnd:
             self.dock.take(hwnd)
-            self.say("eng_crforge_open")
+            self.say("lab_watching" if self.following else "eng_crforge_open")
+            if self.following:
+                QTimer.singleShot(1500, lambda: p is self.viewer and p.write(b"speed 8\n"))
         elif self.tries < 300:
             QTimer.singleShot(200, lambda: self._find(p))
         else:
@@ -542,6 +618,10 @@ class CRForgeScreen(EngineScreen):
     def end(self):
         super().end()
         self.viewer = self.server = self.asked = None
+        if self.following:                                # closed: the training goes on unseen
+            self.lab.show_battle.setChecked(False)
+            self.lab.refresh()
+        self.following = self.busy = False
         self.refresh()
 
     def shutdown(self):

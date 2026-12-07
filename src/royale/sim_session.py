@@ -249,13 +249,19 @@ class Session:
             row = resume[1]
             policy_name, start, mode, title = row["model"], row["started_from"], row.get("mode", "mix"), row.get("title")
             deck, opponents, rivals = row["deck"], row["opponents"], row.get("rivals", [])
+            scratch, held = row.get("scratch", False), row.get("held")
             if row["model"] != "board" and not Path(start).with_name("manifest.json").is_file():
                 start = None                              # a released model, found by its name
         else:
             known = bridge.decks()
             policy_name, start, mode, title = args.policy, args.policy_checkpoint, args.mode, args.title
-            rivals = list(args.rivals or ())
-            if args.setup:
+            rivals, scratch, held = list(args.rivals or ()), args.scratch, None
+            if mode == "league":
+                from royale import league
+                deck = json.loads(args.setup.read_text(encoding="utf-8"))["deck"] if args.setup else decks[0]
+                opponents, kept = league.decks()
+                rivals, held = league.rivals(args.policy), {"model": league.held_model(args.policy), "decks": kept}
+            elif args.setup:
                 setup = json.loads(args.setup.read_text(encoding="utf-8"))
                 deck, opponents = setup["deck"], setup["opponents"]
             else:
@@ -266,20 +272,24 @@ class Session:
                 deck, opponents = decks[0], {n: known[n] for n in names}
             if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
                 rivals.append(f"{args.opponent}|{args.opponent_checkpoint or ''}")
-        rivals = [self.player(r) for r in (rivals if mode != "self" else ())]
+        # A league's first rival is the model it starts from: that one is the trainer's own.
+        base = f"{policy_name}|"
+        rivals = [self.player(r) for r in (rivals if mode != "self" else ()) if mode != "league" or r != base or start]
         common = {"battles": args.battles, "start": start, "home": home, "seed": args.seed, "rivals": rivals,
-                  "mode": mode, "title": title, "resume": resume}
+                  "mode": mode, "title": title, "resume": resume, "scratch": scratch, "held": held}
         if not resume and (Path(home) / args.run).exists():
             raise ValueError(f"A training run named {args.run} already exists.")
         if policy_name == "board":
             trainer = sim_train.Trainer(args.run, args.engine, deck, opponents, **common)
         else:
             trainer = sim_train.FirstLightTrainer(args.run, args.engine, deck, opponents, key=policy_name, **common)
-        self.open += [trainer.policy, trainer.start]
+        self.open.append(trainer)
         self.send({"event": "training", "run": args.run, "engine": args.engine, "device": trainer.policy.device,
                    "model": policy_name, "against": ", ".join(r.name for r in rivals) or None, "mode": mode,
                    "title": trainer.title, "deck": deck, "opponents": opponents, "iteration": trainer.iteration,
-                   "totals": trainer.totals, "parallel": args.battles, "parent": str(trainer.parent)})
+                   "totals": trainer.totals, "parallel": args.battles, "parent": str(trainer.parent),
+                   "rounds": args.iterations if not args.minutes else None, "minutes": args.minutes,
+                   "scratch": scratch})
         names, mirror, file = ["training", "training"], None, None
         if args.mirror:
             from royale import crforge_view
@@ -311,8 +321,12 @@ class Session:
             self.send({"event": "status", "text": "saving"})
             folder = trainer.checkpoint(stats, evaluation)
             file = sim_train.publish(folder, args.models)
+            best = evaluation and sim_train.best([c for c in sim_train.checkpoints(home) if c["run"] == args.run])
+            if best and best["iteration"] == trainer.iteration:
+                sim_train.publish(folder, args.models, "best")
             self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder),
-                       "file": str(file), "parallel": trainer.battles})
+                       "file": str(file), "parallel": trainer.battles,
+                       "league": trainer.league.record if trainer.league else None})
 
     def fit(self, trainer):
         """Fewer battles at once while the PC is short of memory."""
@@ -333,8 +347,10 @@ class Session:
         new = self.player(f"{row['model']}|{args.checkpoint}")
         old = self.player(f"{row['model']}|{start}")
         known = bridge.decks()
-        names = args.opponents or list(row["opponents"])
-        theirs = {n: row["opponents"].get(n) or known[n] for n in names}
+        held = row.get("held") or {}
+        names = args.opponents or list(held.get("decks") or row["opponents"])
+        theirs = {n: (held.get("decks") or {}).get(n) or row["opponents"].get(n) or known[n] for n in names}
+        rivals = args.rivals or ([f"{held['model']}|"] if held else [])
         rows = []
 
         def measure(label, candidate, rival, pairs):
@@ -348,7 +364,7 @@ class Session:
             return
         rows.append({"rival": old.name, "what": "original", "new": result})
         used = {r.partition("|")[0] for r in row.get("rivals", ())} | {row["model"]}
-        for given in args.rivals or ():
+        for given in rivals:
             rival = self.player(given)
             pairs = [(row["deck"], d) for d in theirs.values()]
             for d in theirs.values():
@@ -387,7 +403,8 @@ def parse(argv=None):
         p.add_argument("--opponent-checkpoint")
     w.add_argument("--battles", type=int, default=1)
     t.add_argument("--run", required=True)
-    t.add_argument("--mode", choices=("self", "frozen", "mix"), default="mix")
+    t.add_argument("--mode", choices=("self", "frozen", "mix", "league"), default="mix")
+    t.add_argument("--scratch", action="store_true", help="learns from nothing: none of the starting weights is kept")
     t.add_argument("--title", default="", help="the name its user gave the new model")
     t.add_argument("--resume", action="store_true", help="goes on with the run of this name")
     c.add_argument("--checkpoint", required=True)

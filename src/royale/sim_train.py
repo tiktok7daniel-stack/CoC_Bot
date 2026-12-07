@@ -2,7 +2,7 @@
 
 Three ways to train. "self": the network learns from both seats, playing itself. "frozen": it plays its own deck only,
 against rivals whose weights never change (without rivals, the network it started from). "mix": two battles of itself to
-one against a rival. The inputs come from royale.simulation.SeatView only, so nothing the opponent hides ever reaches the
+one against a rival. "league": like frozen, against whom royale.league chooses, older versions of itself among them. The inputs come from royale.simulation.SeatView only, so nothing the opponent hides ever reaches the
 network. The reward is the result of the battle (+1 / -1) plus the change of the tower balance.
 
 Every iteration is a checkpoint of its own under ~/.CoC_Bot/royale_ai/sim/<run>/: the weights and manifest.json, and in
@@ -16,7 +16,7 @@ import shutil
 import time
 from pathlib import Path
 
-from royale import resources, simulation as S
+from royale import league, resources, simulation as S
 from royale.firstlight_sim import FIRST_TICK, FirstLight, FirstLightSeat
 
 HOME = Path.home() / ".CoC_Bot/royale_ai/sim"
@@ -240,11 +240,11 @@ def run_name(title):
     return name.strip("-")[:60]
 
 
-def publish(folder, home=None):
+def publish(folder, home=None, inside=""):
     """The checkpoint in this folder as a file with its model's own name, and what it is beside it. -> the file"""
     row = json.loads((Path(folder) / "manifest.json").read_text(encoding="utf-8"))
     name = Path(folder).parent.name
-    out = Path(home or MODELS) / name
+    out = Path(home or MODELS) / name / inside
     out.mkdir(parents=True, exist_ok=True)
     source, file = Path(folder) / row["file"], out / f"{name}{Path(row['file']).suffix}"
     temporary = out / "new.tmp"
@@ -263,7 +263,7 @@ def published(run, home=None):
     return None
 
 
-MODES = ("self", "frozen", "mix")
+MODES = ("self", "frozen", "mix", "league")
 STATE = "state.pt"
 
 
@@ -280,16 +280,18 @@ class Trainer:
     model, file = "board", "weights.npz"
 
     def __init__(self, run, engine, deck, opponents, *, start=None, home=HOME, battles=16, seed=0, rivals=(),
-                 mode="mix", title="", resume=None, **more):
+                 mode="mix", title="", resume=None, scratch=False, held=None, **more):
         if mode not in MODES:
             raise ValueError(f"Unknown way to train: {mode}")
         self.engine, self.deck, self.opponents = engine, list(deck), dict(opponents)
         self.rivals, self.mode, self.title = list(rivals), mode, title or run
+        self.scratch, self.held = scratch, held
         self.dir, self.battles, self.seed = Path(home) / run, battles, seed
         self.rng, self.iteration = random.Random(seed), 0
         self.totals = {"battles": 0, "wins": 0, "losses": 0, "draws": 0, "faults": 0, "decisions": 0, "updates": 0,
                        "seconds": 0.0}
-        for rival in self.rivals:
+        self.league = None
+        for rival in self.rivals if mode != "league" else ():
             if hasattr(rival, "check_deck"):
                 for cards in self.opponents.values():
                     rival.check_deck(cards)
@@ -301,10 +303,39 @@ class Trainer:
             self.iteration, self.totals = row["iteration"], {**self.totals, **row.get("totals", {})}
             self.rng = random.Random(f"{seed}/{self.iteration}")
             self.go_on(folder)
+        elif scratch:
+            self.begin_again()
+        if mode == "league":
+            row = resume[1] if resume else {}
+            self.league = league.League([*self.rivals, self.start], self.opponents, row.get("league"))
+            for path in row.get("versions", ()):
+                if Path(path).is_file():
+                    self.remember(path)
+
+    def version(self, path):
+        """An older version of the one that learns, to play against."""
+        return TorchBoard(path, self.policy.device)
+
+    def remember(self, path):
+        older = self.version(path)
+        older.kind, older.older = f"{self.model}|{path}", str(path)
+        self.league.add(older)
+        for m in [m for m in self.league.members if hasattr(m, "older")][:-league.VERSIONS]:
+            if isinstance(m, FirstLight):
+                m.close()
+            self.league.members.remove(m)
+
+    def versions(self):
+        return [m.older for m in self.league.members if hasattr(m, "older")] if self.league else []
+
+    def close(self):
+        for m in (self.policy, self.start, *(self.league.members if self.league else self.rivals)):
+            if isinstance(m, FirstLight):
+                m.close()
 
     def plays_both(self):
         """Whether it is ever made to play the rivals' decks too."""
-        return self.mode != "frozen" or not self.rivals
+        return self.mode != "league" and (self.mode != "frozen" or not self.rivals)
 
     def prepare(self, start, device=None, lr=1e-4):
         import torch
@@ -317,6 +348,13 @@ class Trainer:
         torch.nn.init.zeros_(self.critic.play.bias)
         self.optimizer = torch.optim.AdamW([*self.policy.net.parameters(), *self.critic.parameters()], lr=lr,
                                            weight_decay=0.0)
+
+    def begin_again(self):
+        """Nothing of what it was taught before is kept."""
+        for net in (self.policy.net, self.critic):
+            for m in net.modules():
+                if hasattr(m, "reset_parameters"):
+                    m.reset_parameters()
 
     def keep_state(self, folder):
         self.torch.save({"critic": self.critic.state_dict(), "optimizer": self.optimizer.state_dict()}, folder / STATE)
@@ -335,10 +373,11 @@ class Trainer:
         """-> (what there is to learn from, battle statistics) or None when stopped."""
         jobs, learns = [], []
         # One rival a round: every network that is open holds gigabytes.
-        fixed = self.rng.choice(self.rivals or [self.start])
+        fixed = self.league.rival(self.rng) if self.league else self.rng.choice(self.rivals or [self.start])
         for n in range(self.battles):
-            name, theirs = self.rng.choice(sorted(self.opponents.items()))
-            against = self.mode == "frozen" or (self.mode == "mix" and n % 3 == 2)
+            name, theirs = self.league.deck(self.rng, fixed) if self.league else (
+                self.rng.choice(sorted(self.opponents.items())))
+            against = self.mode in ("frozen", "league") or (self.mode == "mix" and n % 3 == 2)
             rival = fixed if against else self.policy
             seat = self.rng.randrange(2)
             players, pair = (self.policy, rival), (self.deck, theirs)
@@ -354,7 +393,7 @@ class Trainer:
         if done is None:
             return None
         data, stats = [], {"battles": 0, "faults": 0, "wins": 0, "losses": 0, "draws": 0, "return": 0.0,
-                       "battle_seconds": 0.0, "by": {}}
+                       "battle_seconds": 0.0, "steps": 0, "by": {}}
         trajectories = []
         for (fight, steps), (seats, seat, rival, theirs) in zip(done, learns):
             if fight is None:
@@ -365,20 +404,24 @@ class Trainer:
             how = "draws" if won is None else "wins" if won == seat else "losses"
             stats[how] += 1
             stats["battle_seconds"] += fight.view(0).seconds
+            stats["steps"] += fight.tick
             row = stats["by"].setdefault(f"{rival}|{theirs}", {"wins": 0, "losses": 0, "draws": 0})
             row[how] += 1
             for s in seats:
                 final = 0.0 if won is None else 1.0 if won == s else -1.0
                 trajectories.append((steps[s], balance(fight.view(s)), final))
         self._advantages(trajectories, data, stats)
+        if self.league:
+            self.league.played(stats["by"])
+        stats["rival"] = fixed.name if any(len(seats) == 1 for seats, *_ in learns) else ""
         return data, stats
 
     def rest(self):
         """Nothing but what learns is kept open when there is not much memory left."""
         free = resources.free_gb()
-        for other in {id(p): p for p in (*self.rivals, self.start)}.values():
+        for other in {id(p): p for p in (*(self.league.members if self.league else self.rivals), self.start)}.values():
             if isinstance(other, FirstLight):
-                other.close() if len(self.rivals) > 1 or (free is not None and free < 4.0) else other.forget()
+                other.close() if len(self.rivals) > 1 or self.league or (free is not None and free < 4.0) else other.forget()
 
     def _advantages(self, trajectories, data, stats):
         t = self.torch
@@ -472,6 +515,8 @@ class Trainer:
                      battle_speed=round(stats["battle_seconds"] / played, 1), totals=dict(self.totals))
         stats["return"] = round(stats["return"], 4)
         stats["decisions_per_s"] = round(len(data) / seconds)
+        stats["steps_per_s"] = round(stats["steps"] / played)
+        stats["battles_per_minute"] = round(60 * stats["battles"] / seconds, 1)
         return stats
 
     def checkpoint(self, stats, evaluation=None):
@@ -484,6 +529,8 @@ class Trainer:
                     "iteration": self.iteration, "deck": self.deck, "opponents": self.opponents, "seed": self.seed,
                     "against": ", ".join(r.name for r in self.rivals) or None, "mode": self.mode, "title": self.title,
                     "rivals": [f"{getattr(r, 'kind', r.name)}" for r in self.rivals], "parallel": self.battles,
+                    "scratch": self.scratch, "held": self.held, "versions": self.versions(),
+                    "league": self.league.record if self.league else None,
                     "started_from": str(self.parent), "started_from_sha256": sha256(self.parent),
                     "sha256": sha256(folder / self.file), "stats": stats, "evaluation": evaluation,
                     "battles": self.totals["battles"], "totals": self.totals,
@@ -494,6 +541,8 @@ class Trainer:
         for old in self.dir.glob(f"*/{STATE}"):           # only the newest is gone on from
             if old.parent != folder:
                 old.unlink()
+        if self.league and self.iteration % league.EVERY == 0:
+            self.remember(folder / self.file)
         return folder
 
     def save(self, folder):
@@ -525,6 +574,13 @@ class FirstLightTrainer(Trainer):
         self.policy = firstlight_sim.policy(self.model, folder / self.file)
         self.policy.ask({"op": "restore", "path": str(folder / STATE)})
 
+    def version(self, path):
+        from royale import firstlight_sim
+        return firstlight_sim.policy(self.model, path)
+
+    def begin_again(self):
+        self.policy.ask({"op": "scratch", "seed": self.seed})
+
     def exploring(self, on):
         self.policy.sample = on
 
@@ -550,7 +606,7 @@ class FirstLightTrainer(Trainer):
         names = sorted(p.parent for p in self.dir.glob("*/manifest.json"))
         unmeasured = [p for p in names if not json.loads((p / "manifest.json").read_text("utf-8"))["evaluation"]]
         for old in unmeasured[:-self.keep]:
-            if (old / "comparison.json").is_file():
+            if (old / "comparison.json").is_file() or str(old / self.file) in self.versions():
                 continue
             for name in (self.file, "manifest.json", STATE):
                 (old / name).unlink(missing_ok=True)

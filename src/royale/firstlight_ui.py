@@ -38,21 +38,21 @@ class Row:
 
 
 class Training:
-    """The page "7  Training": FirstLight's own deck editors and controls. The training itself runs in CRForge."""
+    """The page "7  Training": FirstLight's own deck editor and controls. The training itself runs in CRForge, and the
+    rivals are chosen there (royale.league)."""
 
-    LEARN = (("The left deck (my specialist)", "left"), ("The right deck", "right"),
-             ("Both sides (self-play, one model plays both decks)", "both"))
     LENGTH = ("rounds", "minutes")
+    SPEED = (("Auto", "auto"), ("Maximum", "max"), *((str(n), n) for n in (2, 4, 8, 12, 16)))
     SHOW = (("Show one battle in CRForge", True), ("Hidden (fastest)", False))
+    BEGIN = (("Improve this model (recommended)", False), ("From scratch (very slow)", True))
 
     def __init__(self, ui, owner, file):
         self.ui, self.owner, self.file, self.stamp, self.known = ui, owner, file, None, {"models": [], "runs": []}
-        self.rival_decks, self.selected = [], None
+        self.selected = None
         self.build()
         self.poll()
 
     def build(self):
-        import tkinter as tk
         from tkinter import ttk
         w, ui = self.owner, self.ui
         book = w.replay_tab.master
@@ -66,34 +66,17 @@ class Training:
         ttk.Label(row, text="Name").pack(side="left")
         w._input(row, "training_name", value="ClashFarmer-PEKKA-Specialist-v1", width=38).pack(side="left", padx=8)
 
-        decks = ttk.Frame(tab)
-        decks.pack(fill="both", expand=True, pady=(10, 8))
-        self.editors, presets = [], {d.name: d for d in ui.BUILTIN_DECKS}
-        first = next((d for n, d in presets.items() if n.startswith("P.E.K.K.A")), ui.BUILTIN_DECKS[0])
-        for n, (title, preset) in enumerate((("Deck to learn", first), ("Rival deck", ui.BUILTIN_DECKS[0]))):
-            editor = ui.DeckEditor(decks, title=title, options=w.card_options, on_save=w.save_custom_deck,
-                                   on_load=w.load_custom_deck, on_delete=w.delete_custom_deck)
-            editor.frame.pack(side="left", fill="both", expand=True, padx=(6 if n else 0, 0 if n else 6))
-            editor.set_deck(preset.deck, preset.forms, preset.tower_troop_id)
-            w.deck_editors.append(editor)
-            self.editors.append(editor)
+        first = next((d for d in ui.BUILTIN_DECKS if d.name.startswith("P.E.K.K.A")), ui.BUILTIN_DECKS[0])
+        self.editor = ui.DeckEditor(tab, title="My deck (the model becomes its specialist)", options=w.card_options,
+                                    on_save=w.save_custom_deck, on_load=w.load_custom_deck,
+                                    on_delete=w.delete_custom_deck)
+        self.editor.frame.pack(fill="both", expand=True, pady=(10, 8))
+        self.editor.set_deck(first.deck, first.forms, first.tower_troop_id)
+        w.deck_editors.append(self.editor)
         w._refresh_saved_deck_choices()
-
-        both = ttk.Frame(tab)
-        both.pack(fill="x", pady=(0, 8))
-        box = ttk.LabelFrame(both, text="Rival decks (none added: only the rival deck above)", padding=8)
-        box.pack(side="left", fill="both", expand=True, padx=(0, 6))
-        self.deck_list = tk.Listbox(box, height=5, exportselection=False)
-        self.deck_list.pack(side="left", fill="both", expand=True)
-        buttons = ttk.Frame(box)
-        buttons.pack(side="left", padx=(8, 0))
-        for text, command in (("Add the rival deck", self.add_deck), ("Remove", self.remove_deck),
-                              ("Add all built-in decks", self.add_all)):
-            ttk.Button(buttons, text=text, command=command).pack(fill="x", pady=2)
-        box = ttk.LabelFrame(both, text="Rival models (none chosen: the model it starts from)", padding=8)
-        box.pack(side="left", fill="both", expand=True, padx=(6, 0))
-        self.rivals = tk.Listbox(box, height=5, selectmode="multiple", exportselection=False)
-        self.rivals.pack(fill="both", expand=True)
+        w._note(tab, "Rivals: automatic. The other models here and older versions of yours, with every kind of deck; those "
+                "that still beat yours come up more often. One rival and five decks are kept out of the training, to "
+                "measure it fairly.", fill="x")
 
         row = w._row(tab, "Training")
 
@@ -102,14 +85,16 @@ class Training:
             widget = w._input(row, name, value=values[0], values=values, width=width)
             widget.pack(side="left", padx=(4, 10))
             return widget
-        choice("Trains", "training_learn", tuple(t for t, _ in self.LEARN), 30)
+        choice("How", "training_begin", tuple(t for t, _ in self.BEGIN), 32)
         ttk.Label(row, text="Length").pack(side="left")
-        w._input(row, "training_length", value="5", width=6).pack(side="left", padx=(4, 2))
+        w._input(row, "training_length", value="10", width=6).pack(side="left", padx=(4, 2))
         w._input(row, "training_unit", value=self.LENGTH[0], values=self.LENGTH, width=8).pack(side="left", padx=(0, 10))
-        self.parallel = choice("Battles at once", "training_parallel", ("Auto", "2", "4", "8", "12", "16"), 7)
-        choice("View", "training_show", tuple(t for t, _ in self.SHOW), 24)
-        w._note(tab, "Match: CRForge's normal 1v1 battle (2v2 and special modes are not supported). Each round is the "
-                "battles at once, then one real update of the weights, then a save.", fill="x")
+        row = w._row(tab, "Speed")
+        self.parallel = choice("Battles at once", "training_parallel", tuple(t for t, _ in self.SPEED), 10)
+        choice("View", "training_show", tuple(t for t, _ in self.SHOW), 26)
+        choice("Measure every (rounds)", "training_every", ("5", "10", "25", "50"), 5)
+        w._note(tab, "CRForge's normal 1v1 battle. Each round: the battles at once, one real update of the weights, a save.",
+                fill="x")
 
         row = w._row(tab, pady=(8, 0))
         w._buttons(row, (("training_start", "Start Training", self.start, "primary"),))
@@ -118,40 +103,6 @@ class Training:
         self.runs.pack(side="left", padx=(0, 6))
         w._buttons(row, (("training_resume", "Continue Training", self.resume, ""),))
         w._status(tab, "training_status", "", fill="x", pady=(8, 0), align="w")
-
-    # ---------------------------------------------------------------- the rival decks
-    def name_of(self, given, editor=None):
-        for d in self.ui.BUILTIN_DECKS:
-            if (list(d.deck), list(d.forms)) == (given["deck"], given["forms"]):
-                return d.name
-        saved = editor.saved_deck_var.get() if editor else ""
-        if saved:
-            return saved
-        names = {o.card_id: o.name for o in self.owner.card_options}
-        return ", ".join(str(names.get(c, c)) for c in given["deck"][:3]) + "..."
-
-    def put_deck(self, given, name):
-        if any(d == given for d in self.rival_decks):
-            return
-        self.rival_decks.append(given)
-        self.deck_list.insert("end", name)
-
-    def add_deck(self):
-        try:
-            given = side(self.editors[1])
-        except ValueError as error:
-            self.owner._show_error(error)
-            return
-        self.put_deck(given, self.name_of(given, self.editors[1]))
-
-    def add_all(self):
-        for d in self.ui.BUILTIN_DECKS:
-            self.put_deck({"deck": list(d.deck), "forms": list(d.forms), "tower": d.tower_troop_id}, d.name)
-
-    def remove_deck(self):
-        for n in reversed(self.deck_list.curselection()):
-            self.deck_list.delete(n)
-            del self.rival_decks[n]
 
     # ---------------------------------------------------------------- what Clash Farmer says
     def poll(self):
@@ -165,16 +116,10 @@ class Training:
             return
         self.stamp, w = stamp, self.owner
         if [now["models"], now["runs"]] != [self.known["models"], self.known["runs"]]:
-            chosen = {self.rivals.get(n) for n in self.rivals.curselection()}
             names = tuple(n for n, _ in now["models"])
             self.model.configure(values=names)
             if w.training_model_var.get() not in names:
                 w.training_model_var.set(next((n for n in names if "General" in n and "V4" in n), names[0] if names else ""))
-            self.rivals.delete(0, "end")
-            for n, name in enumerate(names):
-                self.rivals.insert("end", name)
-                if name in chosen:
-                    self.rivals.selection_set(n)
             runs = tuple(n for n, _ in now["runs"])
             self.runs.configure(values=runs)
             if w.training_run_var.get() not in runs:
@@ -184,7 +129,7 @@ class Training:
             w.refresh_model_checkpoints()
             w.refresh_duel_checkpoints()
         self.known = now
-        self.parallel.configure(values=(f"Auto ({now['battles']})", "2", "4", "8", "12", "16"))
+        self.parallel.configure(values=(f"Auto ({now['battles']})", *(t for t, _ in self.SPEED[1:])))
         if w.training_parallel_var.get().startswith("Auto"):
             w.training_parallel_var.set(f"Auto ({now['battles']})")
         w.training_status_var.set(now["status"])
@@ -206,7 +151,7 @@ class Training:
             raise ValueError("The length is a whole number, 1 or more.")
         unit, parallel = w.training_unit_var.get(), w.training_parallel_var.get()
         return {"rounds": count if unit == "rounds" else None, "minutes": count if unit == "minutes" else None,
-                "parallel": 0 if parallel.startswith("Auto") else int(parallel),
+                "parallel": dict(self.SPEED)[parallel.split(" ")[0]], "every": int(w.training_every_var.get()),
                 "show": dict(self.SHOW)[w.training_show_var.get()]}
 
     def start(self):
@@ -219,9 +164,7 @@ class Training:
             if w.training_model_var.get() not in models:
                 raise ValueError("Choose the model to start from.")
             event = {"model": models[w.training_model_var.get()], "name": name,
-                     "learn": dict(self.LEARN)[w.training_learn_var.get()], "sides": [side(e) for e in self.editors],
-                     "rival_decks": self.rival_decks, "rivals": [models[self.rivals.get(n)] for n in self.rivals.curselection()],
-                     **self.common()}
+                     "side": side(self.editor), "scratch": dict(self.BEGIN)[w.training_begin_var.get()], **self.common()}
         except (ValueError, OSError) as error:
             w._show_error(error)
             return

@@ -223,8 +223,10 @@ def training_state(status="", select=None):
 def training(row, setup):
     """A training asked for on FirstLight's Training page -> royale.sim_session's arguments. The decks go into `setup`."""
     from royale import resources, sim_train
+    speed = row.get("parallel") or "auto"
+    count = {"auto": resources.battles, "max": lambda: resources.battles(spare=0.3)}.get(speed, lambda: speed)()
     args = ["train", "--engine", "crforge", "--headless", "--mirror", "--speed", "0", "--evaluate-seeds", "5",
-            "--battles", str(row.get("parallel") or resources.battles())]
+            "--battles", str(count), "--evaluate-every", str(row.get("every") or 10)]
     if row.get("minutes"):
         args += ["--minutes", str(row["minutes"])]
     else:
@@ -236,24 +238,15 @@ def training(row, setup):
         raise ValueError("Give the new model a name in English letters and digits.")
     if (sim_train.HOME / run).exists() or (sim_train.MODELS / run).exists():
         raise ValueError(f"There is a model named {run} already. Choose another name, or continue its training.")
-    mine, other = (deck(s["deck"], s["forms"], s["tower"]) for s in row["sides"])
-    if row["learn"] == "right":
-        mine, theirs = other, [mine]
-    else:
-        theirs = [deck(s["deck"], s["forms"], s["tower"]) for s in row["rival_decks"]] or [other]
-    opponents = {}
-    for n, cards in enumerate(theirs, 1):
-        name = name_of(cards) or f"deck {n}"
-        opponents[name if name not in opponents else f"{name} {n}"] = cards
     key, checkpoint = model(row["model"])
-    args += ["--run", run, "--title", run, "--mode", "self" if row["learn"] == "both" else "frozen", "--policy", key]
+    args += ["--run", run, "--title", run, "--mode", "league", "--policy", key]
     if checkpoint:
         args += ["--policy-checkpoint", checkpoint]
-    rivals = [f"{k}|{c or ''}" for k, c in map(model, row["rivals"])]
-    if rivals and row["learn"] != "both":
-        args += ["--rivals", *rivals]
+    if row.get("scratch"):
+        args.append("--scratch")
     setup.parent.mkdir(parents=True, exist_ok=True)
-    setup.write_text(json.dumps({"deck": mine, "opponents": opponents}), encoding="utf-8")
+    mine = row["side"]
+    setup.write_text(json.dumps({"deck": deck(mine["deck"], mine["forms"], mine["tower"])}), encoding="utf-8")
     return args + ["--setup", str(setup)]
 
 

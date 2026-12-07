@@ -21,10 +21,10 @@ def free_gb():
     return min(s.free, s.commit_free) / 2 ** 30
 
 
-def battles(free=None):
-    """How many battles to train on at once."""
+def battles(free=None, spare=LOW_GB):
+    """How many battles to train on at once, with `spare` GB left over."""
     free = free_gb() if free is None else free
     if free is None:
         return 8
-    fit = (free - NETWORKS_GB - LOW_GB) / BATTLE_GB
+    fit = (free - NETWORKS_GB - spare) / BATTLE_GB
     return max((n for n in SIZES if n <= fit), default=SIZES[0])
