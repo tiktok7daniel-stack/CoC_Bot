@@ -29,11 +29,11 @@ from royale.abi.arbiter import PRESETS, Arbiter  # noqa: E402
 from royale.abi.counterfactual import Lookahead  # noqa: E402
 
 
-def match(config, ours, theirs, seed, seat, lookahead, audit):
+def match(config, ours, theirs, seed, seat, lookahead, audit, store=None, label="", opponent=None):
     base = sim.policy("board")
     log = []
     policy = base if config is None else Arbiter(base, ours, config, lookahead, seed=seed, audit=audit, log=log)
-    opponent = sim.policy("board")
+    opponent = opponent or sim.policy("board")
     pair = (policy, opponent) if seat == 0 else (opponent, policy)
     decks = (ours, theirs) if seat == 0 else (theirs, ours)
     ms = [[], []]
@@ -47,6 +47,10 @@ def match(config, ours, theirs, seed, seat, lookahead, audit):
     view = fight.view(seat)
     won = fight.winner()
     actions = getattr(policy, "actions", [])
+    if store is not None and config is not None:
+        from royale.abi import knowledge
+        store.add(knowledge.from_arbiter(log, actions, f"{label}:{seed}:{seat}", seed, knowledge.versions()))
+    pairs = [(r["expected"], r["observed"], r["outcome"]) for r in log if "observed" in r and "expected" in r]
     return {"seed": seed, "seat": seat, "result": "draw" if won is None else "win" if won == seat else "loss",
             "crowns": list(fight.seat_state(seat)["crowns"]), "own_towers": [round(x, 4) for x in view.our_towers],
             "enemy_towers": [round(x, 4) for x in view.their_towers],
@@ -60,6 +64,7 @@ def match(config, ours, theirs, seed, seat, lookahead, audit):
             "audits": [r["audit"]["gain"] for r in log if "audit" in r and "gain" in r["audit"]],
             "gains": [r["gain"] for r in log if r.get("outcome") in ("tile", "card", "timing", "wait", "plan")
                       and "gain" in r],
+            "calibration": pairs,
             "stage_ms": {k: [r["ms"][k] for r in log if k in r["ms"]] for k in
                          ("state_ms", "model_ms", "candidates_ms", "lookahead_ms", "evaluate_ms", "total_ms")}}
 
@@ -72,11 +77,23 @@ def main():
     ap.add_argument("--matchups", nargs="+", default=["hog:native"])
     ap.add_argument("--audit", type=float, default=0.0)
     ap.add_argument("--width", type=int, default=24)
+    ap.add_argument("--opponent", default="board",
+                    help="board (the same model the look-ahead's rollouts use) or fl:<key> (a FirstLight/Everlight "
+                         "release, a model the look-ahead never simulates)")
+    ap.add_argument("--knowledge", help="folder of a royale.abi.knowledge store to append decision records to")
     a = ap.parse_args()
     decks = sim.decks()
     lookahead = Lookahead(a.width, rollout_factory=lambda: sim.policy("board"))
+    opponent = None
+    if a.opponent.startswith("fl:"):
+        from royale import firstlight_sim
+        opponent = firstlight_sim.policy(a.opponent[3:])
     rows = []
     out = Path(a.out)
+    store = None
+    if a.knowledge:
+        from royale.abi.knowledge import KnowledgeStore
+        store = KnowledgeStore(a.knowledge)
     for name in a.configs:
         config = PRESETS[name]
         for pair in a.matchups:
@@ -84,10 +101,11 @@ def main():
             for seed in a.seeds:
                 for seat in (0, 1):
                     try:
-                        row = match(config, decks[ours], decks[theirs], seed, seat, lookahead, a.audit)
+                        row = match(config, decks[ours], decks[theirs], seed, seat, lookahead, a.audit, store,
+                                    f"{name}:{pair}", opponent)
                     except sim.SimulationFault as fault:
                         row = {"seed": seed, "seat": seat, "result": "fault", "why": str(fault)}
-                    row.update(config=name, matchup=pair)
+                    row.update(config=name, matchup=pair, opponent=a.opponent)
                     rows.append(row)
                     print(name, pair, seed, seat, row["result"], row.get("crowns"), row.get("outcomes"),
                           row.get("seconds"), flush=True)
