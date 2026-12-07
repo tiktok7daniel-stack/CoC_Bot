@@ -209,6 +209,43 @@ class KnowledgeTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             store.accept("nope")
 
+    def lesson_store(self, eval_observed, matches=4):
+        from royale.abi import knowledge
+        store = knowledge.KnowledgeStore(self.dir.name)
+        for m in range(matches):                                          # build: 4 matches, observed far below
+            store.add([dataclasses_replace(self.record(seed=10 + m, observed=-0.3 - 0.01 * k), match=f"b{m}")
+                       for k in range(3)])
+        for m in range(matches):
+            store.add([dataclasses_replace(self.record(seed=2000 + m, observed=eval_observed - 0.01 * k),
+                                           match=f"e{m}") for k in range(3)])
+        lid = store.propose(min_count=5)[0]["id"]
+        return store, lid
+
+    def test_verified_lifecycle_needs_independent_evidence_before_approval(self):
+        store, lid = self.lesson_store(eval_observed=-0.3)
+        lesson = store.lessons()[0]
+        for key in ("source", "versions", "context", "sample", "confidence", "scope", "date", "reason"):
+            self.assertIn(key, lesson)
+        self.assertEqual(lesson["sample"]["matches"], 4)
+        with self.assertRaises(ValueError):
+            store.approve(lid, "DANIEL", "too early")                     # not independently evaluated yet
+        self.assertEqual(store.validate(lid)["stage"], "validated")
+        self.assertEqual(store.evaluate(lid)["stage"], "independently_evaluated")
+        self.assertEqual(store.approve(lid, "DANIEL", "reviewed")["stage"], "approved")
+        self.assertEqual(store.monitor(lid)["history"][-1][2], "no new eval records")
+
+    def test_lesson_that_does_not_hold_on_held_out_games_is_rejected(self):
+        store, lid = self.lesson_store(eval_observed=0.4)                 # held-out games say the opposite
+        store.validate(lid)
+        self.assertEqual(store.evaluate(lid)["stage"], "rejected")
+        with self.assertRaises(ValueError):
+            store.approve(lid, "DANIEL", "no")
+
+
+def dataclasses_replace(record, **kw):
+    import dataclasses
+    return dataclasses.replace(record, **kw)
+
 
 def crforge_here():
     """Whether CRForge's packages are on this PC, WITHOUT leaving them on the path or importing them: other test

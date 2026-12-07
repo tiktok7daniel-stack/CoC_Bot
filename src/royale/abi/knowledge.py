@@ -12,12 +12,21 @@ Nothing here changes a model's weights or the engine's behaviour on its own. The
              every lesson can be reverted. The arbiter does not read lessons today (an accepted lesson is a note for
              the next tuning round, not a live switch).
 
+Verified lifecycle (6.13.0, `stage`): observation (the decision records) -> hypothesis (`propose`, build records)
+-> validated (`validate`: the build records' 95% interval, resampled BY MATCH, excludes 0) -> independently
+evaluated (`evaluate`: the same lesson on EVAL records, seeds the lesson never saw: same sign, interval excludes 0)
+-> approved (`approve`: a person, only after independent evaluation) -> monitoring (`monitor`: newer eval records
+re-checked; a lesson whose effect vanished or flipped becomes "regressed"). A failed step makes it "rejected", with
+the numbers. Each lesson keeps source, versions, context, sample size (decisions and matches), confidence (the
+interval), scope, date and reason. `accept` is kept as before: a note, it approves nothing.
+
 Error types: perception (the state was wrong), coordinate (the tile sent was not the tile meant), execution (the
 play was refused or never confirmed), strategy (executed as meant, and the result was worse than expected by more
 than STRATEGY_MISS). A record without an observed result has no error type and is not used.
 """
 import hashlib
 import json
+import random
 import time
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -159,8 +168,15 @@ class KnowledgeStore:
             lid = hashlib.sha1(f"{kind}|{card}|{len(gaps)}|{mean:.4f}".encode()).hexdigest()[:10]
             if lid in known:
                 continue
+            build = self._group("build", kind, card)
             new.append({"id": lid, "kind": kind, "card": card, "mean_gap": round(mean, 4), "count": len(gaps),
-                        "text": text, "status": "proposed",
+                        "text": text, "status": "proposed", "stage": "hypothesis",
+                        "source": f"decision records, build split, {self.decisions.name}",
+                        "versions": sorted({json.dumps(r.versions, sort_keys=True) for r in build[1]})[:5],
+                        "context": {"outcome": kind, "card": card},
+                        "sample": {"decisions": len(gaps), "matches": len(build[0])},
+                        "confidence": _interval(build[0]), "scope": "CRForge battles of the seeds recorded",
+                        "date": time.strftime("%Y-%m-%d"), "reason": text,
                         "history": [["proposed", time.strftime("%Y-%m-%d %H:%M:%S")]]})
         self._save(lessons + new)
         return new
@@ -174,6 +190,82 @@ class KnowledgeStore:
                 self._save(lessons)
                 return l
         raise KeyError(f"no lesson {lesson_id} in {self.lessons_file}")
+
+    # ------------------------------------------------------------------------------------------- lifecycle
+    def _group(self, split, kind, card, after=None):
+        """-> ({match: [observed - expected]}, records) for usable records of one lesson's kind and card."""
+        by, recs = {}, []
+        for r in self.records(split):
+            if not r.usable or r.outcome != kind or r.expected is None:
+                continue
+            if (r.chosen[0] if r.chosen else None) != card:
+                continue
+            if after is not None and r.seed in after:
+                continue
+            by.setdefault(r.match, []).append(r.observed - r.expected)
+            recs.append(r)
+        return by, recs
+
+    def _stage(self, lesson_id, stage, why, **numbers):
+        lessons = self.lessons()
+        for l in lessons:
+            if l["id"] == lesson_id:
+                l["stage"] = stage
+                l.update(numbers)
+                l["history"].append([stage, time.strftime("%Y-%m-%d %H:%M:%S"), why])
+                self._save(lessons)
+                return l
+        raise KeyError(f"no lesson {lesson_id} in {self.lessons_file}")
+
+    def _lesson(self, lesson_id):
+        for l in self.lessons():
+            if l["id"] == lesson_id:
+                return l
+        raise KeyError(f"no lesson {lesson_id} in {self.lessons_file}")
+
+    def validate(self, lesson_id):
+        l = self._lesson(lesson_id)
+        if l.get("stage") != "hypothesis":
+            raise ValueError(f"lesson {lesson_id} is {l.get('stage')}, not a hypothesis")
+        by, _ = self._group("build", l["kind"], l["card"])
+        lo, hi = _interval(by)
+        ok = lo is not None and (lo > 0 or hi < 0)
+        return self._stage(lesson_id, "validated" if ok else "rejected",
+                           f"build interval [{lo}, {hi}] over {len(by)} matches", validation=[lo, hi, len(by)])
+
+    def evaluate(self, lesson_id, min_count=5):
+        l = self._lesson(lesson_id)
+        if l.get("stage") != "validated":
+            raise ValueError(f"lesson {lesson_id} is {l.get('stage')}, not validated")
+        by, recs = self._group("eval", l["kind"], l["card"])
+        lo, hi = _interval(by)
+        same = lo is not None and ((l["mean_gap"] < 0 and hi < 0) or (l["mean_gap"] > 0 and lo > 0))
+        ok = len(recs) >= min_count and same
+        return self._stage(lesson_id, "independently_evaluated" if ok else "rejected",
+                           f"eval interval [{lo}, {hi}] over {len(by)} matches, {len(recs)} decisions",
+                           independent=[lo, hi, len(by), len(recs)],
+                           evaluated_seeds=sorted({r.seed for r in recs}))
+
+    def approve(self, lesson_id, by, why):
+        """A person approves a lesson that passed its independent evaluation (and only such a lesson)."""
+        l = self._lesson(lesson_id)
+        if l.get("stage") != "independently_evaluated":
+            raise ValueError(f"lesson {lesson_id} is {l.get('stage')}: only an independently evaluated lesson can "
+                             "be approved")
+        return self._stage(lesson_id, "approved", f"{by}: {why}", approved_by=by)
+
+    def monitor(self, lesson_id):
+        """Re-check an approved lesson on eval records it was not evaluated on: still there -> monitoring."""
+        l = self._lesson(lesson_id)
+        if l.get("stage") not in ("approved", "monitoring"):
+            raise ValueError(f"lesson {lesson_id} is {l.get('stage')}, not approved")
+        by, recs = self._group("eval", l["kind"], l["card"], after=set(l.get("evaluated_seeds", ())))
+        if not recs:
+            return self._stage(lesson_id, l["stage"], "no new eval records")
+        lo, hi = _interval(by)
+        held = lo is not None and ((l["mean_gap"] < 0 and hi < 0) or (l["mean_gap"] > 0 and lo > 0))
+        return self._stage(lesson_id, "monitoring" if held else "regressed",
+                           f"new eval interval [{lo}, {hi}] over {len(by)} matches", monitored=[lo, hi, len(by)])
 
     def accept(self, lesson_id, why=""):
         return self._set(lesson_id, "accepted", why)
@@ -197,3 +289,18 @@ class KnowledgeStore:
                 "interventions": len(inter),
                 "intervention_observed": round(sum(r.observed for r in inter) / len(inter), 4) if inter else None,
                 "errors": errors}
+
+
+def _interval(by_match, reps=2000, seed=7):
+    """95% bootstrap interval of the mean gap, resampling whole matches (decisions of one match are not
+    independent). -> (low, high) or (None, None) with fewer than 3 matches."""
+    keys = list(by_match)
+    if len(keys) < 3:
+        return None, None
+    rng = random.Random(seed)
+    means = []
+    for _ in range(reps):
+        pick = [x for _ in keys for x in by_match[rng.choice(keys)]]
+        means.append(sum(pick) / len(pick))
+    means.sort()
+    return round(means[int(0.025 * reps)], 4), round(means[int(0.975 * reps)], 4)
