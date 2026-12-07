@@ -56,22 +56,47 @@ as the first account's `ab97.sh`, base 6.10.0 vs this branch:
 
 A replay sends no input, so the hand never changes and CR-Bot repeats Ice Spirit: the counts are not play quality.
 
-## 4. Not changed, still open
+## 4. Opponent-deployment tracker (commit `a414936`)
 
-- The opponent-deployment tracker (`clashai.neural_telemetry._tracker_arena`) also uses PHONE on frames stretched to
-  1080x2400, and crops frame pixels with it. Fix (PROPOSED): give it the frame redrawn in the phone layout, as
-  `royale.native_layout.to_phone` does for Native, so pixels and boxes stay consistent. NOT RUN.
+`clashai.neural_telemetry` stretches each frame to 1080x2400 and finds the arena with PHONE (`_tracker_arena`), for
+the boxes it records opponent plays from and for frame pixels it crops (impact and projectile checks).
+`board_space.PhoneLayout` redraws the stretched frame so the board lies where PHONE expects it and moves troop, bar and
+clock boxes by the same per-axis map; `phone_layout_tracker` installs it on the tracker's `update` only. Timer,
+elixir, tower and health readers keep the frame they had. VERIFIED on a recorded Training Camp frame (river inside
+grid rows 15-16, towers on their footprints) and by tests (cell centres, pixels follow boxes, real-frame river).
+Replay results: section 6.
+
+## 6. Tracker A/B replay (VERIFIED)
+
+Same recording `tc1.mkv`, base `eed34c6` (policy fix only) vs `a414936` (tracker in the measured layout); opponent
+history from each run's `frames.jsonl`:
+
+| opponent play (time left) | base | new |
+|---|---|---|
+| Giant (2:45) | recorded, no cell | recorded, cell (8, 0) |
+| Night Witch (2:35) | recorded, no cell | recorded, cell (8, 0) |
+| Balloon (2:25) | **missed** | recorded, cell (1, 14) |
+| Dark Prince (2:12) | cell (5, 21) | cell (4, 20) |
+| mean opponent elixir estimate | 7.97 | 6.59 |
+
+The Balloon is real: frame 3000 shows it in the left lane at 2:25 with its deploy clock at the left bridge, matching
+(1, 14). CR-Bot's 180 proposals were unchanged on this recording. Cell (8, 0) for the Giant and Night Witch is the
+tracker's own answer; whether it is the true drop cell is NOT checked (INFERRED: a placeholder when the play is
+confirmed away from its clock). The Dark Prince's cell is where the tracker first saw it, not checked either.
+
+## 5. Not changed, still open
+
 - Native Brain's cells are in its own 20:9 picture (`native_layout.restore`); diagnose models one at a time.
 - 20:9 PHONE itself is not re-verified here (no phone recording with tower boxes in the logs).
 - Real-game confirmation that taps now land where chosen: NOT RUN (no live play in this task).
 
-## 5. Merging with the first account's work
+## 7. Merging with the first account's work
 
 The change touches only `cr_battle_capture.py` (CR-Bot's adapter) and adds new files. It does not touch
 `crbot_play.py`, `touch.py`, Live drawing or training. `crbot_play.CrBotPlayer.check` keeps its arena check and taps
 `decision["x"], ["y"]`, which are now board points. Steps:
 1. `git -C <first worktree> merge local/advanced-battle-intelligence` (or cherry-pick `ef912e2`, `054420a`,
-   `a987bd0`, plus this note) after its own work is committed.
+   `a987bd0`, `a414936`, plus this note) after its own work is committed.
 2. Run `tests/test_board_space.py tests/test_cr_battle_capture.py tests/test_crbot_contract.py` and the full suite.
 3. In Training Camp: one match with CR-Bot, then `python scripts/diagnose_royale_plays.py` on the new session:
    `coordinate_transform` must be 0.
