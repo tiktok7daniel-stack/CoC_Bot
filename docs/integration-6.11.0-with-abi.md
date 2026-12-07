@@ -32,8 +32,10 @@ model_worker  -> event {outcome: "proposal", decision: {card, x, y, slot}}
 royale_model_manager._answer
   -> CrBotPlayer.observe(event)         confirms moves in doing/unconfirmed (slot shows another card)
   -> CrBotPlayer.offer(event, frame)
-       check(): unchanged gates (enabled, not halted, battle, card in hand, elixir, proposal_target
-                 + Geometry legal tile, cooldown, tap queue busy = "last play still being sent")
+       check(): gates, in order: emergency stop, playing off, no proposal, unknown/already played/stale frame,
+                 portrait screen, measured layout (9:16 or 20:9), target in arena (proposal_target + Geometry),
+                 hand visible, card in hand and ready, elixir >= cost, too soon after last play,
+                 tap queue busy ("the last play is still being sent", new in 6.11.0)
        _staged(): tap card  -> state "doing", selected
                   wait SELECT_SECONDS (1.2 s) -> tap tile -> wait CONFIRM_SECONDS (2.5 s)
                   confirmed -> "done"; not -> "unconfirmed"
@@ -66,7 +68,7 @@ Mapping (one-way, my state → ABI state), proposed for the merge:
 | unconfirmed | failed, layer `execution` (ABI's `action_diagnosis` then splits "touch not taken" vs wrong play) |
 | cancelled | cancelled (why kept) |
 | dry | no ABI state: keep out of the contract |
-| refused by `check()` | failed, layer `coordinate` (illegal tile) or `strategy` (elixir / card) |
+| refused by `check()` | failed: layer `coordinate` (target outside arena), `perception` (hand / frame), `execution` (stop, busy) or `strategy` (elixir, card not ready) |
 
 Recommended join: one adapter that builds an ABI `Action` from each move record when its state changes
 (in `CrBotPlayer._state`). No change to ABI's state machine and no change to my gates.
