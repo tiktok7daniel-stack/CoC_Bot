@@ -3,9 +3,10 @@ Clash Farmer design tokens — Luxury Dark Obsidian & Crimson Glassmorphism.
 Every color used anywhere in the UI comes from TOKENS so the look stays consistent.
 Backward compatible: legacy gold/amber keys map to new crimson/obsidian palette.
 """
+import functools
 from pathlib import Path
 
-from PySide6.QtGui import QColor, QFont, QFontDatabase
+from PySide6.QtGui import QColor, QFont, QFontDatabase, QGuiApplication
 
 FONT_DIR = Path(__file__).resolve().parent / "fonts"
 
@@ -96,6 +97,7 @@ def color(name, alpha=None):
     return c
 
 
+@functools.lru_cache(maxsize=1)
 def load_fonts():
     """Register the bundled fonts; falls back silently to system fonts when a file is missing."""
     loaded = []
@@ -106,6 +108,8 @@ def load_fonts():
 
 
 def ui_font(size=10, weight=QFont.Normal):
+    if QGuiApplication.instance():
+        load_fonts()                     # without them, where Windows' own are not found, every letter is a square
     f = QFont(FONTS["ui"])
     f.setFamilies([FONTS["ui"], FONTS["ui2"], "Segoe UI", "Tahoma"])
     f.setPointSizeF(size)

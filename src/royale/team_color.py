@@ -125,6 +125,62 @@ class TeamColor:
         return best, scores[best] * (0.4 if len(scores) == 2 else 1.0)
 
 
+# ------------------------------------------------------------------ the level badges themselves (6.10, the Live page)
+BADGE_WIDTH = 540
+
+
+def badges(frame_rgb):
+    """Every level badge in the picture: [(x, y in the picture's pixels, ours)]. A badge is a white number with the team's
+    colour all around it, which neither a body, a roof nor the river is, whatever its size and whatever it touches."""
+    import cv2
+    h, w = frame_rgb.shape[:2]
+    k = BADGE_WIDTH / w
+    hsv = cv2.cvtColor(cv2.resize(frame_rgb[:int(h * 0.84)], (BADGE_WIDTH, max(1, round(h * 0.84 * k))),
+                                  interpolation=cv2.INTER_AREA), cv2.COLOR_RGB2HSV)
+    red = cv2.bitwise_or(cv2.inRange(hsv, (164, 100, 60), (179, 255, 255)), cv2.inRange(hsv, (0, 150, 60), (3, 255, 255)))
+    blue = cv2.inRange(hsv, (96, 95, 60), (115, 255, 255))
+    white = cv2.inRange(hsv, (0, 0, 175), (179, 95, 255))
+    reds, blues, whites = (cv2.integral(m) for m in (red, blue, white))
+    n, _labels, stats, _c = cv2.connectedComponentsWithStats(white, connectivity=8)
+    edge, rows, cols = 3, *white.shape
+    found = []
+    for x, y, bw, bh, area in stats[1:].tolist():
+        if not (5 <= bh <= 15 and 2 <= bw <= 16 and area >= 8):
+            continue
+        box = max(0, x - edge), max(0, y - edge), min(cols, x + bw + edge), min(rows, y + bh + edge)
+        around = (box[2] - box[0]) * (box[3] - box[1]) - TeamColor._sum(whites, *box) / 255
+        ours, theirs = TeamColor._sum(blues, *box) / 255, TeamColor._sum(reds, *box) / 255
+        if max(ours, theirs) < 0.6 * around:
+            continue
+        at = (x + bw / 2) / k, (y + bh / 2) / k
+        near = next((f for f in found if f[2] == (ours > theirs) and abs(f[0] - at[0]) < 12 / k and abs(f[1] - at[1]) < 6 / k), None)
+        if near:                                         # the other figure of the same number
+            found[found.index(near)] = (near[0] + at[0]) / 2, (near[1] + at[1]) / 2, near[2]
+        else:
+            found.append((*at, ours > theirs))
+    return found
+
+
+def sides(boxes, found):
+    """[(whose each unit is by the badge over it: True ours, False theirs, None no badge of its own; is there no badge
+    at all where its own would be)]. The game gives an unhurt unit of ours none. boxes: (x0, y0, x1, y1) in pixels. A badge
+    is one unit's only."""
+    pairs = []
+    for i, (x0, y0, x1, y1) in enumerate(boxes):
+        w, h = max(1.0, x1 - x0), max(1.0, y1 - y0)
+        for j, (x, y, _ours) in enumerate(found):
+            across, up = (x - (x0 + x1) / 2) / w, (y - y0) / h
+            if -0.75 <= across <= 0.35 and -0.45 <= up <= 0.35:
+                pairs.append((abs(up) + 0.6 * abs(across + 0.15), i, j))
+    out, used = [None] * len(boxes), set()
+    for _cost, i, j in sorted(pairs):
+        if out[i] is None and j not in used:
+            out[i] = found[j][2]
+            used.add(j)
+    near = {i for _cost, i, _j in pairs}
+    return [(side, i not in near) for i, side in enumerate(out)]
+
+
 # ------------------------------------------------------------------ measuring the colours on real battles (6.7)
 def badge_pixels(frame_rgb, box):
     """HSV of the coloured badge / bar over one unit (the largest compact saturated blob in its head band that is not

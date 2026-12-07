@@ -97,9 +97,8 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
         reached = max(0.0, min(1.0, (age - PRESS * .5) / LINE))
         reached = 1 - (1 - reached) ** 3
         if reached > 0:
-            top = QPointF(start.x(), rect.top())
-            end = top + (target - top) * reached
-            glow(lambda: p.drawLine(top, end))
+            end = start + (target - start) * reached
+            glow(lambda: p.drawLine(start, end), 2.6)
             p.setPen(Qt.NoPen)
             p.setBrush(color(1))
             p.drawEllipse(end, 4, 4)
@@ -110,15 +109,14 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
             p.setPen(QPen(color(.75), 1.6, Qt.DashLine))
             p.setBrush(color(.07))
             p.drawEllipse(target, size * tw, size * th)
-        tile = tuple(move["tile"]) if move.get("tile") else tile_at(move["target"], grid)
         square = QRectF(0, 0, tw * 1.15, th * 1.15)
         square.moveCenter(target)
         p.setBrush(color(.22 + .12 * math.sin(age * 9)))
         glow(lambda: p.drawRect(square))
-        text = f"{title(move['card'])} [{tile[0]},{tile[1]}]" + (" ✓" if move.get("confirmed") else "")
-        p.setFont(ui_font(9, QFont.Bold))
-        wide = p.fontMetrics().horizontalAdvance(text) + 16
-        box = QRectF(max(ox + 4, min(ox + w - wide - 4, target.x() - wide / 2)), square.top() - 30, wide, 22)
+        text = title(move['card']) + (" ✓" if move.get("confirmed") else "")
+        p.setFont(ui_font(8, QFont.DemiBold))
+        wide = p.fontMetrics().horizontalAdvance(text) + 12
+        box = QRectF(max(ox + 4, min(ox + w - wide - 4, target.x() - wide / 2)), square.top() - 24, wide, 18)
         back = QColor(8, 18, 26)
         back.setAlphaF(.85 * k)
         p.setPen(QPen(color(1), 1.6))
@@ -136,7 +134,7 @@ class SmoothBoxes:
     """Steady boxes: each goes with its track's own motion, a correction is taken in over a moment instead of a jump,
     and one that is gone fades instead of vanishing. Places are in fractions of the screen."""
 
-    SETTLE, SNAP, WALK, FADE = 0.07, 0.10, 0.02, 0.18
+    SETTLE, SNAP, WALK, FADE = 0.13, 0.10, 0.02, 0.18
 
     def __init__(self):
         self.seen, self.t = {}, None

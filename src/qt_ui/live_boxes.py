@@ -21,7 +21,14 @@ def layers(app):
 DEFAULT = layers({})
 
 
+PROPER = {"pekka": "P.E.K.K.A", "minipekka": "Mini P.E.K.K.A", "mini_pekka": "Mini P.E.K.K.A", "fire_cracker": "Firecracker",
+          "xbow": "X-Bow", "x_bow": "X-Bow"}
+
+
 def title(name):
+    proper = PROPER.get(str(name or "").replace("-", "_"))
+    if proper:
+        return proper
     return " ".join(x.capitalize() for x in str(name or "").replace("-", "_").split("_") if x)[:18]
 
 
@@ -36,6 +43,26 @@ def place(size, box, taken, area):
     return None
 
 
+def crowds(rows):
+    """rows: [(box, rect, color)] -> [(box, rect, color, how many)]: units of one kind and team side by side get one name."""
+    left, out = list(rows), []
+    while left:
+        group = [left.pop(0)]
+        box = group[0][0]
+        for other in group:                               # grows while it is read: a neighbour's neighbours too
+            reach = other[1].adjusted(-other[1].width() * .4, -other[1].height() * .4, other[1].width() * .4,
+                                      other[1].height() * .4)
+            near = [r for r in left if (r[0].get("n"), r[0].get("m")) == (box.get("n"), box.get("m"))
+                    and "fade" not in r[0] and "fade" not in box and reach.intersects(r[1])]
+            group += near
+            left = [r for r in left if not any(r is n for n in near)]
+        around = QRectF(group[0][1])
+        for r in group[1:]:
+            around = around.united(r[1])
+        out.append((box, around, group[0][2], len(group)))
+    return out
+
+
 def paint(p, boxes, P, area, show):
     """boxes: [{"b": [x0, y0, x1, y1] in fractions, "n", "m", "c", "id", "l", "pred", "fade"}]; P: fraction -> point."""
     p.save()
@@ -47,7 +74,7 @@ def paint(p, boxes, P, area, show):
         rows.append((box, rect, color))
         if show["boxes"]:
             p.setBrush(Qt.NoBrush)
-            p.setPen(QPen(color, 1.4, Qt.DashLine if box.get("pred") else Qt.SolidLine))
+            p.setPen(QPen(color, 1.8))
             p.drawRect(rect)
             life = box.get("l")
             if life is not None and life < 0.999:
@@ -55,11 +82,12 @@ def paint(p, boxes, P, area, show):
                 p.fillRect(bar, QColor(0, 0, 0, 160))
                 p.fillRect(QRectF(bar.left(), bar.top(), bar.width() * max(0.0, life), 2), color)
     if show["labels"] or show["confidence"]:
-        p.setFont(ui_font(7, QFont.DemiBold))
+        p.setFont(ui_font(7.5, QFont.DemiBold))
         metrics, taken = p.fontMetrics(), []
         # the surest get their place first, so a crowd keeps the names that matter
-        for box, rect, color in sorted(rows, key=lambda r: ("fade" in r[0], -(r[0].get("c") or 0), r[0].get("id") or 0)):
-            text = title(box.get("n")) if show["labels"] else ""
+        rows.sort(key=lambda r: ("fade" in r[0], -(r[0].get("c") or 0), r[0].get("id") or 0))
+        for box, rect, color, many in crowds(rows) if not show["confidence"] else [(*r, 1) for r in rows]:
+            text = title(box.get("n")) + (f" x{many}" if many > 1 else "") if show["labels"] else ""
             if show["confidence"] and box.get("c") is not None:
                 text = f"{text} {box['c']:.0%}".strip()
             if not text:
@@ -69,10 +97,12 @@ def paint(p, boxes, P, area, show):
                 continue
             taken.append(spot)
             back = QColor(8, 12, 18)
-            back.setAlphaF(0.62 * color.alphaF())
+            back.setAlphaF(0.78 * color.alphaF())
             p.setPen(Qt.NoPen)
             p.setBrush(back)
-            p.drawRoundedRect(spot, 3, 3)
-            p.setPen(color)
+            p.drawRoundedRect(spot, 2, 2)
+            white = QColor("#ffffff")
+            white.setAlphaF(color.alphaF())
+            p.setPen(white)
             p.drawText(spot, Qt.AlignCenter, text)
     p.restore()

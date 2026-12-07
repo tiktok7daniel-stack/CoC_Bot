@@ -97,8 +97,10 @@ class LiveTracker:
 
     def _vision_loop(self):
         """Latest-frame-only fallback; it yields to bot detections and never queues stale screenshots."""
-        from royale.team_color import TeamColor
-        colors = TeamColor()
+        from concurrent.futures import ThreadPoolExecutor
+
+        from royale import team_color
+        beside = ThreadPoolExecutor(1, thread_name_prefix="royale-badges")     # read while the card looks for units
         seq = -1
         last_infer = 0.0
         while self._want:
@@ -114,9 +116,10 @@ class LiveTracker:
                 self.local_state = "bot_empty"
                 time.sleep(0.08)
                 continue
-            interval = max(0.18 if bot_active else 1 / 30, self.local_ms / 1000 * (2.5 if bot_active else 1.8))
-            if now - last_infer < interval:
-                time.sleep(min(0.015, interval - (now - last_infer)))
+            now_p = time.perf_counter()
+            interval = max(0.18 if bot_active else 1 / 30, self.local_ms / 1000 * (2.5 if bot_active else 1.1))
+            if now_p - last_infer < interval:
+                time.sleep(min(0.015, interval - (now_p - last_infer)))
                 continue
             sample = self.video.latest_array() if self.video is not None else None
             if not sample or now - sample[2] > 0.5:
@@ -125,9 +128,9 @@ class LiveTracker:
                 continue
             frame_seq, frame, _decoded_t = sample
             if frame_seq == seq:
-                time.sleep(0.025)
+                time.sleep(0.003)
                 continue
-            seq, last_infer = frame_seq, now
+            seq, last_infer = frame_seq, now_p
             try:
                 from royale import strong_eyes
                 if not strong_eyes.ready():
@@ -137,6 +140,7 @@ class LiveTracker:
                         continue
                 t0 = time.perf_counter()
                 h, w = frame.shape[:2]
+                badges = beside.submit(team_color.badges, frame)
                 if getattr(self.video, "phone_capture", False):
                     from royale.android_phone import phone_arena
 
@@ -146,28 +150,25 @@ class LiveTracker:
                     detections = strong_eyes.detect(frame, conf=self.LOW, phone_arena=arena)
                 else:
                     detections = strong_eyes.detect(frame, conf=self.LOW)
-                colors.prepare(frame)
+                units = [(strong_eyes.unit_name(d[0]), d) for d in detections]
+                units = [(unit, d) for unit, d in units if unit]
                 boxes, found, dets = [], [], []
-                for name, conf, x0, y0, x1, y1 in detections:
-                    unit = strong_eyes.unit_name(name)
-                    if not unit:
-                        continue
-                    team, confidence = colors.team((x0, y0, x1, y1))
-                    mine = (team == "ally") if team and confidence >= 2.0 else None
+                for (unit, (_name, conf, x0, y0, x1, y1)), (mine, bare) in zip(
+                        units, team_color.sides([d[2:] for _unit, d in units], badges.result())):
                     b = [max(0.0, x0 / w), max(0.0, y0 / h), min(1.0, x1 / w), min(1.0, y1 / h)]
                     a, b0, c, d = b
                     if a >= c or b0 >= d:
                         continue
-                    dets.append({"n": unit, "m": mine, "c": float(conf), "b": b})
+                    dets.append({"n": unit, "m": mine, "c": float(conf), "b": b, "bare": bare})
                     if conf >= self.HIGH:
                         boxes.append(dets[-1])
                     found.append([unit, mine, (a + c) / 2, (b0 + d) / 2, float(conf), c - a, d - b0])
                 captured_at = time.time() - max(0.0, time.monotonic() - _decoded_t)
                 self.local_tracker.feed(found[:50], captured_at)
                 self.local_boxes = boxes[:50]
-                if self.exact_frames:
-                    with self._lock:
-                        self.box_tracker.update(dets[:80], _decoded_t)
+                with self._lock:
+                    self.box_tracker.update(dets[:80], _decoded_t)
+                    if self.exact_frames:
                         self._frame_boxes[frame_seq] = tuple(self.local_boxes)
                         if len(self._frame_boxes) > 18:
                             del self._frame_boxes[next(iter(self._frame_boxes))]

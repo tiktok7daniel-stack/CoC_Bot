@@ -257,7 +257,8 @@ class AiPicture(_Base):
         if trk is None or trk.local_state != "ready" or now - trk._local_t > 0.75:
             return
         frame_time = getattr(self, "frame_ts", None) or now
-        self._paint_boxes(p, P, [dict(item, b=edges(item)) for item in trk.local_tracker.visible_rich(frame_time)])
+        at = time.monotonic() - (time.time() - frame_time)
+        self._paint_boxes(p, P, self.smooth.step(trk.boxes_for(0, at), time.perf_counter()))
 
     def _paint_boxes(self, p, P, boxes):
         live_boxes.paint(p, boxes, P, QRectF(P(0, 0), P(1, 1)), self.layers)

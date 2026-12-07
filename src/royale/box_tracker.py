@@ -38,13 +38,14 @@ def iou(a, b):
 
 class BoxTrack:
     __slots__ = ("id", "names", "mine", "cx", "cy", "w", "h", "vx", "vy", "t", "first_t", "conf", "hits", "state",
-                 "miss_t", "born")
+                 "miss_t", "born", "side")
 
     def __init__(self, det, t):
         x0, y0, x1, y1 = det["b"]
         self.id = 0                                   # display id, given when the track is confirmed
         self.names = {det["n"]: det["c"]}
-        self.mine = det.get("m")
+        self.mine, self.side = det.get("m"), 0.0
+        self.vote(det)
         self.cx, self.cy, self.w, self.h = (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0
         self.vx = self.vy = 0.0
         self.t = self.first_t = self.born = t       # t = time of the last real observation
@@ -57,6 +58,16 @@ class BoxTrack:
     def name(self):
         return max(self.names, key=self.names.get)
 
+    def vote(self, det):
+        """Whose it is, look by look. The badge over a unit says it ("m"); a unit with none, look after look, is ours: the
+        game leaves an unhurt unit of ours without one and gives every one of theirs one ("bare": the badges were read)."""
+        if det.get("m") is None:
+            self.side = min(4.0, self.side + (0.1 if det.get("bare") else 0.0))
+        else:
+            self.side = max(-4.0, min(4.0, self.side + (1.0 if det["m"] else -1.0)))
+        if abs(self.side) >= 1.0 or (self.mine is None and abs(self.side) >= 0.8):
+            self.mine = self.side > 0
+
     def predict(self, t, horizon):
         k = max(-horizon, min(horizon, t - self.t))
         return self.cx + self.vx * k, self.cy + self.vy * k
@@ -67,7 +78,7 @@ class BoxTrack:
 
 
 class BoxTracker:
-    HIGH = 0.35            # a detection this sure may start or keep a track (first association stage)
+    HIGH = 0.45            # a detection this sure may start or keep a track (first association stage)
     LOW = 0.22             # a weaker one may only keep an existing track alive (second stage)
     CONFIRM_CONF = 0.75    # one detection this sure confirms a new track at once
     MIN_HITS = 3           # otherwise it needs this many observations ...
@@ -77,10 +88,11 @@ class BoxTracker:
     DRAW_AGE = 0.3         # ... but its predicted box is drawn only this long after the last real observation
                            # (about 3 missed inferences): smooth over misses without ghost boxes after a death
     HORIZON = 0.3          # never extrapolate a place further than this (damped coasting)
-    ALPHA, BETA = 0.6, 0.25  # alpha-beta filter: correction of place / speed by a new observation
-    SIZE_ALPHA = 0.35      # how much a new box changes the smoothed width/height
+    ALPHA, BETA = 0.6, 0.2   # alpha-beta filter: correction of place / speed by a new observation
+    SIZE_ALPHA = 0.3       # how much a new box changes the smoothed width/height
     MAX_SPEED = 0.6        # screen fractions per second (a hog rider is ~0.2)
     DUP_IOU = 0.6
+    SURE = 2.0             # this many badges the same: the team is sure
 
     def __init__(self, **config):
         for key, value in config.items():
@@ -103,8 +115,9 @@ class BoxTracker:
     def _cost(self, tr, det, t, weak):
         pb = tr.box(t, self.HORIZON)
         db = det["b"]
-        if det.get("m") is not None and tr.mine is not None and det["m"] != tr.mine:
-            return None                                       # a box never changes team
+        other_side = det.get("m") is not None and tr.mine is not None and det["m"] != tr.mine
+        if other_side and abs(tr.side) >= self.SURE:
+            return None                                       # a box whose team is sure never changes it
         overlap = iou(pb, db)
         pcx, pcy = (pb[0] + pb[2]) / 2, (pb[1] + pb[3]) / 2
         dist = math.hypot(pcx - (db[0] + db[2]) / 2, pcy - (db[1] + db[3]) / 2)
@@ -115,7 +128,7 @@ class BoxTracker:
         other_name = det["n"] not in tr.names
         if other_name and (weak or overlap < 0.3):
             return None                                       # a name flip is accepted only on a clear overlap
-        return (1.0 - overlap) + dist / scale * 0.5 + (0.3 if other_name else 0.0)
+        return (1.0 - overlap) + dist / scale * 0.5 + (0.3 if other_name else 0.0) + (0.6 if other_side else 0.0)
 
     def _assign(self, tracks, dets, t, weak=False):
         pairs = []
@@ -152,8 +165,7 @@ class BoxTracker:
         a = self.SIZE_ALPHA
         tr.w, tr.h = (1 - a) * tr.w + a * (x1 - x0), (1 - a) * tr.h + a * (y1 - y0)
         tr.names[det["n"]] = tr.names.get(det["n"], 0.0) + det["c"]
-        if tr.mine is None:
-            tr.mine = det.get("m")
+        tr.vote(det)
         tr.conf = max(det["c"], tr.conf * 0.85)
         tr.hits += 1
         tr.t = t
