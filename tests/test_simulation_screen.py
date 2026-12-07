@@ -64,6 +64,12 @@ class TrainingPanelTest(unittest.TestCase):
 
     def test_everything_the_training_said_is_shown(self):
         saved, mirrored = self.told()
+        summary = self.panel.results.text()                   # details hidden: what it is and how far it is
+        for word in ("Pekka-1", "5–2–1", "900", "1/4"):
+            self.assertIn(word, summary)
+        self.assertNotIn("+0.250", summary)
+        self.panel.details.setChecked(True)
+        self.panel.refresh()
         text = self.panel.results.text()
         for word in ("Pekka-1", "everlight", "5\u20132\u20131", "900", "8.0", "+0.250", "C:/models/Pekka-1/Pekka-1.pt"):
             self.assertIn(word, text)

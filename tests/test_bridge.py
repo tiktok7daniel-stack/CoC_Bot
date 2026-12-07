@@ -49,5 +49,38 @@ class BridgeTest(unittest.TestCase):
                 self.assertEqual([bridge.decks()[n] for n in names], [d, d])
 
 
+GENERAL = Path("C:/AI/FirstLight-CR-Next/upstream/firstlight/checkpoints/General/checkpoint-step-00000460.pt")
+
+
+@unittest.skipUnless(GENERAL.is_file(), "FirstLight's General model is not on this PC")
+class TrainingSyncTest(unittest.TestCase):
+    """Start Training on FirstLight's page -> the arguments and the deck CRForge's training is started with."""
+
+    def row(self, ids, forms, tower=159_000_000):
+        return {"model": str(GENERAL), "name": "My Hog 2", "scratch": False, "rounds": 3, "minutes": None,
+                "parallel": 4, "every": 3, "show": False, "side": {"deck": ids, "forms": forms, "tower": tower}}
+
+    def test_the_chosen_deck_model_and_name_arrive_as_chosen(self):
+        hog = [26000021, 27000000, 26000014, 26000010, 26000038, 26000030, 28000000, 28000011]
+        with tempfile.TemporaryDirectory() as home, patch("royale.sim_train.HOME", Path(home)),                 patch("royale.sim_train.MODELS", Path(home) / "models"):
+            setup = Path(home) / "setup.json"
+            args = bridge.training(self.row(hog, [0] * 8, 159_000_001), setup)
+            deck = json.loads(setup.read_text(encoding="utf-8"))["deck"]
+        self.assertEqual(deck, bridge.deck(hog, [0] * 8, 159_000_001))        # same eight, same order, same tower
+        self.assertEqual(args[args.index("--policy") + 1], "general")
+        self.assertEqual(args[args.index("--title") + 1], "My-Hog-2")
+        self.assertEqual(args[args.index("--iterations") + 1], "3")
+        self.assertNotIn("--policy-checkpoint", args)                         # the released weights, not a copy
+
+    def test_a_card_the_model_does_not_know_stops_it_before_it_starts(self):
+        from royale import firstlight_sim
+        if not firstlight_sim.cards_cached(str(GENERAL.parents[2])):
+            self.skipTest("FirstLight's card list has not been read on this PC yet")
+        giant = [26000107, 26000021, 27000000, 26000010, 26000038, 26000030, 28000000, 28000011]
+        with tempfile.TemporaryDirectory() as home, patch("royale.sim_train.HOME", Path(home)),                 patch("royale.sim_train.MODELS", Path(home) / "models"):
+            with self.assertRaisesRegex(ValueError, "minion_giant"):
+                bridge.training(self.row(giant, [0] * 8), Path(home) / "setup.json")
+
+
 if __name__ == "__main__":
     unittest.main()

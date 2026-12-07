@@ -236,13 +236,24 @@ class FirstLightScreen(EngineScreen):
         """What each of FirstLight's menus is for, here."""
         box = QDialog(self)
         box.setWindowTitle(tr("eng_help"))
-        box.setMinimumWidth(640)
-        v = QVBoxLayout(box)
+        from PySide6.QtWidgets import QScrollArea
+        from .. import training_help
+        box.setMinimumSize(980, 640)
+        outer = QVBoxLayout(box)
+        scroll, inner = QScrollArea(), QWidget()
+        scroll.setWidgetResizable(True)
+        scroll.setWidget(inner)
+        outer.addWidget(scroll)
+        v = QVBoxLayout(inner)
         for n in range(7):
             v.addWidget(label(tr(f"flh_{n}"), "h3"))
             text = label(tr(f"flh_{n}_text"), wrap=True)
             text.setTextFormat(Qt.RichText)
             v.addWidget(text)
+        v.addWidget(label("خيارات التدريب · Training options", "h3"))
+        options = label(training_help.html(), wrap=True)
+        options.setTextFormat(Qt.RichText)
+        v.addWidget(options)
         box.open()
         return box
 
@@ -322,8 +333,8 @@ class CRForgeScreen(EngineScreen):
     def __init__(self, ctx):
         super().__init__(ctx)
         self.tries, self.viewer, self.server, self.asked, self.score, self._lister = 0, None, None, None, [0, 0, 0], None
-        self.button("manual", "play", "eng_manual", self.manual, "go")
-        self.button("watch", "eye", "eng_watch", self.watch)
+        # 6.11: no "play yourself" here: this section trains, shows, evaluates and keeps models.
+        self.button("watch", "eye", "eng_watch", self.watch, "go")
         self.button("replay", "film", "eng_replay", self.choose_replay)
         self.button("free", "film", "eng_free", self.toggle_free)
         self.button("close", "x", "eng_close", self.end)
@@ -427,7 +438,7 @@ class CRForgeScreen(EngineScreen):
 
     def refresh(self):
         super().refresh()
-        for name in ("manual", "watch", "replay"):
+        for name in ("watch", "replay"):
             self.buttons[name].setEnabled(not self.running() and not self.lab.training())
         self.pick.setVisible(self.asked is None and not self.lab.training())
         self.now.setVisible(self.asked is not None)
@@ -444,7 +455,7 @@ class CRForgeScreen(EngineScreen):
         decks = [(n, bridge.deck_title(n)) for n in bridge.decks()]
         for combo in (self.blue_deck, self.red_deck):
             fill(combo, decks)
-        players = [("human|", "eng_human"), *models(sim_train.checkpoints())]
+        players = models(sim_train.checkpoints())
         fill(self.blue, players)
         fill(self.red, players)
         self._ask_builtin()
@@ -497,12 +508,6 @@ class CRForgeScreen(EngineScreen):
         except KeyError:
             self.on_show()
             return None
-
-    def manual(self):
-        """Both sides from the screen, with the two decks that are chosen."""
-        decks = self._decks()
-        if decks:
-            self.battle({"seat0": "human", "deck0": decks[0], "seat1": "human", "deck1": decks[1]})
 
     def choose_replay(self):
         from royale import simulation, sim_session

@@ -28,6 +28,9 @@ STOP_MS = 10_000                                      # a stop the process did n
 QUIET_S = 120                                         # no step for this long is shown as such
 HANG_S = 2_000                                        # and this long is a hang: past FirstLight's own 30 min for learning
 RESTARTS = 2                                          # times a training that failed goes on from its last round
+# Shown with the details hidden: what the training is, how far it is and how well it does. Errors and warnings always.
+SUMMARY = ("lab_name", "lab_deck", "lab_parent", "lab_phase", "lab_progress", "lab_battles", "lab_wld", "lab_sim_speed",
+           "lab_time", "lab_eval_rate", "lab_checkpoint", "lab_faulted", "lab_skipped_short")
 
 
 def fill(combo, items):
@@ -149,6 +152,11 @@ class TrainingPanel(QWidget):
         self.show_battle.setCheckable(True)
         self.show_battle.setMinimumHeight(34)
         grid.addWidget(self.show_battle, 2, 0, 1, 2)
+        self.details = IconButton("info", "lab_details_show", size=14)
+        self.details.setCheckable(True)                   # hidden at first: the summary is enough to follow it
+        self.details.setMinimumHeight(30)
+        self.details.clicked.connect(lambda _c=False: self.refresh())
+        grid.addWidget(self.details, 3, 0, 1, 2)
         v.addLayout(grid)
         self.status = label("", wrap=True)
         v.addWidget(self.status)
@@ -188,6 +196,7 @@ class TrainingPanel(QWidget):
         self.buttons["folder"].setEnabled(bool(self.info.get("file")))
         self.show_battle.setEnabled(self.training())
         self.show_battle.setText(tr("lab_hide" if self.show_battle.isChecked() else "lab_show"))
+        self.details.setText(tr("lab_details_hide" if self.details.isChecked() else "lab_details_show"))
         if on:
             self.status.setText(tr("sim_stopping" if self._stopping else "sim_paused" if self.paused else
                                    "sim_running" if self._started else "sim_loading"))
@@ -408,6 +417,14 @@ class TrainingPanel(QWidget):
         low, high = e["win_rate_95"]
         return f"<b>{e['win_rate']:.0%}</b> · {e['wins']}–{e['losses']}–{e['draws']} ({low:.0%}–{high:.0%})"
 
+    def progress(self):
+        """Rounds done of those asked for, or the minutes asked for."""
+        i = self.info
+        done = i.get("iteration", 0) - i.get("from", 0)
+        if i.get("minutes"):
+            return f"{done} · {i['minutes']:g} {tr('lab_minutes')}"
+        return f"{done}/{i['rounds']}" if i.get("rounds") else str(done)
+
     def left(self):
         """About how many seconds of training are left, or None."""
         i = self.info
@@ -439,6 +456,7 @@ class TrainingPanel(QWidget):
                 ("lab_parent", bridge.model_title(i["model"], i["parent"] if trained else "")
                  + (f" · {tr('lab_scratch')}" if i.get("scratch") else "")),
                 ("lab_phase", tr("lab_phase_" + i.get("phase", "playing"))),
+                ("lab_progress", self.progress()),
                 ("lab_against", last.get("rival") or (tr("lab_auto") if i["mode"] == "league" else
                                                       i["against"] or tr("lab_itself"))),
                 ("lab_battles", f"{t.get('battles', 0):.0f} · {i['parallel']} {tr('lab_together')}"
@@ -465,13 +483,22 @@ class TrainingPanel(QWidget):
                  f"GPU {pc['gpu']:.0f}% ({pc['vram'] / 1024:.1f}/{pc['vram_total'] / 1024:.1f} GB)"
                  if "vram_total" in pc else ""]
         rows.append(("lab_pc", " · ".join(w for w in words if w) or "—"))
-        rows.append(("lab_checkpoint", (f"{last['when']}<br>" if last.get("when") else "") + i.get("file", "—")))
+        shown = self.details.isChecked()
+        rows.append(("lab_checkpoint", (last.get("when") or "—") + (f"<br>{i.get('file', '—')}" if shown else "")))
+        plans = last.get("plans") or {}
+        if plans.get("decisions with actions"):
+            several = plans["decisions with actions"] - plans.get("decisions with 1 actions", 0)
+            rows.append(("lab_plans", tr("lab_plans_text").format(n=several, of=plans["decisions with actions"],
+                                                                  late=plans.get("not legal when its turn came", 0))))
+        rows.append(("lab_log", str(LOG)))
         warn = TOKENS.get("warn", "#F59E0B")
         if last.get("fault_notes"):
             rows.append(("lab_faulted", f"<span style='color:{warn}'>" + "<br>".join(last["fault_notes"]) + "</span>"))
         if i.get("skipped"):
-            rows.append(("", f"<span style='color:{warn}'>{tr('lab_skipped').format(n=len(i['skipped']))}:<br>"
-                             + "<br>".join(i["skipped"][:6]) + "</span>"))
+            rows.append(("lab_skipped_short", f"<span style='color:{warn}'>{tr('lab_skipped').format(n=len(i['skipped']))}"
+                                              + (":<br>" + "<br>".join(i["skipped"][:12]) if shown else "") + "</span>"))
+        if not shown:
+            rows = [r for r in rows if r[0] in SUMMARY]
         self.results.setText("<table cellspacing='3'>" + "".join(
             f"<tr><td style='color:{TOKENS['muted']}'>{tr(k)}</td><td>{text}</td></tr>" for k, text in rows) + "</table>")
 
