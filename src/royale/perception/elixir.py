@@ -79,8 +79,8 @@ def read_digit(img) -> int | None:
 
 def read_digit_scored(img) -> tuple[int | None, float]:
     """(digit or None, confidence of its least sure character)."""
-    h, w = img.shape[:2]
-    small = cv2.resize(img, (368, round(h * 368 / w)), interpolation=cv2.INTER_AREA)
+    from royale.perception.frame_cache import small as reference
+    small = reference(img)                            # one copy per frame, shared with the other readers
     bottom = small.shape[0]
     x0, y0, x1, y1 = DIGIT_BOX
     crop = small[bottom - (652 - y0):bottom - (652 - y1), x0:x1, ::-1]       # RGB, as the model was trained

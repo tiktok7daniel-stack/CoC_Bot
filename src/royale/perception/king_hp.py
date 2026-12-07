@@ -49,7 +49,8 @@ def _model():
 def read_king_hp(img, box, enemy: bool) -> tuple[int | None, float]:
     """(HP or None, confidence) for the King whose detected bar is box = (x1, y1, x2, y2) in img's pixels (BGR)."""
     k = 368 / img.shape[1]
-    small = cv2.resize(img, (368, round(img.shape[0] * k)), interpolation=cv2.INTER_AREA)
+    from royale.perception.frame_cache import small as reference
+    small = reference(img, 368, round(img.shape[0] * k))      # one copy per frame, shared with the other readers
     x0, y0 = round(box[0] * k) + LEFT, round(box[1] * k) + TOP[enemy]
     batch = np.zeros((len(SCALES), *CANVAS, 3), np.uint8)
     for canvas, scale in zip(batch, SCALES):

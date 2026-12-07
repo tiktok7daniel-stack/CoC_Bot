@@ -27,6 +27,7 @@ EMBEDDER = os.path.join(MODELS, "card_embedder.onnx")
 EMBEDDINGS = os.path.join(MODELS, "card_embeddings.npz")
 # Card faces in BuildABot's 368x652 screenshot: the next card, then the four hand cards (left, top, right, bottom).
 FACES = [(27, 610, 55, 645)] + [(87 + i * 66, 546, 148 + i * 66, 622) for i in range(4)]
+EMBED_CACHE = 64
 NAMES = {"log": "the_log"}      # our card names -> BuildABot's
 
 
@@ -44,13 +45,27 @@ class CardForms:
     def face(img, slot: int):
         """The card face of slot 0 (next card) or 1-4 (hand, left to right), RGB, from a BGR frame of any phone
         size: the hand bar keeps its distance from the bottom of the screen."""
-        h, w = img.shape[:2]
-        small = cv2.resize(img, (368, round(h * 368 / w)), interpolation=cv2.INTER_AREA)
+        from royale.perception.frame_cache import small as reference
+        small = reference(img)                        # one copy per frame, shared with the other readers
         bottom = small.shape[0]
         x0, y0, x1, y1 = FACES[slot]
         return small[bottom - (652 - y0):bottom - (652 - y1), x0:x1, ::-1]
 
     def _embed(self, face_rgb):
+        """Unit embedding of a face. The same pixels give the same vector, so the last EMBED_CACHE faces are kept
+        (keyed by their exact bytes): the hand changes a few times a second and is read ~7 times a frame."""
+        key = (face_rgb.shape, np.ascontiguousarray(face_rgb).tobytes())
+        cache = self.__dict__.setdefault("_embedded", {})
+        hit = cache.get(key)
+        if hit is not None:
+            return hit
+        vector = self._embed_now(face_rgb)
+        if len(cache) >= EMBED_CACHE:
+            cache.pop(next(iter(cache)))
+        cache[key] = vector
+        return vector
+
+    def _embed_now(self, face_rgb):
         size = (56, 72)
         crop = cv2.resize(np.ascontiguousarray(face_rgb), size,
                           interpolation=cv2.INTER_AREA if face_rgb.shape[0] > size[1] else cv2.INTER_LINEAR)

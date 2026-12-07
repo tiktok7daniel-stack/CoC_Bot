@@ -105,8 +105,8 @@ class CardReader:
     @staticmethod
     def reference(img):
         """The frame scaled to the reference width (the height follows the frame)."""
-        h, w = img.shape[:2]
-        return cv2.resize(img, (WIDTH, max(1, round(h * WIDTH / w))), interpolation=cv2.INTER_AREA)
+        from royale.perception.frame_cache import small
+        return small(img, WIDTH)                      # one copy per frame, shared with the other readers
 
     @staticmethod
     def _box(small, box, offset):
