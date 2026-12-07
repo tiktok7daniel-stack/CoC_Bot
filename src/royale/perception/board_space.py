@@ -110,3 +110,76 @@ class CrBotBoard:
         if not self.active:
             return self.phone.center(col, row)
         return self.board.cell_centre(col, row)
+
+
+class PhoneLayout:
+    """The opponent-card tracker's picture: clashai.neural_telemetry stretches every frame to 1080x2400 and finds the
+    arena there with PHONE (`_tracker_arena`), for its boxes AND for the frame pixels it crops (impact and projectile
+    checks). On a 9:16 source this redraws the stretched frame so the board lies where PHONE expects it, and moves boxes
+    by the same per-axis affine map, so pixels and boxes stay together. Identity (`active` False) on other sources."""
+
+    SIZE = 1080, 2400
+
+    def __init__(self, source_width, source_height, phone=None):
+        crbot = CrBotBoard(source_width, source_height, phone)
+        self.active = crbot.active
+        self.ax = self.bx = self.ay = self.by = None
+        if self.active:
+            x0, y0, tw, th = crbot.board._grid()          # fractions: identical in the source and the stretched frame
+            p = crbot.phone
+            w, h = self.SIZE
+            self.ax, self.ay = p.tw / tw, p.th / th
+            self.bx, self.by = w * (p.x0 - x0 * self.ax), h * (p.y0 - y0 * self.ay)
+
+    def x(self, value):
+        return self.ax * value + self.bx if self.active else value
+
+    def y(self, value):
+        return self.ay * value + self.by if self.active else value
+
+    def frame(self, stretched):
+        """A 1080x2400 stretched frame -> the same picture in PHONE's layout (outside the source: black)."""
+        if not self.active:
+            return stretched
+        import cv2
+        import numpy as np
+
+        inverse = np.float32([[1 / self.ax, 0, -self.bx / self.ax], [0, 1 / self.ay, -self.by / self.ay]])
+        return cv2.warpAffine(stretched, inverse, self.SIZE, flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)
+
+    def box(self, box):
+        """A tracker box dict (x1, y1, x2, y2, center_x, center_y in stretched pixels) -> a moved copy."""
+        if not self.active:
+            return box
+        moved = dict(box, x1=self.x(box["x1"]), x2=self.x(box["x2"]), y1=self.y(box["y1"]), y2=self.y(box["y2"]))
+        moved.update(center_x=(moved["x1"] + moved["x2"]) / 2, center_y=(moved["y1"] + moved["y2"]) / 2)
+        return moved
+
+    def detection(self, detection):
+        """A cr_bot Detection (same fields as `box`) -> a moved copy."""
+        if not self.active or detection is None:
+            return detection
+        x1, x2, y1, y2 = self.x(detection.x1), self.x(detection.x2), self.y(detection.y1), self.y(detection.y2)
+        return replace(detection, x1=x1, x2=x2, y1=y1, y2=y2, center_x=(x1 + x2) / 2, center_y=(y1 + y2) / 2)
+
+
+def phone_layout_tracker(tracker, layout):
+    """Install the layout on a CR-Bot EnemyCardTracker (once per tracker). layout() -> the PhoneLayout of the frame being
+    read, or None. Every update's frame, troop and bar boxes and clock boxes go through it."""
+    if getattr(tracker, "farmer_phone_layout", None) is not None:
+        tracker.farmer_phone_layout = layout
+        return
+    tracker.farmer_phone_layout = layout
+    update = tracker.update
+
+    def update_in_layout(time_left_s, matches, clock_boxes=None, now_s=None, *args, frame=None, **options):
+        current = tracker.farmer_phone_layout()
+        if current is not None and current.active:
+            from cr_bot.domain.game_state import Match
+
+            matches = [Match(current.detection(m.troop), current.detection(m.bar)) for m in matches]
+            clock_boxes = [current.box(box) for box in clock_boxes or ()]
+            frame = current.frame(frame) if frame is not None else None
+        return update(time_left_s, matches, clock_boxes, now_s, *args, frame=frame, **options)
+
+    tracker.update = update_in_layout

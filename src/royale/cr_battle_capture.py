@@ -28,7 +28,7 @@ from royale.perception.card_forms import CardForms
 from royale.perception.card_recognition import CardReader
 from royale.perception.identity import SpawnIdentity
 from royale.perception.king_hp import KingHealth, read_king_hp
-from royale.perception.board_space import CrBotBoard
+from royale.perception.board_space import CrBotBoard, PhoneLayout, phone_layout_tracker
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
@@ -439,6 +439,8 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.late = None
         self.last_seen = LastSeen()
         self.elixir_guard = ElixirGuard()
+        self.layout = None                # PhoneLayout of the frame being read (royale.perception.board_space)
+        phone_layout_tracker(self.tracker, lambda: self.layout)
 
     def _king_hp(self, frame, hud, hp, details):
         """6.9.84: each active King's HP from BuildABot's digit model on the King's detected bar, combined with the
@@ -517,6 +519,9 @@ class FarmerTelemetry(AutomaticTelemetry):
 
     def read(self, img, elapsed, cards, ready, units, hud_boxes, next_card, row):
         self.now = elapsed
+        if img is not None and (getattr(self, "layout", None) is None or self.layout.source != img.shape[:2]):
+            self.layout = PhoneLayout(img.shape[1], img.shape[0])
+            self.layout.source = img.shape[:2]
         if self.supplement is not None:
             units = self._corrected_teams(img, units, row)
             # After the team corrections: a troop its badge shows ours never takes an opponent's clock.
