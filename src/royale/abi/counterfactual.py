@@ -98,8 +98,12 @@ class Lookahead:
                 return out
         raise ForkError(f"cannot fill {len(slots)} unseen enemy deck places")
 
-    def run(self, fight, seat, plans, opponent, horizon_s=8.0, forks=2, seed=0, budget_ms=None):
-        """-> (values per plan [list over forks of (score, parts)], info). Never touches `fight`."""
+    def run(self, fight, seat, plans, opponent, horizon_s=8.0, forks=2, seed=0, budget_ms=None, enemies=None):
+        """-> (values per plan [list over forks of (score, parts)], info). Never touches `fight`.
+
+        `enemies`: one policy per fork index (None = the rollout model), so every candidate meets the same set of
+        opponent behaviours; the real opponent is not the rollout model, and a choice that only wins against it is
+        not robust."""
         started = time.perf_counter()
         count = len(plans) * forks
         if count > self.width:
@@ -146,7 +150,8 @@ class Lookahead:
                 elif tick % DECISION == 0:
                     ours = rollouts[k][0](b.view(seat), rngs[k])
                 if tick % DECISION == 0:
-                    theirs = rollouts[k][1](b.view(1 - seat), rngs[k])
+                    enemy = (enemies[k % forks] if enemies and enemies[k % forks] is not None else rollouts[k][1])
+                    theirs = enemy(b.view(1 - seat), rngs[k])
                 acts.append([ours, theirs] if seat == 0 else [theirs, ours])
             self.Search.step_many(live, acts, FRAME)
         values = []

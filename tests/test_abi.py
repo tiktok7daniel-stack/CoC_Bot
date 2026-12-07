@@ -136,6 +136,7 @@ class FallbackTest(unittest.TestCase):
         base = lambda view, rng: Play(0, 8, 9)                       # noqa: E731
         arb = Arbiter(base, HOG, PRESETS["full"], lookahead)
         arb.fight, arb.seat, arb.pending, arb._open, arb.decision, arb.actions = FakeFight(), 0, None, [], 0, []
+        arb._watch = []
         hog = Unit(1, "hog_rider", "enemy", 3.5, 16.0, vy=-2.0)
         arb.tracker = type("T", (), {"from_crforge": staticmethod(lambda fight: state([hog]))})()
         arb._feedback = lambda s: None
@@ -159,23 +160,74 @@ class FallbackTest(unittest.TestCase):
         self.assertIn("KeyError", arb.log[-1]["why"])
 
 
-def crforge():
+class KnowledgeTest(unittest.TestCase):
+    def setUp(self):
+        import tempfile
+        self.dir = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def record(self, seed=1, observed=-0.3, contract_state="confirmed", outcome="tile"):
+        from royale.abi import knowledge
+        r = knowledge.DecisionRecord("m", seed, knowledge.split_of(seed), 20.0, {}, ["cannon", 8, 9],
+                                     ["cannon", 9, 10], outcome, "test", [], expected=0.1, observed=observed,
+                                     contract=contract_state)
+        r.error = knowledge.classify(r)
+        return r
+
+    def test_split_errors_and_only_confirmed_build_records_teach(self):
+        from royale.abi import knowledge
+        store = knowledge.KnowledgeStore(self.dir.name)
+        self.assertEqual(self.record().error, "strategy")
+        self.assertEqual(self.record(contract_state="failed").error, "execution")
+        self.assertEqual(self.record(seed=1000).split, "eval")
+        store.add([self.record() for _ in range(5)])                       # confirmed build: teach
+        store.add([self.record(seed=1000) for _ in range(9)])              # eval: never teaches
+        store.add([self.record(contract_state="executed", outcome="card") for _ in range(9)])   # unconfirmed
+        lessons = store.propose(min_count=5)
+        self.assertEqual([(l["kind"], l["card"], l["count"]) for l in lessons], [("tile", "cannon", 5)])
+        self.assertEqual(store.propose(min_count=5), [])                   # nothing new: no duplicate lesson
+
+    def test_lessons_are_reviewed_and_reversible(self):
+        from royale.abi import knowledge
+        store = knowledge.KnowledgeStore(self.dir.name)
+        store.add([self.record() for _ in range(5)])
+        lid = store.propose(min_count=5)[0]["id"]
+        store.accept(lid, "looked at it")
+        self.assertEqual(store.revert(lid, "changed my mind")["status"], "reverted")
+        self.assertEqual([h[0] for h in store.lessons()[0]["history"]], ["proposed", "accepted", "reverted"])
+        with self.assertRaises(KeyError):
+            store.accept("nope")
+
+
+def crforge_here():
+    """Whether CRForge's packages are on this PC, WITHOUT leaving them on the path or importing them: other test
+    modules decide what to skip from what this process can import, and must not see CRForge because of this one."""
+    import importlib.util
     from royale.abi.runtime import ensure_crforge
-    if ensure_crforge():
-        return None
+    saved = list(sys.path)
     try:
-        from royale import simulation as sim
-        sim.CRForgeBattle._vector(1)
-        return sim
-    except Exception:                                   # engine not built / tables missing on this PC
-        return None
+        return ensure_crforge() is None and importlib.util.find_spec("crforge_env") is not None
+    finally:
+        sys.path[:] = saved
 
 
-@unittest.skipIf(crforge() is None, "CRForge is not available on this PC")
+@unittest.skipUnless(crforge_here(), "CRForge is not available on this PC")
 class LookaheadTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from royale.abi.runtime import ensure_crforge
+        cls.saved = list(sys.path)
+        ensure_crforge()
+
+    @classmethod
+    def tearDownClass(cls):
+        sys.path[:] = cls.saved
+
     def test_forks_leave_the_battle_alone_and_deal_our_guess(self):
         from royale.abi.counterfactual import Lookahead, Plan
-        sim = crforge()
+        from royale import simulation as sim
         d = sim.decks()
         fight = sim.CRForgeBattle((d["hog"], d["native"]), 3)
         for _ in range(12):

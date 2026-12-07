@@ -45,6 +45,7 @@ class Config:
     budget_ms: float = 600.0
     limit: int = 8
     shadow: bool = False           # decide and log everything, return the model's own decision
+    robust: bool = False           # half the forks' enemies play the model, half stop playing (opponent unknown)
 
 
 PRESETS = {
@@ -54,6 +55,9 @@ PRESETS = {
     "predictive": Config("predictive", lookahead=True),
     "planning": Config("planning", lookahead=True, cards=True, timing=True, plans=True),
     "full": Config("full", lookahead=True, cards=True, timing=True, plans=True, strategy=True),
+    "robust": Config("robust", lookahead=True, cards=True, timing=True, plans=True, robust=True),
+    "robust4": Config("robust4", lookahead=True, cards=True, timing=True, plans=True, robust=True, forks=4,
+                      limit=6),
     "shadow": Config("shadow", lookahead=True, cards=True, timing=True, plans=True, strategy=True, shadow=True),
 }
 
@@ -85,6 +89,7 @@ class Arbiter:
         self.pending = None
         self.actions = []
         self._open = []
+        self._watch = []                 # (record, real snapshot at the decision, second the outcome is read)
         self.decision = 0
         return self
 
@@ -137,6 +142,16 @@ class Arbiter:
                 still.append((action, refused, hand, elixir))
         self._open = still
 
+    def _observe(self, state):
+        """What really happened `horizon_s` after each looked-ahead decision, scored like the forks scored it: the
+        expected-versus-observed pair the knowledge store keeps (royale.abi.knowledge)."""
+        if not self._watch or state.t < self._watch[0][2]:
+            return
+        now = evaluate.snapshot(self.fight, self.seat)
+        while self._watch and state.t >= self._watch[0][2]:
+            record, before, _ = self._watch.pop(0)
+            record["observed"] = round(evaluate.score(before, now)[0], 4)
+
     def _send(self, state, play, why):
         if play is None:
             return None
@@ -156,10 +171,11 @@ class Arbiter:
         state = self.tracker.from_crforge(self.fight)
         timings["state_ms"] = (time.perf_counter() - t0) * 1000
         self._feedback(state)
+        self._observe(state)
         t1 = time.perf_counter()
         base = self.base(view, rng)
         timings["model_ms"] = (time.perf_counter() - t1) * 1000
-        record.update(t=round(state.t, 2), base=_describe(state, base))
+        record.update(t=round(state.t, 2), base=_describe(state, base), elixir=round(state.elixir, 1))
         try:
             play, outcome, why = self._decide(state, view, base, timings, record)
         except Exception as error:                        # any failure of the engine: the model decides
@@ -188,6 +204,7 @@ class Arbiter:
         if not (c.spatial or c.lookahead):
             return base, "accept", "no checks in this configuration"
         threats = state.threats()
+        record["threats"] = [[u.card, round(u.x, 1), round(u.y, 1)] for u in threats[:3]]
         if base is None and not threats and state.elixir < 9.5:
             return base, "accept", "the model waits and nothing threatens"
         mode, mode_why = evaluate.strategy(state, self.profile) if c.strategy else ("build", "")
@@ -205,7 +222,7 @@ class Arbiter:
         t = time.perf_counter()
         before, outcomes, info = self.lookahead.run(self.fight, self.seat, plans, state.opponent, c.horizon_s,
                                                     c.forks, seed=self._rng.randrange(10 ** 6),
-                                                    budget_ms=c.budget_ms)
+                                                    budget_ms=c.budget_ms, enemies=self._enemies())
         timings["lookahead_ms"] = (time.perf_counter() - t) * 1000
         t = time.perf_counter()
         weights = evaluate.MODES[mode] if c.strategy else evaluate.Weights()
@@ -217,6 +234,9 @@ class Arbiter:
                                  "forks": [round(x, 4) for x in s]} for p, v, s in zip(plans, values, scored)]
         record["lookahead"] = {k: v for k, v in info.items() if k != "unseen_dealt"}
         best = max(range(len(plans)), key=lambda i: values[i])
+        neutral = [evaluate.combine([evaluate.score(before, a)[0] for a in forks], 0.0) for forks in outcomes]
+        self._watch.append((record, before, state.t + c.horizon_s))
+        record["expected"] = round(neutral[0], 4)        # default weights, so it compares with "observed"
         if best == 0:
             return base, "accept", "the model's play scored best"
         diffs = [a - b for a, b in zip(scored[best], scored[0])]
@@ -226,6 +246,7 @@ class Arbiter:
         if gain < c.margin or agree < c.agree:
             return base, "accept", f"best alternative {plans[best].name} +{gain:.3f} (agree {agree:.0%}) under margin"
         plan = plans[best]
+        record["expected"] = round(neutral[best], 4)
         if self.audit and self._rng.random() < self.audit:
             record["audit"] = self._audit(state, plans[0], plan, weights, lane)
         if not plan.steps:
@@ -262,6 +283,12 @@ class Arbiter:
             self.pending = None
         return play, "plan_step", f"{p.plan.name}: step {step.card} at +{step.delay_s}s"
 
+    def _enemies(self):
+        if not self.config.robust:
+            return None
+        from royale.simulation import policy
+        return [None if f % 2 == 0 else policy("wait") for f in range(self.config.forks)]
+
     def _spatial(self, state, base, threats):
         """Tactics alone: for a defending troop/building, the tile among the spatial candidates that scores best on
         pull / reach / tower cover. No look-ahead: this is what geometry knows without predicting."""
@@ -287,7 +314,8 @@ class Arbiter:
         """The chosen plan against the model's on NEW forks (other seeds): an unbiased check of the gain."""
         try:
             before, outcomes, _ = self.lookahead.run(self.fight, self.seat, [base_plan, plan], state.opponent,
-                                                     self.config.horizon_s, 4, seed=self._rng.randrange(10 ** 6) + 1)
+                                                     self.config.horizon_s, 4, seed=self._rng.randrange(10 ** 6) + 1,
+                                                     enemies=self._enemies() and [None, self._enemies()[1]] * 2)
         except ForkError as error:
             return {"error": str(error)}
         a = [evaluate.score(before, x, weights, lane)[0] for x in outcomes[0]]
