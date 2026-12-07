@@ -28,6 +28,7 @@ from royale.perception.card_forms import CardForms
 from royale.perception.card_recognition import CardReader
 from royale.perception.identity import SpawnIdentity
 from royale.perception.king_hp import KingHealth, read_king_hp
+from royale.perception.board_space import CrBotBoard
 from royale.perception.teams import TeamMarks, marker_colour
 from royale.perception import elixir as shared_elixir, timer as shared_timer
 from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, offline_frames, usb_devices, verify_models
@@ -133,9 +134,10 @@ def arena_units(units, shape):
     from clashai.tiles import PHONE
 
     h, w = shape[:2]
+    board = CrBotBoard(w, h)
     kept, excluded = [], []
     for unit in units:
-        x1, y1, x2, y2 = unit.box
+        x1, y1, x2, y2 = board.policy_box(unit.box)
         column = ((x1 + x2) / 2 / w - PHONE.x0) / PHONE.tw
         row = (y2 / h - PHONE.y0) / PHONE.th
         if unit_kind(unit.name) == "spell":
@@ -608,7 +610,7 @@ class FarmerTelemetry(AutomaticTelemetry):
         from cr_bot.features.action_space import ACTION_GRID
         from clashai.tiles import PHONE
 
-        x1, _, x2, y2 = unit.box
+        x1, _, x2, y2 = CrBotBoard(shape[1], shape[0]).policy_box(unit.box)
         x = neural_module._position((x1 + x2) / 2 / shape[1], PHONE.x0, PHONE.tw * 18, ACTION_GRID.x0, ACTION_GRID.width)
         y = neural_module._position(y2 / shape[0], PHONE.y0, PHONE.th * 32, ACTION_GRID.y0, ACTION_GRID.height)
         return ACTION_GRID.norm_to_cell(x, y) is not None
@@ -717,10 +719,29 @@ class FarmerTelemetry(AutomaticTelemetry):
         return {**measured, **full, **unhurt}
 
 
-def observe_contract(*args, shadow=False, **options):
+def observe_contract(cards, ready, elixir, units, image_shape, *args, shadow=False, **options):
     """The released observation with its own rules for what was not read (its shadow mode); FarmerTelemetry._contract has
-    already refused or noted each."""
-    return _released_observation(*args, shadow=True, **options)
+    already refused or noted each. Units are placed on the frame's own board (royale.perception.board_space)."""
+    units = CrBotBoard(image_shape[1], image_shape[0]).policy_units(units)
+    return _released_observation(cards, ready, elixir, units, image_shape, *args, shadow=True, **options)
+
+
+def board_decision(row, shape):
+    """CR-Bot's chosen cell tapped at its centre on this frame's own board; the PHONE point it had is kept in the row."""
+    board = CrBotBoard(shape[1], shape[0])
+    if not board.active:
+        return
+    for key in ("decision", "diagnostic_decision"):
+        decision = row.get(key)
+        if not isinstance(decision, dict) or decision.get("tile") is None:
+            continue
+        col, cell_row = decision["tile"]
+        x, y = board.cell_point(col, cell_row)
+        row["farmer_board"] = {"profile": board.board.profile, "phone_point": [decision["x"], decision["y"]]}
+        decision["x"], decision["y"] = x, y
+        preview = row.get("execution_preview")
+        if key == "decision" and isinstance(preview, dict) and preview.get("target") is not None:
+            preview["target"] = (int(x * shape[1]), int(y * shape[0]))
 
 
 def meter_elixir(frame, measured):
@@ -736,6 +757,8 @@ class FarmerNeural(NeuralAnalysis):
         self._elapsed, self._kept = elapsed, False
         try:
             super().analyze(img, number, elapsed, slots, elixir, units, row, hud_boxes)
+            if img is not None:
+                board_decision(row, img.shape)
         finally:
             self._elapsed = None
             if self._kept:
