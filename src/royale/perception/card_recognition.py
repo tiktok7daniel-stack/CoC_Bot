@@ -96,7 +96,7 @@ class CardReader:
     def __init__(self, forms: CardForms | None = None, cards_dir: str = CARDS):
         self.forms = forms or CardForms()
         self.cards_dir = cards_dir
-        self._art_cache = {}
+        self._art_cache, self._inners = {}, {}
         ours = {art: card for card, art in NAMES.items()}
         self.catalog = sorted({ours.get(base, base.replace("_", "-")) for base in
                                (name.replace("_ev1", "") for name in self.forms.art if not name.startswith("blank"))})
@@ -191,8 +191,12 @@ class CardReader:
         ah, aw = art.shape[:2]
         best = -1.0
         for w in range(int(width * 0.80), int(width * 1.02) + 1, max(1, width // 28)):
-            small = cv2.resize(art, (w, max(1, round(ah * w / aw))), interpolation=cv2.INTER_AREA)
-            inner = small[int(small.shape[0] * .12):int(small.shape[0] * .80), int(small.shape[1] * .1):int(small.shape[1] * .9)]
+            inner = self._inners.get((id(art), w))        # the arts are kept, so the same few sizes come every look
+            if inner is None:
+                small = cv2.resize(art, (w, max(1, round(ah * w / aw))), interpolation=cv2.INTER_AREA)
+                inner = small[int(small.shape[0] * .12):int(small.shape[0] * .80),
+                              int(small.shape[1] * .1):int(small.shape[1] * .9)]
+                self._inners[(id(art), w)] = inner
             if inner.shape[0] >= window.shape[0] or inner.shape[1] >= window.shape[1] or inner.size == 0:
                 continue
             best = max(best, float(cv2.matchTemplate(window, inner, cv2.TM_CCOEFF_NORMED).max()))

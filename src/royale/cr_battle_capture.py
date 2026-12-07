@@ -1,5 +1,6 @@
 """Clash Farmer's conservative additions to the CR-Bot screen adapter."""
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
 from contextlib import nullcontext
 import json
@@ -319,11 +320,22 @@ class OnceHud:
 
     def __init__(self, hud):
         self.hud = hud
-        self.image = self.result = None
+        self.image = self.result = self.begun = None
+        self.thread = ThreadPoolExecutor(max_workers=1, thread_name_prefix="hud")
+
+    def begin(self, image, sequence):
+        """6.9.98: the HUD reader (a process of its own, ~75 ms) works while the hand and the units are read."""
+        self.begun = image, self.thread.submit(self.hud, image, sequence)
 
     def __call__(self, image, sequence):
         if image is not self.image:
-            self.result = self.hud(image, sequence)
+            begun, self.begun = self.begun, None
+            if begun is not None and begun[0] is image:
+                self.result = begun[1].result()
+            else:
+                if begun is not None:
+                    begun[1].result()                     # one at a time: it is one pipe
+                self.result = self.hud(image, sequence)
             self.image = image
         return self.result
 
@@ -755,6 +767,8 @@ def run_automatic(args, stop, update):
         class ScreenAnalysis(Analysis):
             def _analyze(self, img, elapsed, row):
                 row["offline"] = args.source is not None
+                if hud is not None and battle.in_battle(img):
+                    telemetry.supplement.begin(img, row["frame"])
                 return super()._analyze(img, elapsed, row)
 
         telemetry.identities = lambda: detector.ident

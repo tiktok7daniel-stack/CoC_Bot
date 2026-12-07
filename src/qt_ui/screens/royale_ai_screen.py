@@ -515,6 +515,7 @@ class RoyaleAiScreen(Screen):
         self.tracker = LiveTracker(self.video)      # its own eyes + tracker on the pictures it shows (5.96)
         self.pic.tracker = self.tracker
         self.mumu_video = MuMuLiveVideo()
+        self.model_manager.feed_source = self._feed
         self.mumu_tracker = LiveTracker(self.mumu_video, exact_frames=True)
         self._mumu_seq = 0
         self._showing_mumu = False
@@ -707,6 +708,9 @@ class RoyaleAiScreen(Screen):
                 self._txt = txt
                 self.panel.setText(txt)
 
+    def _feed(self):
+        return self.mumu_video.latest_array(), self.mumu_video.source_identity, self.mumu_video.phone_info
+
     def _mumu_tick(self, popped, mirrored=False):
         panes = ([self.pic] if self.isVisible() else []) + ([self._pop._pic] if popped else [])
         if self.mumu_video.start(self.store.APP, self.store.account):
@@ -714,9 +718,8 @@ class RoyaleAiScreen(Screen):
             for pane in panes:
                 pane.clear_live()
         # The model worker or the bot already provides vision when active.
-        if self.model_manager.phone_feed:
-            self.model_manager.offer_phone_frame(self.mumu_video.latest_array(), self.mumu_video.source_identity,
-                                                 self.mumu_video.phone_info)
+        if self.model_manager.phone_feed and not self.model_manager.feeds_itself:
+            self.model_manager.offer_phone_frame(*self._feed())
         bot_seen = float(self.pic.d.get("seen_t") or 0)
         # 6.9.66: the app's own YOLO + tracker draws the boxes on Live during every session, also while a model
         # plays (before, a model session switched it off and relied on the model worker's boxes, which only come for

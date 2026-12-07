@@ -130,6 +130,15 @@ def battle_result(words):
     return "loss" if winners[0] < 0.4 else "win" if winners[0] < 0.8 else None
 
 
+def trainer_battle(rgb):
+    """Is the battle on the screen Training Camp's? Its opponent is "Trainer ..." of the clan "Royal Trainers" (LDPlayer
+    2026-12-06). Both words, at the top left: a player may call themself Trainer."""
+    h, w = rgb.shape[:2]
+    top = rgb[:round(h * .075), :round(w * .6)]
+    words = [text.strip().lower() for text, *_ in read_words(top.copy())]
+    return any(t.startswith("trainer") for t in words) and any(t.startswith("royal trainers") for t in words)
+
+
 def read_words(rgb):
     """[(text, x0, y0, x1, y1, conf)] frame fractions: PaddleOCR (the bot's reader), else utils.ocr_boxes."""
     import cv2
@@ -160,10 +169,12 @@ class MatchLoop:
     def __init__(self, frames, words, tap, in_battle, battle_player, *, matches=1, dry=lambda: False,
                  report=lambda text: None, mark=lambda point, dry: None, clock=time.monotonic, sleep=time.sleep,
                  mode="training", deck_link=None, open_link=None, ready=lambda: True, restart_game=None,
-                 verify_deck=None, choose=None):
+                 verify_deck=None, choose=None, trainer_battle=None):
         self.frames, self.words, self.tap_point, self.in_battle = frames, words, tap, in_battle
         self.ready = ready
         self.verify_deck, self.choose = verify_deck, choose
+        self.trainer_battle = trainer_battle
+        self.joined = False                 # a battle that was already running when Start was pressed
         self.verified = ()                  # the model's cards, as read off the game's Decks page
         self.restart_game = restart_game
         self.restarts = 0                   # game restarts in a row
@@ -204,7 +215,7 @@ class MatchLoop:
 
     def _unverified(self):
         """A session that began dry was not verified: it does not turn into a real one."""
-        return self.verify_deck is not None and not self.verified and self.state not in ("deck", "verify")
+        return not self.joined and self.verify_deck is not None and not self.verified and self.state not in ("deck", "verify")
 
     def _press(self, point, what):
         dry = self.dry()
@@ -314,6 +325,39 @@ class MatchLoop:
             self.sleep(0.3)
         return False
 
+    def _running_battle(self):
+        """A battle on the screen at Start that the model may play: Training Camp's. One against a player is the user's."""
+        sample = self.frames()
+        if self.stop_event.is_set() or self.dry() or sample is None or not self.in_battle(sample[0]):
+            return False
+        if self.trainer_battle is None:
+            return False
+        for _ in range(3):
+            if self.trainer_battle(sample[0]):
+                return True
+            self.sleep(0.4)
+            sample = self.frames() or sample
+        return False
+
+    def _play_joined(self):
+        """Start pressed inside a Training Camp battle: it is played at once, and the deck is checked after it. A hand
+        that is not the model's still stops the session (the model manager's check)."""
+        self.joined = True
+        self._say("battle", "battle · the model plays")
+        self.player.enabled = not self.stop_event.is_set()
+        start = seen = self.clock()
+        while not self.stop_event.is_set():
+            sample, now = self.frames(), self.clock()
+            if sample is not None and self.in_battle(sample[0]):
+                seen = now
+            elif now - seen > BATTLE_END_S:
+                break
+            if now - start > BATTLE_LIMIT:
+                self.stop("the battle did not end in time")
+            self.sleep(0.5)
+        self.player.enabled = self.joined = False
+        self._say("result", "battle over")
+
     def run(self):
         unknown_since = away_since = finish_t = None
         battle_t = asked_t = None
@@ -326,16 +370,19 @@ class MatchLoop:
                 self._say("waiting", "waiting for the game picture")
                 self.sleep(1.0)
             start = self.clock()
-            while not self.ready() and not self.stop_event.is_set():
-                if self.clock() - start > READY_LIMIT:
-                    self.stop("the model did not start analysing the Live picture")
-                    return
-                self._say("waiting", "waiting for the model to analyse the picture")
-                self.sleep(1.0)
+            while self._running_battle():
+                self._play_joined()
             if self.deck_link and not self.stop_event.is_set() and not self._copy_deck():
                 return
             if self.verify_deck and not self.stop_event.is_set() and not self._verify():
                 return
+            start = self.clock()                # the model loads while the deck is put in and checked
+            while not self.ready() and not self.stop_event.is_set():
+                if self.clock() - start > READY_LIMIT:
+                    self.stop("the model did not start")
+                    return
+                self._say("waiting", "the model is loading")
+                self.sleep(0.3)
             if self.choose and not self.stop_event.is_set() and not self._ask():
                 return
             while not self.stop_event.is_set():
@@ -394,6 +441,8 @@ class MatchLoop:
                     unknown_since = None
                     if step == "battle asked":
                         asked_t = asked_t or now
+                        # ready to play before the battle shows: a play still needs the battle's own hand and clock
+                        self.player.enabled = not self.stop_event.is_set() and not self._unverified()
                 elif unknown_since is None:
                     unknown_since = now
                 elif now - unknown_since > UNKNOWN_LIMIT:

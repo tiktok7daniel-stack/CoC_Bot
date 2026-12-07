@@ -60,7 +60,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
             worker.readAllStandardOutput.return_value = b'{"status":"Native Brain finished"}\n'
             manager = SimpleNamespace(pending=b"", stopping=True, phone_feed=True, native_feed=False,
                                       worker=worker, status=status, player=SimpleNamespace(enabled=False),
-                                      live=ModelLive(), session_log=None)
+                                      live=ModelLive(), session_log=None, _answer=lambda event: None)
             RoyaleModelManager.read_events(manager)
             self.assertEqual(status.text(), "Stopping analysis…")
 
@@ -128,7 +128,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
             from qt_ui.screens.royale_ai_screen import RoyaleAiScreen
 
             for preview_only, expected in ((False, True), (True, False)):
-                manager = SimpleNamespace(phone_feed=True, inference_fps=2.0, offer_phone_frame=Mock(),
+                manager = SimpleNamespace(phone_feed=True, feeds_itself=True, inference_fps=2.0, offer_phone_frame=Mock(),
                                           player=SimpleNamespace(recent_marks=lambda: ()))
                 view = SimpleNamespace(model_manager=manager, isVisible=lambda: True, pic=Mock(d={"phase": "none"}),
                                        mumu_video=Mock(phone_capture=False, phone_info={}),

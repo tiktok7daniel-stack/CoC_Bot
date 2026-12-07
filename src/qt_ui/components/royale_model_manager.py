@@ -7,6 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import threading
+
 from PySide6.QtCore import QEvent, QObject, QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
@@ -60,6 +62,7 @@ class WrapFit(QObject):
 
 class RoyaleModelManager(GlassCard):
     training_event = Signal(object, object)
+    source_changed = Signal()
     training_cancelled = Signal()
     native_device_ready = Signal(object, int)       # 6.9.64: emulator info for the Native Training Camp session
     # the phone worker answers one picture every >= 0.245 s: keep a missed unit's box for about two answers
@@ -145,6 +148,9 @@ class RoyaleModelManager(GlassCard):
         self.native_socket = None
         self.native_inflight = None
         self.training_frames = {}
+        self.feed_source = None                # -> (newest frame, its source, its info): set by the Live page
+        self._answered, self._answer_lock = {}, threading.Lock()
+        self._feeder = None
         self.feed_context = None
         self.phone_boxes = {}
         # 6.9.58: the worker answers ~4 pictures a second; the Live pane draws ~30, so its boxes go through a tracker
@@ -248,7 +254,9 @@ class RoyaleModelManager(GlassCard):
                      *(caption for _, caption in self.deck_tiles)):
             text.installEventFilter(self.wrap_fit)
 
-        self.worker = QProcess(self)
+        from ..play_process import PlayProcess
+        self.worker = PlayProcess(self, self._model_line)
+        self.source_changed.connect(self.stop_analysis)
         self.worker.readyReadStandardOutput.connect(self.read_events)
         self.worker.readyReadStandardError.connect(self.read_error)
         self.worker.errorOccurred.connect(self.process_error)
@@ -651,19 +659,71 @@ class RoyaleModelManager(GlassCard):
         if self.native_feed:
             args = [*args, "--local-feed"]
         self.player.halted = False
+        self._answered.clear()
         self.worker.start(python, [*args, "--stop-file", str(stop_file)])
         if phone_feed:
             self.estop.register()
+            self._start_feeder()
         if not phone_feed or self.native_feed:
             self.worker.closeWriteChannel()
         self.refresh_controls()
+
+    # ------------------------------------------------------------------ playing: none of it on the window's thread
+    def _start_feeder(self):
+        """6.9.98: the newest picture goes to the model as it arrives, not when the window has time for it. (Native's
+        frames go through a Qt socket, which belongs to the window: the Live page hands them over.)"""
+        if self.native_feed or self.feed_source is None:
+            return
+        worker = self.worker.process
+
+        def feed():
+            while self.phone_feed and self.worker.process is worker and worker is not None:
+                source = self.feed_source
+                if source is not None:
+                    self.offer_phone_frame(*source())
+                time.sleep(.004)
+        self._feeder = threading.Thread(target=feed, daemon=True, name="royale-model-feed")
+        self._feeder.start()
+
+    @property
+    def feeds_itself(self):
+        return self._feeder is not None and self._feeder.is_alive()
+
+    def _model_line(self, line):
+        """The model's answer, on the thread that read it: the play is checked and sent here. The window reads it later."""
+        try:
+            event = json.loads(line)
+        except ValueError:
+            return
+        if isinstance(event, dict):
+            self._answer(event)
+
+    def _answer(self, event):
+        """Plays one answer of the model, once. -> text for the UI or None."""
+        if not self.phone_feed or self.stopping or "frame" not in event or "outcome" not in event:
+            return None
+        with self._answer_lock:
+            frame = event["frame"]
+            if frame in self._answered:
+                return self._answered[frame]
+            played = None
+            if self.player.enabled:
+                self.player.observe(event)
+                played = self.player.offer(event, self._phone_times.get(frame))
+            self._answered[frame] = played
+            if len(self._answered) > 256:
+                del self._answered[next(iter(self._answered))]
+            return played
 
     def offer_phone_frame(self, sample, serial, info=None):
         if (not self.phone_feed or not serial or not sample or self.stopping
                 or self.worker.state() != QProcess.Running):
             return
         if self.feed_context != self.live_context() or (self._phone_serial and self._phone_serial != serial):
-            self.stop_analysis()
+            if threading.current_thread() is threading.main_thread():
+                self.stop_analysis()
+            else:
+                self.source_changed.emit()
             return
         self._phone_serial = serial
         if self.native_feed:
@@ -767,15 +827,11 @@ class RoyaleModelManager(GlassCard):
             outcome = event.get("outcome")
             if outcome and outcome != "stale_frame":
                 self._analysing = True
-            played = None
             if self.session_log is not None:
                 self.session_log.event(line)
-            if self.phone_feed and self.player.enabled:
-                self.player.observe(event)
-            if self.phone_feed and self.player.enabled and "frame" in event:
-                played = self.player.offer(event, self._phone_times.get(event["frame"]))
-                if played is not None and self.session_log is not None:
-                    self.session_log.play(event, played)
+            played = self._answer(event)
+            if played is not None and self.session_log is not None:
+                self.session_log.play(event, played)
             if outcome:
                 reason = event.get("wait_reason") or outcome
                 latency = event.get("inference_ms")
@@ -974,7 +1030,8 @@ class RoyaleModelManager(GlassCard):
         in front."""
         import subprocess
         from gui_server.emu_setup import account_copy, adb_state, launch
-        from royale.crbot_play import AdbTaps, emulator_device
+        from royale.crbot_play import emulator_device
+        from royale.touch import FastTaps
         emulator = self.configured_transport()
         self._device = self._input = self._display = None
         try:
@@ -999,13 +1056,14 @@ class RoyaleModelManager(GlassCard):
                     if time.monotonic() > deadline:
                         raise RuntimeError(f"{emulator} copy {copy['index']} did not start ({address})")
                     time.sleep(2)
-            device = AdbTaps(adb, address)
+            device = FastTaps(adb, address)
             deadline = time.monotonic() + 120
             while device._call("getprop", "sys.boot_completed").strip() != "1":    # Android itself ready
                 if time.monotonic() > deadline:
                     raise RuntimeError(f"{emulator}: Android did not finish starting")
                 time.sleep(2)
             device.start_game()
+            device.warm()                         # the touch channel opens while the rest is prepared
             identity = (profile.get("emulator"), str(manager), str(copy["index"]))
             device.display_size()
             from royale.android_phone import emulator_info
@@ -1091,7 +1149,7 @@ class RoyaleModelManager(GlassCard):
         if not self.phone_feed or self.player.dispatch is self._no_input:
             self._refused(self.decision.text() or self.status.text() or tr("rm_autoplay_no_device"))
             return
-        from royale.autoplay import MatchLoop, model_deck_link, read_words
+        from royale.autoplay import MatchLoop, model_deck_link, read_words, trainer_battle
         from royale.eyes import in_battle
         from royale.screen_geometry import Geometry
 
@@ -1135,7 +1193,8 @@ class RoyaleModelManager(GlassCard):
                                   choose=lambda: self._match_choice,
                                   open_link=getattr(device, "open_link", None),
                                   ready=lambda: self._analysing,
-                                  restart_game=getattr(device, "restart_game", None))
+                                  restart_game=getattr(device, "restart_game", None),
+                                  trainer_battle=trainer_battle)
         self._results_logged = 0
         self._latest_frame = None
         self.autoplay.start()
@@ -1253,6 +1312,9 @@ class RoyaleModelManager(GlassCard):
         self.phone_boxes.clear()
         self.phone_tracker.reset()
         self.player.enabled = False
+        if hasattr(self.player.dispatch, "close"):
+            self.player.dispatch.close()
+        self.player.dispatch = self._no_input
         self._phone_times.clear()
         if self.session is not None:
             self.session.cleanup()
