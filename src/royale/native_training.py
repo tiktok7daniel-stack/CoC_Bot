@@ -5,7 +5,7 @@ from logging import getLogger
 from pathlib import Path
 from subprocess import SubprocessError
 from threading import Event, Lock
-from time import monotonic
+from time import monotonic, time
 
 from royale import game
 from royale.android_phone import adb_executable, adb_output
@@ -60,6 +60,7 @@ class NativeTraining:
         self.status = "Waiting for Native Brain and Live"
         self.model_ready = False
         self.result = None
+        self.move = None                              # the last play, for the Live picture (qt_ui.live_moves)
         # 6.9.64: an emulator copy brings its own ADB and the identity its Live stream carries; a USB phone is
         # identified by its serial as before
         self.adb = info.get("adb") or adb_executable()
@@ -229,6 +230,8 @@ class NativeTraining:
                         self.status = f"Native Brain · hand cycled after {played_hand[1]}"
                         self._record(f"Native Brain hand cycled: slot {played_hand[0]} {played_hand[1]} → {observed[0]}")
                         played_hand = None
+                        if self.move:
+                            self.move["confirmed"] = time()
                 if decision is None:
                     if event.get("outcome") == "proposal":
                         reason = f"rejected: {reason}"
@@ -240,12 +243,15 @@ class NativeTraining:
                 if decision is not None and played_hand is None and now >= next_play:
                     slot, target = decision
                     self.play_deadline = captured + .65
+                    self.move = {"t": time(), "card": hand[slot][0], "slot": slot, "target": target, "tile": None,
+                                 "card_at": ((.311, .498, .687, .875)[slot], .910), "dry": False, "confirmed": None}
                     try:
                         game.perform_battle_play(((.311, .498, .687, .875)[slot], .910), target,
                                                  input_backend=self.input)
                     except TimeoutError:
                         # The transport distinguishes a rejected proposal from a partial play.
                         # Let a fresh observation propose a new action.
+                        self.move = None
                         rejected["expired before input"] = rejected.get("expired before input", 0) + 1
                         continue
                     played_hand = (slot, hand[slot][0])

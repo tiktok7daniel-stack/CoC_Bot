@@ -47,7 +47,8 @@ def parse_list2(text):
         if len(c) < 6 or not c[0].strip().isdigit(): continue
         num = lambda i: int(c[i]) if len(c) > i and c[i].strip().lstrip("-").isdigit() else None
         out.append({"index": int(c[0]), "title": c[1], "running": c[4].strip() == "1", "pid": num(5),
-                    "width": num(7), "height": num(8), "dpi": num(9)})
+                    "width": num(7), "height": num(8), "dpi": num(9),
+                    "top": num(2), "render": num(3)})         # its window, and the game's picture inside it
     return out
 
 def ld_instances(console):

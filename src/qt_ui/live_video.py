@@ -228,6 +228,7 @@ class MuMuLiveVideo(LiveVideo):
         return None
 
     def _capture(self, app, account, stop):
+        import cv2
         from PySide6.QtGui import QImage
 
         count, started = 0, time.monotonic()
@@ -236,9 +237,10 @@ class MuMuLiveVideo(LiveVideo):
                 for bgr, received, phone in self._source(app, account, stop):
                     if stop.is_set():
                         return
-                    rgb = bgr[:, :, ::-1].copy()
+                    rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
                     height, width = rgb.shape[:2]
-                    image = QImage(rgb.data, width, height, rgb.strides[0], QImage.Format_RGB888).copy()
+                    image = QImage(rgb.data, width, height, rgb.strides[0], QImage.Format_RGB888)
+                    image.pixels = rgb                   # the image shows these very pixels: they live as long as it
                     with self._buf_lock:
                         if stop.is_set():
                             return
@@ -313,7 +315,8 @@ class MuMuLiveVideo(LiveVideo):
         executable = scrcpy_executable()
         if not executable:
             raise RuntimeError("The configured scrcpy 4.1 installation was not found.")
-        for bgr, _, _, received in scrcpy_frames(executable, adb, address, 1280, 1 / 30, stop, self._status, None):
+        for bgr, _, _, received in scrcpy_frames(executable, adb, address, 1280, 1 / 60, stop, self._status, None,
+                                               max_fps=60):
             yield bgr, received, {"identity": identity, "transport": identity[0], "model": identity[2]}
 
     def _status(self, message):

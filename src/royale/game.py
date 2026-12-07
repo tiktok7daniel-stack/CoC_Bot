@@ -455,6 +455,11 @@ class RoyaleBot:
                 except Exception: pass
                 cx, cy = card_xy(d["slot"])
                 tx, ty = tile_xy(*d["tile"])
+                try:
+                    from royale import live_view
+                    live_view.move(_u().INSTANCE_ID, d)
+                except (OSError, ValueError, KeyError):
+                    log.debug("the Live screen was not told of a move", exc_info=True)
                 t_tap = time.monotonic()
                 perform_battle_play((cx, cy), (tx, ty), input_backend=self.input_backend)
                 perf["tap"] += (time.monotonic() - t_tap) * 1000

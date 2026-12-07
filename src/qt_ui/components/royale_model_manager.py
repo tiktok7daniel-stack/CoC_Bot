@@ -88,6 +88,7 @@ class RoyaleModelManager(GlassCard):
         self.plays = QCheckBox(tr("rm_crbot_plays"))
         self.plays.setToolTip(tr("rm_crbot_plays_tip"))
         self.player = CrBotPlayer(self._no_input)
+        self.player.background = True
         # 6.9.62: one button - lobby -> Training Camp -> the model plays -> result -> again (royale.autoplay)
         self.auto_button = IconButton("play", "rm_autoplay", kind="go")
         self.auto_button.setToolTip(tr("rm_autoplay_tip"))
@@ -769,6 +770,8 @@ class RoyaleModelManager(GlassCard):
             played = None
             if self.session_log is not None:
                 self.session_log.event(line)
+            if self.phone_feed and self.player.enabled:
+                self.player.observe(event)
             if self.phone_feed and self.player.enabled and "frame" in event:
                 played = self.player.offer(event, self._phone_times.get(event["frame"]))
                 if played is not None and self.session_log is not None:

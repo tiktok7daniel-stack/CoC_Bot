@@ -15,7 +15,7 @@ DRY RUN (6.9.61): with dry_run on, or on a profile not yet verified on a real de
 screenshots confirm it), the play is computed, checked and drawn on the Live picture but NOT sent.
 """
 from collections import deque
-import subprocess, time
+import subprocess, threading, time
 
 from royale.observation_contract import proposal_target
 from royale.screen_geometry import Geometry
@@ -44,6 +44,9 @@ class CrBotPlayer:
         self.enabled = False
         self.halted = False                 # 6.9.87 emergency stop (F9): no tap until a new session, whatever enables it
         self.dry_run = False
+        self.background = False             # 6.9.96: send on a thread of its own (two ADB touches take ~0.23 s, and the
+        self._sending = None                # window stood still for it)
+        self.move = None                    # the last play, for the Live picture (qt_ui.live_moves)
         self.marks = deque(maxlen=8)        # (monotonic, card point, target, dry) for the Live picture
         self.last_play_t = -1e9
         self.last_frame = None
@@ -53,6 +56,32 @@ class CrBotPlayer:
     def reset(self):
         self.last_play_t, self.last_frame, self.plays, self.last_reason = -1e9, None, 0, ""
         self.marks.clear()
+        self.move = None
+
+    def observe(self, event):
+        """The play is confirmed by the game itself: another card is in the slot it was played from."""
+        move = self.move
+        if not move or move["dry"] or move["confirmed"] or time.time() - move["t"] > 4:
+            return
+        hand = (event.get("battle_evidence") or {}).get("hand") or ()
+        if event.get("frame") == self.last_frame or len(hand) != 4:
+            return
+        item = hand[move["slot"]]
+        card = item[0] if isinstance(item, (list, tuple)) and item else None
+        if card and card_key(card) != card_key(move["card"]):
+            move["confirmed"] = time.time()
+
+    def _send(self, card_at, target, move):
+        try:
+            if self.halted or self.background and not self.enabled:
+                raise RuntimeError("stopped")
+            self.dispatch(card_at, target)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            self.last_reason = f"input failed: {error}"[:160]
+            if self.move is move:
+                self.move = None
+            return False
+        return True
 
     def check(self, event, frame):
         """event: one worker line; frame: (received monotonic, width, height[, viewport]) of the frame it answered
@@ -100,6 +129,9 @@ class CrBotPlayer:
             return f"elixir {elixir:.1f} < {cost}"
         if self.clock() - self.last_play_t < MIN_GAP:
             return "too soon after the last play"
+        if self._sending is not None and self._sending.is_alive():
+            return "the last play is still being sent"
+        self._slot = slot
         return geometry.card(slot), target, str(decision.get("card")), geometry
 
     def offer(self, event, frame):
@@ -112,21 +144,25 @@ class CrBotPlayer:
             return f"SKIP · {result}"
         card_at, target, name, geometry = result
         dry = self.dry_run or not geometry.profile.verified
+        move = {"t": time.time(), "card": name, "card_at": card_at, "target": target, "tile": None, "slot": self._slot,
+                "dry": dry, "confirmed": None}
         where = f"{name} → ({target[0]:.2f}, {target[1]:.2f}) · card ({card_at[0]:.2f}, {card_at[1]:.2f})"
         if dry:
             self.last_play_t, self.last_frame = self.clock(), event.get("frame")
             self.marks.append((self.clock(), card_at, target, True))
+            self.move = move
             why = "dry run" if self.dry_run else f"{geometry.profile.name} layout not verified yet"
             return f"DRY · {where} · {why}"
-        try:
-            self.dispatch(card_at, target)
-        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
-            self.last_reason = f"input failed: {error}"[:160]
+        self.move, self.last_reason = move, ""
+        if self.background:
+            self._sending = threading.Thread(target=self._send, args=(card_at, target, move), daemon=True,
+                                             name="royale-play")
+            self._sending.start()
+        elif not self._send(card_at, target, move):
             return f"SKIP · {self.last_reason}"
         self.last_play_t, self.last_frame = self.clock(), event.get("frame")
         self.marks.append((self.clock(), card_at, target, False))
         self.plays += 1
-        self.last_reason = ""
         return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
 
     def recent_marks(self):

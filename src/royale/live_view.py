@@ -34,8 +34,33 @@ def phase(acc, what, note=""):
 
 
 def new_battle():
-    _S["events"], _S["eh"] = [], 0
+    _S["events"], _S["eh"], _S["move"] = [], 0, None
     _S.pop("snapshot", None)
+
+
+def move(acc, d):
+    """A move the bot is about to make, told to the Live screen before the touches (qt_ui.live_moves draws it)."""
+    from royale.eyes import card_xy, tile_xy
+    _S["move"] = {"t": time.time(), "card": d["card"], "slot": d["slot"], "tile": list(d["tile"]),
+                  "card_at": list(card_xy(d["slot"])), "target": list(tile_xy(*d["tile"])), "dry": False,
+                  "confirmed": None}
+    p = path(acc).with_suffix(".move.json")
+    try:
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_name(p.name + ".tmp")
+        tmp.write_text(json.dumps(_S["move"]), encoding="utf-8")
+        tmp.replace(p)
+    except OSError:
+        pass                                             # the Live screen had it open: this move is not drawn
+
+
+def _confirm(hand):
+    """The game took the card: the slot it was played from shows another one."""
+    m = _S.get("move")
+    if m and not m["confirmed"] and 0.15 < time.time() - m["t"] < 4 and m["slot"] < len(hand) \
+            and hand[m["slot"]] and hand[m["slot"]] != m["card"]:
+        m["confirmed"] = time.time()
+    return m if m and time.time() - m["t"] < 5 else None
 
 
 def event(who, card, tile, why=""):
@@ -242,6 +267,7 @@ def battle(acc, brain, st, d, force=False, frame=None):
         "card_at": (list(__import__("royale.eyes", fromlist=["card_xy"]).card_xy(d["slot"])) if d and
                     d.get("slot") is not None else None),
         "cands_at": _cands_at(),
+        "move": _confirm(st.get("hand") or []),
     }
     from royale.observation_contract import BattleEvidence
     data["battle_evidence"] = BattleEvidence(

@@ -24,6 +24,8 @@ from ..widgets import GlassCard, IconButton, label
 from .. import icons
 from ..components.royale_model_manager import RoyaleModelManager
 from .base import Screen, scroll
+from .. import live_moves
+from ..live_moves import SmoothBoxes
 from .royale_live_screen import decision_projection
 
 
@@ -112,19 +114,24 @@ class AiPicture(_Base):
         self.img, self.img_t, self.d = None, 0.0, {}
         self.frame_boxes, self.capture_age = None, None
         self.source_label = ""
+        self.mirror, self.move = None, None   # the emulator's own picture is shown (its size); the model's last move
+        self.smooth, self.mirror_note = SmoothBoxes(), ""
         self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
 
     def _badge(self, p, ox, oy, w, h, iw, ih):
-        if time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5): return
+        if not self.mirror and time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5):
+            return
         p.setFont(ui_font(8, QFont.Bold))
-        fps = getattr(self, "stream_fps", 0) or self.fps
+        fps = 0 if self.mirror else getattr(self, "stream_fps", 0) or self.fps     # a mirror is the emulator's own
         # the live dot is painted (a filled circle), not put in the text: QPainter.drawText is plain text, so an
         # HTML <img> tag there shows as literal markup and makes the badge far too wide
         live = not getattr(self, "preview", False)
         tag = f"LIVE · {fps:.0f} fps · {iw}x{ih}" if fps >= 1 else f"LIVE · {iw}x{ih}"
         if not live:
             tag = f"{tr('ra_emulator_preview')} · {iw}x{ih}"
-        if self.source_label and self.capture_age is not None:
+        if self.mirror:
+            tag += " · GPU"
+        elif self.source_label and self.capture_age is not None:
             tag += f" · {self.source_label} · {self.capture_age * 1000:.0f} ms"
         trk = getattr(self, "tracker", None)
         if self.frame_boxes is not None:
@@ -137,6 +144,8 @@ class AiPicture(_Base):
                 tag += f" · YOLO {len(bot_boxes)}"
             elif trk.local_state == "ready" and time.time() - trk._local_t < 0.75:
                 tag += f" · YOLO {len(trk.local_tracker.visible_rich())}"
+        if self.mirror_note and not self.mirror:
+            tag += " · " + tr(self.mirror_note)
         dot = 8 if live else 0
         gap = 4 if live else 0
         r = QRectF(ox + 6, oy + h * 0.78, p.fontMetrics().horizontalAdvance(tag) + 10 + dot + gap, 16)
@@ -165,6 +174,11 @@ class AiPicture(_Base):
         if time.monotonic() - self._n_t >= 1.0:
             self.fps, self._n, self._n_t = self._n / (time.monotonic() - self._n_t), 0, time.monotonic()
         self.update()
+
+    def set_mirror(self, frame_boxes=None):
+        """The emulator's own picture is on the page (qt_ui.live_mirror): only what is painted on it changes."""
+        self.live_t, self.frame_ts, self.preview = time.monotonic(), None, False
+        self.frame_boxes, self.capture_age, self.snapshot = frame_boxes, None, None
 
     def clear_live(self):
         if self.img is not None:
@@ -282,24 +296,38 @@ class AiPicture(_Base):
         p.setRenderHint(QPainter.Antialiasing)
         p.setRenderHint(QPainter.SmoothPixmapTransform)  # the sharpest scaling (done by the graphics card)
         p.fillRect(self.rect(), QColor(TOKENS["void"]))
-        if self.img is None or (self.capture_age is not None
-                                and time.monotonic() - self.live_t + self.capture_age > .65):
+        if self.mirror is None:
+            self.paint_picture(p)
+
+    def paint_picture(self, p):
+        """The picture and all that is drawn on it; in a mirror (live_mirror.Overlay) only what is drawn on it."""
+        if self.mirror is None and (self.img is None or (
+                self.capture_age is not None and time.monotonic() - self.live_t + self.capture_age > .65)):
             p.setPen(QColor(TOKENS["text"])); p.setFont(ui_font(11))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, tr("ra_none"))
             return
-        iw, ih = self.img.width(), self.img.height()
+        iw, ih = self.mirror or (self.img.width(), self.img.height())
         sc = min(self.width() / iw, self.height() / ih)
         w, h = iw * sc, ih * sc
         ox, oy = (self.width() - w) / 2, (self.height() - h) / 2
         P = lambda x, y: QPointF(ox + x * w, oy + y * h)
-        p.drawImage(QRectF(ox, oy, w, h), self.img)
+        if self.mirror is None:
+            p.drawImage(QRectF(ox, oy, w, h), self.img)
+        self._paint_layers(p, P, ox, oy, w, h, iw, ih)
+        if self.move and getattr(self, "snapshot", None) is None and not getattr(self, "preview", False):
+            live_moves.paint(p, self.move, ox, oy, w, h, iw, ih)
+
+    def _paint_layers(self, p, P, ox, oy, w, h, iw, ih):
         if self.frame_boxes is not None:
             p.setFont(ui_font(8, QFont.Bold))
-            for box in self.frame_boxes:
+            for box in self.smooth.step(self.frame_boxes, time.perf_counter()):
                 a, b, c, d = box["b"]
                 color = QColor({True: "#3fa9ff", False: "#ff4d4d", None: "#ffd166"}[box["m"]])
                 rect = QRectF(P(a, b), P(c, d))
-                if box.get("pred"):                      # 6.9.58: predicted, not seen on this frame: dashed, faded
+                if "fade" in box:
+                    color.setAlphaF(max(0.0, box["fade"]))
+                    pen = QPen(color, 2)
+                elif box.get("pred"):                    # 6.9.58: predicted, not seen on this frame: dashed, faded
                     color.setAlpha(150)
                     pen = QPen(color, 1.5, Qt.DashLine)
                 else:
@@ -371,6 +399,11 @@ class AiPicture(_Base):
                 b["l"] = best_l
         else:
             shown = getattr(self, "_boxes", [])
+        if snapshot is None and shown and all(b.get("id") is not None for b in shown):
+            steady = self.smooth.step([dict(b, b=[b["cx"] - b["w"] / 2, b["cy"] - b["h"] / 2, b["cx"] + b["w"] / 2,
+                                                  b["cy"] + b["h"] / 2]) for b in shown], time.perf_counter())
+            shown = [dict(b, cx=(b["b"][0] + b["b"][2]) / 2, cy=(b["b"][1] + b["b"][3]) / 2, w=b["b"][2] - b["b"][0],
+                          h=b["b"][3] - b["b"][1], t=now) for b in steady]
         for b in shown:
             k = min(0.25, now - b["t"])                  # where the unit is now (its speed since the update)
             cx, cy = b["cx"] + b["vx"] * k, b["cy"] + b["vy"] * k
@@ -429,34 +462,6 @@ class AiPicture(_Base):
             p.drawEllipse(bpt, 10, 10)
             p.drawLine(bpt + QPointF(-14, 0), bpt + QPointF(14, 0)); p.drawLine(bpt + QPointF(0, -14), bpt + QPointF(0, 14))
         self._badge(p, ox, oy, w, h, iw, ih)
-        # the move: a crimson arrow from the card in the hand to its tile
-        t, c0 = self.d.get("target"), self.d.get("card_at")
-        if t:
-            crimson = QColor(TOKENS["crimson"])
-            p.setPen(QPen(crimson, 3)); p.setBrush(Qt.NoBrush)
-            p.drawEllipse(P(*t), 13, 13)
-            dec = self.d.get("decision") or {}
-            if dec.get("card"):                          # 6.8: what it played, where, and why in one line
-                import re
-                m = re.search(r"([+-]\d+(?:\.\d+)?) (?:elixir )?vs waiting", dec.get("why", ""))
-                txt = f"{tr('ra_decision')}: {_nice(dec['card']).upper()} {list(dec.get('tile') or [])}" + (f"  {m.group(1)}" if m else "")
-                fb = ui_font(9, QFont.Bold); p.setFont(fb)
-                tw = p.fontMetrics().horizontalAdvance(txt) + 16
-                at = P(*t)
-                box = QRectF(max(ox + 4, min(ox + w - tw - 4, at.x() - tw / 2)), at.y() - 44, tw, 24)
-                p.setPen(QPen(QColor("#3fe0b0"), 2)); p.setBrush(QColor(10, 20, 30, 215))
-                p.drawRoundedRect(box, 5, 5)
-                p.setPen(QColor("#ffffff")); p.drawText(box, Qt.AlignCenter, txt)
-                p.setFont(f)
-                p.setPen(QPen(crimson, 3)); p.setBrush(Qt.NoBrush)
-            if c0:
-                a, bpt = P(*c0), P(*t)
-                p.drawLine(a, bpt)
-                import math
-                ang = math.atan2(bpt.y() - a.y(), bpt.x() - a.x())
-                head = QPolygonF([bpt, bpt - QPointF(12 * math.cos(ang - 0.4), 12 * math.sin(ang - 0.4)),
-                                  bpt - QPointF(12 * math.cos(ang + 0.4), 12 * math.sin(ang + 0.4))])
-                p.setBrush(crimson); p.drawPolygon(head)
 
 
 class RoyaleAiScreen(Screen):
@@ -513,6 +518,10 @@ class RoyaleAiScreen(Screen):
         self.mumu_tracker = LiveTracker(self.mumu_video, exact_frames=True)
         self._mumu_seq = 0
         self._showing_mumu = False
+        from ..live_mirror import EmulatorWindow, Mirror
+        self.emulator_window = EmulatorWindow()
+        self._mirrors = {"page": Mirror(self.pic)}
+        self._moves_t, self._bot_move = None, None
         self._txt = ""
         self.ftimer = QTimer(self)
         self.ftimer.setTimerType(Qt.PreciseTimer)
@@ -545,6 +554,43 @@ class RoyaleAiScreen(Screen):
             return True
         seen = self.pic.d.get("t") if isinstance(self.pic.d, dict) else None
         return isinstance(seen, (int, float)) and 0 <= time.time() - seen <= 8
+
+    def _panes(self, popped):
+        return ([self.pic] if self.isVisible() else []) + ([self._pop._pic] if popped else [])
+
+    def _mirror_tick(self, popped, wanted):
+        """Puts the emulator's own picture on the page and the pop-out -> True when every visible one has it."""
+        top, render = self.emulator_window.get(self.store.APP, self.store.account) if wanted else (0, 0)
+        if popped and (getattr(self._mirrors.get("pop"), "picture", None) is not self._pop._pic):
+            from ..live_mirror import Mirror
+            if "pop" in self._mirrors:
+                self._mirrors["pop"].off()
+            self._mirrors["pop"] = Mirror(self._pop._pic)
+        panes = self._panes(popped)
+        shown = []
+        for m in self._mirrors.values():
+            if m.picture in panes:
+                shown.append(m.show(top, render))
+            else:
+                m.off()
+        return bool(shown) and all(shown)
+
+    def _move(self):
+        """The last move really made by whatever is playing, or None."""
+        job = getattr(self, "_native_training", None)
+        if job is not None:
+            return job.move
+        if self.model_manager.phone_feed:
+            return self.model_manager.player.move
+        path = self._path().with_suffix(".move.json")
+        try:
+            stamp = path, path.stat().st_mtime_ns
+            if stamp != self._moves_t:
+                self._bot_move, self._moves_t = json.loads(path.read_text(encoding="utf-8")), stamp
+        except (OSError, ValueError):
+            return None
+        told = self.pic.d.get("move") or {}                # the bot's later looks say whether the game took the card
+        return told if told.get("t") == self._bot_move["t"] else self._bot_move
 
     def frame_tick(self):
         training = getattr(self, "_native_training", None)
@@ -582,6 +628,7 @@ class RoyaleAiScreen(Screen):
             self.tracker.stop()
             self.mumu_video.stop()
             self.mumu_tracker.stop()
+            self._mirror_tick(popped, False)
             return
         self._live_on = True
         if ((self.model_manager.stopping and self.model_manager.analyzing)
@@ -590,6 +637,17 @@ class RoyaleAiScreen(Screen):
             self.tracker.stop()
             self.mumu_video.stop()
             self.mumu_tracker.stop()
+            self._mirror_tick(popped, False)
+            return
+        mirrored = self._mirror_tick(popped, True)
+        move = None if self._preview_only else self._move()
+        for pane in self._panes(popped):
+            pane.move = move
+        if mirrored and self._preview_only:              # the picture alone, and it needs no stream
+            for source in (self.video, self.tracker, self.mumu_video, self.mumu_tracker):
+                source.stop()
+            for pane in self._panes(popped):
+                pane.set_mirror(())
             return
         mumu = self._private_source()
         if mumu != self._showing_mumu:
@@ -600,7 +658,7 @@ class RoyaleAiScreen(Screen):
         if mumu:
             self.video.stop()
             self.tracker.stop()
-            self._mumu_tick(popped)
+            self._mumu_tick(popped, mirrored)
             return
         self.mumu_video.stop()
         self.mumu_tracker.stop()
@@ -609,6 +667,12 @@ class RoyaleAiScreen(Screen):
             self.tracker.stop()
         else:
             self.tracker.start()
+        if mirrored:
+            for pane in self._panes(popped):
+                pane.tracker = self.tracker
+                pane.set_mirror()
+            self._panel_tick()
+            return
         ts = None
         delay = self.tracker.sync_delay()
         if delay and self.video.buf and not self.video.hw and self.video.is_fresh():
@@ -633,6 +697,9 @@ class RoyaleAiScreen(Screen):
             self._pop._pic.tracker = self.tracker
             self._pop._pic.stream_fps = self.video.fps
             self._pop._pic.set_frame(img, ts)
+        self._panel_tick()
+
+    def _panel_tick(self):
         if self.isVisible() and time.monotonic() - self._vision_panel_t > 0.5:
             self._vision_panel_t = time.monotonic()
             txt = self.text(self.pic.d)
@@ -640,7 +707,7 @@ class RoyaleAiScreen(Screen):
                 self._txt = txt
                 self.panel.setText(txt)
 
-    def _mumu_tick(self, popped):
+    def _mumu_tick(self, popped, mirrored=False):
         panes = ([self.pic] if self.isVisible() else []) + ([self._pop._pic] if popped else [])
         if self.mumu_video.start(self.store.APP, self.store.account):
             self._mumu_seq = 0
@@ -669,15 +736,20 @@ class RoyaleAiScreen(Screen):
             if txt != self._txt:
                 self._txt = txt
                 self.panel.setText(txt)
+        marks = self.model_manager.player.recent_marks() if self.model_manager.phone_feed else ()
+        marks = [m for m in marks if m[0] == m[1]]           # the menus' touches: a play is drawn by live_moves
+        if mirrored:
+            boxes = self.mumu_tracker.boxes_for(0, time.monotonic()) if overlays and use_eyes else ()
+            for pane in panes:
+                pane.tracker, pane.tap_marks = self.mumu_tracker, marks
+                pane.set_mirror(boxes)
+            return
         if not self.mumu_video.is_fresh():
             for pane in panes:
                 pane.clear_live()
             return
-        if not overlays:
-            delay = 0
-        else:
-            delay = min(.25, max(.035, self.mumu_tracker.local_ms / 1000 + .045)) if use_eyes else 0
-        sample = self.mumu_video.picture(self._mumu_seq, delay)
+        # The newest picture, always: it no longer waits for YOLO. The tracker places the boxes for its moment.
+        sample = self.mumu_video.picture(self._mumu_seq, 0)
         if sample is None:
             return
         self._mumu_seq, image, age = sample
@@ -697,7 +769,7 @@ class RoyaleAiScreen(Screen):
             else:
                 rate = self.model_manager.inference_fps if self.model_manager.phone_feed else self.mumu_tracker.local_fps
                 pane.source_label = f"MuMu · AI {rate:.1f} fps" if rate else "MuMu"
-            pane.tap_marks = self.model_manager.player.recent_marks() if self.model_manager.phone_feed else ()
+            pane.tap_marks = marks
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):
@@ -809,6 +881,8 @@ class RoyaleAiScreen(Screen):
         self.tracker.stop()
         self.mumu_video.stop()
         self.mumu_tracker.stop()
+        for m in self._mirrors.values():
+            m.off()
 
     def refresh(self, force=False):
         popped = getattr(self, "_pop", None) is not None and self._pop.isVisible()

@@ -26,7 +26,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
             painter = Mock()
             painter.fontMetrics().horizontalAdvance.return_value = 120
             view = SimpleNamespace(live_t=monotonic(), fps=30, source_label="USB", capture_age=.05,
-                                   frame_boxes=[])
+                                   frame_boxes=[], mirror=None, mirror_note="")
             AiPicture._badge(view, painter, 0, 0, 200, 400, 576, 1273)
             text = painter.drawText.call_args.args[-1]
             self.assertIn("LIVE · 30 fps", text)
@@ -42,7 +42,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
             manager = Mock(phone_feed=False, info=QLabel())
             view = SimpleNamespace(_native_training=job, _native_thread=Mock(),
                                    model_manager=manager, panel=QLabel(), isVisible=lambda: False,
-                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(),
+                                   video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(), _mirror_tick=Mock(),
                                    session_active=lambda: True, preview=SimpleNamespace(isChecked=lambda: False))
             view._native_thread.is_alive.return_value = False
             RoyaleAiScreen.frame_tick(view)
@@ -70,7 +70,8 @@ class ModelManagerLayoutTests(unittest.TestCase):
 
             view = SimpleNamespace(model_manager=SimpleNamespace(phone_feed=True, stopping=True, analyzing=True),
                                    isVisible=lambda: False, video=Mock(), tracker=Mock(),
-                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock(),
+                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _move=lambda: None,
+                                   _panes=lambda popped: [],
                                    session_active=lambda: True, preview=SimpleNamespace(isChecked=lambda: False))
             RoyaleAiScreen.frame_tick(view)
             view.mumu_video.stop.assert_called_once()
@@ -86,7 +87,8 @@ class ModelManagerLayoutTests(unittest.TestCase):
                 values.update(manager)
                 v = SimpleNamespace(model_manager=SimpleNamespace(**values), isVisible=lambda: True,
                                     video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(),
-                                    _mumu_tick=Mock(), pic=Mock(d={"phase": "none"}), panel=QLabel(), _live_on=True,
+                                    _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _move=lambda: None,
+                                   _panes=lambda popped: [], pic=Mock(d={"phase": "none"}), panel=QLabel(), _live_on=True,
                                     preview=SimpleNamespace(isChecked=lambda: False), _private_source=lambda: True,
                                     _showing_mumu=True)
                 v.session_active = lambda: RoyaleAiScreen.session_active(v)
