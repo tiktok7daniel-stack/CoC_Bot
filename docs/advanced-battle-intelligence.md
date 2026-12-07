@@ -210,3 +210,39 @@ footprints checked by eye, then a measured 20:9 profile.
   not built.
 - RoyaleAPI placement heatmaps: no public placement API is used; pro.json (IL_Replay, 252k games) is the frequency
   source already in the repository.
+
+## 12. Battle intelligence engine `royale.abi` (commits `2dfd6fc`, `a3fa41c`, `10d045e`)
+
+One decision path around a base model (today: Clash Farmer's Original AI board net, `simulation.policy("board")`):
+
+```
+view -> StateTracker (state.py) -> base model -> Arbiter._decide:
+          reject_invalid -> pending plan step? -> candidates.generate -> Lookahead.run (CRForge forks)
+          -> evaluate.score per fork -> accept unless an alternative beats the model by `margin` in every fork
+       -> contract.Action (validated -> executed -> confirmed | failed[layer]) -> knowledge record
+any exception / fork refused / over budget  ->  "abstain": the model's own play goes out
+```
+
+| module | what it holds |
+|---|---|
+| `state.py` | `BattleState` (time, phase, elixir now and rate, hand with readiness, units with velocity, life, target, confidence, observed/estimated flag, towers, crowns, opponent model, provenance). `StateTracker.from_crforge` (what a seat is shown) and `from_vision` (dedupes double detections < 0.6 tile, carries unseen units 1.5 s as *estimated*, never as seen). |
+| `opponent.py` | Seen cards, elixir estimate **with uncertainty** (clock minus plays), cycle rule (last 4 played not in hand), unseen-card guess from pro.json, threat odds, style. Every number is a probability or a range. |
+| `cards.py` | Roles, reach (air/ground), answers to a threat, deck profile (siege / beatdown / cycle / bridge_spam / control) with its own elixir reserve and attack threshold: decks are not all played like Hog 2.6. |
+| `candidates.py` | The model's play, waiting, the same play 1 s later, other tiles (atlas, pull, in front, spell lead), other cards that can hit the threat, two-step plans (answer + support, defend + counter). Pruned to `limit` (8). |
+| `counterfactual.py` | CRForge forks of the battle **as our seat knows it**: unseen enemy cards re-dealt from OUR guess, own random seed, common random numbers across candidates, base-model rollouts after the plan window; budget-limited, raises `ForkError` to abstain. |
+| `evaluate.py` | Tower life both ways (king x1.5), crowns and result (+-5), elixir (0.03 per elixir), units left on the board by value, lane; 8 strategy modes reweighting them (urgent_defense ... build); worst-fork risk term. |
+| `arbiter.py` | Configurations to switch components on one at a time; shadow mode; plans with cancel conditions (opponent played, step impossible, threat gone); audits on new forks; expected-vs-observed per decision. |
+| `knowledge.py` | Append-only decision records with versions, build/eval split by seed, lessons only from confirmed build records, accept/revert with history; the engine never reads them back. |
+
+### Search choice
+
+Policy rollout with paired candidates (one step of policy improvement, Bertsekas) instead of MCTS/beam search: at 8 s
+horizon a fork costs ~6 ms per candidate, so 8 candidates x 2 forks fit in ~150 ms (p50); MCTS would need hundreds
+of forks per decision for the same depth. The candidate list is the pruning; the margin + all-forks-agree rule is the
+confidence gate.
+
+### Hidden information
+
+Forks deal the opponent's unseen cards from our guess (never their real cards) and drop their unseen commands
+(crforge_env `fork_from`, seat = ours). Known leak, INFERRED: the fork keeps the enemy's real elixir (CRForge's docs
+are silent). The opponent model's elixir estimate is not yet written into the fork.
