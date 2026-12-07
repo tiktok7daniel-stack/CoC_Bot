@@ -9,6 +9,7 @@ deck, hand and elixir are never sent. Left unknown, as FirstLight's contract all
 abilities and what caused an effect. Units of one card that appeared together are one group.
 """
 import argparse
+import functools
 import gc
 import hashlib
 import json
@@ -83,15 +84,33 @@ def policy(key, checkpoint=None):
     return FirstLight(key, CRFORGE_PYTHON, row["runtime"], checkpoint or row["checkpoint"], sha256)
 
 
+@functools.lru_cache(maxsize=None)
+def cards_known(python, runtime):
+    """{card: (as a hero, as an evolution)} that the models of this FirstLight know. Asked of it once."""
+    from royale.simulation import OTHER_PYTHON
+    done = subprocess.run([python, "-W", "ignore", str(Path(__file__).resolve()), "--runtime", runtime, "--cards"],
+                          capture_output=True, text=True, encoding="utf-8", timeout=WARMUP_SECONDS,
+                          env={k: v for k, v in os.environ.items() if k.upper() not in OTHER_PYTHON},
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if done.returncode:
+        raise RuntimeError(f"FirstLight did not say which cards it knows: {done.stderr.strip()[-300:]}")
+    return {int(c): tuple(v) for c, v in json.loads(done.stdout.splitlines()[-1]).items()}
+
+
 class FirstLight:
-    """One network, in its own process, playing any number of seats. `begin` gives the player of one seat."""
+    """One network, in its own process, playing any number of seats. `begin` gives the player of one seat.
+
+    With a `host` (another of these on the same FirstLight) it lives in that one's process: a second process of this kind
+    would hold more than a gigabyte of its own.
+    """
 
     def __init__(self, key, python, runtime, checkpoint, sha256, device="cuda"):
         self.key, self.weights = key, Path(checkpoint)
         self.name = key if key == "everlight" or key in ROYALEFISH_MODELS else f"firstlight:{key}"
         if sha256 != RELEASED.get(key):
             self.name += f":{self.weights.parent.parent.name}/{self.weights.parent.name}"
-        self.device = device
+        self.device, self.runtime, self.python, self.sha256 = device, str(runtime), str(python), sha256
+        self.host, self.inside = None, None
         self.command = [str(python), "-W", "ignore", str(Path(__file__).resolve()), "--runtime", str(runtime),
                         "--checkpoint", str(checkpoint), "--sha256", sha256, "--device", device]
         self.process, self.notes, self.count = None, {}, 0
@@ -107,6 +126,11 @@ class FirstLight:
             return subprocess.DEVNULL
 
     def ask(self, row):
+        if self.host is not None:
+            if self.inside is None or self.inside is not self.host.process:
+                self.host.ask({"op": "guest", "who": self.name, "checkpoint": str(self.weights), "sha256": self.sha256})
+                self.inside, self.device = self.host.process, self.host.device
+            return self.host.ask({**row, "who": self.name})
         if self.process is None:
             from royale.simulation import OTHER_PYTHON
             self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -152,6 +176,19 @@ class FirstLight:
             raise ValueError(f"{self.name} plays the Hog 2.6 deck only")
         if "mirror" in deck:
             raise ValueError(f"{self.name} does not know this card: mirror")
+        if not Path(self.runtime, "native_runner").is_dir():
+            return
+        from royale import bridge
+        from royale.simulation import CHAMPIONS, deck_parts
+        known, ids = cards_known(self.python, self.runtime), {c: n for n, c in bridge._cards().items()}
+        cards, forms, _tower = deck_parts(deck)
+        forms = [0 if f == 2 and c in CHAMPIONS else f for c, f in zip(cards, forms)]
+        outside = [c for c, f in zip(cards, forms) if ids.get(c) not in known
+                   or (f == 2 and not known[ids[c]][0]) or (f == 1 and not known[ids[c]][1])]
+        if outside:
+            raise ValueError(f"{self.name} does not know these cards, or this form of them: {', '.join(outside)}")
+        if sum(f == 2 for f in forms) > 2 or sum(f == 1 for f in forms) > 2 or sum(map(bool, forms)) > 3:
+            raise ValueError(f"{self.name} plays two evolutions and two heroes at most, and three of them together")
 
     def begin(self, fight, seat):
         if not hasattr(fight, "seat_state"):
@@ -191,11 +228,19 @@ class FirstLight:
     def save(self, path):
         self.ask({"op": "save", "path": str(path)})
 
+    def open(self):
+        return self.process is not None or (self.inside is not None and self.inside is self.host.process)
+
     def forget(self):
-        if self.process is not None:
+        if self.open():
             self.ask({"op": "forget"})
 
     def close(self):
+        if self.host is not None:
+            if self.open():
+                self.host.ask({"op": "leave", "who": self.name})
+            self.inside = None
+            return
         if self.process is not None:
             self.process.kill()
             self.process.wait()
@@ -762,20 +807,37 @@ class Seats:
         return {k: extra[k] for k in ("delay_policy", "inference_delay_offset_max_ms") if k in extra}
 
 
-def serve(checkpoint, sha256, device, lines, send):
+def load(checkpoint, sha256, device):
     with open(checkpoint, "rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != sha256:
             raise ValueError("the checkpoint is not the one it should be")
     from native_runner.training.v4.policy_session import load_policy_v4
+    return load_policy_v4(checkpoint, device=device)
+
+
+def serve(checkpoint, sha256, device, lines, send):
     import torch
     if device == "cuda" and not torch.cuda.is_available():
         device = "cpu"
-    loaded = load_policy_v4(checkpoint, device=device)
-    seats = Seats(loaded, device)
+    loaded = load(checkpoint, sha256, device)
+    own, guests = Seats(loaded, device), {}
     send({"ok": True, "checkpoint": loaded.checkpoint_id, "step": loaded.update_step, "device": device})
     for line in lines:
         row = json.loads(line)
-        if row["op"] == "start":
+        seats = guests.get(row.get("who"), own)
+        if row["op"] == "guest":
+            guests[row["who"]] = Seats(load(row["checkpoint"], row["sha256"], device), device)
+            send({"ok": True})
+        elif row["op"] == "leave":
+            guests.pop(row["who"], None)
+            seats = None                                  # nothing holds it any more
+            gc.collect()
+            if device == "cuda":
+                torch.cuda.empty_cache()
+            send({"ok": True})
+        elif row.get("who") and seats is own:
+            raise ValueError(f"not here: {row['who']}")
+        elif row["op"] == "start":
             seats.start(row["id"], row["state"])
             send({"ok": True})
         elif row["op"] == "act":
@@ -802,9 +864,10 @@ def serve(checkpoint, sha256, device, lines, send):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
-    parser.add_argument("--checkpoint", type=Path, required=True)
-    parser.add_argument("--sha256", required=True)
-    parser.add_argument("--device", choices=("cpu", "cuda"), required=True)
+    parser.add_argument("--cards", action="store_true", help="say which cards it knows, and end")
+    parser.add_argument("--checkpoint", type=Path)
+    parser.add_argument("--sha256")
+    parser.add_argument("--device", choices=("cpu", "cuda"))
     args = parser.parse_args(argv)
     sys.path[0] = str(args.runtime)                       # its own package, never this folder's modules
     out, sys.stdout = sys.stdout, sys.stderr
@@ -812,6 +875,11 @@ def main(argv=None):
     def send(row):
         out.write(json.dumps(row) + "\n")
         out.flush()
+    if args.cards:
+        from native_runner.training.v4.factory import production_semantic_bundle
+        send({c: [len(s.ability_ids) == 1, bool(s.evolution and s.evolution.cycle_required)]
+              for c, s in production_semantic_bundle().card_specs.items()})
+        return 0
     try:
         serve(args.checkpoint, args.sha256, args.device, sys.stdin, send)
     except Exception as error:                            # whatever it is, the app is told before the process ends

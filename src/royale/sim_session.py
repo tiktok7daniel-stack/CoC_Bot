@@ -316,7 +316,7 @@ class Session:
                 evaluation = sim_train.score(trainer.policy, trainer.start,
                                              [(deck, d) for d in opponents.values()] if trainer.plays_both() else
                                              [(deck, deck)], range(args.evaluate_seeds),
-                                             args.engine, self.control.stopped, trainer.battles)
+                                             args.engine, self.control.stopped, max(8, trainer.battles))
                 trainer.rest()
             self.send({"event": "status", "text": "saving"})
             folder = trainer.checkpoint(stats, evaluation)

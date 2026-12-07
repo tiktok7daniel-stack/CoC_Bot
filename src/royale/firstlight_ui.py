@@ -186,6 +186,20 @@ class Training:
         self.owner._append_log("Clash Farmer: the training opens in the CRForge section.")
 
 
+def english_modes():
+    """The game modes' names, the only ones the English interface leaves in Chinese."""
+    import dataclasses
+
+    from native_runner import duel_modes
+    names = ("Normal 1v1", "7x elixir, random decks, all evolutions", "Ramp up", "All evolutions", "Elixir barrel (not yet)")
+    if len(duel_modes.DUEL_MODES) != len(names):
+        return
+    duel_modes.DUEL_MODES = tuple(dataclasses.replace(
+        m, name=n, unavailable_reason=m.unavailable_reason and "This game mode cannot be played yet.")
+        for m, n in zip(duel_modes.DUEL_MODES, names))
+    duel_modes.DUEL_MODE_BY_NAME = {m.name: m for m in duel_modes.DUEL_MODES}
+
+
 def patch(ui, models, replays=(), training=None):
     """Only what would touch FirstLight's modified game is stood in for."""
     window = ui.CRHarnessInterface
@@ -288,6 +302,7 @@ def main():
     sys.stdout = sys.stderr
     from visual_translation import install
     install()
+    english_modes()
     from native_runner import user_interface as ui
     say(event="builtin", decks=builtin(ui))
     if args.decks:

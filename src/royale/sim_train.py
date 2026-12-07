@@ -308,9 +308,18 @@ class Trainer:
         if mode == "league":
             row = resume[1] if resume else {}
             self.league = league.League([*self.rivals, self.start], self.opponents, row.get("league"))
-            for path in row.get("versions", ()):
+            paused = [str(resume[0] / self.file)] if resume and self.iteration % league.EVERY == 0 else []
+            for path in (*row.get("versions", ()), *paused):
                 if Path(path).is_file():
                     self.remember(path)
+        self.settle()
+
+    def settle(self):
+        """The networks that can live in the process of the one that learns."""
+        for m in {id(p): p for p in (self.start, *(self.league.members if self.league else self.rivals))}.values():
+            if isinstance(m, FirstLight) and isinstance(self.policy, FirstLight) and m is not self.policy \
+                    and m.runtime == self.policy.runtime and m.process is None:
+                m.host = self.policy
 
     def version(self, path):
         """An older version of the one that learns, to play against."""
@@ -320,6 +329,7 @@ class Trainer:
         older = self.version(path)
         older.kind, older.older = f"{self.model}|{path}", str(path)
         self.league.add(older)
+        self.settle()
         for m in [m for m in self.league.members if hasattr(m, "older")][:-league.VERSIONS]:
             if isinstance(m, FirstLight):
                 m.close()
@@ -373,7 +383,11 @@ class Trainer:
         """-> (what there is to learn from, battle statistics) or None when stopped."""
         jobs, learns = [], []
         # One rival a round: every network that is open holds gigabytes.
-        fixed = self.league.rival(self.rng) if self.league else self.rng.choice(self.rivals or [self.start])
+        free = resources.free_gb()
+        low = free is not None and free < (resources.ROOM_GB if getattr(self.policy, "process", None) else
+                                           resources.ROOM_GB + resources.NETWORK_GB)
+        fixed = (self.league.rival(self.rng, (lambda m: not isinstance(m, FirstLight) or m.host) if low else lambda m: True)
+                 if self.league else self.rng.choice(self.rivals or [self.start]))
         for n in range(self.battles):
             name, theirs = self.league.deck(self.rng, fixed) if self.league else (
                 self.rng.choice(sorted(self.opponents.items())))

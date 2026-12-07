@@ -75,8 +75,10 @@ class League:
     def weight(self, kind, name):
         return max(SHARE, (1 - self.rate(self.record[kind].get(name))) ** 2)
 
-    def rival(self, rng):
+    def rival(self, rng, small=lambda m: True):
+        """small: which of them take little memory; only those are asked for while there are any."""
         able = [m for m in self.members if self.fits[m.name]]
+        able = [m for m in able if small(m)] or able
         return rng.choices(able, [self.weight("rivals", m.name) for m in able])[0]
 
     def deck(self, rng, member):

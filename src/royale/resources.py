@@ -2,8 +2,9 @@
 import ctypes
 import sys
 
-# Measured 2026-12-07 (16 GB, RTX 4060 Laptop): the network that learns and one rival.
-NETWORKS_GB, BATTLE_GB, LOW_GB = 3.6, 0.2, 1.0
+# Measured 2026-12-07 (16 GB, RTX 4060 Laptop): the network that learns and a rival in its process.
+NETWORKS_GB, BATTLE_GB, LOW_GB = 2.6, 0.2, 1.0
+NETWORK_GB, ROOM_GB = 1.8, 3.0                 # one of them; a rival in a process of its own needs this much free
 SIZES = (2, 4, 8, 12, 16)
 
 
