@@ -64,9 +64,9 @@ the boxes it records opponent plays from and for frame pixels it crops (impact a
 clock boxes by the same per-axis map; `phone_layout_tracker` installs it on the tracker's `update` only. Timer,
 elixir, tower and health readers keep the frame they had. VERIFIED on a recorded Training Camp frame (river inside
 grid rows 15-16, towers on their footprints) and by tests (cell centres, pixels follow boxes, real-frame river).
-Replay results: section 6.
+Replay results: section 5.
 
-## 6. Tracker A/B replay (VERIFIED)
+## 5. Tracker A/B replay (VERIFIED)
 
 Same recording `tc1.mkv`, base `eed34c6` (policy fix only) vs `a414936` (tracker in the measured layout); opponent
 history from each run's `frames.jsonl`:
@@ -84,7 +84,7 @@ The Balloon is real: frame 3000 shows it in the left lane at 2:25 with its deplo
 tracker's own answer; whether it is the true drop cell is NOT checked (INFERRED: a placeholder when the play is
 confirmed away from its clock). The Dark Prince's cell is where the tracker first saw it, not checked either.
 
-## 5. Not changed, still open
+## 6. Not changed, still open
 
 - Native Brain's cells are in its own 20:9 picture (`native_layout.restore`); diagnose models one at a time.
 - 20:9 PHONE itself is not re-verified here (no phone recording with tower boxes in the logs).
