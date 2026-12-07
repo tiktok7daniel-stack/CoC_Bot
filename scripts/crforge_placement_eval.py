@@ -10,7 +10,8 @@ Tiles are Farmer tiles of OUR side (x from the left, y from our back edge). The 
 its own side: our (x, y) is its (17 - x, 31 - y).
 
 For every tile the same seeds are played (a seed's battle is the same until the defender is dropped), plus the
-same seeds with no defender at all. Only seeds where both cards are in the starting hands are used. Reported per
+same seeds with no defender at all. Only seeds where both cards are in the starting hands are used. With the threat dropped on a fixed tile and no
+other card played, CRForge plays the same battle on every seed: n counts seeds, not independent outcomes. Reported per
 tile: tower life lost (sum over our three towers, 1.0 = one whole tower), mean, standard error, and how often no
 damage at all was taken. CRForge is one engine (Apache-2.0); its numbers are not royale.sim's and are never merged.
 """
@@ -25,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 from royale.simulation import CRForgeBattle, Play  # noqa: E402
 
 FILLER = ["knight", "archers", "valkyrie", "minions", "arrows", "zap", "giant", "musketeer", "skeletons",
-          "fireball", "bomber", "goblins", "spear_goblins", "ice_spirit", "the_log", "mini_pekka"]
+          "fireball", "bomber", "goblins", "spear_goblins", "ice_spirit", "the_log", "wizard"]
 READY_TICKS = 90                       # CRForge's opening: hands are playable from 4.5 s
 FRAME = CRForgeBattle.FRAME
 
@@ -63,7 +64,7 @@ def run(jobs, decks, threat_tile, defender_tiles, delay_ticks, horizon_ticks):
         if not ok or f.fault:
             out.append(None)
             continue
-        refused = f.refused[0] > 0
+        refused = f.refused[0] > 0                    # CRForge refused the tile (on a tower's footprint...)
         out.append(None if refused else round(sum(1 - t for t in f.view(0).our_towers), 4))
     return out
 
@@ -107,7 +108,12 @@ def main():
     cases = json.loads(Path(a.cases).read_text(encoding="utf-8"))
     results = []
     for case in cases:
-        r = evaluate(case, a.seeds, a.budget_s)
+        try:
+            r = evaluate(case, a.seeds, a.budget_s)
+        except ValueError as error:                    # a card CRForge does not have: say so, measure the rest
+            print(f"{case['threat']} vs {case['defender']}: not measured: {error}", flush=True)
+            results.append({"case": case, "error": str(error)})
+            continue
         results.append(r)
         best = min(((k, v) for k, v in r["tiles"].items() if v.get("n")), key=lambda kv: kv[1]["tower_life_lost"],
                    default=(None, None))

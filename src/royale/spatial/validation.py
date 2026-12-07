@@ -17,6 +17,7 @@ from royale.spatial import tactics
 VISION, COORDINATE, STRATEGY, EXECUTION = "vision", "coordinate", "strategy", "execution"
 LAYERS = (VISION, COORDINATE, STRATEGY, EXECUTION)
 MAX_STATE_AGE_S = 1.0
+VERIFIED_PROFILES = ("9:16",)                 # grids checked against recorded tower positions
 
 
 @dataclass
@@ -88,8 +89,13 @@ def validate(card, tile, *, hand=None, state_age_s=None, frame_shape=None, tap=N
         if board.supported:
             landed = board.cell_of(*tap)
             landed_tile = farmer_tile(*landed) if landed else None
-            v.checks.append(Check("tap_in_tile", landed_tile == (x, y), COORDINATE,
-                                  f"tap {tuple(round(t, 4) for t in tap)} lands on tile {landed_tile}"))
+            detail = f"tap {tuple(round(t, 4) for t in tap)} lands on tile {landed_tile}"
+            if board.profile in VERIFIED_PROFILES:
+                v.checks.append(Check("tap_in_tile", landed_tile == (x, y), COORDINATE, detail))
+            elif landed_tile != (x, y):
+                # 20:9: the profile and CR-Bot's PHONE disagree by 1-2 rows and neither fits the recorded towers
+                # (docs/advanced-battle-intelligence.md, section 9): not proof either way
+                v.warnings.append(f"{detail} on the unverified {board.profile} grid")
     if on_board:
         down = set(towers_down)
         if mask is not None:

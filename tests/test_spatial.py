@@ -92,6 +92,11 @@ class ValidationTest(unittest.TestCase):
         both = validation.validate("cannon", (3, 5), state_age_s=2.5)
         self.assertEqual(both.layer, validation.VISION)             # the earliest layer explains the rest
 
+    def test_unverified_grid_only_warns(self):
+        v = validation.validate("cannon", (8, 9), frame_shape=(2688, 1216), tap=(0.5, 0.5))
+        self.assertTrue(v.ok)
+        self.assertTrue(any("unverified 20:9" in w for w in v.warnings))
+
     def test_spell_far_from_everything_is_a_warning_not_a_failure(self):
         v = validation.validate("fireball", (8, 9), enemies=[{"name": "knight", "x": 3.5, "y": 25.5}])
         self.assertTrue(v.ok)

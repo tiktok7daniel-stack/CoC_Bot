@@ -94,6 +94,36 @@ def cases(shadow_json, out):
     print(f"{len(made)} cases -> {out}")
 
 
+def matrix(knowledge_json, out, threats, defenders, threat_tile=(3, 17)):
+    """Every threat against every defender: the model's habitual tile for the defender (its most used own tile in
+    the recorded sessions, put on the threat's lane), the atlas's two best, the players' commonest answer."""
+    doc = json.loads(Path(knowledge_json).read_text(encoding="utf-8"))
+    lane = tactics.lane(threat_tile[0])
+    made = []
+    for threat in threats:
+        for card in defenders:
+            labels = {}
+            used = doc["cards"].get(tactics.norm(card), {})
+            if used:
+                key = max(used, key=lambda k: sum(v for n, v in used[k].items() if n.endswith("_n")))
+                x, y = (int(v) for v in key.split("|"))
+                if tactics.lane(x) != lane:
+                    x = tactics.mirror(x)
+                labels[f"{x}|{y}"] = "model"
+            for a in knowledge.atlas_value(card, threat, threat_tile, lane)[:2]:
+                labels.setdefault(f"{a['tile'][0]}|{a['tile'][1]}", "atlas")
+            common = knowledge.pro_frequency(card, lane, threat, threat_tile[1])
+            if common and common["tiles"]:
+                (cx, cy), _ = common["tiles"][0]
+                labels.setdefault(f"{cx}|{cy}", "players")
+            if len(labels) >= 2 and "model" in labels.values():
+                made.append({"threat": tactics.norm(threat), "threat_tile": list(threat_tile), "defender":
+                             tactics.norm(card), "tiles": [[int(v) for v in k.split("|")] for k in labels],
+                             "labels": labels, "delay_s": 0.5, "horizon_s": 14})
+    Path(out).write_text(json.dumps(made, indent=1), encoding="utf-8")
+    print(f"{len(made)} cases -> {out}")
+
+
 def main():
     ap = argparse.ArgumentParser()
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -107,11 +137,18 @@ def main():
     c = sub.add_parser("cases")
     c.add_argument("shadow")
     c.add_argument("out")
+    m = sub.add_parser("matrix")
+    m.add_argument("knowledge")
+    m.add_argument("out")
+    m.add_argument("--threats", nargs="+", required=True)
+    m.add_argument("--defenders", nargs="+", required=True)
     args = ap.parse_args()
     if args.cmd == "shadow":
         shadow(args.out, args.items)
     elif args.cmd == "knowledge":
         build_knowledge(args.out, args.sessions, args.replay)
+    elif args.cmd == "matrix":
+        matrix(args.knowledge, args.out, args.threats, args.defenders)
     else:
         cases(args.shadow, args.out)
 

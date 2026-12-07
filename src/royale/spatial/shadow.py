@@ -41,7 +41,8 @@ def units_in_tiles(row):
 
 def threat_of(units):
     """The enemy troop deepest into our side, at or past the bridge; None when nothing is coming."""
-    coming = [u for u in units if u["enemy"] and u["y"] <= THREAT_LINE and tactics.facts(u["name"]).known]
+    coming = [u for u in units if u["enemy"] and u["y"] <= THREAT_LINE
+              and tactics.facts(u["name"]).kind in ("troop", "building")]      # a spell in flight is not a threat
     return min(coming, key=lambda u: u["y"]) if coming else None
 
 
