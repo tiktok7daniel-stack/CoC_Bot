@@ -150,6 +150,14 @@ class KnowledgeTest(unittest.TestCase):
         self.assertEqual(doc["version"], obs.as_json()["version"])
 
 
+class OpponentTileTest(unittest.TestCase):
+    def test_troop_on_our_half_was_not_dropped_there(self):
+        self.assertEqual(knowledge.opponent_tile_kind("dark-prince", (4, 11)), "first_seen_after_moving")
+        self.assertEqual(knowledge.opponent_tile_kind("balloon", (1, 17)), "drop_or_first_seen")
+        self.assertEqual(knowledge.opponent_tile_kind("goblin-barrel", (2, 7)), "drop_or_first_seen")   # a spell
+        self.assertEqual(knowledge.opponent_tile_kind("giant", None), "no_tile")
+
+
 class ShadowTest(unittest.TestCase):
     def row(self, card, tile, point, units=()):
         return {"frame": 7, "outcome": "proposal", "width": W, "height": H, "units": list(units),

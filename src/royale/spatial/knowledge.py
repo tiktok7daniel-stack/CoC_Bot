@@ -82,6 +82,17 @@ def atlas_none_cost(threat, threat_xy, lane):
     return atlas.none_cost(tactics.norm(threat), threat_xy, lane)
 
 
+def opponent_tile_kind(card, tile):
+    """What an opponent tile from the tracker can be. A troop or building on OUR half (y <= 14, Farmer tiles) cannot
+    have been dropped there while our towers stand: that is where it was first seen after walking. Elsewhere the
+    tracker may have used the deploy clock or the first sighting: it does not say."""
+    if tile is None:
+        return "no_tile"
+    if tactics.facts(card).kind in ("troop", "building") and tile[1] <= 14:
+        return "first_seen_after_moving"
+    return "drop_or_first_seen"
+
+
 class Observed:
     """Own plays per card and tile from recorded sessions, with execution confirmation; versioned and split."""
 
@@ -89,6 +100,7 @@ class Observed:
         self.cards = defaultdict(lambda: defaultdict(lambda: Counter()))
         self.sessions = {}
         self.opponent = defaultdict(lambda: Counter())
+        self.opponent_kinds = defaultdict(lambda: Counter())
 
     def add_session(self, session_dir, mask=None):
         from royale import action_diagnosis
@@ -116,9 +128,10 @@ class Observed:
             if row.get("visible_enemy_event_details"):
                 last = row["visible_enemy_event_details"]
         for event in last or ():
-            cell = event.get("cell")
-            key = "no_cell" if cell is None else "|".join(map(str, farmer_tile(*cell)))
-            self.opponent[tactics.norm(event.get("card"))][key] += 1
+            card, cell = tactics.norm(event.get("card")), event.get("cell")
+            tile = None if cell is None else farmer_tile(*cell)
+            self.opponent[card]["no_cell" if tile is None else "|".join(map(str, tile))] += 1
+            self.opponent_kinds[card][opponent_tile_kind(card, tile)] += 1
         self.sessions[f"replay:{label}"] = {"split": split_of(label), "opponent_plays": len(last or ())}
         return len(last or ())
 
@@ -134,6 +147,7 @@ class Observed:
     def as_json(self):
         cards = {card: {f"{x}|{y}": dict(c) for (x, y), c in tiles.items()} for card, tiles in self.cards.items()}
         body = {"cards": cards, "opponent": {k: dict(v) for k, v in self.opponent.items()},
+                "opponent_tile_kinds": {k: dict(v) for k, v in self.opponent_kinds.items()},
                 "sessions": self.sessions}
         digest = hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
         return {"schema": SCHEMA, "version": digest, "built": time.strftime("%Y-%m-%dT%H:%M:%S"),
