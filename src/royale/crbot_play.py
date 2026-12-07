@@ -71,6 +71,11 @@ class CrBotPlayer:
         self.last_frame = None
         self.plays = 0
         self.last_reason = ""
+        try:                                # 6.12.0: the ABI action contract watches every move (never gates or taps)
+            from royale.abi.move_contract import MoveContract
+            self.contract = MoveContract()
+        except ImportError:
+            self.contract = None
 
     def reset(self):
         self.last_play_t, self.last_frame, self.plays, self.last_reason = -1e9, None, 0, ""
@@ -118,6 +123,8 @@ class CrBotPlayer:
 
     def _state(self, move, state, why=""):
         move["state"], move["why"], move["changed"] = state, why, time.time()
+        if self.contract is not None:
+            self.contract(move, state, why)
 
     def _let_go(self, why, tap=True):
         """The selected card is let go: tapped again (the game drops the selection), unless input has stopped."""
