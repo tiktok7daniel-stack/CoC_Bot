@@ -95,10 +95,20 @@ class FirstLight:
         self.inference_ms = []
         self.sample = False                    # while it learns: tries plays out instead of always its best one
 
+    @staticmethod
+    def log():
+        """Its own errors go where this process's go, when that is a real file or console."""
+        try:
+            return sys.stderr.fileno()
+        except (AttributeError, OSError, ValueError):
+            return subprocess.DEVNULL
+
     def ask(self, row):
         if self.process is None:
+            from royale.simulation import OTHER_PYTHON
             self.process = subprocess.Popen(self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                            stderr=subprocess.DEVNULL, text=True, encoding="utf-8",
+                                            stderr=self.log(), text=True, encoding="utf-8",
+                                            env={k: v for k, v in os.environ.items() if k.upper() not in OTHER_PYTHON},
                                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             watchdog = threading.Timer(WARMUP_SECONDS, self.process.kill)
             watchdog.start()

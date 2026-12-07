@@ -118,6 +118,25 @@ class SimulationScreenTest(unittest.TestCase):
         s.shutdown()
         self.assertTrue(s.process is None or process.state() == QProcess.NotRunning)
 
+    def test_the_apps_libraries_do_not_reach_the_engines_own_python(self):
+        with patch.dict(os.environ, {"PYTHONPATH": "C:/other-python", "PYTHONHOME": "C:/other-home"}), \
+                patch.object(QProcess, "start"):
+            self.screen.start(["watch"], engine="crforge")
+            environment = self.screen.process.processEnvironment()
+            self.screen.process = None
+            self.assertFalse(environment.contains("PYTHONPATH") or environment.contains("PYTHONHOME"))
+            self.screen.start(["watch"], engine="cpp")
+            self.assertTrue(self.screen.process.processEnvironment().contains("PYTHONPATH"))
+            self.screen.process = None
+
+    def test_a_model_of_one_deck_gets_that_deck(self):
+        rows = [{"key": "royalefish-hog", "name": "RoyaleFish", "why": ""}]
+        with patch("royale.firstlight_sim.available", return_value=rows):
+            self.screen.load()
+        self.screen.opponent_deck.set_value("native")
+        self.screen.opponent.set_value("royalefish-hog|")
+        self.assertEqual(self.screen.opponent_deck.value(), "hog")
+
     def test_an_error_from_the_process_is_shown(self):
         self.screen.on_event({"event": "error", "kind": "EngineUnavailable", "text": "CRForge: no tables"})
         self.assertIn("no tables", self.screen.status.text())

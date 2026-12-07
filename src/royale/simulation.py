@@ -35,6 +35,11 @@ CRFORGE_CACHE = Path(os.environ.get("CLASH_FARMER_CRFORGE_CACHE", "C:/AI/crforge
 CRFORGE_THREADS = max(1, min(8, (os.cpu_count() or 2) // 2))
 
 
+# The app puts its own Python's libraries on these (gpu_setup, ort_gpu, trt_engine). Another Python that finds them
+# loads a PyTorch built for a different version of Python, and does not start.
+OTHER_PYTHON = ("PYTHONPATH", "PYTHONHOME")
+
+
 class EngineUnavailable(RuntimeError):
     """The engine that was asked for cannot play battles on this PC."""
 

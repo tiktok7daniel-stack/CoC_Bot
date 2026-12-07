@@ -9,7 +9,7 @@ import sys
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QPointF, QProcess, QProcessEnvironment, QRectF, QSize, Qt
+from PySide6.QtCore import QPointF, QProcess, QProcessEnvironment, QRectF, QSize, Qt, QTimer
 from PySide6.QtGui import QBrush, QColor, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QFileDialog, QGridLayout, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
@@ -20,6 +20,8 @@ from .base import Screen, page
 
 SRC = Path(__file__).resolve().parents[2]
 CARDS = SRC.parent / "assets/royale/cards"
+LOG = Path.home() / ".CoC_Bot/royale_ai/simulation.log"
+STOP_MS = 10_000                                      # a stop the process did not follow by then ends it
 SIDES = (QColor("#3B82F6"), QColor("#EF4444"))
 COLS, ROWS = 18, 32
 TOWERS = (((3.5, 6.5), (14.5, 6.5), (9.0, 2.5)), ((3.5, 25.5), (14.5, 25.5), (9.0, 29.5)))     # left, right, king
@@ -134,7 +136,8 @@ class RoyaleSimulationScreen(Screen):
         super().__init__(ctx)
         self.process = self.job = None
         self.paused, self.log, self.history = False, [], []
-        self._buffer, self._error, self._killed, self._loaded = b"", "", False, False
+        self._buffer, self._error, self._killed, self._stopping, self._loaded = b"", "", False, False, False
+        self._started = False
         outer, v = page(12)
         self.root.addWidget(outer)
 
@@ -200,6 +203,8 @@ class RoyaleSimulationScreen(Screen):
         v.addWidget(hold, 1)
         self.speed.currentIndexChanged.connect(lambda _i: self.command("speed", value=self.speed.value()))
         self.engine.currentIndexChanged.connect(lambda _i: self.load(fresh=not self._loaded))
+        for model, deck in ((self.model, self.deck), (self.opponent, self.opponent_deck)):
+            model.currentIndexChanged.connect(lambda _i, m=model, d=deck: self._own_deck(m, d))
         on_lang(self.refresh)
 
     @staticmethod
@@ -251,10 +256,15 @@ class RoyaleSimulationScreen(Screen):
         self.engine.set_value("crforge")
         self.load()
         self.model.set_value(f"{model}|{checkpoint}")
-        from royale.firstlight_sim import HOG_ONLY
-        if model in HOG_ONLY:
-            self.deck.set_value("hog")
+        self._own_deck(self.model, self.deck)
         return self.model.value() == f"{model}|{checkpoint}"
+
+    @staticmethod
+    def _own_deck(model, deck):
+        """A model that knows one deck only gets that deck."""
+        from royale.firstlight_sim import HOG_ONLY
+        if str(model.value() or "").split("|", 1)[0] in HOG_ONLY:
+            deck.set_value("hog")
 
     @staticmethod
     def _fill(combo, items):
@@ -285,12 +295,13 @@ class RoyaleSimulationScreen(Screen):
             self.buttons[name].setEnabled(not on and not problem and self._loaded)
         self.buttons["replay"].setEnabled(not on)
         for name in ("pause", "stop"):
-            self.buttons[name].setEnabled(on)
+            self.buttons[name].setEnabled(on and not self._stopping)
         self.buttons["pause"].setText(tr("sim_resume" if self.paused else "sim_pause"))
         for w in (self.engine, self.model, self.opponent, self.deck, self.opponent_deck, self.view):
             w.setEnabled(not on)
         if on:
-            self.status.setText(tr("sim_paused" if self.paused else "sim_running"))
+            self.status.setText(tr("sim_stopping" if self._stopping else "sim_paused" if self.paused else
+                                   "sim_running" if self._started else "sim_loading"))
         elif problem:
             self.status.setText(f"{tr('sim_engine_' + self.engine.value())}: {problem}")
         else:
@@ -308,6 +319,10 @@ class RoyaleSimulationScreen(Screen):
         self.start(args + (["--headless"] if self.view.value() else []))
 
     def train(self):
+        from royale.firstlight_sim import HOG_ONLY
+        if self.model.value().split("|", 1)[0] in HOG_ONLY:
+            self.deck.set_value("hog")                    # while it learns it plays the other side too
+            self.opponent_deck.set_value("hog")
         (kind, path), (kind2, path2) = (c.value().split("|", 1) for c in (self.model, self.opponent))
         args = ["train", "--engine", self.engine.value(), "--run", time.strftime("run-%Y%m%d-%H%M%S"),
                 "--deck", self.deck.value(), "--opponent-deck", self.opponent_deck.value(), "--policy", kind, "--opponent", kind2,
@@ -319,6 +334,7 @@ class RoyaleSimulationScreen(Screen):
 
     def choose_replay(self):
         from royale import sim_session
+        sim_session.REPLAYS.mkdir(parents=True, exist_ok=True)
         path, _ = QFileDialog.getOpenFileName(self, tr("sim_replay"), str(sim_session.REPLAYS), "JSON (*.json)")
         if path:
             self.replay(path)
@@ -341,7 +357,12 @@ class RoyaleSimulationScreen(Screen):
         self.refresh()
 
     def stop(self):
+        if not self.running() or self._stopping:
+            return
+        self._stopping, process = True, self.process
         self.command("stop")
+        QTimer.singleShot(STOP_MS, lambda: process is self.process and process.kill())
+        self.refresh()
 
     def shutdown(self):
         """The app is closing: nothing is left running."""
@@ -360,9 +381,11 @@ class RoyaleSimulationScreen(Screen):
         return str(python.with_name("python.exe") if python.name.lower() == "pythonw.exe" else python)
 
     def start(self, args, engine=None):
+        from royale import simulation
         if self.running():
             return
         self.paused, self.log, self.history, self._buffer, self._error, self._killed = False, [], [], b"", "", False
+        self._stopping = self._started = False
         self.job = args[0]
         self.arena.clear()
         for text in (*self.seats, self.decisions, self.stats, self.clock):
@@ -370,12 +393,17 @@ class RoyaleSimulationScreen(Screen):
         self.process = p = QProcess(self)
         environment = QProcessEnvironment.systemEnvironment()
         environment.insert("PYTHONUTF8", "1")
+        python = self.python(engine or self.engine.value())
+        if python == str(simulation.CRFORGE_PYTHON):
+            for name in simulation.OTHER_PYTHON:
+                environment.remove(name)
         p.setProcessEnvironment(environment)
-        p.setStandardErrorFile(QProcess.nullDevice())
+        LOG.parent.mkdir(parents=True, exist_ok=True)
+        p.setStandardErrorFile(str(LOG))
         p.readyReadStandardOutput.connect(self._read)
         p.finished.connect(self._finished)
         p.errorOccurred.connect(self._failed)
-        p.start(self.python(engine or self.engine.value()),
+        p.start(python,
                 ["-u", str(SRC / "royale/sim_session.py"), *args, "--speed", str(self.speed.value())])
         self.refresh()
 
@@ -410,12 +438,20 @@ class RoyaleSimulationScreen(Screen):
 
     def _finished(self, code, _status):
         self._read()
-        if code and not self._error and not self._killed:
-            self._error = f"{tr('sim_failed')} ({code})"
+        if code and not self._error and not self._killed and not self._stopping:
+            self._error = f"{tr('sim_failed')} ({code}): {self._last_words()}"
         self._ended()
 
+    @staticmethod
+    def _last_words():
+        try:
+            lines = LOG.read_text(encoding="utf-8", errors="replace").strip().splitlines()
+        except OSError:
+            lines = []
+        return lines[-1] if lines else str(LOG)
+
     def _ended(self):
-        process, self.process, self.paused = self.process, None, False
+        process, self.process, self.paused, self._stopping = self.process, None, False, False
         if process is not None:
             process.deleteLater()
         if self.job == "train" and not self._killed:
@@ -425,6 +461,9 @@ class RoyaleSimulationScreen(Screen):
     # ------------------------------------------------------------------ what it shows
     def on_event(self, e):
         kind = e.get("event")
+        if kind in ("battle", "training") and not self._started:
+            self._started = True
+            self.refresh()
         if kind == "frame":
             self.arena.show_state(e)
             m, s = divmod(int(e["seconds"]), 60)
@@ -451,6 +490,10 @@ class RoyaleSimulationScreen(Screen):
             if "same_as_recorded" in e:
                 line += " · " + tr("sim_replay_same" if e["same_as_recorded"] else "sim_replay_differs")
             self._add(line)
+        elif kind == "training":
+            self._add(f"{tr('sim_train')} · {e['run']} · {e['model']} · {e['device']}")
+        elif kind == "status":
+            self._add(tr("sim_evaluating"))
         elif kind == "score":
             self._add(f"{tr('sim_blue')} {e['wins']} – {e['losses']} {tr('sim_red')} · {tr('sim_draw')} {e['draws']}")
         elif kind == "iteration":

@@ -190,7 +190,7 @@ class Session:
         players = policy(args.policy, args.policy_checkpoint), policy(args.opponent, args.opponent_checkpoint)
         self.open += players
         for p, deck in zip(players, decks):
-            if isinstance(p, firstlight_sim.FirstLight):
+            if hasattr(p, "check_deck"):
                 p.check_deck(deck)
         names, score = [p.name for p in players], [0, 0, 0]
         for n in range(args.battles):
