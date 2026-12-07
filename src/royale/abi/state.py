@@ -38,7 +38,6 @@ RESYNC_TILES = 1.5               # a unit seen again this close to where its bel
 DEAD_LIFE = 0.25
 ELIXIR_SLACK = 1.2               # a reading may rise this much above what the clock allows before it is doubted
 TOWER_ORDER = ("own_left", "own_king", "own_right", "enemy_left", "enemy_king", "enemy_right")   # public_tower_hp
-_revisions = itertools.count(1)
 
 
 def elixir_rate(t):
@@ -202,6 +201,7 @@ class StateTracker:
     def __init__(self, seat=0, battle_id=None):
         self.seat = seat
         self.battle_id = battle_id or uuid.uuid4().hex[:12]
+        self._revisions = itertools.count(1)      # per battle: revision n is this battle's n-th snapshot
         self.memory = BattleMemory()
         self.opponent = OpponentModel()
         self._seen_plays = 0
@@ -218,7 +218,7 @@ class StateTracker:
 
     def _snapshot(self, key, **kw):
         kw.setdefault("battle_id", self.battle_id)
-        kw.setdefault("revision", next(_revisions))
+        kw.setdefault("revision", next(self._revisions))
         kw.setdefault("departed", tuple(self._departed[-12:]))
         state = BattleState(**kw)
         self._last = (key, state)
