@@ -8,8 +8,9 @@ BattleMemory  the latest fact per key, plus opponent plays (with the tracker's o
 UnitBelief    the simplest belief that beats "where it was last seen": constant velocity with a Kalman filter per
               axis (board tiles). Measured against last-seen on recorded tracks before anything heavier (GRU/RSSM) is
               considered: scripts/royale_belief_eval.py.
-Action        Proposed -> Valid -> Executed -> Confirmed, or Failed / Cancelled; any other move is refused, so a
-              log can never show an action confirmed that was not executed.
+Action        Proposed -> Validated -> (Planned ->) Executed -> Confirmed, or Failed (with the failing layer:
+              perception, coordinate, strategy, execution) / Cancelled; any other move is refused, and a
+              confirmation needs evidence from the game state, so sending a command never counts as success.
 """
 from dataclasses import dataclass, field
 
@@ -136,10 +137,13 @@ class BattleMemory:
                 "opponent": [vars(p) for p in self.opponent]}
 
 
-PROPOSED, VALID, EXECUTED, CONFIRMED, FAILED, CANCELLED = (
-    "proposed", "valid", "executed", "confirmed", "failed", "cancelled")
-MOVES = {PROPOSED: {VALID, FAILED, CANCELLED}, VALID: {EXECUTED, CANCELLED, FAILED},
-         EXECUTED: {CONFIRMED, FAILED}, CONFIRMED: set(), FAILED: set(), CANCELLED: set()}
+PROPOSED, VALID, PLANNED, EXECUTED, CONFIRMED, FAILED, CANCELLED = (
+    "proposed", "validated", "planned", "executed", "confirmed", "failed", "cancelled")
+VALIDATED = VALID
+MOVES = {PROPOSED: {VALID, FAILED, CANCELLED}, VALID: {PLANNED, EXECUTED, CANCELLED, FAILED},
+         PLANNED: {EXECUTED, CANCELLED, FAILED}, EXECUTED: {CONFIRMED, FAILED},
+         CONFIRMED: set(), FAILED: set(), CANCELLED: set()}
+LAYERS = ("perception", "coordinate", "strategy", "execution")
 
 
 @dataclass
@@ -149,6 +153,8 @@ class Action:
     at: float
     state: str = PROPOSED
     history: list = field(default_factory=list)
+    evidence: list = field(default_factory=list)
+    layer: str = None            # the layer that failed, for a failed action
 
     def move(self, state, at, why=""):
         if state not in MOVES[self.state]:
@@ -156,6 +162,19 @@ class Action:
         self.history.append((self.state, state, at, why))
         self.state = state
         return self
+
+    def fail(self, at, layer, why):
+        if layer not in LAYERS:
+            raise ValueError(f"unknown layer {layer}")
+        self.layer = layer
+        return self.move(FAILED, at, why)
+
+    def confirm(self, at, evidence):
+        """Executed -> confirmed only with evidence from the game state (hand, elixir, a unit seen), never on sending."""
+        if not evidence:
+            raise ValueError("a confirmation needs evidence from the game state")
+        self.evidence = list(evidence)
+        return self.move(CONFIRMED, at, "; ".join(evidence))
 
     @property
     def done(self):
