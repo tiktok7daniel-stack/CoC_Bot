@@ -109,7 +109,7 @@ class WorkerFaultTest(unittest.TestCase):
 
     def test_the_app_side_marks_only_that_battle(self):
         model = F.FirstLight.__new__(F.FirstLight)
-        model.name, model.inference_ms, model.notes, model.parts = "general", [], {}, __import__("collections").Counter()
+        model.name, model.inference_ms, model.notes, model.parts, model.plans = "general", [], {}, __import__("collections").Counter(), __import__("collections").Counter()
         fights = [SimpleNamespace(fault=None, seat_state=lambda seat: {"hand": []}) for _ in range(2)]
         seats = [SimpleNamespace(fight=f, seat=0, id=n, held=deque(maxlen=2)) for n, f in enumerate(fights)]
         answer = {"ok": True, "plays": [[], []], "ms": 3.0, "unknown": {}, "faults": {"0": "ValueError: card 26000107"}}

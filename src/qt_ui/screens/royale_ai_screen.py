@@ -118,7 +118,7 @@ class AiPicture(_Base):
         self.img, self.img_t, self.d = None, 0.0, {}
         self.frame_boxes, self.capture_age = None, None
         self.source_label = ""
-        self.mirror, self.move = None, None   # the emulator's own picture is shown (its size); the model's last move
+        self.mirror, self.moves = None, ()    # the emulator's own picture is shown (its size); the model's moves
         self.layers = live_boxes.DEFAULT      # what the user wants painted on it
         self.smooth, self.mirror_note = SmoothBoxes(), ""
         self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
@@ -286,8 +286,8 @@ class AiPicture(_Base):
         if self.mirror is None:
             p.drawImage(QRectF(ox, oy, w, h), self.img)
         self._paint_layers(p, P, ox, oy, w, h, iw, ih)
-        if self.move and self.layers["actions"] and getattr(self, "snapshot", None) is None and not getattr(self, "preview", False):
-            live_moves.paint(p, self.move, ox, oy, w, h, iw, ih)
+        if self.moves and self.layers["actions"] and getattr(self, "snapshot", None) is None and not getattr(self, "preview", False):
+            live_moves.paint_all(p, self.moves, ox, oy, w, h, iw, ih)
 
     def _paint_layers(self, p, P, ox, oy, w, h, iw, ih):
         if self.frame_boxes is not None:
@@ -526,13 +526,19 @@ class RoyaleAiScreen(Screen):
                 m.off()
         return bool(shown) and all(shown)
 
-    def _move(self):
-        """The last move really made by whatever is playing, or None."""
+    def _moves(self):
+        """[move] what is playing really did and has selected, each with its state where it is known."""
         job = getattr(self, "_native_training", None)
         if job is not None:
-            return job.move
+            return [job.move] if job.move else []
         if self.model_manager.phone_feed:
-            return self.model_manager.player.move
+            player = self.model_manager.player
+            return list(player.moves) or ([player.move] if player.move else [])
+        move = self._move()
+        return [move] if move else []
+
+    def _move(self):
+        """The bot's last move, from the file it writes, or None."""
         path = self._path().with_suffix(".move.json")
         try:
             stamp = path, path.stat().st_mtime_ns
@@ -591,9 +597,9 @@ class RoyaleAiScreen(Screen):
             self._mirror_tick(popped, False)
             return
         mirrored = self._mirror_tick(popped, True)
-        move = None if self._preview_only else self._move()
+        moves = [] if self._preview_only else self._moves()
         for pane in self._panes(popped):
-            pane.move = move
+            pane.moves = moves
         if mirrored and self._preview_only:              # the picture alone, and it needs no stream
             for source in (self.video, self.tracker, self.mumu_video, self.mumu_tracker):
                 source.stop()

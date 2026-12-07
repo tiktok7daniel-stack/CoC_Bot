@@ -161,6 +161,9 @@ class FirstLight:
                         "--checkpoint", str(checkpoint), "--sha256", sha256, "--device", device]
         self.process, self.notes, self.count = None, {}, 0
         self.inference_ms, self.parts = [], Counter()        # parts: ms in each part of its deciding
+        # What its decisions really held: how many asked for more than one action at once, and what became of each action
+        # (played, not legal any more when its turn came, pushed out by newer ones while it waited).
+        self.plans = Counter()
         self.sample = False                    # while it learns: tries plays out instead of always its best one
 
     @staticmethod
@@ -277,6 +280,11 @@ class FirstLight:
                 s.held.clear()
                 out.append(None)
                 continue
+            if plays:
+                self.plans["decisions with actions"] += 1
+                self.plans["actions asked"] += len(plays)
+                self.plans[f"decisions with {min(len(plays), 3)}{'+' if len(plays) >= 3 else ''} actions"] += 1
+                self.plans["pushed out while waiting"] += max(0, len(s.held) + len(plays) - s.held.maxlen)
             s.held.extend(plays)
             act = None
             while act is None and s.held:      # a seat gives one command a step; a second one waits for the next
@@ -285,10 +293,17 @@ class FirstLight:
                     slot, x, y = 4 + card, 0, 0
                     if view.legal(slot, x, y):
                         act = Play(slot, x, y)
+                    else:
+                        self.plans["not legal when its turn came"] += 1
                     continue
                 slot = next((h["slot"] for h in state["hand"] if h["id"] == card), None)
                 if slot is not None and view.legal(slot, x, y):
                     act = Play(slot, x, y)
+                else:
+                    self.plans["not legal when its turn came"] += 1
+            if act is not None:
+                self.plans["played"] += 1
+            s.plan = list(s.held)              # what still waits for the next step, as the model chose it
             out.append(act)
         return out
 

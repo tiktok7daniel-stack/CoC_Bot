@@ -5,6 +5,10 @@ the place lights up with the card's name and tile, and when the game has taken t
 A move is a dict made by whoever sent the touches: t (time.time() when chosen), card, card_at and target (fractions of the
 screen), tile (or None), dry (worked out, not sent), confirmed (time.time() when the card left the hand, or None). Nothing
 is drawn without one, and drawing waits for nothing: the touches are already on their way.
+
+6.11: a move may carry its state (royale.crbot_play): planned (the card is selected, the target it would go to is dashed),
+doing (the target was tapped), done (the game took it), cancelled (let go, crossed out) and unconfirmed (tapped, the game
+never showed it). Each fades when its state ends; several can be on the picture together, each as it really is.
 """
 import functools
 import math
@@ -17,6 +21,9 @@ from .theme import ui_font
 
 PRESS, LINE, HOLD, FADE = 0.16, 0.22, 1.6, 0.45       # seconds: the press, the line's way, the longest wait, the end
 CYAN, AMBER, GREEN = QColor("#22d3ee"), QColor("#ffd166"), QColor("#4ade80")   # sent; only worked out; the game took it
+RED = QColor("#f87171")                                                         # let go, or never taken
+PLANNED_MAX, GONE = 3.0, 0.3            # s a selection can be shown at most; s a cancelled one stays before it fades
+MARK = {"planned": " …", "done": " ✓", "cancelled": " ✕", "unconfirmed": " ?"}
 
 
 def title(card):
@@ -28,6 +35,12 @@ def strength(move, now):
     age = now - move["t"]
     if age < 0:
         return 0.0
+    state = move.get("state")
+    if state == "planned":
+        return 1.0 if age < PLANNED_MAX else 0.0
+    if state in ("cancelled", "unconfirmed"):
+        since = now - move.get("changed", now)
+        return max(0.0, min(1.0, 1 - (since - GONE) / FADE))
     end = HOLD
     if move.get("confirmed"):
         end = min(end, max(PRESS + LINE + 0.35, move["confirmed"] - move["t"]))
@@ -71,7 +84,12 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
     grid, (cw, ch) = layout(iw, ih)
     tw, th = (grid[2] - grid[0]) / 18 * w, (grid[3] - grid[1]) / 32 * h
     P = lambda q: QPointF(ox + q[0] * w, oy + q[1] * h)
-    base = AMBER if move.get("dry") else GREEN if move.get("confirmed") else CYAN
+    state = move.get("state")
+    planned = state == "planned"
+    base = (RED if state == "cancelled" else AMBER if move.get("dry") or state == "unconfirmed" else
+            GREEN if move.get("confirmed") else CYAN)
+    if planned:
+        age = PRESS + LINE                                # held where it is: nothing was tapped on the arena yet
 
     def color(a):
         c = QColor(base)
@@ -96,7 +114,10 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
         p.setBrush(Qt.NoBrush)
         reached = max(0.0, min(1.0, (age - PRESS * .5) / LINE))
         reached = 1 - (1 - reached) ** 3
-        if reached > 0:
+        if reached > 0 and planned:
+            p.setPen(QPen(color(.9), 2.2, Qt.DashLine, Qt.RoundCap))
+            p.drawLine(start, target)
+        elif reached > 0:
             end = start + (target - start) * reached
             glow(lambda: p.drawLine(start, end), 2.6)
             p.setPen(Qt.NoPen)
@@ -111,9 +132,18 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
             p.drawEllipse(target, size * tw, size * th)
         square = QRectF(0, 0, tw * 1.15, th * 1.15)
         square.moveCenter(target)
-        p.setBrush(color(.22 + .12 * math.sin(age * 9)))
-        glow(lambda: p.drawRect(square))
-        text = title(move['card']) + (" ✓" if move.get("confirmed") else "")
+        if planned:
+            p.setBrush(Qt.NoBrush)
+            p.setPen(QPen(color(1), 1.6, Qt.DashLine))
+            p.drawRect(square)
+        else:
+            p.setBrush(color(.22 + .12 * math.sin(age * 9)))
+            glow(lambda: p.drawRect(square))
+        if state == "cancelled":
+            p.setPen(QPen(color(1), 2.2))
+            p.drawLine(square.topLeft(), square.bottomRight())
+            p.drawLine(square.topRight(), square.bottomLeft())
+        text = title(move['card']) + MARK.get(state, " ✓" if move.get("confirmed") else "")
         p.setFont(ui_font(8, QFont.DemiBold))
         wide = p.fontMetrics().horizontalAdvance(text) + 12
         box = QRectF(max(ox + 4, min(ox + w - wide - 4, target.x() - wide / 2)), square.top() - 24, wide, 18)
@@ -128,6 +158,12 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
         p.drawText(box, Qt.AlignCenter, text)
     p.restore()
     return True
+
+
+def paint_all(p, moves, ox, oy, w, h, iw, ih, now=None):
+    """Every move still on the picture, oldest first: what is planned and what was done can be seen together."""
+    now = time.time() if now is None else now
+    return sum(bool(paint(p, m, ox, oy, w, h, iw, ih, now)) for m in list(moves))
 
 
 class SmoothBoxes:

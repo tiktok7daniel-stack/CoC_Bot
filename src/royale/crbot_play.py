@@ -11,11 +11,19 @@ sent only when ALL of these hold, otherwise it is skipped with a reason shown in
   - the proposed card is one of the 4 visible hand cards, marked ready, and the elixir read covers its cost
   - at least MIN_GAP seconds since the last play, and never twice for the same frame
 Input goes through ADB on the exact device the frames come from (`input tap` card, then `input tap` target).
+STAGED (6.11): with an input that can tap one point (AdbTaps, FastTaps), a play is made as a player makes it, one decision
+at a time: a proposal that passes every rule above taps the card (selected), and the model's NEXT answer decides the rest -
+the same card again: its target is taken from that newer answer and tapped (deployed); another card: that card is tapped
+(the game moves the selection to it); no proposal twice, or the card no longer playable: the selected card is tapped again
+(the game drops the selection). A selection the model does not follow up within SELECT_SECONDS is dropped the same way.
+Every tap comes from a decision of the model: nothing is added, delayed on purpose or made to look human. A deployment is
+confirmed only by the game (another card in its slot); one not confirmed within CONFIRM_SECONDS is shown as such.
+After Stop or F9 nothing more is tapped, a selection included.
 DRY RUN (6.9.61): with dry_run on, or on a profile not yet verified on a real device (20:9 until the user's REDMAGIC
 screenshots confirm it), the play is computed, checked and drawn on the Live picture but NOT sent.
 """
 from collections import deque
-import subprocess, threading, time
+import queue, subprocess, threading, time
 
 from royale.observation_contract import proposal_target
 from royale.screen_geometry import Geometry
@@ -23,6 +31,12 @@ from royale.screen_geometry import Geometry
 MAX_FRAME_AGE = 0.65        # s between the frame the model saw and the tap (as royale.execution_preview)
 MIN_GAP = 0.8               # s between two plays
 MARK_SECONDS = 1.5          # how long a play / dry-run play stays drawn on the Live picture
+SELECT_SECONDS = 1.2        # a selected card the model does not follow up by then is let go
+CONFIRM_SECONDS = 2.5       # a deployed card the game has not taken by then is shown as not confirmed
+WAITS_TO_CANCEL = 2         # answers in a row without a proposal that let a selection go
+# Reasons that end a selection (the card cannot be played as chosen any more). Any other reason (a stale frame, the hand
+# hidden for a moment, a tap still on its way) only waits for the next answer.
+CANCELS = ("not in hand", "not ready", "elixir ", "target outside the arena", "has no measured layout", "not portrait")
 
 
 def card_key(name):
@@ -48,6 +62,11 @@ class CrBotPlayer:
         self._sending = None                # window stood still for it)
         self.move = None                    # the last play, for the Live picture (qt_ui.live_moves)
         self.marks = deque(maxlen=8)        # (monotonic, card point, target, dry) for the Live picture
+        self.moves = deque(maxlen=6)        # every move with its state, for the Live picture: planned (card selected),
+        #                                     doing (target tapped), done (the game took it), cancelled, unconfirmed
+        self.selected = None                # {card, slot, card_at, at (clock), move, waits} while a card is selected
+        self.staged = True                  # select, then deploy on the next answer, when the input can tap one point
+        self._taps, self._tapper = queue.Queue(), None
         self.last_play_t = -1e9
         self.last_frame = None
         self.plays = 0
@@ -56,20 +75,80 @@ class CrBotPlayer:
     def reset(self):
         self.last_play_t, self.last_frame, self.plays, self.last_reason = -1e9, None, 0, ""
         self.marks.clear()
-        self.move = None
+        self.moves.clear()
+        self.move = self.selected = None
+
+    # ------------------------------------------------------------------ one tap at a time, in order
+    def can_stage(self):
+        return self.staged and callable(getattr(self.dispatch, "tap", None))
+
+    def _tap(self, point, why):
+        """One tap of a decision, in order with the others; never after Stop or F9."""
+        if self.background:
+            self._taps.put((point, why))
+            if self._tapper is None or not self._tapper.is_alive():
+                self._tapper = threading.Thread(target=self._tapping, daemon=True, name="royale-taps")
+                self._tapper.start()
+            return True
+        return self._one(point, why)
+
+    def _tapping(self):
+        while True:
+            try:
+                point, why = self._taps.get(timeout=5)
+            except queue.Empty:
+                return
+            try:
+                self._one(point, why)
+            finally:
+                self._taps.task_done()
+
+    def _one(self, point, why):
+        try:
+            if self.halted or not self.enabled:
+                raise RuntimeError("stopped")
+            self.dispatch.tap(point)
+        except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+            self.last_reason = f"input failed ({why}): {error}"[:160]
+            return False
+        return True
+
+    def tapping(self):
+        return self._taps.unfinished_tasks > 0
+
+    def _state(self, move, state, why=""):
+        move["state"], move["why"], move["changed"] = state, why, time.time()
+
+    def _let_go(self, why, tap=True):
+        """The selected card is let go: tapped again (the game drops the selection), unless input has stopped."""
+        chosen, self.selected = self.selected, None
+        if chosen is None:
+            return None
+        self._state(chosen["move"], "cancelled", why)
+        if tap and not self.halted and self.enabled:
+            self._tap(chosen["card_at"], "let go")
+        return f"CANCEL · {chosen['card']} · {why}"
+
+    def _age(self):
+        """Deployments the game did not confirm in time are shown as such."""
+        now = time.time()
+        for move in self.moves:
+            if move.get("state") == "doing" and now - move.get("sent", now) > CONFIRM_SECONDS:
+                self._state(move, "unconfirmed", "the game did not show the card leaving the hand")
 
     def observe(self, event):
         """The play is confirmed by the game itself: another card is in the slot it was played from."""
-        move = self.move
-        if not move or move["dry"] or move["confirmed"] or time.time() - move["t"] > 4:
-            return
         hand = (event.get("battle_evidence") or {}).get("hand") or ()
         if event.get("frame") == self.last_frame or len(hand) != 4:
             return
-        item = hand[move["slot"]]
-        card = item[0] if isinstance(item, (list, tuple)) and item else None
-        if card and card_key(card) != card_key(move["card"]):
-            move["confirmed"] = time.time()
+        for move in [m for m in self.moves if m.get("state") in ("doing", "unconfirmed")]:   # never a mere selection
+            if move["confirmed"] or time.time() - move.get("sent", move["t"]) > 4:
+                continue
+            item = hand[move["slot"]]
+            card = item[0] if isinstance(item, (list, tuple)) and item else None
+            if card and card_key(card) != card_key(move["card"]):
+                move["confirmed"] = time.time()
+                self._state(move, "done")
 
     def _send(self, card_at, target, move):
         try:
@@ -78,6 +157,7 @@ class CrBotPlayer:
             self.dispatch(card_at, target)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
             self.last_reason = f"input failed: {error}"[:160]
+            self._state(move, "cancelled", self.last_reason)
             if self.move is move:
                 self.move = None
             return False
@@ -129,31 +209,50 @@ class CrBotPlayer:
             return f"elixir {elixir:.1f} < {cost}"
         if self.clock() - self.last_play_t < MIN_GAP:
             return "too soon after the last play"
-        if self._sending is not None and self._sending.is_alive():
+        if self._sending is not None and self._sending.is_alive() or self.tapping():
             return "the last play is still being sent"
         self._slot = slot
         return geometry.card(slot), target, str(decision.get("card")), geometry
 
     def offer(self, event, frame):
         """Check one worker event and play it when every rule holds. -> text for the UI or None (not a proposal)."""
+        self._age()
+        if self.selected is not None and (self.halted or not self.enabled):
+            self._let_go("input stopped", tap=False)      # nothing is tapped after Stop or F9
+        elif self.selected is not None and self.clock() - self.selected["at"] > SELECT_SECONDS:
+            self._let_go("the model did not follow it up")
         result = self.check(event, frame)
         if isinstance(result, str):
+            if self.selected is not None:
+                if result == "no proposal":
+                    self.selected["waits"] += 1
+                    if self.selected["waits"] >= WAITS_TO_CANCEL:
+                        return self._let_go("the model chose to wait")
+                elif any(word in result for word in CANCELS):
+                    return self._let_go(result)
             if result in ("no proposal", "playing is off"):
                 return None
             self.last_reason = result
             return f"SKIP · {result}"
         card_at, target, name, geometry = result
         dry = self.dry_run or not geometry.profile.verified
+        if not dry and self.can_stage():
+            return self._staged(event, card_at, target, name, geometry)
         move = {"t": time.time(), "card": name, "card_at": card_at, "target": target, "tile": None, "slot": self._slot,
                 "dry": dry, "confirmed": None}
         where = f"{name} → ({target[0]:.2f}, {target[1]:.2f}) · card ({card_at[0]:.2f}, {card_at[1]:.2f})"
         if dry:
             self.last_play_t, self.last_frame = self.clock(), event.get("frame")
             self.marks.append((self.clock(), card_at, target, True))
+            self._state(move, "dry")
+            self.moves.append(move)
             self.move = move
             why = "dry run" if self.dry_run else f"{geometry.profile.name} layout not verified yet"
             return f"DRY · {where} · {why}"
         self.move, self.last_reason = move, ""
+        move["sent"] = time.time()
+        self._state(move, "doing")
+        self.moves.append(move)
         if self.background:
             self._sending = threading.Thread(target=self._send, args=(card_at, target, move), daemon=True,
                                              name="royale-play")
@@ -164,6 +263,37 @@ class CrBotPlayer:
         self.marks.append((self.clock(), card_at, target, False))
         self.plays += 1
         return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
+
+    def _staged(self, event, card_at, target, name, geometry):
+        """A proposal that passed every rule, while playing one decision at a time."""
+        where = f"{name} → ({target[0]:.2f}, {target[1]:.2f})"
+        chosen = self.selected
+        if chosen is not None and chosen["slot"] == self._slot and card_key(chosen["card"]) == card_key(name):
+            move, self.selected = chosen["move"], None    # the same card again: its newest target is tapped
+            if not self._tap(target, "deploy"):
+                self._state(move, "cancelled", self.last_reason)
+                return f"SKIP · {self.last_reason}"
+            move.update(target=target, sent=time.time())
+            self._state(move, "doing")
+            self.move = move
+            self.last_play_t, self.last_frame = self.clock(), event.get("frame")
+            self.marks.append((self.clock(), card_at, target, False))
+            self.plays += 1
+            return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
+        switched = ""
+        if chosen is not None:                            # another card: tapping it moves the selection there
+            self._state(chosen["move"], "cancelled", f"switched to {name}")
+            self.selected, switched = None, f" · instead of {chosen['card']}"
+        if not self._tap(card_at, "select"):
+            return f"SKIP · {self.last_reason}"
+        move = {"t": time.time(), "card": name, "card_at": card_at, "target": target, "tile": None, "slot": self._slot,
+                "dry": False, "confirmed": None}
+        self._state(move, "planned")
+        self.moves.append(move)
+        self.move = move
+        self.selected = {"card": name, "slot": self._slot, "card_at": card_at, "at": self.clock(), "move": move,
+                         "waits": 0}
+        return f"{'SWITCH' if switched else 'SELECT'} · {where}{switched}"
 
     def recent_marks(self):
         """[(card point, target, dry)] of the plays of the last MARK_SECONDS, for the Live picture."""

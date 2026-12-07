@@ -595,6 +595,8 @@ class Trainer:
         stats.update(iteration=self.iteration, seconds=round(seconds, 2), play_seconds=round(played, 2),
                      battle_speed=round(stats["battle_seconds"] / played, 1), totals=dict(self.totals))
         stats["return"] = round(stats["return"], 4)
+        if getattr(self.policy, "plans", None) is not None:  # how many of its decisions held more than one action
+            stats["plans"] = dict(self.policy.plans)
         stats["decisions_per_s"] = round(len(data) / seconds)
         stats["steps_per_s"] = round(stats["steps"] / played)
         stats["battles_per_minute"] = round(60 * stats["battles"] / seconds, 1)

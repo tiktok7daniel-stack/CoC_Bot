@@ -161,6 +161,16 @@ class FastTaps(AdbTaps):
         w, h = self.display_size()
         channel.send([(round(x * (w - 1)), round(y * (h - 1))) for x, y in (card_at, target)], (w, h))
 
+    def tap(self, point):
+        """One touch: a card selected, a target, a card let go, or a menu."""
+        channel = self.channel
+        if channel is None or not channel.open:
+            super().tap(point)
+            self.warm()
+            return
+        w, h = self.display_size()
+        channel.send([(round(point[0] * (w - 1)), round(point[1] * (h - 1)))], (w, h))
+
     def close(self):
         self._closed = True
         channel, self.channel = self.channel, None
