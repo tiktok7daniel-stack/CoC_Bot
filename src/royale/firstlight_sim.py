@@ -5,8 +5,8 @@ process of its own, because the two releases are two versions of one Python pack
 FirstLight's own fair observation from it and asks the network.
 
 What the observation holds is what CRForge shows a player: nothing is filled in for what it does not show. The enemy's
-deck, hand and elixir are never sent. Left unknown, as FirstLight's contract allows: attack phases, abilities,
-evolutions and what caused an effect. Units of one card that appeared together are one group.
+deck, hand and elixir are never sent. Left unknown, as FirstLight's contract allows: attack phases, the enemy's
+abilities and what caused an effect. Units of one card that appeared together are one group.
 """
 import argparse
 import hashlib
@@ -132,7 +132,8 @@ class FirstLight:
         return answer
 
     def check_deck(self, deck):
-        from royale.simulation import decks
+        from royale.simulation import cards_of, decks
+        deck = cards_of(deck)
         if self.key in HOG_ONLY and sorted(deck) != sorted(decks()["hog"]):
             raise ValueError(f"{self.name} plays the Hog 2.6 deck only")
         if "mirror" in deck:
@@ -158,6 +159,11 @@ class FirstLight:
             act = None
             while act is None and s.held:      # a seat gives one command a step; a second one waits for the next
                 card, x, y = s.held.popleft()
+                if x is None:                  # an ability, by the number of its button
+                    slot, x, y = 4 + card, 0, 0
+                    if view.legal(slot, x, y):
+                        act = Play(slot, x, y)
+                    continue
                 slot = next((h["slot"] for h in state["hand"] if h["id"] == card), None)
                 if slot is not None and view.legal(slot, x, y):
                     act = Play(slot, x, y)
@@ -217,6 +223,10 @@ class Translator:
                 self.archetype[space, node.split(".", 1)[-1]] = int(number)
         self.effects = {n: e.buff_global_id for n, e in self.bundle.native_effect_catalog.by_name.items()}
         self.specs = self.bundle.card_specs
+        from native_runner.training.card_features import HERO_FORM_TO_BASE_CARD
+        heroes = set(HERO_FORM_TO_BASE_CARD.values())
+        self.champions = {c for c, s in self.specs.items() if s.ability_ids and c not in heroes}
+        self.troops = [159_000_000, 159_000_000]
         self.born, self.before, self.towers_before, self.hand_before, self.order = {}, {}, None, None, []
         self.played, self.placements, self.footprints, self.unknown = [], {}, {}, Counter()
 
@@ -252,19 +262,26 @@ class Translator:
                 # FirstLight's left is the arena's, the seat's is its player's
                 place = "king" if kind == "king" else ("left", "right")[(kind == "princess_right") != (self.seat == 0)]
                 hp, full = state["towers"][side][place]
+                troop = self.troops[side]
+                if troop == 159_000_004:                       # the Royal Chef stands on the king's tower
+                    troop = troop if kind == "king" else 159_000_000
+                elif kind == "king":
+                    troop = None
                 target = state["tower_targets"].get(f"{side}/{place}")
                 awake = state["tower_awake"].get(f"{side}/{place}")
                 out.append(self.C.TowerStateV1(
                     entity_id=number, owner=owner, tower_kind=kind,
                     position=(float(x), float(y if owner == 0 else 32000 - y)),
                     hitpoints=float(hp), max_hitpoints=float(max(full, hp, 1)),
-                    tower_troop_id=None if kind == "king" else 159_000_000, active=hp > 0,
+                    tower_troop_id=troop, active=hp > 0,
                     visible_target=ids.get(target) if target is not None else None,
                     status=("activated",) if awake and kind == "king" else ()))
         return tuple(out)
 
     def entities(self, state, ids):
         C, out = self.C, []
+        # An ability's unit that no card brings directly (a hero Goblin's banner) is the card of its button.
+        buttons = {a["unit"]: a["card"] for a in self.abilities(state) if a["unit"] >= 0}
         for e in state["entities"]:
             number, owner = ids[e["id"]], self.owner(e["side"])
             born = self.born.setdefault(number, state["tick"])
@@ -273,10 +290,17 @@ class Translator:
             gid = self.archetype.get(key)
             if gid is None:
                 self.unknown[f"{kind}:{name}"] += 1
-            card = e["card"] if e["card"] in self.specs else None
+            source = buttons.get(e["id"], e["card"]) if e["side"] == 0 else e["card"]
+            card = source if source in self.specs else None
             fields, proven = {}, []
             if kind == "character":
-                entity_kind = "building" if e["building"] else "troop"
+                hero = e["form"] == 2 or card in self.champions or (e["side"] == 0 and e["id"] in buttons)
+                entity_kind = "building" if e["building"] else "hero" if hero else "troop"
+                if e["form"] == 1 and card is not None:
+                    proven.append("evolution_state")
+                    fields["evolution_state"] = C.EvolutionRuntimeStateV1(
+                        card_id=card, phase=C.EvolutionPhase.EVOLVED, active=True,
+                        provenance=self.known(C.EVOLUTION_RUNTIME_STATE_FIELDS, "phase", "active"))
                 # No health bar over it: a player knows it has not been hit.
                 fields.update(hitpoints=float(e["max_hp"] if e["hp"] < 0 else e["hp"]), max_hitpoints=float(e["max_hp"]))
                 if e["shield"] >= 0:
@@ -364,7 +388,7 @@ class Translator:
             if play["number"] in self.played or play["card"] not in self.specs:
                 continue
             self.played.append(play["number"])
-            data = {"form_code": 0, "visible_card_id": play["card"], "effective_card_id": play["cast"] or play["card"],
+            data = {"form_code": play["form"], "visible_card_id": play["card"], "effective_card_id": play["cast"] or play["card"],
                     "effective_cost": float((self.specs[play["cast"]].elixir_cost or 0) + 1)
                     if play["mirror"] and play["cast"] in self.specs else 0.0}
             out.append(C.EventV1(tick=max(tick - PERIOD, tick - play["ticks"], 0), event_type="action_executed",
@@ -372,7 +396,46 @@ class Translator:
         self.before, self.towers_before = now, towers
         return tuple(out)
 
-    def mask(self, state, effective):
+    def abilities(self, state):
+        """The buttons of this seat's heroes and champions, each with the card of the deck it belongs to."""
+        own = {c for c, f in zip(state["deck"], state["deck_forms"]) if f & 2 or c in self.champions}
+        rows = [dict(a, card=a["card"] if a["card"] in own else None) for a in state["abilities"]]
+        left = own - {a["card"] for a in rows}
+        unclear = [a for a in rows if a["card"] is None]
+        if len(left) == len(unclear) == 1:
+            unclear[0]["card"] = left.pop()
+        return [a for a in rows if a["card"] in self.specs and len(self.specs[a["card"]].ability_ids) == 1]
+
+    def runtime(self, state, ids):
+        """-> (ability states, evolution states) of this seat."""
+        C, abilities, evolutions = self.C, [], []
+        P = C.AbilityPhase
+        phases = {1: P.UNAVAILABLE, 2: P.READY, 4: P.READY, 6: P.EXHAUSTED, 8: P.COOLDOWN, 9: P.UNAVAILABLE,
+                  10: P.CASTING, 11: P.UNAVAILABLE, 12: P.UNAVAILABLE, 13: P.UNAVAILABLE}
+        for a in self.abilities(state):
+            name, = self.specs[a["card"]].ability_ids
+            spec = self.bundle.ability_specs[name]
+            abilities.append(C.AbilityRuntimeStateV1(
+                ability_id=name, source_entity=ids.get(a["unit"]), phase=phases.get(a["state"], P.UNKNOWN),
+                elixir_cost=spec.elixir_cost, remaining_cooldown_ms=max(0, a["cooldown_ms"]),
+                charges=a["charges"] if a["charges"] >= 0 else None, available=a["state"] in (2, 4),
+                attributes={"controller_slot": a["slot"], "source_card_id": a["card"]},
+                provenance=self.known(C.ABILITY_RUNTIME_STATE_FIELDS, "source_entity", "phase", "elixir_cost",
+                                      "remaining_cooldown_ms", "charges", "available")))
+        for slot, (card, form, count) in enumerate(zip(state["deck"], state["deck_forms"], state["evolution"])):
+            spec = self.specs[card].evolution if form & 1 else None
+            if spec is None or count < 0:
+                continue
+            left = max(0, spec.cycle_required - count)
+            E = C.EvolutionPhase
+            evolutions.append(C.EvolutionRuntimeStateV1(
+                card_id=card, deck_slot=slot, phase=E.READY if not left else E.CYCLING if count else E.BASE,
+                cycle_required=spec.cycle_required, cycle_remaining=left, ready=not left, deployments_in_cycle=count,
+                provenance=self.known(C.EVOLUTION_RUNTIME_STATE_FIELDS, "deck_slot", "phase", "cycle_required",
+                                      "cycle_remaining", "ready", "deployments_in_cycle")))
+        return tuple(abilities), tuple(evolutions)
+
+    def mask(self, state, effective, abilities):
         C, slots, entries, kinds = self.C, [False] * 4, {}, self.C.ActionKind
         for h in state["hand"]:
             spec = self.specs[h["id"]]
@@ -383,16 +446,21 @@ class Translator:
                                             "model_subcell_offset": art.model_subcell_offset}
             slots[h["slot"]] = any("1" in row for row in h["tiles"]) and h["cost"] <= effective + 1e-6
             # The same object while nothing about it changed: FirstLight then does its work on it only once.
-            key, (was, entry) = (h["id"], h["cost"], tuple(h["tiles"])), self.placements.get(h["slot"], (None, None))
+            key, (was, entry) = (h["id"], h["cost"], h["form"], tuple(h["tiles"])), self.placements.get(h["slot"], (None, None))
             if was != key:
                 entry = C.frozen_mapping({
                     "card_id": h["id"], "visible_card_id": h["id"], "effective_card_id": h["id"],
-                    "effective_cost": float(h["cost"]), "form_code": 0, "shape": [32, 18],
+                    "effective_cost": float(h["cost"]), "form_code": h["form"], "shape": [32, 18],
                     "row_major": self.rows(h["tiles"]), **self.footprints[h["id"]]})
                 self.placements[h["slot"]] = key, entry
             entries[str(h["slot"])] = entry
+        legal = {a["slot"] for a in state["abilities"] if a["legal"]}
+        sources = tuple(sorted(a.source_entity for a in abilities if a.source_entity is not None
+                               and a.attributes["controller_slot"] in legal and a.elixir_cost <= effective + 1e-6))
         return C.ActionMaskV1(
-            kinds={kinds.WAIT.value: True, kinds.PLAY_CARD.value: any(slots)}, hand_slots=tuple(slots),
+            kinds={kinds.WAIT.value: True, kinds.PLAY_CARD.value: any(slots),
+                   kinds.ACTIVATE_ABILITY.value: bool(sources)},
+            hand_slots=tuple(slots), ability_sources=sources,
             placement_masks=entries, reasons={"effective_elixir": effective, "reserved_elixir": state["reserved"]})
 
     def observe(self, state):
@@ -401,7 +469,11 @@ class Translator:
         ids = {int(n): self.owner(side) * 3 + (0 if place == "king" else 1 + ((place == "left") == (seat == 0)))
                for n, side, place in state["tower_ids"]}
         ids.update({e["id"]: 10 + e["id"] for e in state["entities"]})
+        self.troops = [max(new or 0, old) for new, old in zip(state["tower_troops"], self.troops)]
         towers, entities = self.towers(state, ids), self.entities(state, ids)
+        abilities, evolutions = self.runtime(state, ids)
+        shown = {e.entity_id for e in entities}
+        self.buttons = {a.source_entity: a.attributes["controller_slot"] for a in abilities}
         events = self.events(state, entities, towers)
         hand = [h["id"] for h in state["hand"]]
         for card in set(self.hand_before or hand) - set(hand):
@@ -415,8 +487,11 @@ class Translator:
             elixir_exact=state["elixir"], elixir_visible=state["elixir"], hand=tuple(hand),
             next_card=cycle[0] if cycle else None, deck=tuple(state["deck"]), cycle=tuple(cycle),
             revealed_cards=tuple(sorted(self.order)), private_state_visible=True,
+            ability_runtime_states=abilities, evolution_runtime_states=evolutions,
+            runtime_provenance=self.known(C.PLAYER_RUNTIME_SEMANTIC_FIELDS, "ability_runtime_states",
+                                          "evolution_runtime_states"),
             metadata={"hand_slot_by_card": {str(h["id"]): h["slot"] for h in state["hand"]},
-                      "hand_runtime_by_slot": {str(h["slot"]): {"form_code": 0} for h in state["hand"]}})
+                      "hand_runtime_by_slot": {str(h["slot"]): {"form_code": h["form"]} for h in state["hand"]}})
         enemy = C.PlayerStateV1(
             owner=1 - seat, crowns=state["crowns"][1], revealed_cards=tuple(sorted(set(state["enemy_seen"]))),
             tower_ids=tuple(t.entity_id for t in towers if t.owner != seat))
@@ -435,7 +510,7 @@ class Translator:
                                elixir_multiplier=float(max(1, round(28000 / state["full_bar_ms"])))),
             phase="tiebreak" if tick >= 6000 else "overtime" if state["overtime"] else "normal",
             players=tuple(sorted((own, enemy), key=lambda p: p.owner)), towers=towers, entities=entities,
-            events=events, action_mask=self.mask(state, effective), pending_actions=tuple(pending),
+            events=events, action_mask=self.mask(state, effective, [a for a in abilities if a.source_entity in shown]), pending_actions=tuple(pending),
             metadata={"entity_overflow_count": state["entity_overflow"]})
 
 
@@ -449,23 +524,32 @@ def open_battle(state, loaded, device):
     outside = [c for c in deck if c not in bundle.card_specs]
     if outside or 28_000_006 in deck:
         raise ValueError(f"this model does not know these cards: {outside or ['mirror']}")
+    roles = {c: (bool(f & 2), bool(f & 1)) for c, f in zip(deck, state["deck_forms"])}
+    unknown = [bundle.card_specs[c].name for c, (hero, evolved) in roles.items()
+               if (hero and len(bundle.card_specs[c].ability_ids) != 1)
+               or (evolved and not (bundle.card_specs[c].evolution and bundle.card_specs[c].evolution.cycle_required))]
+    if unknown:
+        raise ValueError(f"this model does not know this form of these cards: {unknown}")
+    if sum(h for h, _ in roles.values()) > 2 or sum(e for _, e in roles.values()) > 2 or sum(map(sum, roles.values())) > 3:
+        raise ValueError("this model plays two evolutions and two heroes at most, and three of them together")
     # Which cards the enemy holds is not known: any card may come. Eight stand in only where the class wants a deck.
     every = tuple(sorted(bundle.card_specs))
     costs = {c: float(s.elixir_cost) for c, s in bundle.card_specs.items() if s.elixir_cost is not None}
     stand_in = tuple(c for c in every if c in costs)[:8]
     decks = {seat: deck, 1 - seat: stand_in}
+    cycles = {c: (s.evolution.cycle_required or 0) if s.evolution else 0 for c, s in bundle.card_specs.items()}
 
     class Tracker(DeterministicPublicTracker):
         def reset(self, **kw):
             super().reset(**kw)
-            self._card_states[1 - seat] = {c: PublicCardState(AvailabilityIndex.UNKNOWN_INITIAL, 0, False)
-                                           for c in every}
+            self._card_states[1 - seat] = {c: PublicCardState(AvailabilityIndex.UNKNOWN_INITIAL, 0, False, n, n)
+                                           for c, n in cycles.items()}
     tracker = Tracker(decks=decks, card_costs=costs, ability_cost_by_owner={0: 0.0, 1: 0.0},
                       ability_cooldown_ms_by_owner={0: 50, 1: 50}, evolution_cycle_required={})
     tensorizer = UniversalObservationTensorizerV4(
         actor_owner=seat, card_catalog=bundle.card_catalog, ability_catalog=bundle.ability_catalog,
         entity_archetype_catalog=bundle.entity_archetype_catalog, effect_catalog=bundle.effect_catalog,
-        card_specs=bundle.card_specs, deck=deck, tracker=tracker, deck_roles={c: (False, False) for c in deck})
+        card_specs=bundle.card_specs, deck=deck, tracker=tracker, deck_roles=roles)
     session = PolicySessionV4(loaded.model, tensorizer, device=device, sample=False)
     translator = Translator(state)
     observation = translator.observe(state)
@@ -516,8 +600,9 @@ class Seats:
     @staticmethod
     def plays(decoded, state, translator):
         by_slot = {h["slot"]: h["id"] for h in state["hand"]}
-        return [[by_slot[a.hand_slot], *translator.cell(*a.target_grid)] for a in decoded.actions
-                if a.kind.value == "play_card"]
+        return [[by_slot[a.hand_slot], *translator.cell(*a.target_grid)] if a.kind.value == "play_card" else
+                [translator.buttons[a.source_entity], None, None] for a in decoded.actions
+                if a.kind.value in ("play_card", "activate_ability")]
 
     def decide(self, waiting, sample):
         """PolicySessionV4.decide for many battles in one call."""

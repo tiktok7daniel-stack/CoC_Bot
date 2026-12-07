@@ -50,7 +50,7 @@ class SimulationFault(RuntimeError):
 
 @dataclass(frozen=True)
 class Play:
-    slot: int
+    slot: int                                         # 0-3 a card of the hand, 4 and 5 a hero's or champion's ability
     x: int
     y: int
 
@@ -230,6 +230,44 @@ class CppBattle(Battle):
         return None if low[0] == low[1] else 0 if low[0] > low[1] else 1
 
 
+# A deck is eight of our card names. A card in an evolution or a hero slot carries ":evo" or ":hero", and a ninth entry
+# "tower:cannon" names a tower troop other than the princesses.
+FORMS = {"evo": 1, "hero": 2}
+TOWERS = {"princess": "King_PrincessTowers", "cannon": "King_CannonTowers", "duchess": "King_KnifeTowers",
+          "chef": "King_ChefTowers"}
+TOWER_TROOPS = {"PrincessTower": 159_000_000, "Cannoneer": 159_000_001, "DaggerDuchess": 159_000_002,
+                "ChefTower": 159_000_004}
+CHAMPIONS = ("skeleton_king", "archer_queen", "golden_knight", "mighty_miner", "monk", "little_prince", "goblinstein",
+             "boss_bandit")
+
+
+def deck_parts(deck):
+    """-> (eight card names, their forms 0/1/2, the tower troop)."""
+    tower, cards, forms = "princess", [], []
+    for entry in deck:
+        name, _, extra = str(entry).partition(":")
+        if name == "tower":
+            if extra not in TOWERS:
+                raise ValueError(f"Unknown tower troop: {extra}")
+            tower = extra
+            continue
+        if extra and extra not in FORMS:
+            raise ValueError(f"Unknown card form: {entry}")
+        cards.append(name)
+        forms.append(FORMS.get(extra, 0))
+    if len(cards) != 8:
+        raise ValueError(f"A deck has eight cards: {list(deck)}")
+    return cards, forms, tower
+
+
+def cards_of(deck):
+    return deck_parts(deck)[0]
+
+
+def played_card(view, act):
+    return "ability" if act.slot >= 4 else next(c.card for c in view.hand if c.slot == act.slot)
+
+
 def _card_key(name):
     return "".join(ch for ch in str(name).lower() if ch.isalnum())
 
@@ -260,6 +298,8 @@ class CRForgeCards:
         ids = {v.get("id") or EXTRA_CARD_IDS.get(_card_key(c)): c for c, v in cards_db().items()}
         self.row, unit_cards, brought = {}, {}, {}
         self.number = {}                               # every card row -> the game's card id
+        self.forms, self.form = {}, {}                 # card -> the forms it has; a form's unit -> 1 or 2
+        base = {}                                      # a form's row -> its card's row
         for table in ("spells_characters", "spells_buildings", "spells_other"):
             data = json.loads((Path(tables) / f"{table}.json").read_text(encoding="utf-8"))
             for name, row in data["rows"].items():
@@ -268,6 +308,9 @@ class CRForgeCards:
                     if row["columns"].get(key):
                         brought.setdefault(row["columns"][key], []).append((row["columns"].get("ManaCost") or 99, number))
                 card = ids.get(data["id"] * 1_000_000 + row["index"])
+                for form in row["columns"].get("EvolvedSpells") or ():
+                    base[form] = name
+                    self.forms.setdefault(card, set()).add(1 if form.endswith("_EV1") else 2)
                 if card is None:
                     continue
                 self.row[card] = name
@@ -275,9 +318,26 @@ class CRForgeCards:
                 for key in ("SummonCharacter", "SummonCharacterSecond"):
                     if columns.get(key):
                         unit_cards.setdefault(columns[key], []).append((columns.get("ManaCost") or 99, card))
+        self.card, plain = {name: card for card, name in self.row.items()}, set(brought)
+        for table, code in (("spells_evolved", 1), ("spells_hero_form", 2)):
+            path = Path(tables) / f"{table}.json"
+            rows = json.loads(path.read_text(encoding="utf-8"))["rows"] if path.is_file() else {}
+            for name, row in rows.items():
+                if base.get(name) not in self.number:
+                    continue
+                columns, cost = row["columns"], row["columns"].get("ManaCost") or 99
+                number = self.number[name] = self.number[base[name]]
+                for key in ("SummonCharacter", "SummonCharacterSecond", "Projectile", "AreaEffectObject"):
+                    if columns.get(key):
+                        brought.setdefault(columns[key], []).append((cost, number))
+                if columns.get("SummonCharacter"):
+                    unit = columns["SummonCharacter"]
+                    self.form.setdefault(unit, code)
+                    if base[name] in self.card:
+                        unit_cards.setdefault(unit, []).append((cost, self.card[base[name]]))
         # A unit several cards bring (a Skeleton) goes by the cheapest of them.
         self.unit = {unit: min(cards)[1] for unit, cards in unit_cards.items()}
-        self.card = {name: card for card, name in self.row.items()}
+        self.form = {unit: code for unit, code in self.form.items() if unit not in plain}
         self.source = {thing: min(numbers)[1] for thing, numbers in brought.items()}
 
 
@@ -299,20 +359,38 @@ class CRForgeBattle(Battle):
     @classmethod
     def many(cls, jobs, only=None):
         vector = cls._vector(len(jobs))
-        rows = []
+        from crforge_env import SideSetup
+        sides = [([], [], []), ([], [], [])]
         for decks, _ in jobs:
-            for deck in decks:
-                missing = [c for c in deck if cls._cards.row.get(c) not in vector.vocabulary]
-                if missing or len(set(deck)) != 8:
-                    raise ValueError(f"CRForge cannot play this deck exactly: {missing or deck}")
-            rows.append([[cls._cards.row[c] for c in deck] for deck in decks])
-        vector.reset([int(seed) for _, seed in jobs], [d[0] for d in rows], [d[1] for d in rows])
+            for side, deck in zip(sides, decks):
+                for column, value in zip(side, cls.deck(deck)):
+                    column.append(value)
+        (rows0, slots0, towers0), (rows1, slots1, towers1) = sides
+        vector.reset([int(seed) for _, seed in jobs], rows0, rows1, slots0, slots1,
+                     [SideSetup(towers=t) for t in towers0], [SideSetup(towers=t) for t in towers1])
         fights = [only or cls.__new__(cls) for _ in jobs]
         for index, fight in enumerate(fights):
             fight._open(vector, index)
         # The vector plays these battles now: one it played before can no longer be read by mistake.
         cls._owner[len(jobs)] = [weakref.ref(f) for f in fights]
         return [f if f.fault is None else None for f in fights]
+
+    @classmethod
+    def deck(cls, deck):
+        """-> (CRForge's card rows, slot flags, tower row) of one of our decks, or why it cannot be played exactly."""
+        vector = cls._vectors.get(1) or next(iter(cls._vectors.values()), None) or cls._vector(1)
+        cards, forms, tower = deck_parts(deck)
+        missing = [c for c in cards if cls._cards.row.get(c) not in vector.vocabulary]
+        if missing or len(set(cards)) != 8:
+            raise ValueError(f"CRForge cannot play this deck exactly: {missing or cards}")
+        # A champion is a hero of its own accord: it has no second form to put in the slot.
+        slots = [0 if f == 2 and c in CHAMPIONS else f for c, f in zip(cards, forms)]
+        wrong = [c for c, f in zip(cards, slots) if f and f not in cls._cards.forms.get(c, ())]
+        if wrong:
+            raise ValueError(f"CRForge has no such form of these cards: {wrong}")
+        if sum(f == 2 or c in CHAMPIONS for c, f in zip(cards, slots)) > 2:
+            raise ValueError("A deck holds two heroes or champions at most.")
+        return [cls._cards.row[c] for c in cards], slots, TOWERS[tower]
 
     @classmethod
     def _vector(cls, count):
@@ -328,7 +406,8 @@ class CRForgeBattle(Battle):
         tables = crforge_tables()
         cls._cards = cls._cards or CRForgeCards(tables)
         vector = VectorBattle(count, min(count, CRFORGE_THREADS), install=CRFORGE / "env/build/install/env",
-                              engine="ladder", tables=tables, config=LadderConfig(decision_ticks=cls.FRAME))
+                              engine="ladder", tables=tables,
+                              config=LadderConfig(decision_ticks=cls.FRAME, arena="TrainingCamp"))
         vector.set_autoreset(True)                     # a finished battle must not hold up the others of its vector
         cls._vectors[count] = vector
         return vector
@@ -350,7 +429,8 @@ class CRForgeBattle(Battle):
 
     def _read_fault(self):
         if self._info("fault"):
-            self.fault = f"CRForge stopped the battle: {self.s.fault_names[self._info('fault')]}"
+            more = self.v.fault(self.i)
+            self.fault = f"CRForge stopped the battle: {more.message if more else self._info('fault')}"
 
     @property
     def tick(self):
@@ -388,6 +468,8 @@ class CRForgeBattle(Battle):
                          for t in ("left", "right", "king"))
 
         def legal(slot, x, y):
+            if s.hand_slots <= slot < s.hand_slots + s.ability_slots:
+                return bool(mask[s.ability(slot - s.hand_slots)])
             return (0 <= slot < s.hand_slots and 0 <= x < s.cols and 0 <= y < s.rows
                     and bool(mask[s.play(slot, x, y)]))
         elixir = (s.field(obs, "elixir") - s.field(obs, "elixir_reserved")) / scale
@@ -409,12 +491,12 @@ class CRForgeBattle(Battle):
         def group(*fields):
             return list(zip(*(s.field(obs, f).tolist() for f in fields)))
         hand = []
-        for slot, (row, cost) in enumerate(group("hand_card", "hand_cost")):
+        for slot, (row, cost, form) in enumerate(group("hand_card", "hand_cost", "hand_form")):
             if row >= 0:
                 grid = mask[1 + slot * cells:1 + (slot + 1) * cells].astype(bool).reshape(s.rows, s.cols)
-                hand.append({"slot": slot, "id": card(row), "cost": cost,
+                hand.append({"slot": slot, "id": card(row), "cost": cost, "form": form,
                              "tiles": ["".join("1" if c else "0" for c in line) for line in grid.tolist()]})
-        entities, tower_ids, targets, awake = [], [], {}, {}
+        entities, tower_ids, targets, awake, troops = [], [], {}, {}, [None, None]
         kinds, columns = {v: k for k, v in s.kinds.items()}, s.entity
         for line in s.entities(obs).tolist():
             e = {f: line[i] for f, i in columns.items()}
@@ -422,6 +504,9 @@ class CRForgeBattle(Battle):
             if kind == "tower":
                 place = "king" if e["flags"] & s.flags["king"] else "left" if e["x"] < s.width_units / 2 else "right"
                 tower_ids.append([e["id"], e["side"], place])
+                troop = TOWER_TROOPS.get(names[e["row"]]) if e["row"] >= 0 else None
+                if e["side"] in (0, 1) and troop:
+                    troops[e["side"]] = max(troop, troops[e["side"]] or 0)
                 awake[f"{e['side']}/{place}"] = bool(e["flags"] & s.flags["awake"])
                 if e["target"] != s.no_target:
                     targets[f"{e['side']}/{place}"] = e["target"]
@@ -432,16 +517,26 @@ class CRForgeBattle(Battle):
                 aimed = kind == "projectile" and (e["aim_x"], e["aim_y"]) != (-1, -1)
                 entities.append({"row": name, "kind": kind, "card": self._cards.source.get(name) or number.get(name),
                                  "building": bool(e["flags"] & s.flags["building"]), "buffs": buffs,
+                                 "form": self._cards.form.get(name, 0),
                                  "aim": [e["aim_x"], e["aim_y"]] if aimed else None,
                                  **{k: e[k] for k in ("id", "side", "x", "y", "dx", "dy", "hp", "max_hp", "shield",
                                                       "target", "deploy_ms")}})
         seen, plays = s.field(obs, "enemy_play_count"), []
-        for i, (row, cast, ticks, flags) in enumerate(group("enemy_play_card", "enemy_play_cast", "enemy_play_ticks",
-                                                            "enemy_play_flags")):
+        for i, (row, cast, ticks, flags, form) in enumerate(group(
+                "enemy_play_card", "enemy_play_cast", "enemy_play_ticks", "enemy_play_flags", "enemy_play_form")):
             if row >= 0 and flags & s.play_flags["card_shown"]:
                 plays.append({"number": seen - i, "card": card(row), "cast": card(cast), "ticks": ticks,
+                              "form": form if form in (1, 2) else 0,
                               "mirror": bool(flags & s.play_flags["mirror"])})
+        abilities = [{"slot": k, "card": self._cards.source.get(names[row]) if row >= 0 else None, "unit": unit,
+                      "state": state, "cooldown_ms": cool, "charges": charges, "ticks": ticks,
+                      "legal": bool(mask[s.ability(k)])}
+                     for k, (row, unit, state, cool, charges, ticks) in enumerate(group(
+                         "ability_champion", "ability_unit", "ability_state", "ability_cooldown_ms",
+                         "ability_charges", "ability_command_ticks")) if row >= 0]
         return {
+            "abilities": abilities, "deck_forms": s.field(obs, "deck_slot").tolist(),
+            "evolution": s.field(obs, "deck_evolution").tolist(), "tower_troops": troops,
             "seat": seat, "tick": s.field(obs, "tick"), "elixir": s.field(obs, "elixir") / scale,
             "reserved": s.field(obs, "elixir_reserved") / scale, "full_bar_ms": s.field(obs, "full_bar_ms"),
             "overtime": bool(s.field(obs, "overtime")),
@@ -484,7 +579,9 @@ class CRForgeBattle(Battle):
                 before.append([fight._info(f"illegal_{seat}") for seat in (0, 1)])
                 for seat, p in enumerate(acts):
                     if p is not None and not frame:
-                        vector.actions[fight.i, seat] = fight.s.play(p.slot, p.x, p.y)
+                        s = fight.s
+                        vector.actions[fight.i, seat] = (s.play(p.slot, p.x, p.y) if p.slot < s.hand_slots else
+                                                         s.ability(p.slot - s.hand_slots))
             vector.step()
             for (fight, acts), had in zip(live, before):
                 if not frame:
@@ -635,8 +732,7 @@ def play(policies, decks, seed, *, engine, stop=None, decision_ms=None, on_frame
             if decision_ms is not None:
                 decision_ms[seat].append((time.perf_counter() - t) * 1000)
             if act is not None and on_play:
-                card = next(c.card for c in view.hand if c.slot == act.slot)
-                on_play(fight, seat, act, card, getattr(policies[seat], "confidence", None))
+                on_play(fight, seat, act, played_card(view, act), getattr(policies[seat], "confidence", None))
         if not on_frame:
             fight.step(acts, min(periods))
             continue

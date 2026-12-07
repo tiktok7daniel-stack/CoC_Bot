@@ -45,7 +45,7 @@ class TorchBoard:
         return self.vocab.get(self.key(card), 1)
 
     def check_deck(self, deck):
-        unknown = [c for c in deck if self.card_id(c) == 1]
+        unknown = [c for c in S.cards_of(deck) if self.card_id(c) == 1]
         if unknown:
             raise ValueError(f"The board network does not know these cards: {unknown}")
 
@@ -166,13 +166,13 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                 if r[0].tick >= FIRST_TICK:
                     r[2][seat].append((r[1][seat].id, balance(view)))
                 if act is not None and on_play and r is runs[0]:
-                    on_play(r[0], seat, act, next(c.card for c in view.hand if c.slot == act.slot), None)
+                    on_play(r[0], seat, act, S.played_card(view, act), None)
         for net, rows in asked.values():
             for (r, seat, view), (act, record) in zip(rows, net.act([v for _, _, v in rows], greedy)):
                 acts[id(r)][seat] = act
                 r[2][seat].append((record, balance(view)))
                 if act is not None and on_play and r is runs[0]:
-                    on_play(r[0], seat, act, next(c.card for c in view.hand if c.slot == act.slot),
+                    on_play(r[0], seat, act, S.played_card(view, act),
                             round(record["p"], 3))
         fights, plays = [r[0] for r in live], [acts[id(r)] for r in live]
         if on_frame is None or live[0] is not runs[0]:
