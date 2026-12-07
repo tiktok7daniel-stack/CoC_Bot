@@ -87,8 +87,6 @@ class RoyaleModelManager(GlassCard):
         self.plays = QCheckBox(tr("rm_crbot_plays"))
         self.plays.setToolTip(tr("rm_crbot_plays_tip"))
         self.player = CrBotPlayer(self._no_input)
-        self.dry_run = QCheckBox(tr("rm_crbot_dry"))
-        self.dry_run.setToolTip(tr("rm_crbot_dry_tip"))
         # 6.9.62: one button - lobby -> Training Camp -> the model plays -> result -> again (royale.autoplay)
         self.auto_button = IconButton("play", "rm_autoplay", kind="go")
         self.auto_button.setToolTip(tr("rm_autoplay_tip"))
@@ -201,7 +199,6 @@ class RoyaleModelManager(GlassCard):
         advanced.addLayout(actions)
         checks = QHBoxLayout()
         checks.addWidget(self.plays)
-        checks.addWidget(self.dry_run)
         checks.addStretch(1)
         advanced.addLayout(checks)
         play_row = QHBoxLayout()
@@ -258,9 +255,6 @@ class RoyaleModelManager(GlassCard):
         self.stop.clicked.connect(self.stop_analysis)
         self.plays.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_plays")))
         self.plays.toggled.connect(self.toggle_plays)
-        self.dry_run.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_dry_run")))
-        self.player.dry_run = self.dry_run.isChecked()
-        self.dry_run.toggled.connect(self.toggle_dry_run)
         self.auto_button.clicked.connect(lambda _checked=False: self.choose_device_then_play())   # clicked(bool) is not a picker
         app = self.store.APP if self.store is not None else {}
         if app.get("royale_autoplay_mode") in ("training", "ladder"):
@@ -310,11 +304,6 @@ class RoyaleModelManager(GlassCard):
         if self.store is not None and self.store.APP is not None:
             self.store.set("royale_crbot_plays", bool(on), "app")
         self.player.enabled = bool(on) and self.player.dispatch is not self._no_input
-
-    def toggle_dry_run(self, on):
-        if self.store is not None and self.store.APP is not None:
-            self.store.set("royale_crbot_dry_run", bool(on), "app")
-        self.player.dry_run = bool(on)
 
     def save_selection(self):
         if self.store is None or self.store.filling or self.filling_selection or not self.store.APP:
@@ -488,8 +477,6 @@ class RoyaleModelManager(GlassCard):
         self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
         self.plays.setVisible(cr_bot)
         self.plays.setEnabled(cr_bot and live)
-        self.dry_run.setVisible(cr_bot)
-        self.dry_run.setEnabled(cr_bot and live)
         auto_running = self.autoplay is not None and self.autoplay.running
         # 6.9.64: Native Brain plays too - its own Training Camp session on an emulator (no ladder mode)
         native_auto = model.key == "native" and self.configured_transport() in ("mumu", "ldplayer", "bluestacks")
@@ -966,8 +953,7 @@ class RoyaleModelManager(GlassCard):
         from .match_dialog import MatchDialog
         self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
                                                   self.auto_matches.value(), parent=self.window(),
-                                                  verified=bool(self.autoplay.verified),
-                                                  dry=self.player.dry_run)
+                                                  verified=bool(self.autoplay.verified))
         dialog.finished.connect(self._match_answered)
         dialog.open()
         dialog.raise_()                       # the emulator may be in front
@@ -1034,7 +1020,7 @@ class RoyaleModelManager(GlassCard):
 
         def dry():
             sample = self._latest_frame
-            if self.player.dry_run or sample is None:
+            if sample is None:
                 return True
             rgb, _t, viewport = sample
             geometry = Geometry(rgb.shape[1], rgb.shape[0], viewport)
@@ -1127,7 +1113,7 @@ class RoyaleModelManager(GlassCard):
         Only reports: dry run and the play gate stay exactly as the user set them."""
         player = self.player
         if player.enabled:
-            return ("dry", "dry run (Advanced)") if player.dry_run else ("play", "")
+            return "play", ""
         if self._auto_pending or (self.autoplay is not None and self.autoplay.running):
             return "watch", "waiting for the battle (Start playing)"
         if player.dispatch is self._no_input:
