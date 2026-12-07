@@ -920,8 +920,8 @@ class RoyaleModelManager(GlassCard):
     def open_simulation(self, model, checkpoint):
         window = self.window()
         if hasattr(window, "show_screen"):
-            window.show_screen("royale_sim")
-            window.screens["royale_sim"].choose(model, checkpoint)
+            window.show_screen("royale_crforge", "lab")
+            window.screens["royale_crforge"].lab.choose(model, checkpoint)
 
     # ------------------------------------------------------------------------------------------------ auto play
     def _save_auto_mode(self):
@@ -963,22 +963,27 @@ class RoyaleModelManager(GlassCard):
         self.stop_analysis()
 
     def known_device(self):
-        """The emulator copy picked before, or one picked now. -> True when there is one."""
-        from .emulator_picker import remembered
-        row = remembered(self.store.APP, self.store.account) if self.store is not None else None
+        """The emulator copy picked before or named in the settings, the only one that is open, or one picked now.
+        -> True when there is one."""
+        from .emulator_picker import configured, remembered
+        row = None
+        if self.store is not None:
+            app, account = self.store.APP, self.store.account
+            row = remembered(app, account) or configured(app, account)
         if row is None:
-            return self.pick_device()
+            return self.pick_device(alone=True)
         self._chosen = row
         return True
 
-    def pick_device(self, picker=None):
+    def pick_device(self, picker=None, *, alone=False):
         """Open "choose the emulator" (every emulator copy on this PC). -> True when a copy was picked and saved."""
         if not hasattr(picker, "exec"):         # None, or the bool a Qt clicked signal would pass
             picker = None
         if picker is None:
             from .emulator_picker import EmulatorPicker
             picker = EmulatorPicker(self.store, self.window())
-            picker.scan()
+            picker.alone = alone
+            picker.search() if alone else picker.scan()
         from PySide6.QtWidgets import QDialog
         if picker.exec() != QDialog.Accepted:
             return False

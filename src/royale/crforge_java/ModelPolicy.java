@@ -18,6 +18,10 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.crforge.env.EnvConfig;
 import org.crforge.env.LiveBattle;
 import org.crforge.env.Schema;
@@ -38,6 +42,17 @@ public final class ModelPolicy implements AutoCloseable {
   private final Socket socket;
   private final OutputStream out;
   private final DataInputStream in;
+
+  /** Asks the models away from the window's thread, so the window never waits for them. */
+  private final ExecutorService asking =
+      Executors.newSingleThreadExecutor(
+          run -> {
+            Thread thread = new Thread(run, "models");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  private CompletableFuture<int[]> answer;
 
   private ModelPolicy(JsonNode settings) throws IOException {
     this.settings = settings;
@@ -101,8 +116,7 @@ public final class ModelPolicy implements AutoCloseable {
     }
   }
 
-  /** Tells the models' process how the battle stands: 'R' it starts, 'D' a decision, 'E' it ended. */
-  private void send(char kind, LiveBattle live) throws IOException {
+  private static byte[] state(char kind, LiveBattle live) {
     ByteBuffer bytes =
         ByteBuffer.allocate(1 + 2 * (4 * Schema.SEAT_INTS + Schema.ACTIONS))
             .order(ByteOrder.LITTLE_ENDIAN);
@@ -113,30 +127,60 @@ public final class ModelPolicy implements AutoCloseable {
       }
       bytes.put(live.mask(seat));
     }
-    out.write(bytes.array());
-    out.flush();
+    return bytes.array();
   }
 
-  void tell(char kind, LiveBattle live) {
+  private void write(byte[] bytes) {
     try {
-      send(kind, live);
+      out.write(bytes);
+      out.flush();
     } catch (IOException e) {
       throw new IllegalStateException("Clash Farmer's models are gone", e);
     }
   }
 
+  /** Tells the models' process how the battle stands: 'R' it starts, 'E' it ended. */
+  void tell(char kind, LiveBattle live) {
+    byte[] bytes = state(kind, live);
+    answer = null;
+    asking.execute(() -> write(bytes));
+  }
+
+  /** Whether the decision that opens now is answered. Asks the first time, and never waits. */
+  boolean ready(LiveBattle live) {
+    if (answer == null) {
+      byte[] bytes = state('D', live);
+      answer =
+          CompletableFuture.supplyAsync(
+              () -> {
+                write(bytes);
+                try {
+                  return new int[] {in.readInt(), in.readInt()};
+                } catch (IOException e) {
+                  throw new IllegalStateException("Clash Farmer's models are gone", e);
+                }
+              },
+              asking);
+    }
+    return answer.isDone();
+  }
+
   /** The two seats' actions. */
   int[] decide(LiveBattle live) {
+    ready(live);
     try {
-      send('D', live);
-      return new int[] {in.readInt(), in.readInt()};
-    } catch (IOException e) {
-      throw new IllegalStateException("Clash Farmer's models are gone", e);
+      return answer.get();
+    } catch (InterruptedException | ExecutionException e) {
+      Throwable why = e.getCause() == null ? e : e.getCause();
+      throw new IllegalStateException(why.getMessage(), why);
+    } finally {
+      answer = null;
     }
   }
 
   @Override
   public void close() throws IOException {
+    asking.shutdownNow();
     socket.close();
   }
 }

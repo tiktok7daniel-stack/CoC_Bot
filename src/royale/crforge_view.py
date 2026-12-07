@@ -19,6 +19,7 @@ import socket
 import subprocess
 import sys
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 if __name__ == "__main__":
@@ -57,11 +58,71 @@ def problem():
     return "" if java() else "Java is not on this PC"
 
 
+# CRForge's window waited for the models at every decision, and at a speed they could not keep up with each picture took
+# longer than the one before: it stood still. A step its engine could not finish also stopped it, without a word to the
+# app. These two of its classes are compiled again with that mended; CRForge's own files are read and left as they are.
+SCREEN, SESSION = "screen/DebugGameScreen.java", "battle/BattleSession.java"
+PATCHES = {
+    SESSION: (
+        # asked first, so the models' process is told of every end
+        ("    return battle.getBattle().getMode().isOver() || (model != null && model.live().done());",
+         "    return (model != null && model.live().done()) || battle.getBattle().getMode().isOver();"),
+        ("        if (model.atDecision()) {\n          tell(model.act());",
+         "        if (model.atDecision()) {\n          if (!model.ready()) {\n            return false;\n          }\n"
+         "          tell(model.act());"),
+        ('      say("battle stopped on tick " + tick() + ", " + halted',
+         '      Remote.say("halted", "tick " + tick() + ": " + halted);\n'
+         '      say("battle stopped on tick " + tick() + ", " + halted'),
+        ('      say("battle stopped on tick " + tick() + ", " + reason',
+         '      Remote.say("halted", "tick " + tick() + ": " + reason);\n'
+         '      say("battle stopped on tick " + tick() + ", " + reason')),
+    SCREEN: (
+        ("        accumulator += delta * simSpeed;",
+         "        accumulator = Math.min(accumulator + delta * simSpeed, 0.25f * Math.max(1f, simSpeed));"),
+        ("          if (!stepped) {\n            logLatestMessage();\n            accumulator = 0f;",
+         "          if (!stepped) {\n            if (session.getHalted() != null || session.isOver()) {\n"
+         "              logLatestMessage();\n              accumulator = 0f;\n            } else {\n"
+         "              accumulator += STEP_SECONDS;\n            }"),
+        ("  @Override\n  public void show() {\n",
+         "  private void remote(String command) {\n"
+         "    String[] words = command.split(\" \");\n"
+         "    switch (words[0]) {\n"
+         "      case \"restart\" -> resetBattle();\n"
+         "      case \"pause\" -> paused = true;\n"
+         "      case \"resume\" -> paused = false;\n"
+         "      case \"speed\" -> {\n        simSpeed = 1f;\n        adjustSpeed(Float.parseFloat(words[1]));\n      }\n"
+         "      default -> log.warn(\"unknown command: {}\", command);\n    }\n  }\n\n"
+         "  @Override\n  public void show() {\n    org.crforge.desktop.battle.Remote.listen(this::remote);\n")),
+}
+
+
+def patched():
+    """{path: source} CRForge's classes, mended."""
+    out = {}
+    for path, changes in PATCHES.items():
+        text = (S.CRFORGE / "desktop/src/main/java/org/crforge/desktop" / path).read_text(encoding="utf-8")
+        for old, new in changes:
+            if text.count(old) != 1:
+                raise S.EngineUnavailable(f"this version of CRForge is not the one Clash Farmer knows ({path})")
+            text = text.replace(old, new)
+        out[path] = text
+    return out
+
+
+def lombok():
+    """CRForge's sources are compiled with it. It lies where CRForge's own build put it."""
+    found = sorted((Path.home() / ".gradle/caches/modules-2/files-2.1/org.projectlombok/lombok").glob("*/*/lombok-*.jar"))
+    found = [p for p in found if "sources" not in p.name]
+    if not found:
+        raise S.EngineUnavailable(f"Lombok is missing: run  gradlew :desktop:installDist  in {S.CRFORGE}")
+    return found[-1]
+
+
 def classes():
-    """The two stand-in classes, compiled once for this CRForge."""
-    sources = sorted(JAVA_SOURCES.glob("*.java"))
+    """The stand-in and mended classes, compiled once for this CRForge."""
+    sources, mended = sorted(JAVA_SOURCES.glob("*.java")), patched()
     jars = sorted(p for p in libraries().glob("*.jar"))
-    key = hashlib.sha256(b"".join(p.read_bytes() for p in sources) +
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in sources) + "".join(mended.values()).encode() +
                          "".join(f"{p.name}{p.stat().st_size}" for p in jars).encode()).hexdigest()[:16]
     folder = HOME / key
     if (folder / "done").is_file():
@@ -70,9 +131,15 @@ def classes():
     if compiler is None:
         raise S.EngineUnavailable("showing the models in CRForge's window needs a Java development kit (javac)")
     folder.mkdir(parents=True, exist_ok=True)
-    made = subprocess.run([str(compiler), "-encoding", "UTF-8", "-nowarn", "-d", str(folder), "-cp",
-                           str(libraries() / "*"), *map(str, sources)], capture_output=True, text=True,
-                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    for path, text in mended.items():
+        copy = folder / "src" / Path(path).name
+        copy.parent.mkdir(exist_ok=True)
+        copy.write_text(text, encoding="utf-8")
+        sources.append(copy)
+    made = subprocess.run([str(compiler), "-encoding", "UTF-8", "-nowarn", "-d", str(folder),
+                           "-processorpath", str(lombok()), "-cp",
+                           os.pathsep.join((str(libraries() / "*"), str(lombok()))), *map(str, sources)],
+                          capture_output=True, text=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if made.returncode:
         raise S.EngineUnavailable(f"CRForge's window cannot show the models: {made.stderr.strip()[-400:]}")
     (folder / "done").touch()
@@ -121,6 +188,7 @@ class Server:
         self.schema = S.CRForgeBattle._vector(1).schema
         self.ints, self.actions = self.schema.seat_ints, self.schema.actions
         self.seat_bytes = 4 * self.ints + self.actions
+        self.pool = ThreadPoolExecutor(2, "seat")
 
     def state(self, data):
         np, obs, masks = self.np, [], []
@@ -137,19 +205,20 @@ class Server:
                         for seat, p in enumerate(self.policies)]
         self.rngs = [random.Random(secrets.randbits(32)) for _ in (0, 1)]
 
+    def decide(self, seat):
+        s, player = self.schema, self.players[seat]
+        if player is None or self.fight.tick % (getattr(player, "period", None) or self.fight.DECISION):
+            return s.wait
+        view = self.fight.view(seat)
+        act = player(view, self.rngs[seat])
+        if act is None:
+            return s.wait
+        self.send({"event": "decision", "seat": seat, "tick": self.fight.tick, "card": S.played_card(view, act)})
+        return s.play(act.slot, act.x, act.y) if act.slot < s.hand_slots else s.ability(act.slot - s.hand_slots)
+
     def answer(self):
-        s, out = self.schema, []
-        for seat, player in enumerate(self.players):
-            act = None
-            if player is not None and self.fight.tick % (getattr(player, "period", None) or self.fight.DECISION) == 0:
-                view = self.fight.view(seat)
-                act = player(view, self.rngs[seat])
-                if act is not None:
-                    self.send({"event": "decision", "seat": seat, "tick": self.fight.tick,
-                               "card": S.played_card(view, act)})
-            out.append(s.wait if act is None else s.play(act.slot, act.x, act.y) if act.slot < s.hand_slots
-                       else s.ability(act.slot - s.hand_slots))
-        return out
+        """Both seats at once: each has its own network, in its own process."""
+        return list(self.pool.map(self.decide, (0, 1)))
 
     def serve(self, stream):
         def read(count):

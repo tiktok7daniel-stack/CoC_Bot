@@ -22,6 +22,7 @@ from pathlib import Path
 DELAY = 20                 # CRForge's, and the one Everlight learned with. FirstLight V4 learned with none.
 FIRST_TICK, PERIOD = 90, 5
 WARMUP_SECONDS = 180
+ANSWER_SECONDS, LEARN_SECONDS = 60, 1800       # a network that has not answered by then is ended, and said so
 RULES = hashlib.sha256(b"crforge").hexdigest()
 
 
@@ -119,13 +120,24 @@ class FirstLight:
                 self.close()
                 raise RuntimeError(f"{self.name} did not start: {why}")
             self.device = json.loads(hello)["device"]
+        late = threading.Event()
+
+        def end(process=self.process):
+            late.set()
+            process.kill()
+        watchdog = threading.Timer(LEARN_SECONDS if row["op"] == "learn" else ANSWER_SECONDS, end)
+        watchdog.daemon = True
+        watchdog.start()
         try:
             self.process.stdin.write(json.dumps(row) + "\n")
             self.process.stdin.flush()
             line = self.process.stdout.readline()
         except OSError:
             line = ""
-        answer = json.loads(line) if line else {"error": "its process ended"}
+        finally:
+            watchdog.cancel()
+        answer = json.loads(line) if line else {"error": "it stopped answering" if late.is_set() else
+                                                "its process ended"}
         if not answer.get("ok"):
             self.close()
             raise RuntimeError(f"{self.name}: {answer.get('error')}")
@@ -700,6 +712,18 @@ class Seats:
         save_actor_critic_checkpoint(path, self.model, update_step=self.updates, training_stage="ppo-crforge",
                                      gamma_per_decision=GAMMA, gae_lambda=LAMBDA, extra=self.loaded_extra())
 
+    def keep_state(self, path):
+        """What the weights alone do not hold: where its learning stands."""
+        self.torch.save({"optimizer": self.optimizer.state_dict() if self.optimizer else None,
+                         "updates": self.updates}, path)
+
+    def restore(self, path):
+        state = self.torch.load(path, map_location=self.device, weights_only=True)
+        self.updates = state["updates"]
+        if state["optimizer"] is not None:
+            self.optimizer = self.torch.optim.AdamW(self.model.parameters(), lr=LEARNING_RATE, weight_decay=0.0)
+            self.optimizer.load_state_dict(state["optimizer"])
+
     def loaded_extra(self):
         """The settings the checkpoint it came from was made with: they go on with its children."""
         extra = self.torch.load(self.loaded.checkpoint_path, map_location="cpu", weights_only=False).get("extra") or {}
@@ -729,6 +753,11 @@ def serve(checkpoint, sha256, device, lines, send):
             send({"ok": True, "stats": seats.learn(row["rewards"])})
         elif row["op"] == "save":
             seats.save(row["path"])
+            if row.get("state"):
+                seats.keep_state(row["state"])
+            send({"ok": True})
+        elif row["op"] == "restore":
+            seats.restore(row["path"])
             send({"ok": True})
         else:
             seats.forget()

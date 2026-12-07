@@ -276,6 +276,11 @@ public final class ModelOpponent {
     return live.atDecision();
   }
 
+  /** Whether the models have answered the decision that opens now; asks them the first time. */
+  public boolean ready() {
+    return side() < 0 || policy.ready(live);
+  }
+
   /**
    * Runs the model on its side's observation and mask as the decision opens, and gives its action.
    *

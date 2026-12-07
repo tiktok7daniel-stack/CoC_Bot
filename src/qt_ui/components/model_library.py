@@ -59,7 +59,7 @@ class ModelLibrary(QDialog):
     @staticmethod
     def version_line(c, best):
         """One trained version: how it was trained, how much, and how it did against the weights it started from."""
-        words = [c["name"]]
+        words = [c["name"]] if not c.get("title") else [c["title"], c["name"]]
         if c.get("engine"):
             words.append(c["engine"])
         rival = c.get("against")
@@ -99,7 +99,8 @@ class ModelLibrary(QDialog):
     def describe(e):
         """The lines under the name: weights, the game, the simulator, what was trained here."""
         no = lambda why: f"{tr('lib_no')} · {tr(why)}"
-        lines = [f"{tr('lib_weights')}: " + (e.weights.name if e.has_weights else no("lib_missing")),
+        lines = [f"{tr('lib_project')}: {e.project}",
+                 f"{tr('lib_weights')}: " + (e.weights.name if e.has_weights else no("lib_missing")),
                  f"{tr('lib_live')}: " + (no(e.live) if e.live else f"{tr('lib_yes')} · {tr(e.live_note)}"),
                  f"{tr('lib_sim')}: " + (no(e.sim) if e.sim else f"{tr('lib_yes')} · {tr('lib_sim_yes')}")]
         if e.trained:
@@ -130,6 +131,7 @@ class ModelLibrary(QDialog):
         v = QVBoxLayout(box)
         v.setContentsMargins(12, 10, 12, 10)
         v.addWidget(label(f"{e.name} · {e.version}" if e.version else e.name, "h3", wrap=True))
+        v.addWidget(label(key=e.about, role="sub", wrap=True))
         v.addWidget(label(key=e.speciality, role="sub", wrap=True))
         if e.cards:
             v.addLayout(self._deck(e.cards))

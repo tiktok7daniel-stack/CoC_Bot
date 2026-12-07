@@ -230,48 +230,121 @@ class Session:
         self.send({"event": "result", **again, "replay": str(path),
                    "same_as_recorded": json.loads(json.dumps(again)) == row["outcome"]})
 
+    def player(self, given):
+        """"model|checkpoint" -> its policy, closed with the session."""
+        kind, _, path = given.partition("|")
+        p = policy(kind, path or None)
+        p.kind = given
+        self.open.append(p)
+        return p
+
     def train(self, args, decks):
         from royale import sim_train
-        known = bridge.decks()
-        opponents = {n: known[n] for n in args.opponents} if args.opponents else {args.opponent_deck: decks[1]}
-        rival = None
-        if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
-            rival = policy(args.opponent, args.opponent_checkpoint)
-            self.open.append(rival)
-        common = {"battles": args.battles, "start": args.policy_checkpoint, "home": args.home or sim_train.HOME,
-                  "seed": args.seed, "rival": rival}
-        if args.policy == "board":
-            trainer = sim_train.Trainer(args.run, args.engine, decks[0], opponents, **common)
+        home = args.home or sim_train.HOME
+        resume = None
+        if args.resume:
+            resume = sim_train.newest(args.run, home)
+            if resume is None:
+                raise ValueError(f"There is nothing to go on from in {args.run}.")
+            row = resume[1]
+            policy_name, start, mode, title = row["model"], row["started_from"], row.get("mode", "mix"), row.get("title")
+            deck, opponents, rivals = row["deck"], row["opponents"], row.get("rivals", [])
+            if row["model"] != "board" and not Path(start).with_name("manifest.json").is_file():
+                start = None                              # a released model, found by its name
         else:
-            trainer = sim_train.FirstLightTrainer(args.run, args.engine, decks[0], opponents, key=args.policy, **common)
-        self.open += [trainer.policy, trainer.start]
-        if trainer.dir.exists():
+            known = bridge.decks()
+            policy_name, start, mode, title = args.policy, args.policy_checkpoint, args.mode, args.title
+            names = args.opponents or [args.opponent_deck]
+            missing = [n for n in names if n not in known]
+            if missing:
+                raise ValueError(f"Unknown deck: {missing[0]}")
+            deck, opponents, rivals = decks[0], {n: known[n] for n in names}, list(args.rivals or ())
+            if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
+                rivals.append(f"{args.opponent}|{args.opponent_checkpoint or ''}")
+        rivals = [self.player(r) for r in (rivals if mode != "self" else ())]
+        common = {"battles": args.battles, "start": start, "home": home, "seed": args.seed, "rivals": rivals,
+                  "mode": mode, "title": title, "resume": resume}
+        if not resume and (Path(home) / args.run).exists():
             raise ValueError(f"A training run named {args.run} already exists.")
+        if policy_name == "board":
+            trainer = sim_train.Trainer(args.run, args.engine, deck, opponents, **common)
+        else:
+            trainer = sim_train.FirstLightTrainer(args.run, args.engine, deck, opponents, key=policy_name, **common)
+        self.open += [trainer.policy, trainer.start]
         self.send({"event": "training", "run": args.run, "engine": args.engine, "device": trainer.policy.device,
-                   "model": args.policy, "against": rival.name if rival else None, "parent": str(trainer.parent)})
+                   "model": policy_name, "against": ", ".join(r.name for r in rivals) or None, "mode": mode,
+                   "title": trainer.title, "deck": deck, "opponents": opponents, "iteration": trainer.iteration,
+                   "totals": trainer.totals, "parallel": args.battles, "parent": str(trainer.parent)})
         names = ["training", "training"]
-        while trainer.iteration < args.iterations and not self.control.stopped():
+        last = trainer.iteration + args.iterations
+        while trainer.iteration < last and not self.control.stopped():
             self._shown, watch = None, {"stop": self.control.stopped}
             if not args.headless:
                 self.send({"event": "battle", "engine": args.engine, "policies": names, "decks": None, "seed": None})
                 watch.update(on_frame=self.frame, on_play=self.decision([]))
-            stats = trainer.iterate(**watch)
+            self.send({"event": "status", "text": "playing"})
+            stats = trainer.iterate(**watch, on_update=lambda: self.send({"event": "status", "text": "learning"}))
             if stats is None:
                 break
             evaluation = None
-            if trainer.iteration % args.evaluate_every == 0 or trainer.iteration == args.iterations:
+            if trainer.iteration % args.evaluate_every == 0 or trainer.iteration == last:
                 self.send({"event": "status", "text": "evaluating"})
                 evaluation = sim_train.score(trainer.policy, trainer.start,
-                                             [(decks[0], d) for d in opponents.values()], range(args.evaluate_seeds),
+                                             [(deck, d) for d in opponents.values()] if trainer.plays_both() else
+                                             [(deck, deck)], range(args.evaluate_seeds),
                                              args.engine, self.control.stopped)
             folder = trainer.checkpoint(stats, evaluation)
             self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder)})
+
+    def compare(self, args, decks):
+        """A trained model and the one it started from, each against rivals its training did not use: same battles."""
+        from royale import sim_train
+        folder = Path(args.checkpoint).parent
+        row = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        start = row["started_from"]
+        if row["model"] != "board" and not Path(start).with_name("manifest.json").is_file():
+            start = ""
+        new = self.player(f"{row['model']}|{args.checkpoint}")
+        old = self.player(f"{row['model']}|{start}")
+        known = bridge.decks()
+        names = args.opponents or list(row["opponents"])
+        theirs = {n: row["opponents"].get(n) or known[n] for n in names}
+        rows = []
+
+        def measure(label, candidate, rival, pairs):
+            def told(done, of):
+                self.send({"event": "progress", "what": label, "done": done, "of": of})
+            told(0, len(pairs) * args.seeds * 2)
+            return sim_train.score(candidate, rival, pairs, range(args.seeds), row["engine"], self.control.stopped, 16,
+                                   told)
+        result = measure("original", new, old, [(row["deck"], row["deck"])])
+        if result is None:
+            return
+        rows.append({"rival": old.name, "what": "original", "new": result})
+        used = {r.partition("|")[0] for r in row.get("rivals", ())} | {row["model"]}
+        for given in args.rivals or ():
+            rival = self.player(given)
+            pairs = [(row["deck"], d) for d in theirs.values()]
+            for d in theirs.values():
+                if hasattr(rival, "check_deck"):
+                    rival.check_deck(d)
+            results = [measure(rival.name, p, rival, pairs) for p in (new, old)]
+            if None in results:
+                return
+            rows.append({"rival": rival.name, "what": "used" if given.partition("|")[0] in used else "independent",
+                         "new": results[0], "old": results[1]})
+        out = {"schema": "sim-comparison/1", "decks": names, "seeds": args.seeds, "rows": rows,
+               "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        temporary = folder / "comparison.tmp"
+        temporary.write_text(json.dumps(out, indent=1), encoding="utf-8")
+        os.replace(temporary, folder / "comparison.json")
+        self.send({"event": "comparison", **out})
 
 
 def parse(argv=None):
     parser = argparse.ArgumentParser(prog="royale.sim_session")
     sub = parser.add_subparsers(dest="job", required=True)
-    w, t, r = (sub.add_parser(n) for n in ("watch", "train", "replay"))
+    w, t, r, c = (sub.add_parser(n) for n in ("watch", "train", "replay", "compare"))
     for p in (w, t):
         p.add_argument("--engine", choices=tuple(S.BATTLES), required=True)
         p.add_argument("--deck", default="hog")
@@ -288,14 +361,21 @@ def parse(argv=None):
         p.add_argument("--opponent-checkpoint")
     w.add_argument("--battles", type=int, default=1)
     t.add_argument("--run", required=True)
-    t.add_argument("--opponents", nargs="*")
+    t.add_argument("--mode", choices=("self", "frozen", "mix"), default="mix")
+    t.add_argument("--title", default="", help="the name its user gave the new model")
+    t.add_argument("--resume", action="store_true", help="goes on with the run of this name")
+    c.add_argument("--checkpoint", required=True)
+    c.add_argument("--seeds", type=int, default=5)
+    for p in (t, c):
+        p.add_argument("--opponents", nargs="*", help="the rivals' decks")
+        p.add_argument("--rivals", nargs="*", help='models as "name" or "name|checkpoint"')
     t.add_argument("--battles", type=int)
     t.add_argument("--iterations", type=int, default=100000)
     t.add_argument("--evaluate-every", type=int, default=10)
     t.add_argument("--evaluate-seeds", type=int, default=10)
     t.add_argument("--home")
     r.add_argument("--file", type=Path, required=True)
-    for p in (w, t, r):
+    for p in (w, t, r, c):
         p.add_argument("--speed", type=float, default=1.0)
     args = parser.parse_args(argv)
     if args.job == "train" and (not args.run.replace("-", "").replace("_", "").isalnum()):
@@ -313,6 +393,8 @@ def run(args, control, send, replays=None):
     try:
         if args.job == "replay":
             session.replay(args.file)
+        elif args.job == "compare":
+            session.compare(args, None)
         else:
             known = bridge.decks()
             missing = [d for d in (args.deck, args.opponent_deck) if d not in known]

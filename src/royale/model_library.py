@@ -20,10 +20,22 @@ class Entry:
     live_note: str = ""                 # what its playing is proven on
     sim: str = ""                       # why it cannot play in CRForge
     trained: tuple = field(default=())  # checkpoints trained here, newest first
+    project: str = ""                   # whose it is, and under which licence
+
+    @property
+    def about(self):
+        """The text that tells what it is and how it differs from its neighbours."""
+        return f"lib_about_{self.key}"
 
     @property
     def has_weights(self):
         return self.weights is not None and self.weights.is_file()
+
+
+FIRSTLIGHT, ROYALEFISH = "FirstLight CR · Apache-2.0", "RoyaleFish · Apache-2.0"
+PROJECTS = {"board": "Clash Farmer", "cr-bot": "CR-Bot · CC BY-NC", "native": "clash-ai", "everlight": "Everlight",
+            "zero": "FirstLight Zero · Apache-2.0", "fish-furnace": ROYALEFISH, "fish-minion-giant": ROYALEFISH,
+            "royalefish-hog": ROYALEFISH, "royalefish-general": ROYALEFISH}
 
 
 def measured(key):
@@ -46,6 +58,7 @@ def entries(checkpoints=()):
         m = known[key]
         by, best = measured("board") if key == "original" else ("", ())
         out.append(Entry("board" if key == "original" else key, m.name, m.architecture, m.checkpoint, m.cards,
+                         project=PROJECTS["board" if key == "original" else key],
                          live="" if m.status == "ready" else "lib_missing", live_note=note, sim=sim,
                          best=best, measured=by, trained=trained("board") if key == "original" else (),
                          speciality={"original": "lib_spec_rules", "native": "lib_spec_native"}.get(key, "lib_spec_hog")))
@@ -54,6 +67,7 @@ def entries(checkpoints=()):
         by, best = ("", ()) if row["hog_only"] else measured(row["key"])
         version = "FirstLight V4 / 16.635" if fish else known[row["key"]].architecture
         out.append(Entry(row["key"], row["name"], version, row["checkpoint"], M.HOG if row["hog_only"] else (),
+                         project=PROJECTS.get(row["key"], FIRSTLIGHT),
                          live="lib_live_fish" if fish else "lib_live_unseen", sim="lib_missing" if row["why"] else "",
                          trained=trained(row["key"]), best=best, measured=by,
                          speciality="lib_spec_hog" if row["hog_only"] else "lib_spec_any"))
@@ -65,6 +79,6 @@ def entries(checkpoints=()):
              firstlight_sim.ROYALEFISH / "models/C-furnace-graveyard-v862.pt", "furnace graveyard"),
             ("fish-minion-giant", "RoyaleFish Minion Giant 2.8 v342",
              firstlight_sim.ROYALEFISH / "models/H-minion-giant-28-v342.pt", "minion giant 2.8")):
-        out.append(Entry(key, name, "", path, SPECIALIST_DECKS[deck], live="lib_forms", sim="lib_forms",
+        out.append(Entry(key, name, "", path, SPECIALIST_DECKS[deck], live="lib_forms", sim="lib_forms", project=PROJECTS[key],
                          speciality="lib_spec_deck"))
     return out

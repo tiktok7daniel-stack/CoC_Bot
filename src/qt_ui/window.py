@@ -27,7 +27,6 @@ from .screens.royale_home_screen import RoyaleHomeScreen
 from .screens.royale_ai_screen import RoyaleAiScreen
 from .screens.royale_training_screen import RoyaleTrainingScreen
 from .screens.royale_engines_screen import CRForgeScreen, FirstLightScreen
-from .screens.royale_simulation_screen import RoyaleSimulationScreen
 from .screens.royale_live_screen import RoyaleLiveScreen
 from .screens.logs_diagnostics_screen import LogsScreen
 from .screens.setup_wizard_dialog import SetupWizard
@@ -146,7 +145,7 @@ class MainWindow(QMainWindow):
         self.screens = {}
         for cls in (DashboardScreen, UpgradeDeckScreen, AccountsScreen, AttackScreen, BuilderBaseScreen, StatisticsScreen, VillageScreen,
                     VillageManagerScreen, LearnScreen, LogsScreen, BotSettingsScreen, RoyaleScreen, RoyaleLiveScreen,
-                    RoyaleHomeScreen, RoyaleAiScreen, RoyaleTrainingScreen, RoyaleSimulationScreen, FirstLightScreen,
+                    RoyaleHomeScreen, RoyaleAiScreen, RoyaleTrainingScreen, FirstLightScreen,
                     CRForgeScreen):
             s = cls(self.ctx)
             self.screens[s.key] = s
@@ -198,7 +197,7 @@ class MainWindow(QMainWindow):
                 self.hud.show()
             def after_choice():
                 self.choose_game(force=False)              # which game? (unless it was remembered)
-                if self.store.APP.get("show_setup", True) is not False:
+                if self.store.APP.get("show_setup", True) is not False and self.ui_game() != "royale":
                     QTimer.singleShot(300, self.setup.open_wizard)
             QTimer.singleShot(200, after_choice)
         self.store.load_all(loaded)
@@ -272,8 +271,8 @@ class MainWindow(QMainWindow):
             self.sync_accounts()
         cur = getattr(self, "current", None)
         if cur is None: return
-        if royale and cur not in ("royale_home", "royale_ai", "royale_training", "royale_sim", "royale_firstlight", "royale_crforge", "royale", "royale_live", "acc", "set"): self.show_screen("royale_home")
-        elif not royale and cur in ("royale_home", "royale_ai", "royale_training", "royale_sim", "royale_firstlight", "royale_crforge", "royale", "royale_live"): self.show_screen("dash")
+        if royale and cur not in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live", "acc", "set"): self.show_screen("royale_home")
+        elif not royale and cur in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live"): self.show_screen("dash")
 
     def open_account_settings(self, account):
         game = (self.store.APP.get("account_games") or {}).get(account, "coc") or "coc"
@@ -317,9 +316,9 @@ class MainWindow(QMainWindow):
         if key == "setup":
             self.setup.open_wizard()
             return
-        if getattr(self, "_royale", None) and key not in ("royale_home", "royale_ai", "royale_training", "royale_sim", "royale_firstlight", "royale_crforge", "royale", "royale_live", "acc", "set"):
+        if getattr(self, "_royale", None) and key not in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live", "acc", "set"):
             key = "royale_home"
-        elif getattr(self, "_royale", None) is False and key in ("royale_home", "royale_ai", "royale_training", "royale_sim", "royale_firstlight", "royale_crforge", "royale", "royale_live"): key = "dash"
+        elif getattr(self, "_royale", None) is False and key in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live"): key = "dash"
         s = self.screens.get(key)
         if not s: return
         self.current = key
@@ -613,7 +612,7 @@ class MainWindow(QMainWindow):
         if royale_ai is not None:
             royale_ai.stop_live_session()
             royale_ai.model_manager.shutdown()
-        for key in ("royale_sim", "royale_firstlight", "royale_crforge"):
+        for key in ("royale_firstlight", "royale_crforge"):
             if key in self.screens:
                 self.screens[key].shutdown()
         if self.store.dirty: self.store.save_blocking()

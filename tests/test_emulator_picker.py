@@ -97,6 +97,36 @@ class PickerTest(unittest.TestCase):
         store.save.assert_called_once()
         self.assertEqual(picker.result(), EmulatorPicker.Accepted)
 
+    def test_a_saved_or_single_copy_is_taken_without_asking(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        QApplication.instance() or QApplication([])
+        import tempfile
+        from qt_ui.components import emulator_picker as ep
+        from tracked_configs import tracked_configs
+        row = {"emulator": "ldplayer", "name": "LDPlayer", "index": "2", "title": "two", "running": True,
+               "address": "127.0.0.1:5559", "adb": "device", "size": (720, 1280), "royale": True,
+               "game_open": False, "linked": False}
+        stopped = {**row, "index": "0", "running": False, "adb": ""}
+        self.assertIs(ep.only_one([stopped, row]), row)
+        self.assertIsNone(ep.only_one([row, {**row, "index": "3"}]))
+        self.assertIsNone(ep.only_one([stopped]))
+        app = {"royale_emulator": "ldplayer", "emulator_links": {"main": "2"}}
+        self.assertEqual(ep.configured(app, "main")["index"], "2")
+        self.assertIsNone(ep.configured(app, "other"))
+        store = SimpleNamespace(APP={"royale_emulator": "ldplayer"}, account="main", changed=Mock(), save=Mock())
+        with tempfile.TemporaryDirectory() as folder, patch.object(ep, "MEMORY", Path(folder) / "m.json"), \
+                tracked_configs():
+            several = ep.EmulatorPicker(store)
+            several.alone = True
+            several.show_rows([row, {**row, "index": "3"}])
+            self.assertEqual(several.result(), 0)           # two are open: the user is asked
+            one = ep.EmulatorPicker(store)
+            one.alone = True
+            one.show_rows([stopped, row])
+            self.assertEqual(one.result(), ep.EmulatorPicker.Accepted)
+            self.assertEqual(store.APP["emulator_links"], {"main": "2"})
+
     def test_cancel_starts_nothing(self):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication
@@ -104,7 +134,7 @@ class PickerTest(unittest.TestCase):
         from qt_ui.components.royale_model_manager import RoyaleModelManager
         manager = SimpleNamespace(configured_transport=lambda: "ldplayer", start_autoplay=Mock(), store=None,
                                   sync_configured_source=Mock(), refresh_controls=Mock(), _chosen=None)
-        manager.pick_device = lambda picker=None: RoyaleModelManager.pick_device(manager, picker)
+        manager.pick_device = lambda picker=None, **kw: RoyaleModelManager.pick_device(manager, picker, **kw)
         manager.known_device = lambda: RoyaleModelManager.known_device(manager)
         with patch("qt_ui.components.emulator_picker.EmulatorPicker") as cls:
             cls.Accepted = 1
@@ -144,6 +174,6 @@ class StartButtonTest(unittest.TestCase):
                 cls.return_value.exec.return_value = 0          # the user cancels the dialog
                 manager.auto_button.setEnabled(True)
                 manager.auto_button.click()                     # the real button and its real signal
-                cls.return_value.scan.assert_called_once()      # the dialog was built, scanned and shown
+                cls.return_value.search.assert_called_once()    # nothing is saved: it was built, searched and shown
                 cls.return_value.exec.assert_called_once()
                 start.assert_not_called()

@@ -56,6 +56,20 @@ def remembered(app, account):
     return row if str(emulator_links_for(app, True).get(account, "")) == str(row["index"]) else None
 
 
+def configured(app, account):
+    """The copy the account's own settings already name. Else None."""
+    from settings import emulator_links_for
+    emulator = app.get("royale_emulator")
+    index = str(emulator_links_for(app, True).get(account, "")) if account and emulator else ""
+    return {"emulator": emulator, "index": index, "name": emulator, "title": index} if index else None
+
+
+def only_one(rows):
+    """The one copy that is open with Clash Royale on it. None when there is no such copy, or several."""
+    ready = [row for row in rows if row["running"] and usable(row)]
+    return ready[0] if len(ready) == 1 else None
+
+
 def describe(row):
     """One line for a copy: what works and what is missing (plain words)."""
     parts = [tr("ep_running") if row["running"] else tr("ep_stopped")]
@@ -86,6 +100,7 @@ class EmulatorPicker(QDialog):
         self.detect = detect
         self.rows = []
         self.choice = None
+        self.alone = False                    # take the only copy that is ready without asking
         self.setModal(True)
         self.setWindowTitle(tr("ep_title"))
         self.setObjectName("emulatorPicker")
@@ -195,6 +210,10 @@ class EmulatorPicker(QDialog):
             if row is best and ok:
                 radio.setChecked(True)
         self.list.addStretch(1)
+        one = only_one(rows) if self.alone else None
+        if one is not None:
+            self.choice = one
+            self.confirm()
 
     def _picked(self, number, checked):
         if checked:
