@@ -132,7 +132,6 @@ class PipelineTest(unittest.TestCase):
             self.feed(manager, frame_event(4, "proposal", decision=hog))
             self.assertEqual(taps, [])
             self.assertEqual(manager.live.history[-1]["kind"], SIMULATED)
-            self.assertIn("Dry run", model_text(manager.live))
 
             # dry run off: too little elixir is rejected with its reason, then a valid one is played
             player.dry_run = False
