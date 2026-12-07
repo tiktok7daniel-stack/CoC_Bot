@@ -33,6 +33,8 @@ class ElixirDigitTest(unittest.TestCase):
         stop = type("Stop", (), {"is_set": lambda self: True})()
         with patch.object(capture, "verify_models", side_effect=RuntimeError("stop here")), \
                 patch.object(capture.neural_telemetry, "_visible_elixir", None), \
+                patch.object(capture.neural_telemetry, "_verified_bar_elixir", None), \
+                patch.object(capture.neural_module, "visual_observation", None), \
                 patch.object(capture.neural_telemetry, "_visible_timer", None), \
                 patch.object(capture.battle, "read_elixir", None):
             with self.assertRaises(RuntimeError):
@@ -130,9 +132,10 @@ class ElixirMeterFlagTest(unittest.TestCase):
         telemetry = capture.FarmerTelemetry.__new__(capture.FarmerTelemetry)
         telemetry.history_status, telemetry.opening_ocr, telemetry.supplement = "screen_since_opening", None, None
         telemetry.clock = capture.ReviewedScreenCountdown()
+        telemetry.elixir_guard = capture.ElixirGuard()
         result = ({"elixir_display": None, "elixir_bar_verified": flag}, "tracker")
         with patch.object(capture.AutomaticTelemetry, "read", return_value=result):
-            return telemetry.read(None, 1.0, [], [], [], (), None, {})
+            return telemetry.read(None, 1.0, [], [], [], (), None, {"elixir": 4.0})
 
     def test_numpy_verdict_of_the_meter_check_is_a_plain_bool_for_the_policy_gate(self):
         telemetry, tracker = self.read(np.True_)

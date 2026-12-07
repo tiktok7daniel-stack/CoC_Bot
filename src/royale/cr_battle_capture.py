@@ -13,9 +13,10 @@ import cv2
 # The external interpreter is selected by the model manager.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from clashai import battle, neural_telemetry
+from clashai import battle, neural as neural_module, neural_telemetry
 from clashai.neural import CrBotPolicy, HogRecognition, NeuralAnalysis, ReviewedTelemetry, TOWER_LABELS
 from clashai.neural_telemetry import TOWERS, TOWER_TEXT_ROIS, AutomaticTelemetry, MAX_HISTORY_GAP, ObservedCountdown, _fixed_timer_text, _ocr_white_text
+from royale.crbot_contract import MEMORY_GAP_S, ElixirGuard, LastSeen, known_unit
 from royale.perception.unit_health import PAINT_PIXELS, bar_paint, enemy_fill, full_health, seat, seated, seated_bars, unmarked
 from royale.perception.towers import SUPPORT, FallenTowers
 from royale.perception.hand import REFERENCES, GreyedHand, NextPreview
@@ -32,6 +33,8 @@ from scripts.analyze_readonly import Analysis, Detector, KataHud, live_frames, o
 
 
 _released_timer = neural_telemetry._visible_timer
+_released_observation = neural_module.visual_observation
+_released_bar = neural_telemetry._verified_bar_elixir
 
 
 def visible_elixir(img):
@@ -109,6 +112,7 @@ KING_SETTLE_S = 1.5         # s a King activation without a detected King HP bar
 # those seconds is still on screen (a troop walks for seconds, a building stays, a clock marks a deploy), so an empty
 # arena at 2:56 or later with a steady clock is the opening; later than that, a fast spell could have come and gone.
 OPENING_LATEST_S = 176
+LATE_STEADY_S = 1.0
 
 
 def unit_kind(name):
@@ -326,10 +330,27 @@ class OnceHud:
 
 class FarmerTelemetry(AutomaticTelemetry):
     identities = None   # the detector's per-track identity votes, when the detector exposes them
+    _status = "match_opening_not_observed"
+    late = None         # (elapsed, clock) of the first steady look of a match whose opening went by
+    partial = None      # why the opponent's history does not cover the whole match, or None
     hand_bar = None     # img -> True when the battle hand bar is on screen (the shared card reader's check)
 
     def __init__(self, supplement=None, opening_ocr=None, **options):
         super().__init__(OnceHud(supplement) if supplement is not None else None, opening_ocr, **options)
+
+    @property
+    def history_status(self):
+        return self._status
+
+    @history_status.setter
+    def history_status(self, value):
+        """6.9.97: a history with a gap goes on (CR-Bot's own session does, royale.crbot_contract); the released reader
+        refused every look to the end of the match. The gap is kept in self.partial and written in each row."""
+        if value == "partial_after_gap":
+            self.partial, value = self.partial or value, "screen_since_opening"
+        elif value == "match_opening_not_observed":
+            self.partial = None
+        self._status = value
 
     def full_elixir_hud(self, img, elapsed):
         """6.9.88: the game's "Elixir bar is full!" message covers the elixir bar that clashai.battle.in_battle reads,
@@ -401,6 +422,9 @@ class FarmerTelemetry(AutomaticTelemetry):
         self.furniture = TowerFurniture()
         self.king_signal = {}             # king index -> elapsed when its unconfirmed activation signal began
         self.now = None
+        self.late = None
+        self.last_seen = LastSeen()
+        self.elixir_guard = ElixirGuard()
 
     def _king_hp(self, frame, hud, hp, details):
         """6.9.84: each active King's HP from BuildABot's digit model on the King's detected bar, combined with the
@@ -496,6 +520,8 @@ class FarmerTelemetry(AutomaticTelemetry):
             self.clock.sample = img, self.opening_ocr
         self.clock.corroborated = None
         try:
+            if not self.elixir_guard.accept(row["elixir"], elapsed):
+                row["farmer_elixir_doubted"] = row["elixir"]
             telemetry, tracker = super().read(img, elapsed, cards, ready, units, hud_boxes, next_card, row)
             # The meter check answers with a numpy bool and the policy gate asks `is True`.
             telemetry["elixir_bar_verified"] = bool(telemetry["elixir_bar_verified"])
@@ -505,6 +531,9 @@ class FarmerTelemetry(AutomaticTelemetry):
                 excluded += [[unit.name, unit.track_id, "still_on_own_tower"] for unit in furniture]
                 if excluded:
                     row["farmer_excluded_units"] = excluded
+                self._contract(telemetry, cards, row, img.shape)
+            if "farmer_elixir_doubted" in row:
+                raise ValueError("elixir: rose faster than the game fills it")
             return telemetry, tracker
         except ValueError:
             self._confirm_opening(elapsed, units, hud_boxes, row)
@@ -518,13 +547,90 @@ class FarmerTelemetry(AutomaticTelemetry):
                 if relabelled:
                     row["farmer_swarm_relabels"] = [list(change) for change in relabelled]
             row["farmer_visible_health"] = self.farmer_health
+            if self.partial and self.history_status == "screen_since_opening":
+                row["public_history_status"] = self.partial
             if self.clock.corroborated is not None:
                 row["farmer_fixed_timer"] = self.clock.corroborated
             self.clock.sample = None
 
-    def _confirm_opening(self, elapsed, units, hud_boxes, row):
-        if self.history_status != "match_opening_not_observed":
+    def _contract(self, telemetry, cards, row, shape):
+        """6.9.97: what was not read, as CR-Bot's own live rules give it to the policy (royale.crbot_contract)."""
+        from cr_bot.domain.card_metadata import CARD_METADATA
+        from clashai.neural import DECK, UNIT_ALIASES
+
+        unread = {}
+        known = [card for card in cards if card is not None]
+        if not known:
+            raise ValueError("hand: no card is read")
+        if len(known) < 4:
+            unread["hand_slots"] = [i for i, card in enumerate(cards) if card is None]
+        if telemetry["next_card"] not in DECK or telemetry["next_card"] in cards:
+            unread["next_card"], telemetry["next_card"] = telemetry["next_card"], None
+        telemetry["tower_hp"], filled = self.last_seen.fill_towers(telemetry["tower_hp"])
+        if filled:
+            unread["tower_hp_last_seen"] = [TOWERS[i] for i in filled]
+        units, unknown, beyond = [], [], []
+        for unit in telemetry["visible_units"]:
+            name = known_unit(unit.name, CARD_METADATA, UNIT_ALIASES)
+            if name is None:
+                unknown.append(unit.name)
+            elif not self._on_grid(unit, shape):
+                beyond.append(unit.name)
+            else:
+                units.append(unit if name == unit.name else replace(unit, name=name))
+        if unknown:
+            unread["units_unknown_to_cr_bot"] = unknown
+        if beyond:
+            unread["units_beyond_the_grid"] = beyond
+        telemetry["visible_units"] = units
+        telemetry["unit_hp_fraction"], source = self.last_seen.fill_units(
+            [(unit.track_id, unit.name, unit.enemy) for unit in units], telemetry["unit_hp_fraction"])
+        if source:
+            unread["unit_hp"] = source
+        if unread:
+            row["farmer_unread"] = unread
+
+    @staticmethod
+    def _on_grid(unit, shape):
+        """Has the policy's board a place for it? One at the very edge (behind a King) has none until it walks in."""
+        from cr_bot.features.action_space import ACTION_GRID
+        from clashai.tiles import PHONE
+
+        x1, _, x2, y2 = unit.box
+        x = neural_module._position((x1 + x2) / 2 / shape[1], PHONE.x0, PHONE.tw * 18, ACTION_GRID.x0, ACTION_GRID.width)
+        y = neural_module._position(y2 / shape[0], PHONE.y0, PHONE.th * 32, ACTION_GRID.y0, ACTION_GRID.height)
+        return ACTION_GRID.norm_to_cell(x, y) is not None
+
+    def _join_late(self, elapsed, row):
+        """6.9.97: the opening went by unseen: the match is followed from here, as CR-Bot's own session does from its first
+        visible clock. Before, CR-Bot did nothing to the end of the match (5 of 9 sessions, 2026-12-06/07)."""
+        seconds = row.get("public_time_left_s")
+        overtime = bool(row.get("raw_overtime"))
+        if (not isinstance(seconds, int) or (not overtime and seconds >= OPENING_LATEST_S)
+                or self.clock.anchor is None or self.clock.anchor[1] != elapsed):
             return
+        from cr_bot.vision.timer import total_remaining_seconds
+
+        # One misread clock must not start a match: the same countdown a second later must agree.
+        total = total_remaining_seconds(seconds, overtime)
+        if self.late is None or abs((self.late[1] - total) - (elapsed - self.late[0])) > 1.3:
+            self.late = elapsed, total
+        if elapsed - self.late[0] < LATE_STEADY_S:
+            return
+        # Overtime is over two minutes in, where the opponent's estimate is the full bar either way.
+        self.tracker.start_match(0 if overtime else seconds, total, now_s=elapsed)
+        self.history_status = "screen_since_opening"
+        self.partial = "joined_late"
+        self.last_history_frame, self.pending_opening = elapsed, None
+        row.update(public_opening_evidence="joined_late", public_history_status=self.partial)
+
+    def _confirm_opening(self, elapsed, units, hud_boxes, row):
+        if self.history_status == "match_opening_not_observed":
+            self._clear_opening(elapsed, units, hud_boxes, row)
+        if self.history_status == "match_opening_not_observed":
+            self._join_late(elapsed, row)
+
+    def _clear_opening(self, elapsed, units, hud_boxes, row):
         previous = self.pending_opening
         self.pending_opening = None
         activity = {"clock", "clock-unknown", "goblin-barrel"}
@@ -599,7 +705,41 @@ class FarmerTelemetry(AutomaticTelemetry):
         return {**measured, **full, **unhurt}
 
 
+def observe_contract(*args, shadow=False, **options):
+    """The released observation with its own rules for what was not read (its shadow mode); FarmerTelemetry._contract has
+    already refused or noted each."""
+    return _released_observation(*args, shadow=True, **options)
+
+
+def meter_elixir(frame, measured):
+    """The digit is not read: the meter's fill stands alone when there is one (FarmerTelemetry's ElixirGuard watches it)."""
+    return bool(measured > 0 or _released_bar(frame, measured))
+
+
+class FarmerNeural(NeuralAnalysis):
+    """6.9.97: the policy's memory is kept through looks that were not used (royale.crbot_contract)."""
+    _elapsed = None
+
+    def analyze(self, img, number, elapsed, slots, elixir, units, row, hud_boxes=()):
+        self._elapsed, self._kept = elapsed, False
+        try:
+            super().analyze(img, number, elapsed, slots, elixir, units, row, hud_boxes)
+        finally:
+            self._elapsed = None
+            if self._kept:
+                row.pop("recurrent_reset", None)
+
+    def reset_recurrent(self):
+        before = self.policy.previous_time
+        if self._elapsed is not None and before is not None and 0 < self._elapsed - before <= MEMORY_GAP_S:
+            self._kept = True
+            return
+        super().reset_recurrent()
+
+
 def run_automatic(args, stop, update):
+    neural_module.visual_observation = observe_contract
+    neural_telemetry._verified_bar_elixir = meter_elixir
     neural_telemetry._visible_timer = visible_timer
     neural_telemetry._visible_elixir = shared_elixir.read_digit_scored   # upstream digit checks use the same reader
     battle.read_elixir = visible_elixir
@@ -609,7 +749,7 @@ def run_automatic(args, stop, update):
     with hud_worker as hud:
         telemetry = FarmerTelemetry(hud, args.opening_ocr)
         recognizer = FarmerRecognition()
-        neural = NeuralAnalysis(policy, ReviewedTelemetry(None, args.source), recognizer, telemetry)
+        neural = FarmerNeural(policy, ReviewedTelemetry(None, args.source), recognizer, telemetry)
         detector = Detector(weights=str(args.root / "models/yolo/clashai_yolo11s.pt"), track=True,
                             own_names=None, observe_hud=True)
         class ScreenAnalysis(Analysis):

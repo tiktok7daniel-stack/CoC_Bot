@@ -84,6 +84,30 @@ class MatchOpeningTest(unittest.TestCase):
         walking = unit("hog-rider", [500, 600, 560, 680])
         self.assertEqual(capture.opening_activity(furniture + [walking]), [walking])
 
+    def test_a_match_whose_opening_went_by_is_joined_on_a_steady_clock(self):
+        telemetry = self.telemetry()
+        for elapsed, clock in ((80.0, 150), (80.3, 150), (80.8, 149)):
+            self.look(telemetry, elapsed, clock)
+        self.assertEqual(telemetry.history_status, "match_opening_not_observed")
+        row = self.look(telemetry, 81.1, 149)
+        self.assertEqual(telemetry.history_status, "screen_since_opening")
+        self.assertEqual((row["public_opening_evidence"], telemetry.partial), ("joined_late", "joined_late"))
+        self.assertEqual(telemetry.tracker.start_match.call_args.args, (149, 149 + 120))
+
+    def test_a_jumping_clock_joins_nothing(self):
+        telemetry = self.telemetry()
+        for elapsed, clock in ((80.0, 150), (80.6, 90), (81.2, 149), (81.9, 60)):
+            self.look(telemetry, elapsed, clock)
+        self.assertEqual(telemetry.history_status, "match_opening_not_observed")
+
+    def test_a_gap_in_the_history_does_not_end_the_match(self):
+        telemetry = self.telemetry()
+        telemetry.history_status = "screen_since_opening"
+        telemetry.history_status = "partial_after_gap"
+        self.assertEqual((telemetry.history_status, telemetry.partial), ("screen_since_opening", "partial_after_gap"))
+        telemetry.history_status = "match_opening_not_observed"
+        self.assertIsNone(telemetry.partial)
+
     def test_the_clock_must_not_jump_between_the_two_readings(self):
         telemetry = self.telemetry()
         self.look(telemetry, 68.61, 177)
