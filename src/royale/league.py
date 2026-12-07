@@ -42,26 +42,43 @@ def rivals(base):
 
 
 class League:
-    def __init__(self, members, opponents, record=None):
-        self.members, self.decks = list(members), dict(opponents)
+    """learner / own: the one that learns and its deck. A battle is only made when both models can play it: the rival
+    plays the deck and reads every card of `own`, the learner reads every card of the deck (royale.firstlight_sim)."""
+
+    def __init__(self, members, opponents, record=None, learner=None, own=None):
+        self.members, self.decks, self.learner, self.own = list(members), dict(opponents), learner, own
         record = record or {}
         self.record = {kind: {k: list(v) for k, v in (record.get(kind) or {}).items()} for kind in ("rivals", "decks")}
-        self.fits = {}
+        self.fits, self.skipped = {}, {}                  # skipped: {rival: {deck: why}}
+        self.unreadable = {}                              # the decks the learner cannot read
+        if hasattr(learner, "check_sight"):
+            for name, cards in self.decks.items():
+                try:
+                    learner.check_sight(cards)
+                except ValueError as error:
+                    self.unreadable[name] = str(error)
         for m in self.members:
             self.check(m)
 
     def check(self, member):
-        """The decks this rival can play."""
-        out = []
+        """The decks this rival can play against the learner."""
+        from royale.firstlight_sim import match_problem
+        out, skipped = [], {}
         for name, cards in self.decks.items():
-            try:
-                if hasattr(member, "check_deck"):
-                    member.check_deck(cards)
-            except ValueError:
-                continue
-            out.append(name)
-        self.fits[member.name] = out
+            why = self.unreadable.get(name) or (match_problem(member, cards, self.own) if self.own is not None else
+                                                match_problem(member, cards, cards))
+            if why:
+                skipped[name] = why
+            else:
+                out.append(name)
+        self.fits[member.name], self.skipped[member.name] = out, skipped
         return out
+
+    def drop(self, rival, deck, why):
+        """A battle of this rival with this deck failed: they are not paired again in this training."""
+        if deck in self.fits.get(rival, ()):
+            self.fits[rival].remove(deck)
+            self.skipped.setdefault(rival, {})[deck] = why
 
     def add(self, member):
         if self.check(member) and all(m.name != member.name for m in self.members):

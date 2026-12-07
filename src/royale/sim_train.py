@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from royale import league, resources, simulation as S
-from royale.firstlight_sim import FIRST_TICK, FirstLight, FirstLightSeat
+from royale.firstlight_sim import FIRST_TICK, FirstLight, FirstLightSeat, match_problem
 
 HOME = Path.home() / ".CoC_Bot/royale_ai/sim"
 ROOT = Path(__file__).resolve().parents[2]
@@ -123,12 +123,30 @@ def balance(view):
     return (sum(view.our_towers) - sum(view.their_towers)) / 3.0
 
 
+_ASKING = None
+
+
+def asking():
+    """Threads that wait on the models' processes: two processes think at the same time instead of in turn."""
+    global _ASKING
+    if _ASKING is None:
+        from concurrent.futures import ThreadPoolExecutor
+        _ASKING = ThreadPoolExecutor(4, thread_name_prefix="model-ask")
+    return _ASKING
+
+
+def process_of(owner):
+    """Which process a FirstLight network thinks in: a guest in its host's."""
+    return id(owner.host) if getattr(owner, "host", None) is not None else id(owner)
+
+
 def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, on_play=None,
-             mirror=None):
+             mirror=None, faults=None):
     """Plays jobs [(policies of seat 0 and 1, decks, seed)] side by side, one network call for all their decisions.
 
     -> [(fight or None for a fault, [seat 0's steps, seat 1's])], or None when stopped. A step is (record, balance).
     on_frame / on_play follow the first battle; mirror (royale.crforge_view.Mirror) shows it in CRForge's window.
+    faults: a list that gets (job, why) for every battle that ended with no result.
     """
     Battle = S.BATTLES[engine]
     runs = [[fight, list(policies), [[], []], random.Random(seed)] for fight, (policies, _, seed)
@@ -148,6 +166,9 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
     while True:
         live = [r for r in runs if r[0] is not None and r[0].fault is None and not r[0].done]
         if not live:
+            if faults is not None:
+                faults += [(n, r[0].fault if r[0] is not None else "CRForge could not open this battle")
+                           for n, r in enumerate(runs) if r[0] is None or r[0].fault is not None]
             return [(r[0] if r[0] is not None and r[0].fault is None else None, r[2]) for r in runs]
         if stop():
             return None
@@ -165,9 +186,17 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                     others.setdefault(id(player.owner), (player.owner, []))[1].append((r, seat, view))
                 else:
                     acts[id(r)][seat] = player(view, r[3])
+        # One process answers one question at a time: its networks are asked in turn, other processes meanwhile.
+        groups = {}
         for owner, rows in others.values():
-            done = owner.act([(r[1][seat], view) for r, seat, view in rows],
-                             True if owner.sample and not greedy else "play")
+            groups.setdefault(process_of(owner), []).append((owner, rows))
+
+        def ask(group):
+            return [(rows, owner.act([(r[1][seat], view) for r, seat, view in rows],
+                                     True if owner.sample and not greedy else "play")) for owner, rows in group]
+        answers = (list(asking().map(ask, groups.values())) if len(groups) > 1 else
+                   [ask(g) for g in groups.values()])
+        for rows, done in (pair for answer in answers for pair in answer):
             for (r, seat, view), act in zip(rows, done):
                 acts[id(r)][seat] = act
                 if r[0].tick >= FIRST_TICK:
@@ -263,6 +292,12 @@ def published(run, home=None):
     return None
 
 
+def taken(run, home=HOME):
+    """Whether a run of this name holds anything: a lock left by a training that ended at once does not count."""
+    folder = Path(home) / run
+    return folder.is_dir() and any(p.name != "training.lock" for p in folder.iterdir())
+
+
 MODES = ("self", "frozen", "mix", "league")
 STATE = "state.pt"
 
@@ -290,14 +325,11 @@ class Trainer:
         self.rng, self.iteration = random.Random(seed), 0
         self.totals = {"battles": 0, "wins": 0, "losses": 0, "draws": 0, "faults": 0, "decisions": 0, "updates": 0,
                        "seconds": 0.0}
-        self.league = None
-        for rival in self.rivals if mode != "league" else ():
-            if hasattr(rival, "check_deck"):
-                for cards in self.opponents.values():
-                    rival.check_deck(cards)
+        self.league, self.skipped = None, {}             # skipped: {deck: why it is not played}
         self.prepare(start, **more)
-        for cards in (self.deck, *(self.opponents.values() if self.plays_both() else ())):
-            self.policy.check_deck(cards)
+        self.policy.check_deck(self.deck)
+        if mode != "league":
+            self.opponents = self.playable(self.opponents)
         if resume:
             folder, row = resume
             self.iteration, self.totals = row["iteration"], {**self.totals, **row.get("totals", {})}
@@ -307,12 +339,39 @@ class Trainer:
             self.begin_again()
         if mode == "league":
             row = resume[1] if resume else {}
-            self.league = league.League([*self.rivals, self.start], self.opponents, row.get("league"))
+            self.league = league.League([*self.rivals, self.start], self.opponents, row.get("league"),
+                                        self.policy, self.deck)
+            if not any(self.league.fits.values()):
+                raise ValueError("No rival can play any of the decks against this deck: "
+                                 + "; ".join(f"{d}: {w}" for r in self.league.skipped.values() for d, w in r.items())[:600])
             paused = [str(resume[0] / self.file)] if resume and self.iteration % league.EVERY == 0 else []
             for path in (*row.get("versions", ()), *paused):
                 if Path(path).is_file():
                     self.remember(path)
         self.settle()
+
+    def playable(self, opponents):
+        """The rivals' decks every model of this training can play, and read: the others are left out, and why is kept."""
+        kept = {}
+        for name, cards in opponents.items():
+            # each rival plays this deck and reads ours; the learner reads it, and plays it too when it plays both sides
+            problems = [match_problem(r, cards, self.deck) for r in (self.rivals or [self.start])]
+            if self.plays_both():
+                problems.append(match_problem(self.policy, cards, self.deck))
+            if hasattr(self.policy, "check_sight"):
+                try:
+                    self.policy.check_sight(cards)
+                except ValueError as error:
+                    problems.append(str(error))
+            why = next(filter(None, problems), "")
+            if why:
+                self.skipped[name] = why
+            else:
+                kept[name] = cards
+        if not kept:
+            raise ValueError("None of the rivals' decks can be played against this deck: "
+                             + "; ".join(f"{n}: {w}" for n, w in self.skipped.items())[:600])
+        return kept
 
     def settle(self):
         """The networks that can live in the process of the one that learns."""
@@ -399,8 +458,9 @@ class Trainer:
             jobs.append((players[::step], pair[::step], TRAIN_SEEDS + self.rng.randrange(10 ** 9)))
             learns.append(((seat,) if against else (0, 1), seat, rival.name if against else "", name))
         self.exploring(True)
+        faults = []
         try:
-            done = lockstep(jobs, self.engine, **watch)
+            done = lockstep(jobs, self.engine, faults=faults, **watch)
         finally:
             self.exploring(False)
             self.rest()
@@ -428,6 +488,13 @@ class Trainer:
         if self.league:
             self.league.played(stats["by"])
         stats["rival"] = fixed.name if any(len(seats) == 1 for seats, *_ in learns) else ""
+        stats["fault_notes"] = []
+        for n, why in faults:
+            _, _, rival, theirs = learns[n]
+            stats["fault_notes"].append(f"{rival or 'itself'} · {theirs}: {why}")
+            if self.league and rival:
+                self.league.drop(rival, theirs, why)
+        stats["fault_notes"] = sorted(set(stats["fault_notes"]))[:3]
         return data, stats
 
     def rest(self):

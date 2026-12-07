@@ -35,6 +35,7 @@ class Control:
         self._go = threading.Event()
         self._go.set()
         self._due = None
+        self.last = time.monotonic()                      # when the work last asked whether to go on
 
     def command(self, row):
         cmd = row.get("cmd")
@@ -53,8 +54,18 @@ class Control:
 
     def stopped(self):
         """True after Stop. While paused it waits here, so nothing is simulated."""
+        self.last = time.monotonic()
         self._go.wait()
+        self.last = time.monotonic()
         return self._stop.is_set()
+
+    def paused(self):
+        return not self._go.is_set()
+
+    def beat(self, send, every=10.0):
+        """Says every few seconds how long the work has not moved: the app tells a hang from a long step by it."""
+        while not self._stop.wait(every):
+            send({"event": "alive", "quiet": round(time.monotonic() - self.last, 1), "paused": self.paused()})
 
     def pace(self, seconds):
         """Waits until `seconds` of battle should have passed on screen."""
@@ -160,6 +171,11 @@ class Session:
         self._shown, self.open = None, []
 
     def close(self):
+        lock = getattr(self, "locked", None)
+        if lock is not None:
+            lock.unlink(missing_ok=True)
+            if not any(lock.parent.iterdir()):            # it ended before its first round: the name is free again
+                lock.parent.rmdir()
         for p in self.open:
             if hasattr(p, "close"):
                 p.close()
@@ -277,8 +293,9 @@ class Session:
         rivals = [self.player(r) for r in (rivals if mode != "self" else ()) if mode != "league" or r != base or start]
         common = {"battles": args.battles, "start": start, "home": home, "seed": args.seed, "rivals": rivals,
                   "mode": mode, "title": title, "resume": resume, "scratch": scratch, "held": held}
-        if not resume and (Path(home) / args.run).exists():
+        if not resume and sim_train.taken(args.run, home):
             raise ValueError(f"A training run named {args.run} already exists.")
+        self.lock(Path(home) / args.run)
         if policy_name == "board":
             trainer = sim_train.Trainer(args.run, args.engine, deck, opponents, **common)
         else:
@@ -290,6 +307,15 @@ class Session:
                    "totals": trainer.totals, "parallel": args.battles, "parent": str(trainer.parent),
                    "rounds": args.iterations if not args.minutes else None, "minutes": args.minutes,
                    "scratch": scratch})
+        skipped = dict(trainer.skipped)
+        if trainer.league:
+            skipped.update(trainer.league.unreadable)
+            for rival, decks in trainer.league.skipped.items():
+                for name, why in decks.items():
+                    skipped.setdefault(f"{rival} · {name}", why)
+        if skipped:                                       # told, never hidden: these battles are not played
+            self.send({"event": "skipped", "count": len(skipped),
+                       "rows": [f"{k}: {v}" for k, v in sorted(skipped.items())][:40]})
         names, mirror, file = ["training", "training"], None, None
         if args.mirror:
             from royale import crforge_view
@@ -314,7 +340,7 @@ class Session:
             if trainer.iteration % args.evaluate_every == 0 or over():
                 self.send({"event": "status", "text": "evaluating"})
                 evaluation = sim_train.score(trainer.policy, trainer.start,
-                                             [(deck, d) for d in opponents.values()] if trainer.plays_both() else
+                                             [(deck, d) for d in trainer.opponents.values()] if trainer.plays_both() else
                                              [(deck, deck)], range(args.evaluate_seeds),
                                              args.engine, self.control.stopped, max(8, trainer.battles))
                 trainer.rest()
@@ -327,6 +353,25 @@ class Session:
             self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder),
                        "file": str(file), "parallel": trainer.battles,
                        "league": trainer.league.record if trainer.league else None})
+
+    def lock(self, folder):
+        """One training of a run at a time, also from a second copy of the app."""
+        import psutil
+        folder.mkdir(parents=True, exist_ok=True)
+        lock = folder / "training.lock"
+        try:
+            other = int(lock.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            other = None
+        if other and other != os.getpid() and psutil.pid_exists(other):
+            try:
+                alive = "sim_session" in " ".join(psutil.Process(other).cmdline())
+            except (psutil.Error, OSError):
+                alive = False
+            if alive:
+                raise ValueError(f"{folder.name} is being trained already (process {other}).")
+        lock.write_text(str(os.getpid()), encoding="utf-8")
+        self.locked = lock
 
     def fit(self, trainer):
         """Fewer battles at once while the PC is short of memory."""
@@ -366,10 +411,20 @@ class Session:
         used = {r.partition("|")[0] for r in row.get("rivals", ())} | {row["model"]}
         for given in rivals:
             rival = self.player(given)
-            pairs = [(row["deck"], d) for d in theirs.values()]
-            for d in theirs.values():
-                if hasattr(rival, "check_deck"):
-                    rival.check_deck(d)
+            pairs, skipped = [], {}
+            for name, d in theirs.items():
+                why = (firstlight_sim.match_problem(rival, d, row["deck"]) or
+                       firstlight_sim.match_problem(new, row["deck"], d))
+                if why:
+                    skipped[name] = why
+                else:
+                    pairs.append((row["deck"], d))
+            if skipped:
+                self.send({"event": "skipped", "count": len(skipped), "rows": [f"{rival.name} · {k}: {v}"
+                                                                               for k, v in skipped.items()]})
+            if not pairs:
+                rows.append({"rival": rival.name, "what": "skipped", "skipped": skipped})
+                continue
             results = [measure(rival.name, p, rival, pairs) for p in (new, old)]
             if None in results:
                 return
@@ -462,12 +517,15 @@ def main(argv=None):
     args = parse(argv)
     control = Control(args.speed)
     threading.Thread(target=control.listen, args=(command_lines(),), daemon=True).start()
-    out = sys.stdout
+    out, said = sys.stdout, threading.Lock()
     sys.stdout = sys.stderr                               # only events go to the app
 
     def send(event):
-        out.write(json.dumps(event) + "\n")
-        out.flush()
+        with said:                                        # the heartbeat speaks from its own thread
+            out.write(json.dumps(event) + "\n")
+            out.flush()
+    if args.job in ("train", "compare"):
+        threading.Thread(target=control.beat, args=(send,), daemon=True, name="heartbeat").start()
     return run(args, control, send)
 
 

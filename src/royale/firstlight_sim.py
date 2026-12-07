@@ -84,9 +84,43 @@ def policy(key, checkpoint=None):
     return FirstLight(key, CRFORGE_PYTHON, row["runtime"], checkpoint or row["checkpoint"], sha256)
 
 
+CARDS_CACHE = Path.home() / ".CoC_Bot/royale_ai/cards_known"
+
+
+def runtime_stamp(runtime):
+    """What a FirstLight's code and tables are, by the size and time of each file (about 40 ms)."""
+    stamp = hashlib.sha256(str(Path(runtime).resolve()).encode())
+    for folder, inner, files in sorted(os.walk(Path(runtime) / "native_runner")):
+        inner[:] = sorted(d for d in inner if d != "__pycache__")
+        for name in sorted(files):
+            info = os.stat(os.path.join(folder, name))
+            stamp.update(f"{folder}/{name}:{info.st_size}:{info.st_mtime_ns};".encode())
+    return stamp.hexdigest()[:24]
+
+
 @functools.lru_cache(maxsize=None)
 def cards_known(python, runtime):
-    """{card: (as a hero, as an evolution)} that the models of this FirstLight know. Asked of it once."""
+    """{card: (as a hero, as an evolution)} that the models of this FirstLight know. Asked of it once, then kept on disk
+    for as long as its files stay the same (asking takes about 6 s)."""
+    cached = CARDS_CACHE / f"{runtime_stamp(runtime)}.json"
+    try:
+        return {int(c): tuple(v) for c, v in json.loads(cached.read_text(encoding="utf-8")).items()}
+    except (OSError, ValueError, AttributeError):
+        pass
+    answer = _ask_cards(python, runtime)
+    CARDS_CACHE.mkdir(parents=True, exist_ok=True)
+    temporary = cached.with_suffix(f".{os.getpid()}.tmp")
+    temporary.write_text(json.dumps({str(c): list(v) for c, v in answer.items()}), encoding="utf-8")
+    os.replace(temporary, cached)
+    return answer
+
+
+def cards_cached(runtime):
+    """Whether cards_known answers at once, without asking FirstLight."""
+    return (CARDS_CACHE / f"{runtime_stamp(runtime)}.json").is_file()
+
+
+def _ask_cards(python, runtime):
     from royale.simulation import OTHER_PYTHON
     done = subprocess.run([python, "-W", "ignore", str(Path(__file__).resolve()), "--runtime", runtime, "--cards"],
                           capture_output=True, text=True, encoding="utf-8", timeout=WARMUP_SECONDS,
@@ -95,6 +129,18 @@ def cards_known(python, runtime):
     if done.returncode:
         raise RuntimeError(f"FirstLight did not say which cards it knows: {done.stderr.strip()[-300:]}")
     return {int(c): tuple(v) for c, v in json.loads(done.stdout.splitlines()[-1]).items()}
+
+
+def match_problem(player, own, other):
+    """Why `player` cannot play `own` against `other`, or "". It plays its own deck and reads every card of the other."""
+    try:
+        if hasattr(player, "check_deck"):
+            player.check_deck(own)
+        if hasattr(player, "check_sight"):
+            player.check_sight(other)
+    except ValueError as error:
+        return str(error)
+    return ""
 
 
 class FirstLight:
@@ -114,7 +160,7 @@ class FirstLight:
         self.command = [str(python), "-W", "ignore", str(Path(__file__).resolve()), "--runtime", str(runtime),
                         "--checkpoint", str(checkpoint), "--sha256", sha256, "--device", device]
         self.process, self.notes, self.count = None, {}, 0
-        self.inference_ms = []
+        self.inference_ms, self.parts = [], Counter()        # parts: ms in each part of its deciding
         self.sample = False                    # while it learns: tries plays out instead of always its best one
 
     @staticmethod
@@ -190,6 +236,20 @@ class FirstLight:
         if sum(f == 2 for f in forms) > 2 or sum(f == 1 for f in forms) > 2 or sum(map(bool, forms)) > 3:
             raise ValueError(f"{self.name} plays two evolutions and two heroes at most, and three of them together")
 
+    def check_sight(self, deck):
+        """The enemy's cards are read too: FirstLight stops a battle in which the enemy shows a card its catalogue does not
+        hold ("global card catalog is missing public opponent cards"). Its form does not matter there."""
+        from royale.simulation import cards_of, deck_parts
+        deck = cards_of(deck)
+        if not Path(self.runtime, "native_runner").is_dir():
+            return
+        from royale import bridge
+        known, ids = cards_known(self.python, self.runtime), {c: n for n, c in bridge._cards().items()}
+        cards, _forms, _tower = deck_parts(deck)
+        outside = [c for c in cards if ids.get(c) not in known]
+        if outside:
+            raise ValueError(f"{self.name} cannot read these enemy cards: {', '.join(outside)}")
+
     def begin(self, fight, seat):
         if not hasattr(fight, "seat_state"):
             raise ValueError(f"{self.name} plays on CRForge only")
@@ -208,8 +268,15 @@ class FirstLight:
         self.notes = answer["unknown"]
         if answer["ms"] is not None:
             self.inference_ms.append(answer["ms"])
+        self.parts.update(answer.get("parts") or {})
+        faults = {int(n): text for n, text in (answer.get("faults") or {}).items()}
         out = []
-        for (s, view), state, plays in zip(asked, states, answer["plays"]):
+        for n, ((s, view), state, plays) in enumerate(zip(asked, states, answer["plays"])):
+            if n in faults:                    # this battle alone ends, with no result: the others go on
+                s.fight.fault = f"{self.name}: {faults[n]}"
+                s.held.clear()
+                out.append(None)
+                continue
             s.held.extend(plays)
             act = None
             while act is None and s.held:      # a seat gives one command a step; a second one waits for the next
@@ -649,33 +716,55 @@ class Seats:
         import torch
         self.torch, self.model, self.device, self.loaded = torch, loaded.model, device, loaded
         self.battles, self.records, self.optimizer, self.updates = {}, {}, None, loaded.update_step
+        self.parts = Counter()                            # seconds spent in each part of deciding, told and cleared
 
     def start(self, number, state):
         if len(self.battles) >= KEEP_BATTLES:
             self.battles.pop(next(iter(self.battles)))
         self.battles[number] = open_battle(state, self.loaded, self.device)
 
+    # What one battle can fail on that the model cannot read (FirstLight raises ValueError for a card or a state outside
+    # its catalogue). Only that battle ends; anything else (CUDA, memory) still ends the process.
+    UNREADABLE = (ValueError, KeyError, IndexError)
+
+    def drop(self, number, faults, n, error):
+        faults[n] = f"{type(error).__name__}: {error}"
+        self.battles.pop(number, None)
+        self.records.pop(number, None)
+
     def act(self, rows, sample):
-        plays, waiting, ms, unknown = [[] for _ in rows], [], None, Counter()
+        """-> (plays, ms, unknown, faults {row: why that battle could not go on})"""
+        plays, waiting, ms, unknown, faults = [[] for _ in rows], [], None, Counter(), {}
+        clock = time.perf_counter()
         for n, row in enumerate(rows):
+            if row["id"] not in self.battles:
+                faults[n] = "this battle is not open in the model's process"
+                continue
             translator, session = self.battles[row["id"]]
-            observation = translator.observe(row["state"])
-            unknown.update(translator.unknown)
-            if row["state"]["tick"] < FIRST_TICK:
-                session.tensorizer.tensorize(observation, validate=False)
-            else:
-                waiting.append((n, row, translator, session, observation))
+            try:
+                observation = translator.observe(row["state"])
+                unknown.update(translator.unknown)
+                if row["state"]["tick"] < FIRST_TICK:
+                    session.tensorizer.tensorize(observation, validate=False)
+                else:
+                    waiting.append((n, row, translator, session, observation))
+            except self.UNREADABLE as error:
+                self.drop(row["id"], faults, n, error)
+        self.parts["observe"] += time.perf_counter() - clock
         if len(waiting) == 1 and not sample:
             n, row, translator, session, observation = waiting[0]
-            decision = session.decide(observation)
-            ms = round(decision.inference_ms, 2)
-            plays[n] = self.plays(decision.decoded, row["state"], translator)
+            try:
+                decision = session.decide(observation)
+                ms = round(decision.inference_ms, 2)
+                plays[n] = self.plays(decision.decoded, row["state"], translator)
+            except self.UNREADABLE as error:
+                self.drop(row["id"], faults, n, error)
         elif waiting:
             started = time.perf_counter()
-            for (n, row, translator, _, _), decoded in zip(waiting, self.decide(waiting, sample)):
+            for (n, row, translator, _, _), decoded in self.decide(waiting, sample, faults):
                 plays[n] = self.plays(decoded, row["state"], translator)
             ms = round((time.perf_counter() - started) * 1000, 2)
-        return plays, ms, dict(unknown.most_common(20))
+        return plays, ms, dict(unknown.most_common(20)), faults
 
     @staticmethod
     def plays(decoded, state, translator):
@@ -684,12 +773,23 @@ class Seats:
                 [translator.buttons[a.source_entity], None, None] for a in decoded.actions
                 if a.kind.value in ("play_card", "activate_ability")]
 
-    def decide(self, waiting, sample):
-        """PolicySessionV4.decide for many battles in one call."""
+    def decide(self, waiting, sample, faults):
+        """PolicySessionV4.decide for many battles in one call. -> [(waiting row, decoded)] of those it could read."""
         from native_runner.training.v4.decoding import decode_action_sequence_v4
         from native_runner.training.v4.tensors import RecurrentPolicyStateV4, concatenate_padded_tensor_records
         t = self.torch
-        hosts = [session.tensorizer.tensorize(observation, validate=False) for _, _, _, session, observation in waiting]
+        hosts, kept, clock = [], [], time.perf_counter()
+        for w in waiting:
+            try:
+                hosts.append(w[3].tensorizer.tensorize(w[4], validate=False))
+                kept.append(w)
+            except self.UNREADABLE as error:
+                self.drop(w[1]["id"], faults, w[0], error)
+        waiting = kept
+        self.parts["tensorize"] += time.perf_counter() - clock
+        if not waiting:
+            return []
+        clock = time.perf_counter()
         with t.inference_mode():
             batch = concatenate_padded_tensor_records(tuple(hosts)).to_model_input(self.device)
             state = RecurrentPolicyStateV4(hidden=t.cat([w[3].state.hidden for w in waiting]),
@@ -699,6 +799,8 @@ class Seats:
             out = choose(batch, state, episode_start=first, validate=False)
             actions = out.actions.to("cpu")
             log_prob, value = out.log_prob.float().tolist(), out.value.float().tolist()
+        self.parts["network"] += time.perf_counter() - clock
+        clock = time.perf_counter()
         decoded = []
         for k, (n, row, _, session, observation) in enumerate(waiting):
             at = t.tensor([k])
@@ -716,7 +818,8 @@ class Seats:
             if sample is True:
                 self.records.setdefault(row["id"], []).append(
                     (hosts[k].to_storage("cpu", float_dtype=t.float32), action.to_storage("cpu"), log_prob[k], value[k]))
-        return decoded
+        self.parts["decode"] += time.perf_counter() - clock
+        return list(zip(waiting, decoded))
 
     def learn(self, rewards):
         """FirstLight's own PPO update on whole battles. rewards: {battle: one for every decision}."""
@@ -841,8 +944,10 @@ def serve(checkpoint, sha256, device, lines, send):
             seats.start(row["id"], row["state"])
             send({"ok": True})
         elif row["op"] == "act":
-            plays, ms, unknown = seats.act(row["rows"], row["sample"])
-            send({"ok": True, "plays": plays, "ms": ms, "unknown": unknown})
+            plays, ms, unknown, faults = seats.act(row["rows"], row["sample"])
+            parts = {k: round(v * 1000, 2) for k, v in seats.parts.items()}
+            seats.parts.clear()
+            send({"ok": True, "plays": plays, "ms": ms, "unknown": unknown, "faults": faults, "parts": parts})
         elif row["op"] == "learn":
             send({"ok": True, "stats": seats.learn(row["rewards"])})
         elif row["op"] == "save":

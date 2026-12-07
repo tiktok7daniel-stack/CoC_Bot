@@ -236,7 +236,7 @@ def training(row, setup):
     run = sim_train.run_name(row["name"])
     if not run:
         raise ValueError("Give the new model a name in English letters and digits.")
-    if (sim_train.HOME / run).exists() or (sim_train.MODELS / run).exists():
+    if sim_train.taken(run) or (sim_train.MODELS / run).exists():
         raise ValueError(f"There is a model named {run} already. Choose another name, or continue its training.")
     key, checkpoint = model(row["model"])
     args += ["--run", run, "--title", run, "--mode", "league", "--policy", key]
@@ -244,9 +244,14 @@ def training(row, setup):
         args += ["--policy-checkpoint", checkpoint]
     if row.get("scratch"):
         args.append("--scratch")
-    setup.parent.mkdir(parents=True, exist_ok=True)
     mine = row["side"]
-    setup.write_text(json.dumps({"deck": deck(mine["deck"], mine["forms"], mine["tower"])}), encoding="utf-8")
+    own = deck(mine["deck"], mine["forms"], mine["tower"])
+    from royale import firstlight_sim
+    learner = firstlight_sim.policy(key, checkpoint)
+    if not Path(learner.runtime, "native_runner").is_dir() or firstlight_sim.cards_cached(learner.runtime):
+        learner.check_deck(own)               # said on the Training page, before anything starts (else by the trainer)
+    setup.parent.mkdir(parents=True, exist_ok=True)
+    setup.write_text(json.dumps({"deck": own}), encoding="utf-8")
     return args + ["--setup", str(setup)]
 
 

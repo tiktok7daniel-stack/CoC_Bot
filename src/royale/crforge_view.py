@@ -380,10 +380,13 @@ def run(args, send, start=None):
     decks = [json.loads(args.deck0), json.loads(args.deck1)]
     policies, opened = [], []
     try:
-        for name, checkpoint, deck in zip((args.seat0, args.seat1), (args.checkpoint0, args.checkpoint1), decks):
+        from royale.firstlight_sim import match_problem
+        for seat, (name, checkpoint, deck) in enumerate(zip((args.seat0, args.seat1), (args.checkpoint0, args.checkpoint1),
+                                                            decks)):
             p = None if name == "human" else policy(name, checkpoint)
-            if hasattr(p, "check_deck"):
-                p.check_deck(deck)
+            why = match_problem(p, deck, decks[1 - seat]) if p is not None else ""
+            if why:                                       # before CRForge starts: the battle would stop on its first sight
+                raise ValueError(why)
             policies.append(p)
         token = secrets.token_hex(16)
         with socket.create_server(("127.0.0.1", 0)) as listener:
