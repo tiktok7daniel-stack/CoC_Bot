@@ -39,6 +39,10 @@ class OpponentModel:
     def seen(self):
         return list(dict.fromkeys(p.card for p in self.plays))
 
+    def copy(self):
+        """A frozen-in-time copy for a state snapshot (later plays do not reach a snapshot already taken)."""
+        return OpponentModel(self.deck_size, list(self.plays))
+
     def elixir(self, t, rate):
         """-> (estimate, uncertainty) at battle second t. rate(t) -> elixir per second at that moment."""
         value, last, spent_at = START_ELIXIR, 0.0, 0.0
