@@ -145,7 +145,11 @@ class FirstLight:
         return FirstLightSeat(self, fight, seat)
 
     def act(self, asked, sample=False):
-        """[(FirstLightSeat, view)] -> [Play or None], one network call for all."""
+        """[(FirstLightSeat, view)] -> [Play or None], one network call for all.
+
+        sample: False its most likely choice, "play" drawn from its choices, as FirstLight's own matches are played (two
+        of these models that always take the likeliest one, waiting, wait for each other), True drawn and kept to learn.
+        """
         from royale.simulation import Play
         states = [s.fight.seat_state(s.seat) for s, _ in asked]
         answer = self.ask({"op": "act", "sample": sample,
@@ -202,7 +206,7 @@ class FirstLightSeat:
         owner.ask({"op": "start", "id": self.id, "state": fight.seat_state(seat)})
 
     def __call__(self, view, rng):
-        return self.owner.act([(self, view)])[0]
+        return self.owner.act([(self, view)], "play")[0]
 
 
 # ---------------------------------------------------------------- the process, in FirstLight's own package
@@ -633,7 +637,7 @@ class Seats:
             tensorizer.record_action(action, hosts[k], row=0, validate=False)
             session.state = out.next_state.index_select(at.to(self.device))
             session._first_decision = False
-            if sample:
+            if sample is True:
                 self.records.setdefault(row["id"], []).append(
                     (hosts[k].to_storage("cpu", float_dtype=t.float32), action.to_storage("cpu"), log_prob[k], value[k]))
         return decoded

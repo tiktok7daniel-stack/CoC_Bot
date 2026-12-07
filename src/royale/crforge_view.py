@@ -1,0 +1,265 @@
+"""CRForge's own visualizer, and the models playing in it.
+
+The window is CRForge's, unchanged: playing both sides by hand, replays, stepping, overlays. A battle of the models is
+shown by the same window: two of its classes are stood in for (crforge_java), so at every decision it asks this process,
+which reads what each seat is shown exactly as it does in battles without a picture, and answers with the models' plays.
+
+    python src/royale/crforge_view.py --seat0 human --seat1 everlight --deck0 '["knight:hero", ...]' --deck1 '[...]'
+
+Events go out as one JSON object a line: "ready" names the file the visualizer is started with.
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+if __name__ == "__main__":
+    sys.path[0] = str(Path(__file__).resolve().parents[1])
+
+from royale import simulation as S  # noqa: E402
+
+JAVA_SOURCES = Path(__file__).resolve().parent / "crforge_java"
+HOME = Path.home() / ".CoC_Bot/royale_ai/crforge_view"
+WAIT_SECONDS = 120                                    # for the visualizer to call
+
+
+def libraries():
+    return S.CRFORGE / "desktop/build/install/desktop/lib"
+
+
+def java(name="java"):
+    """The Java on this PC, or None."""
+    home = os.environ.get("JAVA_HOME")
+    for folder in [Path(home) / "bin"] if home else []:
+        if (folder / f"{name}.exe").is_file():
+            return folder / f"{name}.exe"
+    found = shutil.which(name)
+    if found:
+        return Path(found)
+    kept = sorted(Path("C:/Program Files/Eclipse Adoptium").glob(f"*/bin/{name}.exe"))
+    return kept[-1] if kept else None
+
+
+def problem():
+    """Why CRForge's visualizer cannot be opened here, or ""."""
+    if not any(libraries().glob("*.jar")):
+        return f"CRForge's visualizer is not built: run  gradlew :desktop:installDist  in {S.CRFORGE}"
+    if S.crforge_tables() is None:
+        return "CRForge's game tables are not on this PC"
+    return "" if java() else "Java is not on this PC"
+
+
+def classes():
+    """The two stand-in classes, compiled once for this CRForge."""
+    sources = sorted(JAVA_SOURCES.glob("*.java"))
+    jars = sorted(p for p in libraries().glob("*.jar"))
+    key = hashlib.sha256(b"".join(p.read_bytes() for p in sources) +
+                         "".join(f"{p.name}{p.stat().st_size}" for p in jars).encode()).hexdigest()[:16]
+    folder = HOME / key
+    if (folder / "done").is_file():
+        return folder
+    compiler = java("javac")
+    if compiler is None:
+        raise S.EngineUnavailable("showing the models in CRForge's window needs a Java development kit (javac)")
+    folder.mkdir(parents=True, exist_ok=True)
+    made = subprocess.run([str(compiler), "-encoding", "UTF-8", "-nowarn", "-d", str(folder), "-cp",
+                           str(libraries() / "*"), *map(str, sources)], capture_output=True, text=True,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if made.returncode:
+        raise S.EngineUnavailable(f"CRForge's window cannot show the models: {made.stderr.strip()[-400:]}")
+    (folder / "done").touch()
+    return folder
+
+
+def command(arguments=(), models=False):
+    """The command that opens CRForge's window."""
+    tables = S.crforge_tables()
+    path = os.pathsep.join(([str(classes())] if models else []) + [str(libraries() / "*")])
+    return [str(java()), f"-Dcrforge.tablesRoot={tables.parent}", f"-Dcrforge.dataVersion={tables.name}",
+            f"-Dcrforge.lockVersion={tables.name}", "-cp", path, "org.crforge.desktop.DesktopLauncher",
+            *map(str, arguments)]
+
+
+class Shown(S.CRForgeBattle):
+    """The battle in the visualizer's window, as its two seats are shown it."""
+
+    def __init__(self):
+        self.v = self._vector(1)
+        self.s, self.i, self.fault, self.done = self.v.schema, 0, None, False
+        self.first, self.plays, self.refused = ({}, {}), [0, 0], [0, 0]
+        self.obs = self.masks = None
+
+    def _mine(self):
+        pass
+
+    @property
+    def tick(self):
+        return int(self.s.field(self.obs[0], "tick"))
+
+    def step(self, plays, ticks=None):
+        raise RuntimeError("the visualizer steps this battle")
+
+    def crowns(self):
+        return [int(self.s.field(self.obs[seat], "crowns")) for seat in (0, 1)]
+
+
+class Server:
+    """Answers the visualizer: one connection, any number of battles."""
+
+    def __init__(self, policies, send):
+        import numpy
+        self.np, self.policies, self.send = numpy, policies, send
+        self.fight, self.players, self.rngs = None, None, None
+        self.schema = S.CRForgeBattle._vector(1).schema
+        self.ints, self.actions = self.schema.seat_ints, self.schema.actions
+        self.seat_bytes = 4 * self.ints + self.actions
+
+    def state(self, data):
+        np, obs, masks = self.np, [], []
+        for seat in (0, 1):
+            part = data[seat * self.seat_bytes:(seat + 1) * self.seat_bytes]
+            obs.append(np.frombuffer(part, "<i4", self.ints))
+            masks.append(np.frombuffer(part, np.uint8, self.actions, 4 * self.ints))
+        return obs, masks
+
+    def begin(self):
+        for p in {id(p): p for p in self.policies if hasattr(p, "forget")}.values():
+            p.forget()
+        self.players = [p.begin(self.fight, seat) if hasattr(p, "begin") else p
+                        for seat, p in enumerate(self.policies)]
+        self.rngs = [random.Random(secrets.randbits(32)) for _ in (0, 1)]
+
+    def answer(self):
+        s, out = self.schema, []
+        for seat, player in enumerate(self.players):
+            act = None
+            if player is not None and self.fight.tick % (getattr(player, "period", None) or self.fight.DECISION) == 0:
+                view = self.fight.view(seat)
+                act = player(view, self.rngs[seat])
+                if act is not None:
+                    self.send({"event": "decision", "seat": seat, "tick": self.fight.tick,
+                               "card": S.played_card(view, act)})
+            out.append(s.wait if act is None else s.play(act.slot, act.x, act.y) if act.slot < s.hand_slots
+                       else s.ability(act.slot - s.hand_slots))
+        return out
+
+    def serve(self, stream):
+        def read(count):
+            try:
+                data = stream.read(count)
+            except ConnectionError:                       # the window was closed
+                return None
+            return data if len(data) == count else None
+        while True:
+            kind = read(1)
+            data = read(2 * self.seat_bytes) if kind else None
+            if data is None:
+                return
+            if kind == b"R":
+                self.fight = Shown()
+            self.fight.obs, self.fight.masks = self.state(data)
+            if kind == b"R":
+                self.begin()
+                self.send({"event": "battle"})
+            elif kind == b"D":
+                stream.write(b"".join(int(a).to_bytes(4, "big", signed=True) for a in self.answer()))
+                try:
+                    stream.flush()
+                except ConnectionError:
+                    return
+            else:
+                crowns = self.fight.crowns()
+                result = int(self.schema.field(self.fight.obs[0], "result"))
+                self.send({"event": "result", "crowns": crowns, "result": result})
+
+
+def settings(decks, policies, port, token):
+    """-> (what the stand-in classes read, the visualizer's own arguments)."""
+    rows = [S.CRForgeBattle.deck(d) for d in decks]
+    schema = S.CRForgeBattle._vector(1).schema
+    side = 1 if policies[1] is not None else 0            # the side the visualizer calls the model's
+    arguments = ["--model-side", str(side)]
+    for name, (cards, slots, _) in (("model", rows[side]), ("my", rows[1 - side])):
+        arguments += [f"--{name}-deck", ",".join(cards), f"--{name}-slots", ",".join(map(str, slots))]
+    return {"port": port, "token": token, "both": None not in policies, "by_hand": policies == [None, None], "towers": [r[2] for r in rows],
+            "data_version": S.crforge_tables().name, "name": "Clash Farmer",
+            "sizes": [schema.seat_ints, schema.actions]}, arguments
+
+
+def run(args, send, start=None):
+    from royale.sim_session import policy
+    decks = [json.loads(args.deck0), json.loads(args.deck1)]
+    policies, opened = [], []
+    try:
+        for name, checkpoint, deck in zip((args.seat0, args.seat1), (args.checkpoint0, args.checkpoint1), decks):
+            p = None if name == "human" else policy(name, checkpoint)
+            if hasattr(p, "check_deck"):
+                p.check_deck(deck)
+            policies.append(p)
+        token = secrets.token_hex(16)
+        with socket.create_server(("127.0.0.1", 0)) as listener:
+            listener.settimeout(WAIT_SECONDS)
+            given, arguments = settings(decks, policies, listener.getsockname()[1], token)
+            for p in policies:
+                if hasattr(p, "ask"):
+                    opened.append(p)
+                    p.ask({"op": "forget"})               # its process starts now, not at the first decision
+            HOME.mkdir(parents=True, exist_ok=True)
+            file = HOME / f"battle-{os.getpid()}.json"
+            file.write_text(json.dumps(given), encoding="utf-8")
+            try:
+                send({"event": "ready", "command": command(["--model", file, "--seed", args.seed, *arguments], True)})
+                connection, _ = listener.accept()
+                with connection, connection.makefile("rwb") as stream:
+                    if stream.read(len(token)) != token.encode():
+                        raise PermissionError("not the visualizer this battle was opened for")
+                    Server(policies, send).serve(stream)
+            finally:
+                file.unlink(missing_ok=True)
+    except Exception as error:                            # whatever it is, the screen is told what ended it
+        import traceback
+        traceback.print_exc()
+        send({"event": "error", "text": str(error)})
+        return 1
+    finally:
+        for p in opened:
+            p.close()
+    send({"event": "end"})
+    return 0
+
+
+def parse(argv=None):
+    from royale import firstlight_sim
+    models = ("human", "board", "random", "wait", *firstlight_sim.RELEASED)
+    parser = argparse.ArgumentParser(description=__doc__)
+    for seat in (0, 1):
+        parser.add_argument(f"--seat{seat}", choices=models, required=True)
+        parser.add_argument(f"--checkpoint{seat}")
+        parser.add_argument(f"--deck{seat}", required=True, help="a JSON list")
+    parser.add_argument("--seed", type=int, default=0)
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    args, out = parse(argv), sys.stdout
+    sys.stdout = sys.stderr
+    lock = threading.Lock()
+
+    def send(event):
+        with lock:
+            out.write(json.dumps(event) + "\n")
+            out.flush()
+    return run(args, send)
+
+
+if __name__ == "__main__":
+    from royale import crforge_view                       # the module itself, not a second copy named __main__
+    os._exit(crforge_view.main())

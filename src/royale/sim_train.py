@@ -160,7 +160,8 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                 else:
                     acts[id(r)][seat] = player(view, r[3])
         for owner, rows in others.values():
-            done = owner.act([(r[1][seat], view) for r, seat, view in rows], owner.sample and not greedy)
+            done = owner.act([(r[1][seat], view) for r, seat, view in rows],
+                             True if owner.sample and not greedy else "play")
             for (r, seat, view), act in zip(rows, done):
                 acts[id(r)][seat] = act
                 if r[0].tick >= FIRST_TICK:
@@ -221,7 +222,7 @@ class Trainer:
     def __init__(self, run, engine, deck, opponents, *, start=None, home=HOME, battles=16, seed=0, rival=None, **more):
         self.engine, self.deck, self.opponents, self.rival = engine, list(deck), dict(opponents), rival
         self.dir, self.battles, self.seed = Path(home) / run, battles, seed
-        self.rng, self.iteration = random.Random(seed), 0
+        self.rng, self.iteration, self.fought = random.Random(seed), 0, 0
         if hasattr(rival, "check_deck"):
             for cards in self.opponents.values():
                 rival.check_deck(cards)
@@ -362,6 +363,7 @@ class Trainer:
         played = time.perf_counter() - started
         stats.update(self.update(data))
         self.iteration += 1
+        self.fought += stats.get("battles", 0)
         seconds = time.perf_counter() - started
         stats.update(iteration=self.iteration, seconds=round(seconds, 2), play_seconds=round(played, 2))
         stats["return"] = round(stats["return"], 4)
@@ -379,6 +381,7 @@ class Trainer:
                     "against": self.rival.name if self.rival else None,
                     "started_from": str(self.parent), "started_from_sha256": sha256(self.parent),
                     "sha256": sha256(folder / self.file), "stats": stats, "evaluation": evaluation,
+                    "battles": self.fought,
                     "created": time.strftime("%Y-%m-%dT%H:%M:%S")}
         temporary = folder / "manifest.tmp"
         temporary.write_text(json.dumps(manifest, indent=1), encoding="utf-8")

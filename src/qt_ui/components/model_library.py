@@ -54,6 +54,47 @@ class ModelLibrary(QDialog):
         foot.addWidget(close)
         v.addLayout(foot)
 
+    SHOWN = 8                           # trained versions listed under their model
+
+    @staticmethod
+    def version_line(c, best):
+        """One trained version: how it was trained, how much, and how it did against the weights it started from."""
+        words = [c["name"]]
+        if c.get("engine"):
+            words.append(c["engine"])
+        rival = c.get("against")
+        words.append(tr("lib_v_against").format(name=rival) if rival else tr("lib_v_self"))
+        if c.get("battles"):
+            words.append(tr("lib_v_battles").format(n=c["battles"]))
+        ev = c.get("evaluation")
+        words.append(tr("lib_v_score").format(wins=ev["wins"], games=ev["games"]) if ev else tr("lib_v_unmeasured"))
+        return ("★ " if c is best else "") + " · ".join(words)
+
+    @staticmethod
+    def best_version(trained):
+        """The one that did best against the weights it started from, or None. Better than half is not enough: the
+        whole of its range has to be."""
+        good = [c for c in trained if (c.get("evaluation") or {}).get("games")
+                and c["evaluation"]["win_rate_95"][0] > 0.5]
+        return max(good, key=lambda c: c["evaluation"]["win_rate_95"][0], default=None)
+
+    def _versions(self, e, v):
+        best = self.best_version(e.trained)
+        shown = list(e.trained[:self.SHOWN])
+        if best is not None and not any(c is best for c in shown):
+            shown.append(best)
+        for c in shown:
+            v.addWidget(label(self.version_line(c, best), "dim", wrap=True))
+            if c.get("deck"):
+                v.addLayout(self._deck([x.replace(":evo", "-ev1").replace(":hero", "-hero") for x in c["deck"]
+                                        if not x.startswith("tower:")]))
+            go = self.buttons[e.key, c["name"]] = IconButton("play", "lib_go_version", size=14)
+            go.clicked.connect(lambda _c=False, path=c["path"]: (self.accept(), self.simulate.emit(e.key, path)))
+            row = QHBoxLayout()
+            row.addWidget(go)
+            row.addStretch(1)
+            v.addLayout(row)
+
     @staticmethod
     def describe(e):
         """The lines under the name: weights, the game, the simulator, what was trained here."""
@@ -113,4 +154,6 @@ class ModelLibrary(QDialog):
                 actions.addWidget(button)
         actions.addStretch(1)
         v.addLayout(actions)
+        if e.trained:
+            self._versions(e, v)
         return box

@@ -594,6 +594,11 @@ class CRForgeBattle(Battle):
                 if fight.done or fight.fault:          # the next step starts a new battle here: keep how this one ended
                     fight.obs, fight.masks, fight.info = fight.obs.copy(), fight.masks.copy(), fight.info.copy()
 
+    def replay_json(self):
+        """The battle just finished as one of CRForge's own replays. Asked before its vector plays on."""
+        self._mine()
+        return self.v.replay_json(self.i)
+
     def winner(self):
         won = self._info("winner")
         return won if won in (0, 1) else None

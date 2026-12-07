@@ -21,7 +21,7 @@ from pathlib import Path
 if __name__ == "__main__":
     sys.path[0] = str(Path(__file__).resolve().parents[1])
 
-from royale import firstlight_sim, simulation as S  # noqa: E402
+from royale import bridge, firstlight_sim, simulation as S  # noqa: E402
 
 REPLAYS = Path.home() / ".CoC_Bot/royale_ai/sim_replays"
 KEEP_REPLAYS = 200
@@ -128,8 +128,13 @@ def save_replay(fight, decks, seed, actions, names, folder=None):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(json.dumps(row), encoding="utf-8")
     os.replace(temporary, path)
-    for old in sorted(folder.glob("*.json"))[:-KEEP_REPLAYS]:
-        old.unlink()
+    if hasattr(fight, "replay_json"):                     # the same battle for CRForge's own window
+        own = folder / "crforge"
+        own.mkdir(exist_ok=True)
+        (own / path.name).write_text(fight.replay_json(), encoding="utf-8")
+    for kept in (folder, folder / "crforge"):
+        for old in sorted(kept.glob("*.json"))[:-KEEP_REPLAYS]:
+            old.unlink()
     return path
 
 
@@ -227,7 +232,7 @@ class Session:
 
     def train(self, args, decks):
         from royale import sim_train
-        known = S.decks()
+        known = bridge.decks()
         opponents = {n: known[n] for n in args.opponents} if args.opponents else {args.opponent_deck: decks[1]}
         rival = None
         if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
@@ -309,7 +314,7 @@ def run(args, control, send, replays=None):
         if args.job == "replay":
             session.replay(args.file)
         else:
-            known = S.decks()
+            known = bridge.decks()
             missing = [d for d in (args.deck, args.opponent_deck) if d not in known]
             if missing:
                 raise ValueError(f"Unknown deck: {missing[0]}")

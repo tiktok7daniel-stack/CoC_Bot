@@ -55,13 +55,30 @@ class DialogTest(unittest.TestCase):
         d = ModelLibrary(e)
         self.assertEqual(d.pictures, 16)                        # real card pictures, not names
         self.assertEqual(set(d.buttons), {("board", "play"), ("board", "sim"), ("general", "sim"),
-                                          ("general", "resume")})
+                                          ("general", "resume"), ("general", "run/it-1")})
         got = []
         d.play.connect(got.append)
         d.simulate.connect(lambda *a: got.append(a))
         for key in (("board", "play"), ("general", "sim"), ("general", "resume")):
             d.buttons[key].click()
         self.assertEqual(got, ["original", ("general", ""), ("general", "C:/p.pt")])
+
+    def test_every_trained_version_can_be_chosen(self):
+        with tracked_configs():
+            from qt_ui.components.model_library import ModelLibrary
+        def version(n, wins, low):
+            return {"name": f"run/{n}", "path": f"C:/{n}.pt", "deck": ["knight:evo", "giant:hero", "tower:chef"],
+                    "battles": 16 * n, "against": None, "engine": "crforge",
+                    "evaluation": wins and {"wins": wins, "games": 40, "win_rate_95": [low, .9]}}
+        rows = tuple(version(*r) for r in ((3, 22, .4), (2, 30, .6), (1, None, None)))
+        d = ModelLibrary([Entry("general", "General", "x", None, live="x", trained=rows)])
+        self.assertIs(d.best_version(rows), rows[1])            # the newest is not the best, and is not said to be
+        self.assertIsNone(d.best_version(rows[:1]))             # 22 of 40 proves nothing
+        self.assertEqual(d.pictures, 6)
+        got = []
+        d.simulate.connect(lambda *a: got.append(a))
+        d.buttons["general", "run/2"].click()
+        self.assertEqual(got, [("general", "C:/2.pt")])
 
 
 if __name__ == "__main__":

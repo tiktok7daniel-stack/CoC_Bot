@@ -50,6 +50,8 @@ class Arena(QWidget):
         self.update()
 
     def mark(self, decision):
+        if decision["card"] == "ability":
+            return
         self.marks.append({**decision, "shown": self.state["seconds"] if self.state else 0.0})
 
     def picture(self, card):
@@ -223,21 +225,14 @@ class RoyaleSimulationScreen(Screen):
 
     def load(self, fresh=True):
         """The decks, and every network the simulator can play with."""
-        from royale import firstlight_sim, simulation, sim_train
-        decks = [(n, simulation.DECK_NAMES.get(n, n)) for n in simulation.decks()]
+        from royale import bridge, sim_train
+        decks = [(n, bridge.deck_title(n)) for n in bridge.decks()]
         for combo in (self.deck, self.opponent_deck):
             self._fill(combo, decks)
-        base = [("board|", "sim_model_board")]
-        crforge = self.engine.value() == "crforge"        # FirstLight's models play on CRForge only
-        if crforge:
-            base += [(f"{m['key']}|", m["name"]) for m in firstlight_sim.available() if not m["why"]]
-        for path in sorted((Path.home() / ".CoC_Bot/models").glob("royale_board_*.npz")):
-            base.append((f"board|{path}", path.stem))
         if fresh:
             self._found = sim_train.checkpoints()
         found = self._found
-        base += [(f"{c['model']}|{c['path']}", f"{c['name']} · {c['model']} · {c['engine']}") for c in found[:50]
-                 if crforge or c["model"] == "board"]
+        base = self.models(found, self.engine.value() == "crforge")
         self._fill(self.model, base)
         self._fill(self.opponent, base + [("random|", "sim_model_random"), ("wait|", "sim_model_wait")])
         lines = []
@@ -249,14 +244,30 @@ class RoyaleSimulationScreen(Screen):
         self._loaded = True
         self.refresh()
 
-    def choose(self, model, checkpoint=""):
+    @staticmethod
+    def models(found, crforge):
+        """[(model|checkpoint, name)] the networks that play on this engine. FirstLight's play on CRForge only."""
+        from royale import firstlight_sim
+        base = [("board|", "sim_model_board")]
+        if crforge:
+            base += [(f"{m['key']}|", m["name"]) for m in firstlight_sim.available() if not m["why"]]
+        for path in sorted((Path.home() / ".CoC_Bot/models").glob("royale_board_*.npz")):
+            base.append((f"board|{path}", path.stem))
+        return base + [(f"{c['model']}|{c['path']}", f"{c['name']} · {c['model']} · {c['engine']}") for c in found[:50]
+                       if crforge or c["model"] == "board"]
+
+    def choose(self, model, checkpoint="", opponent=None, opponent_checkpoint="", decks=None):
         """Set the model up to be watched or trained, on CRForge; the user starts it."""
         if self.running():
             return False
         self.engine.set_value("crforge")
         self.load()
         self.model.set_value(f"{model}|{checkpoint}")
+        if opponent:
+            self.opponent.set_value(f"{opponent}|{opponent_checkpoint}")
         self._own_deck(self.model, self.deck)
+        for combo, name in zip((self.deck, self.opponent_deck), decks or ()):
+            combo.set_value(name)
         return self.model.value() == f"{model}|{checkpoint}"
 
     @staticmethod
