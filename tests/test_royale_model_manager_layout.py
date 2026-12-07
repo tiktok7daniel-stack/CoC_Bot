@@ -74,7 +74,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
 
             view = SimpleNamespace(model_manager=SimpleNamespace(phone_feed=True, stopping=True, analyzing=True),
                                    isVisible=lambda: False, video=Mock(), tracker=Mock(),
-                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _move=lambda: None,
+                                   mumu_video=Mock(), mumu_tracker=Mock(), _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _moves=lambda: [],
                                    _panes=lambda popped: [],
                                    session_active=lambda: True, preview=SimpleNamespace(isChecked=lambda: False))
             RoyaleAiScreen.frame_tick(view)
@@ -91,7 +91,7 @@ class ModelManagerLayoutTests(unittest.TestCase):
                 values.update(manager)
                 v = SimpleNamespace(model_manager=SimpleNamespace(**values), isVisible=lambda: True,
                                     video=Mock(), tracker=Mock(), mumu_video=Mock(), mumu_tracker=Mock(),
-                                    _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _move=lambda: None,
+                                    _mumu_tick=Mock(), _mirror_tick=Mock(return_value=False), _moves=lambda: [],
                                    _panes=lambda popped: [], pic=Mock(d={"phase": "none"}), panel=QLabel(), _live_on=True,
                                     preview=SimpleNamespace(isChecked=lambda: False), _private_source=lambda: True,
                                     _showing_mumu=True)
