@@ -309,7 +309,8 @@ class DigitalTwin:
         checks = {}
         # every play the twin was given must have run: CRForge drops a play whose card is not in the hand (or not
         # affordable) without a word. Each seat numbers the other's plays it saw: that count is the plays that ran.
-        given = [p for p in plays if max(0, int(round(p.t * TICKS_PER_S)) + h.shift_ticks - COMMAND_DELAY) < tick]
+        # a play that runs ON the start tick has not run yet (it is in flight, in the real battle too)
+        given = [p for p in plays if max(COMMAND_DELAY, int(round(p.t * TICKS_PER_S)) + h.shift_ticks) < tick]
         other = fight.seat_state(1 - seat)
         for side, state in (("enemy", s), ("own", other)):
             want = sum(p.side == side for p in given)

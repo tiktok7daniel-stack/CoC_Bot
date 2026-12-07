@@ -65,12 +65,15 @@ class OpponentModel:
                 out[c] = 1.0
             else:
                 out[c] = 0.5                          # the first plays: hand order unknown
+        # An unseen card is in the hand only if it is in the deck (pro.json's share p, a guess) AND it holds one of
+        # the hand places the seen cards leave free: P = p * free / unseen places. (6.12.0 spread `free * p / total`
+        # instead, which put the top guesses at ~1.0 even when they were not in the deck: ECE 0.12, Phase D.)
         free = 4 - sum(1 for v in out.values() if v == 1.0)
+        unseen = self.deck_size - len(seen)
         guesses = self.unseen_guess()
-        if free > 0 and guesses:
-            total = sum(p for _, p in guesses) or 1.0
+        if free > 0 and unseen > 0 and guesses:
             for c, p in guesses:
-                out[c] = round(min(1.0, free * p / total), 3)
+                out[c] = round(min(1.0, p) * free / unseen, 3)
         return out
 
     def unseen_guess(self, k=None):

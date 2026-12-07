@@ -46,7 +46,12 @@ class Config:
     limit: int = 8
     shadow: bool = False           # decide and log everything, return the model's own decision
     robust: bool = False           # half the forks' enemies play the model, half stop playing (opponent unknown)
+    # (a, b): observed ~ a * expected + b, fitted on held-out games (scripts/fork_calibration.py, Phase D). A gain is
+    # a difference of two values, so it is scaled by a; None keeps 6.12.0's raw gains.
+    calibration: tuple = None
 
+
+CALIBRATION = (0.5637, -0.0601)    # fork_calibration.json: fit = even-seed held-out games of 6.12.0, 2,098 pairs
 
 PRESETS = {
     "base": None,
@@ -58,6 +63,8 @@ PRESETS = {
     "robust": Config("robust", lookahead=True, cards=True, timing=True, plans=True, robust=True),
     "robust4": Config("robust4", lookahead=True, cards=True, timing=True, plans=True, robust=True, forks=4,
                       limit=6),
+    "calibrated": Config("calibrated", lookahead=True, cards=True, timing=True, plans=True, robust=True,
+                         calibration=CALIBRATION),
     "shadow": Config("shadow", lookahead=True, cards=True, timing=True, plans=True, strategy=True, shadow=True),
 }
 
@@ -243,6 +250,9 @@ class Arbiter:
         agree = sum(d > 0 for d in diffs) / len(diffs)
         gain = values[best] - values[0]
         record["gain"] = round(gain, 4)
+        if c.calibration:
+            gain *= c.calibration[0]
+            record["gain_calibrated"] = round(gain, 4)
         if gain < c.margin or agree < c.agree:
             return base, "accept", f"best alternative {plans[best].name} +{gain:.3f} (agree {agree:.0%}) under margin"
         plan = plans[best]

@@ -43,6 +43,15 @@ class OpponentTest(unittest.TestCase):
         self.assertEqual(hand["fireball"], 0.0)
         self.assertNotIn("giant", [c for c, _ in o.unseen_guess()])
 
+    def test_unseen_guess_is_never_surer_than_the_free_hand_places_allow(self):
+        o = OpponentModel()
+        for i, c in enumerate(["hog_rider", "musketeer"]):
+            o.saw(c, 10.0 + 3 * i)
+        hand = o.in_hand()
+        guessed = {c: p for c, p in hand.items() if c not in ("hog_rider", "musketeer")}
+        self.assertTrue(guessed)
+        self.assertTrue(all(p <= 4 / 6 + 1e-9 for p in guessed.values()), guessed)   # 4 free places, 6 unseen
+
     def test_duplicate_report_is_one_play(self):
         o = OpponentModel()
         self.assertTrue(o.saw("hog-rider", 20.0))
