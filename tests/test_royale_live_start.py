@@ -116,6 +116,7 @@ class LiveStartTests(unittest.TestCase):
             from qt_ui.components import royale_model_manager as ui
             from royale.model_manager import HOG
             manager = Mock()
+            manager._auto_pending = False
             manager.worker.state.return_value = QProcess.NotRunning
             manager.engine.value.return_value = SimpleNamespace(key="cr-bot", name="CR-Bot", mode="replay")
             manager.input.value.return_value = "live"

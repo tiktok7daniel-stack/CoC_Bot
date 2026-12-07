@@ -40,7 +40,8 @@ def encode_native_frame(rgb):
 
 def playable(model):
     """6.9.66: the model list shows only models that work (status ready); the others stay registered, unseen."""
-    return model.status == "ready"
+    # a board network trained here plays in the simulator only: it is listed there, not among what plays the game
+    return model.status == "ready" and not model.key.startswith("royale_board_")
 
 
 class WrapFit(QObject):
@@ -103,6 +104,8 @@ class RoyaleModelManager(GlassCard):
         self.advanced_toggle = IconButton("sliders", "rm_advanced", size=14)
         self.advanced_toggle.setCheckable(True)
         self.library_button = IconButton("bot", "lib_open", size=14)
+        self.emulator_button = IconButton("refresh", "rm_change_emulator", size=14)
+        self.start_reason = label("", "sub", wrap=True)          # why Start cannot be pressed for this model
         self.advanced_box = QWidget()
         self.advanced_box.setVisible(False)
         self.autoplay = None
@@ -110,6 +113,8 @@ class RoyaleModelManager(GlassCard):
         self._auto_pending = False
         self._latest_frame = None
         self._prepared = None                 # None = preparing the device, True = ready, str = what failed
+        self._input = None                    # the taps of the prepared copy, until the session takes them
+        self._display = None                  # its display facts (Native)
         self._device = None                   # (adb, address, identity) of the emulator copy that was prepared
         self._match_dialog = None             # 6.9.89: "which match", open while the loop waits for the answer
         self._play_cards = ()                 # the deck Start was pressed for
@@ -207,6 +212,7 @@ class RoyaleModelManager(GlassCard):
             control.setMinimumHeight(42)
             play_row.addWidget(control, 1 if control in (self.auto_button, self.play_stop) else 0)
         self.add(play_row)
+        self.add(self.start_reason)
         self.add(self.auto_status)
         cards = QGridLayout()
         cards.setVerticalSpacing(6)
@@ -222,20 +228,22 @@ class RoyaleModelManager(GlassCard):
         self.add(cards)
         toggle_row = QHBoxLayout()
         toggle_row.addWidget(self.library_button)
+        toggle_row.addWidget(self.emulator_button)
         toggle_row.addWidget(self.advanced_toggle)
         toggle_row.addStretch(1)
         self.add(toggle_row)
         self.add(self.advanced_box)
         self.advanced_toggle.toggled.connect(self.advanced_box.setVisible)
         self.library_button.clicked.connect(lambda _checked=False: self.open_library())
-        self.play_stop.clicked.connect(self.stop_analysis)
+        self.emulator_button.clicked.connect(lambda _checked=False: self.pick_device())
+        self.play_stop.clicked.connect(lambda _checked=False: self.stop_pressed())
         self.add(self.deck_status)
         self.add(self.info)
         self.add(self.active_engine)
         self.add(self.status)
         self.add(self.decision)
         self.wrap_fit = WrapFit(self)
-        for text in (self.auto_status, self.deck_status, self.info, self.active_engine, self.status, self.decision,
+        for text in (self.start_reason, self.auto_status, self.deck_status, self.info, self.active_engine, self.status, self.decision,
                      *(caption for _, caption in self.deck_tiles)):
             text.installEventFilter(self.wrap_fit)
 
@@ -255,7 +263,7 @@ class RoyaleModelManager(GlassCard):
         self.stop.clicked.connect(self.stop_analysis)
         self.plays.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_plays")))
         self.plays.toggled.connect(self.toggle_plays)
-        self.auto_button.clicked.connect(lambda _checked=False: self.choose_device_then_play())   # clicked(bool) is not a picker
+        self.auto_button.clicked.connect(lambda _checked=False: self.start_pressed())   # clicked(bool) is not a picker
         app = self.store.APP if self.store is not None else {}
         if app.get("royale_autoplay_mode") in ("training", "ladder"):
             self.auto_mode.set_value(app["royale_autoplay_mode"])
@@ -478,14 +486,19 @@ class RoyaleModelManager(GlassCard):
         self.plays.setVisible(cr_bot)
         self.plays.setEnabled(cr_bot and live)
         auto_running = self.autoplay is not None and self.autoplay.running
+        problem = self.start_problem()
         # 6.9.64: Native Brain plays too - its own Training Camp session on an emulator (no ladder mode)
         native_auto = model.key == "native" and self.configured_transport() in ("mumu", "ldplayer", "bluestacks")
         for control in (self.auto_button, self.auto_matches, self.auto_mode):
-            shown = cr_bot or (native_auto and control is not self.auto_mode)
-            control.setVisible(shown)
-            control.setEnabled(shown and live and runnable and not auto_running and not self._auto_pending)
-        self.play_stop.setVisible(cr_bot or native_auto)
-        self.play_stop.setEnabled(auto_running or self._auto_pending or not idle)
+            start = control is self.auto_button
+            shown = start or cr_bot or (native_auto and control is not self.auto_mode)
+            control.setVisible(shown)               # Start is always there; what stops it is said under it
+            control.setEnabled(shown and not problem and not auto_running and not self._auto_pending)
+        self.auto_button.setToolTip(problem or tr("rm_autoplay_tip"))
+        self.start_reason.setText(problem)
+        self.start_reason.setVisible(bool(problem))
+        self.play_stop.setEnabled(auto_running or self._auto_pending or not idle or model.key == "original")
+        self.emulator_button.setEnabled(idle and not auto_running and not self._auto_pending)
         self.stop.setEnabled(not idle and not self.stopping)
 
     def pick_recording(self):
@@ -557,7 +570,11 @@ class RoyaleModelManager(GlassCard):
             context = self.live_context() if live else None
             phone_feed = bool(context and model.key in SHARED_LIVE_MODELS)
             expected_identity = None
-            if phone_feed and context[1] == "mumu":
+            prepared = self._input if self._auto_pending else None
+            self._input = None
+            if phone_feed and prepared is not None:
+                expected_identity = self._device[2]         # found in the background: the window does not wait for it
+            elif phone_feed and context[1] == "mumu":
                 from gui_server.emu_setup import account_copy
 
                 profile, manager, copy = account_copy(self.store.APP, self.store.account, royale=True)
@@ -612,7 +629,9 @@ class RoyaleModelManager(GlassCard):
         self.player.dispatch, self.player.enabled = self._no_input, False
         if phone_feed and (self.plays.isChecked() or self._auto_pending):
             try:
-                if context[1] == "mumu":
+                if prepared is not None:
+                    dispatch = prepared
+                elif context[1] == "mumu":
                     dispatch = device_input("mumu", manager=expected_identity[1], index=expected_identity[2])
                 elif context[1] in ("ldplayer", "bluestacks"):
                     dispatch = device_input(context[1], app=self.store.APP, account=self.store.account)
@@ -647,6 +666,8 @@ class RoyaleModelManager(GlassCard):
             return
         self._phone_serial = serial
         if self.native_feed:
+            if self.autoplay is not None and self.autoplay.running:
+                self._latest_frame = sample[1], sample[2], None       # the loop's menus, also while Native thinks
             if (self.native_socket is None or self.native_socket.state() != QAbstractSocket.ConnectedState
                     or self.native_socket.bytesToWrite() or self.native_inflight is not None):
                 return
@@ -657,7 +678,12 @@ class RoyaleModelManager(GlassCard):
         h, w = rgb.shape[:2]
         if self.autoplay is not None and self.autoplay.running:
             from royale.android_phone import viewport_bounds
-            self._latest_frame = rgb, received, viewport_bounds(info, w, h) if info else None
+            viewport = viewport_bounds(info, w, h) if info else None
+            self._latest_frame = rgb, received, viewport
+            if self.native_feed:
+                self._phone_times[seq] = received, w, h, viewport
+                while len(self._phone_times) > 128:
+                    del self._phone_times[next(iter(self._phone_times))]
         age = time.monotonic() - received
         if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
             if not self.native_feed or self.native_pending is None:
@@ -843,6 +869,49 @@ class RoyaleModelManager(GlassCard):
         if self.store is not None and self.store.APP is not None and not self.store.filling:
             self.store.set("royale_autoplay_mode", self.auto_mode.value(), "app")
 
+    def _refused(self, why):
+        """Start did not start: why stays under the button, and is said once on the window too."""
+        self.auto_status.setText(why)
+        self.refresh_controls()
+        toast = getattr(self.window(), "toast", None)
+        if toast is not None:
+            toast.show_msg(why, "warn")
+
+    def start_problem(self):
+        """Why the selected model cannot be started, or ''."""
+        model = self.engine.value()
+        if model.status == "needs_files":
+            return tr("rm_missing")
+        if model.key not in ("original", "cr-bot", "native"):
+            return f"{tr('rm_sim_model')} · {tr('lib_live_unseen')}"
+        return ""
+
+    def start_pressed(self):
+        """The Start of this page, for whichever model is selected."""
+        window = self.window()
+        key = self.engine.value().key
+        if (key == "original" or key == "native" and self.configured_transport() in ("usb", "wifi")) \
+                and hasattr(window, "run_action"):
+            window.run_action("start")              # the Original bot, or Native on a phone: the app's own Start
+            return
+        self.choose_device_then_play()
+
+    def stop_pressed(self):
+        window = self.window()
+        if self.engine.value().key == "original" and not self.analyzing and hasattr(window, "run_action"):
+            window.run_action("stop")
+            return
+        self.stop_analysis()
+
+    def known_device(self):
+        """The emulator copy picked before, or one picked now. -> True when there is one."""
+        from .emulator_picker import remembered
+        row = remembered(self.store.APP, self.store.account) if self.store is not None else None
+        if row is None:
+            return self.pick_device()
+        self._chosen = row
+        return True
+
     def pick_device(self, picker=None):
         """Open "choose the emulator" (every emulator copy on this PC). -> True when a copy was picked and saved."""
         if not hasattr(picker, "exec"):         # None, or the bool a Qt clicked signal would pass
@@ -866,7 +935,7 @@ class RoyaleModelManager(GlassCard):
         if self.configured_transport() in ("usb", "wifi"):
             self.start_autoplay()
             return True
-        if not self.pick_device(picker):
+        if not (self.pick_device(picker) if picker is not None else self.known_device()):
             return False
         self.start_autoplay()
         return True
@@ -904,7 +973,7 @@ class RoyaleModelManager(GlassCard):
         from gui_server.emu_setup import account_copy, adb_state, launch
         from royale.crbot_play import AdbTaps, emulator_device
         emulator = self.configured_transport()
-        self._device = None
+        self._device = self._input = self._display = None
         try:
             profile, manager, copy = account_copy(app, account, royale=True)
             chosen = self._chosen
@@ -935,9 +1004,13 @@ class RoyaleModelManager(GlassCard):
                 time.sleep(2)
             device.start_game()
             identity = (profile.get("emulator"), str(manager), str(copy["index"]))
-            self._device = adb, address, identity
+            device.display_size()
+            from royale.android_phone import emulator_info
+            self._device, self._input = (adb, address, identity), device
+            self._display = emulator_info(adb, address, identity)
+            import royale.autoplay, royale.deck_check, royale.eyes  # noqa: E401, F401 - loaded here, not in the window
             self._prepare_deck(account)
-        except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as error:
+        except Exception as error:        # whatever it is, the window is told: it would wait for ever
             self._prepared = f"{emulator}: {error}"[:200]
 
     def _prepare_deck(self, account):
@@ -953,7 +1026,8 @@ class RoyaleModelManager(GlassCard):
         from .match_dialog import MatchDialog
         self._match_dialog = dialog = MatchDialog(self.engine.value().name, self.deck.currentText(),
                                                   self.auto_matches.value(), parent=self.window(),
-                                                  verified=bool(self.autoplay.verified))
+                                                  verified=bool(self.autoplay.verified),
+                                                  battle=self.engine.value().key != "native")
         dialog.finished.connect(self._match_answered)
         dialog.open()
         dialog.raise_()                       # the emulator may be in front
@@ -968,21 +1042,25 @@ class RoyaleModelManager(GlassCard):
         """Native Brain on an emulator: its own guarded Training Camp session (royale.native_training), bound to the
         copy that was just prepared - the same session the USB phone uses."""
         import subprocess
-        from royale.android_phone import emulator_info
         self._auto_pending = False
         self._auto_timer.stop()
         try:
-            adb, address, identity = self._device
-            info = emulator_info(adb, address, identity)
+            if self._device is None or self._display is None:
+                raise RuntimeError(tr("rm_autoplay_no_device"))
+            info = self._display
             from royale.screen_geometry import profile_for
             profile = profile_for(*info["size"])
-            if profile is None or profile.name != "20:9":
-                # its card reader knows the 20:9 phone layout only: on 9:16 it read no hand at all (193 LDPlayer
-                # frames, 2026-12-06), so it would stand in the battle and play nothing
+            if profile is None:
                 raise RuntimeError(tr("rm_native_layout"))
         except (OSError, RuntimeError, ValueError, TypeError, subprocess.SubprocessError) as error:
-            self.auto_status.setText(f"Native: {error}"[:200])
-            self.refresh_controls()
+            self._refused(f"Native: {error}"[:200])
+            return
+        if profile.name == "9:16":
+            # 6.9.92: its frames are laid out as its phone (royale.native_layout) and the same loop and play gate as
+            # CR-Bot run it: the deck checked, the match asked, Training Camp only, dry run respected
+            self._launch_loop()
+            if self.autoplay is not None and self.autoplay.running:
+                self._auto_timer.start()                    # it asks which match, and shows how it goes
             return
         from .match_dialog import MatchDialog
         # its session plays Training Camp only, and checks the eight cards itself before every match
@@ -1008,8 +1086,7 @@ class RoyaleModelManager(GlassCard):
             self.run()
         self._auto_pending = False
         if not self.phone_feed or self.player.dispatch is self._no_input:
-            self.auto_status.setText(self.decision.text() or tr("rm_autoplay_no_device"))
-            self.refresh_controls()
+            self._refused(self.decision.text() or self.status.text() or tr("rm_autoplay_no_device"))
             return
         from royale.autoplay import MatchLoop, model_deck_link, read_words
         from royale.eyes import in_battle
@@ -1050,7 +1127,7 @@ class RoyaleModelManager(GlassCard):
 
         self.autoplay = MatchLoop(frames, read_words, device.tap, in_battle, self.player,
                                   matches=self.auto_matches.value(), dry=dry, report=report, mark=mark,
-                                  mode=self.auto_mode.value(),
+                                  mode="training" if self.engine.value().key == "native" else self.auto_mode.value(),
                                   deck_link=model_deck_link(cards), verify_deck=verify_deck,
                                   choose=lambda: self._match_choice,
                                   open_link=getattr(device, "open_link", None),
@@ -1067,9 +1144,8 @@ class RoyaleModelManager(GlassCard):
                 return
             if self._prepared is not True:
                 self._auto_pending = False
-                self.auto_status.setText(str(self._prepared))
                 self._auto_timer.stop()
-                self.refresh_controls()
+                self._refused(str(self._prepared))
                 return
             self._prepared = None
             if self.engine.value().key == "native":

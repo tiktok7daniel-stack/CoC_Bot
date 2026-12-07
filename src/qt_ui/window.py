@@ -352,7 +352,7 @@ class MainWindow(QMainWindow):
                 return
             elif self.ui_game() == "royale":
                 # 6.9.68: the Original bot too - choose the emulator copy first, never a random one
-                if self.screens["royale_ai"].model_manager.pick_device():
+                if self.screens["royale_ai"].model_manager.known_device():
                     self.account_action(acc, "start")
             else:
                 self.account_action(acc, "start")

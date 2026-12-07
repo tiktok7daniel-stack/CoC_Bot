@@ -84,20 +84,20 @@ def models():
               CLASH_AI / "models/neural/cr-bot-v0.5.pt", HOG, "Hog 2.6 (base cards)", "replay"),
     ]
     releases = (
-        ("general", "General", "General/checkpoint-step-00000460.pt"),
-        ("il", "Imitation Learning", "IL/checkpoint-step-00029396.pt"),
-        ("active-il", "Active IL", "active IL/checkpoint-step-00000030.pt"),
-        ("hog-specialist-1", "Hog Specialist 1", "2_6hog_expert/hog26-specialist1.pt"),
-        ("hog-specialist-2", "Hog Specialist 2", "2_6hog_expert/hog26-specialist2.pt"),
+        ("general", "General (step 460)", "General/checkpoint-step-00000460.pt"),
+        ("il", "Imitation Learning (step 29396)", "IL/checkpoint-step-00029396.pt"),
+        ("active-il", "Active IL (step 30)", "active IL/checkpoint-step-00000030.pt"),
+        ("hog-specialist-1", "Hog 2.6 Specialist 1", "2_6hog_expert/hog26-specialist1.pt"),
+        ("hog-specialist-2", "Hog 2.6 Specialist 2", "2_6hog_expert/hog26-specialist2.pt"),
     )
     for key, name, path in releases:
         checkpoint = firstlight_checkpoint(path)
         root = FIRSTLIGHT / "upstream/firstlight"
         mode = "reviewed" if checkpoint.is_relative_to(root) else "inventory"
         cards = HOG if key.startswith("hog-specialist-") else ()
-        output.append(Model(key, f"FirstLight {name}", "FirstLight V4 / ruleset 15.535",
+        output.append(Model(key, f"FirstLight V4 {name}", "FirstLight V4 / ruleset 15.535",
                             checkpoint, cards, "Hog 2.6 (base cards)", mode))
-    output.append(Model("everlight", "Everlight", "FirstLight yes-delay · 20 ticks", EVERLIGHT, mode="reviewed"))
+    output.append(Model("everlight", "Everlight v15 General (v80)", "FirstLight yes-delay · 20 ticks", EVERLIGHT, mode="reviewed"))
     model_dir = Path.home() / ".CoC_Bot/models"
     for family in ("policy", "board"):
         prefix = f"royale_{family}_"

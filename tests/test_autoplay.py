@@ -383,6 +383,8 @@ class ManagerAutoplayTest(unittest.TestCase):
             with patch("gui_server.emu_setup.account_copy",
                        return_value=({"emulator": "mumu"}, "MuMuManager.exe", {"index": "2"})), \
                     patch("gui_server.emu_setup.launch", side_effect=lambda app, acc, royale=None: calls.append("launch") or "ok"), \
+                    patch("royale.crbot_play.AdbTaps.display_size", lambda self: (720, 1280)), \
+                    patch("royale.android_phone.emulator_info", return_value={"size": (720, 1280)}), \
                     patch("mumu_runtime.MuMuRuntime", return_value=runtime), boot, \
                     patch.object(manager, "configured_transport", return_value="mumu"), \
                     patch("royale.crbot_play.AdbTaps.start_game", lambda self: calls.append(("game", self.serial))):
@@ -451,6 +453,8 @@ class ManagerAutoplayTest(unittest.TestCase):
                 manager = ui.RoyaleModelManager()
             with patch("gui_server.emu_setup.account_copy", return_value=(profile, "C:/LDPlayer9/ldconsole.exe", {"index": 1})), \
                     patch("gui_server.emu_setup.launch", side_effect=lambda app, acc, royale=None: calls.append("launch") or "ok"), \
+                    patch("royale.crbot_play.AdbTaps.display_size", lambda self: (720, 1280)), \
+                    patch("royale.android_phone.emulator_info", return_value={"size": (720, 1280)}), \
                     patch("gui_server.emu_setup.adb_exe", return_value="C:/LDPlayer9/adb.exe"), \
                     patch("gui_server.emu_setup.address", return_value="127.0.0.1:5557"), \
                     patch("gui_server.emu_setup.adb_state", side_effect=lambda adb, addr: next(states)), \

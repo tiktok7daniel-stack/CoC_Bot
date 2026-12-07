@@ -224,7 +224,7 @@ class RoyaleSimulationScreen(Screen):
     def load(self, fresh=True):
         """The decks, and every network the simulator can play with."""
         from royale import firstlight_sim, simulation, sim_train
-        decks = [(n, n) for n in simulation.decks()]
+        decks = [(n, simulation.DECK_NAMES.get(n, n)) for n in simulation.decks()]
         for combo in (self.deck, self.opponent_deck):
             self._fill(combo, decks)
         base = [("board|", "sim_model_board")]

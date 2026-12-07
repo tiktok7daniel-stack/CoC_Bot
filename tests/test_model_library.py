@@ -23,6 +23,15 @@ class EntriesTest(unittest.TestCase):
         self.assertEqual(len(rows["hog-specialist-1"].cards), 8)
         self.assertEqual(rows["general"].cards, ())
 
+    def test_no_weights_or_decks_twice(self):
+        from royale import simulation
+        self.assertEqual(len(set(firstlight_sim.RELEASED.values())), len(firstlight_sim.RELEASED))
+        paths = [e.weights for e in entries() if e.weights]
+        self.assertEqual(len(set(paths)), len(paths))
+        decks = list(simulation.decks().values())
+        for n, a in enumerate(decks):
+            self.assertTrue(all(len(set(a) & set(b)) < 7 for b in decks[:n]))
+
     def test_trained_checkpoints_belong_to_their_model(self):
         rows = {e.key: e for e in entries([{"model": "general", "name": "run/it-1", "path": "p"}])}
         self.assertEqual(len(rows["general"].trained), 1)
@@ -38,11 +47,13 @@ class DialogTest(unittest.TestCase):
     def test_buttons(self):
         with tracked_configs():
             from qt_ui.components.model_library import ModelLibrary
-        e = [Entry("board", "Original", "x", None, (), "", "lib_note_original", ""),
-             Entry("general", "General", "x", None, ("hog-rider",) * 8, "lib_live_unseen", "", "",
-                   ({"name": "run/it-1", "path": "C:/p.pt"},)),
-             Entry("zero", "Zero", "", None, (), "lib_forms", "", "lib_forms")]
+        e = [Entry("board", "Original", "x", None, (), live_note="lib_note_original",
+                   best=(("hog", ("hog-rider",) * 8, 34, .6),)),
+             Entry("general", "General", "x", None, ("hog-rider",) * 8, live="lib_live_unseen",
+                   trained=({"name": "run/it-1", "path": "C:/p.pt"},)),
+             Entry("zero", "Zero", "", None, (), live="lib_forms", sim="lib_forms")]
         d = ModelLibrary(e)
+        self.assertEqual(d.pictures, 16)                        # real card pictures, not names
         self.assertEqual(set(d.buttons), {("board", "play"), ("board", "sim"), ("general", "sim"),
                                           ("general", "resume")})
         got = []

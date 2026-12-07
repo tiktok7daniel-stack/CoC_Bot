@@ -180,7 +180,8 @@ class MuMuLiveVideo(LiveVideo):
 
     def start(self, app, account):
         emulator = app.get("royale_emulator") or "mumu"
-        links = (app.get("royale_emulator_links") or {}).get(emulator) or {}
+        from settings import emulator_links_for
+        links = emulator_links_for({**app, "royale_emulator": emulator}, True)
         transport = app.get("royale_live_source")
         phone = transport in {"usb", "wifi"}
         key = (account, transport, app.get(f"royale_{transport}_serial"),

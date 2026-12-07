@@ -118,6 +118,9 @@ def bs_instances():
 def bs_dir():
     return Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "BlueStacks_nxt"
 
+def bs_running():
+    return "HD-Player.exe" in _run(["tasklist", "/FI", "IMAGENAME eq HD-Player.exe", "/NH"], timeout=8)
+
 # ---------------------------------------------------------------- ADB
 
 def adb_exe(app, console=None):
@@ -326,9 +329,19 @@ def detect_all(app, account=None):
     """6.9.67: every emulator copy on this PC, for the "choose the emulator" window before a model plays.
     For each copy that answers on ADB: its screen size and whether Clash Royale is installed / open.
     -> [{emulator, name, index, title, running, address, adb, size, royale, game_open, linked}] (running first)."""
+    from concurrent.futures import ThreadPoolExecutor
     from settings import emulator_links_for
 
-    rows = []
+    rows, probes = [], []
+
+    def probe(row, adb):
+        row["adb"] = adb_state(adb, row["address"])
+        if row["adb"] == "device":
+            row["running"] = True
+            row["size"] = wm_size(adb, row["address"])
+            row["royale"] = ROYALE_GAME in shell(adb, row["address"], f"pm list packages {ROYALE_GAME}")
+            row["game_open"] = game_open(adb, row["address"], ROYALE_GAME)
+
     for emulator in EMULATORS:
         profile = {**app, "emulator": emulator}
         links = emulator_links_for({**app, "royale_emulator": emulator}, True)
@@ -341,14 +354,14 @@ def detect_all(app, account=None):
                    "title": str(copy.get("title") or copy["index"]), "running": bool(copy.get("running")),
                    "address": address(profile, copy), "adb": None, "size": None, "royale": False,
                    "game_open": False, "linked": account is not None and str(links.get(account, "")) == str(copy["index"])}
-            if row["address"] and adb and (row["running"] or emulator == "bluestacks"):
-                row["adb"] = adb_state(adb, row["address"])
-                if row["adb"] == "device":
-                    row["running"] = True
-                    row["size"] = wm_size(adb, row["address"])
-                    row["royale"] = ROYALE_GAME in shell(adb, row["address"], f"pm list packages {ROYALE_GAME}")
-                    row["game_open"] = game_open(adb, row["address"], ROYALE_GAME)
+            # A closed BlueStacks is not asked: its wait is most of the search, and its own adb knocks LDPlayer's
+            # connection off.
+            if row["address"] and adb and (row["running"] or emulator == "bluestacks" and bs_running()):
+                probes.append((row, adb))
             rows.append(row)
+    if probes:
+        with ThreadPoolExecutor(len(probes)) as pool:
+            list(pool.map(lambda p: probe(*p), probes))
     rows.sort(key=lambda r: (not r["linked"], not r["game_open"], not r["royale"], not r["running"]))
     return rows
 

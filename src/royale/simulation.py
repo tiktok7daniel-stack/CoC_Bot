@@ -734,7 +734,42 @@ def decks():
             if row.get("enabled", True):
                 out[row["name"]] = row["cards"]
     out = {n: [by.get(_card_key(c)) for c in cards] for n, cards in out.items()}
-    return {n: c for n, c in out.items() if None not in c and len(set(c)) == 8}
+    kept = {}
+    for n, c in out.items():                              # one card apart is the same deck: the first of them stays
+        if None not in c and len(set(c)) == 8 and all(len(set(c) & set(k)) < 7 for k in kept.values()):
+            kept[n] = c
+    return kept
+
+
+DECK_NAMES = {"hog": "Hog 2.6 Cycle", "native": "Giant Witch (Clash-AI)", "x-bow 3.0": "X-Bow 3.0 Cycle",
+              "furnace graveyard": "Furnace Graveyard", "minion giant 2.8": "Minion Giant 2.8",
+              "dart_bait_cycle": "Dart Goblin Bait", "three_musketeers_bridge": "Three Musketeers Bridge",
+              "rg_fisherman_cycle": "Royal Giant Fisherman", "miner_poison_control": "Miner Poison Control",
+              "royal_hogs_furnace": "Royal Hogs Furnace", "giant_double_dragon": "Giant Double Dragon",
+              "pekka_bridge_spam": "P.E.K.K.A Bridge Spam", "wall_breakers_cycle": "Wall Breakers Cycle",
+              "golem_beatdown": "Golem Beatdown", "graveyard_control": "Graveyard Control", "lavaloon": "LavaLoon",
+              "classic_log_bait_inferno": "Log Bait Inferno", "mega_knight_ram": "Mega Knight Ram",
+              "mortar_cycle": "Mortar Cycle"}
+
+
+def best_decks(model, count=4):
+    """[(deck's key, its cards, battles, score)] the decks this model did best with in CRForge, no two alike.
+
+    Measured with each deck against every other, the same model on both sides (assets/royale/deck_eval.json). It says
+    which decks this model plays well in the simulator, not which are strongest in the game.
+    """
+    path = Path(__file__).resolve().parents[2] / "assets/royale/deck_eval.json"
+    if not path.is_file():
+        return []
+    known, rows = decks(), []
+    for name, (w, l, d) in json.loads(path.read_text(encoding="utf-8")).get(model, {}).items():
+        if name in known and w + l + d:
+            rows.append((name, known[name], w + l + d, (w + d / 2) / (w + l + d)))
+    out = []
+    for row in sorted(rows, key=lambda r: -r[3]):
+        if len(out) < count and all(len(set(row[1]) & set(o[1])) < 5 for o in out):
+            out.append(row)
+    return out
 
 
 def deck_pairs(names):

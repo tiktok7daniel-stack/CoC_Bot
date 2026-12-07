@@ -179,12 +179,17 @@ def accept_native_feed(listener, stop):
 
 def read_native_frames(source, analyzer, stop, duration, send):
     from phone_feed import pipe_frames
+    from royale.native_layout import applies, restore, to_phone
 
     frames = pipe_frames(source, stop, duration)
     count = 0
     try:
         for img, number, elapsed, received in frames:
-            row = analyzer.process(img, number, elapsed, received)
+            height, width = img.shape[:2]
+            emulator = applies(width, height)
+            row = analyzer.process(to_phone(img) if emulator else img, number, elapsed, received)
+            if emulator:
+                restore(row, width, height)
             if row["detector_ms"] is not None and row["outcome"] not in ("stale_frame", "proposal_rejected"):
                 row["inference_ms"] = row["processing_ms"]
             send(row)

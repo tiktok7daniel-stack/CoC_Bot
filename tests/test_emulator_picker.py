@@ -79,8 +79,18 @@ class PickerTest(unittest.TestCase):
         self.assertFalse(usable(rows[1]))                   # running, ADB ok, but no Clash Royale: cannot be picked
         self.assertIn("720x1280", describe(rows[0]))
         from tracked_configs import tracked_configs
-        with tracked_configs():
+        import tempfile
+        from qt_ui.components import emulator_picker as ep
+        with tempfile.TemporaryDirectory() as folder, patch.object(ep, "MEMORY", Path(folder) / "m.json"), \
+                tracked_configs():
             picker.confirm()
+            self.assertEqual(ep.remembered(store.APP, "main")["index"], "0")      # the next Start goes straight to it
+            self.assertIsNone(ep.remembered(store.APP, "other"))
+            self.assertIsNone(ep.remembered({**store.APP, "royale_emulator": "ldplayer"}, "main"))
+            ep.remember(rows=rows)
+            again = EmulatorPicker(store, detect=Mock(side_effect=AssertionError("searched")))
+            again.scan()                                    # shown from memory, no search
+            self.assertEqual(again.choice["index"], "0")
         self.assertEqual(store.APP["royale_emulator"], "mumu")
         self.assertEqual(store.APP["royale_live_source"], "emulator")
         self.assertEqual(store.APP["royale_emulator_links"], {"mumu": {"main": "0"}})
@@ -95,6 +105,7 @@ class PickerTest(unittest.TestCase):
         manager = SimpleNamespace(configured_transport=lambda: "ldplayer", start_autoplay=Mock(), store=None,
                                   sync_configured_source=Mock(), refresh_controls=Mock(), _chosen=None)
         manager.pick_device = lambda picker=None: RoyaleModelManager.pick_device(manager, picker)
+        manager.known_device = lambda: RoyaleModelManager.known_device(manager)
         with patch("qt_ui.components.emulator_picker.EmulatorPicker") as cls:
             cls.Accepted = 1
             cls.return_value.exec.return_value = 0

@@ -3,8 +3,13 @@
 (LDPlayer, MuMu, BlueStacks; gui_server.emu_setup.detect_all), with whether it runs, answers on ADB, its screen
 size and whether Clash Royale is installed / open. The user picks the copy the model plays on; it is saved as the
 account's emulator + link, so Live, the AI and the taps all use exactly that copy.
+
+6.9.94: what was found and picked is remembered (MEMORY). The next Start goes straight to that copy; the window shows the
+remembered list at once, and searches only when asked to.
 """
+import json
 import threading
+from pathlib import Path
 
 from PySide6.QtCore import Qt, Signal
 from PySide6.QtWidgets import QButtonGroup, QDialog, QHBoxLayout, QLabel, QRadioButton, QScrollArea, QVBoxLayout, QWidget
@@ -13,6 +18,42 @@ from .. import icons
 from ..i18n import tr
 from ..theme import TOKENS
 from ..widgets.controls import Box, IconButton, label
+
+
+MEMORY = Path.home() / ".CoC_Bot/royale_emulators.json"
+
+
+def memory():
+    """{"rows": the copies found last, "chosen": {account: the copy picked}}"""
+    try:
+        seen = json.loads(MEMORY.read_text(encoding="utf-8"))
+        return {"rows": list(seen["rows"]), "chosen": dict(seen["chosen"])}
+    except (OSError, ValueError, KeyError, TypeError):
+        return {"rows": [], "chosen": {}}
+
+
+def remember(rows=None, account=None, choice=None):
+    seen = memory()
+    if rows is not None:
+        seen["rows"] = rows
+    if account and choice:
+        seen["chosen"][account] = {k: choice[k] for k in ("emulator", "index", "name", "title")}
+    try:
+        MEMORY.parent.mkdir(parents=True, exist_ok=True)
+        temporary = MEMORY.with_suffix(".tmp")
+        temporary.write_text(json.dumps(seen), encoding="utf-8")
+        temporary.replace(MEMORY)
+    except OSError:
+        pass                                  # not remembered: it is searched for again
+
+
+def remembered(app, account):
+    """The copy this account was last given here, while it is still the one its settings name. Else None."""
+    from settings import emulator_links_for
+    row = memory()["chosen"].get(account) if account else None
+    if not row or app.get("royale_emulator") != row["emulator"]:
+        return None
+    return row if str(emulator_links_for(app, True).get(account, "")) == str(row["index"]) else None
 
 
 def describe(row):
@@ -70,7 +111,7 @@ class EmulatorPicker(QDialog):
         self.group.idToggled.connect(self._picked)
         foot = QHBoxLayout()
         self.refresh_button = IconButton("refresh", "ep_refresh", size=14)
-        self.refresh_button.clicked.connect(self.scan)
+        self.refresh_button.clicked.connect(lambda _c=False: self.search())
         foot.addWidget(self.refresh_button)
         foot.addStretch(1)
         cancel = IconButton("x", "ep_cancel", size=14)
@@ -84,6 +125,20 @@ class EmulatorPicker(QDialog):
         self.scanned.connect(self.show_rows)
 
     def scan(self):
+        """The copies found last time, at once; a search when there are none."""
+        from settings import emulator_links_for
+        account, rows = getattr(self.store, "account", None), memory()["rows"]
+        if not rows:
+            self.search()
+            return
+        for row in rows:
+            links = emulator_links_for({**self.store.APP, "royale_emulator": row["emulator"]}, True)
+            row["linked"] = bool(account) and row["emulator"] == self.store.APP.get("royale_emulator") and \
+                str(links.get(account, "")) == str(row["index"])
+        self.show_rows(rows)
+        self.state.setText(tr("ep_remembered").format(n=len(rows)))
+
+    def search(self):
         from gui_server import emu_setup
         detect = self.detect or emu_setup.detect_all
         app, account = dict(self.store.APP), getattr(self.store, "account", None)
@@ -94,6 +149,8 @@ class EmulatorPicker(QDialog):
         def work():
             try:
                 rows = detect(app, account)
+                if rows:
+                    remember(rows=rows)
             except (OSError, RuntimeError, ValueError) as error:
                 rows = str(error)
             self.scanned.emit(rows)
@@ -156,6 +213,7 @@ class EmulatorPicker(QDialog):
         account = getattr(self.store, "account", None)
         if account:
             settings.set_emulator_link(app, account, row["index"], royale=True)
+            remember(account=account, choice=row)
         if hasattr(self.store, "changed"):
             self.store.changed()
         if hasattr(self.store, "save"):

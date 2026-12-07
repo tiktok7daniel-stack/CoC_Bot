@@ -13,6 +13,9 @@ class Entry:
     version: str
     weights: Path | None
     cards: tuple = ()                   # () = any deck it knows
+    best: tuple = ()                    # (name, cards, battles, score): what it did best with in CRForge
+    measured: str = ""                  # whose battles chose them ("" = its own)
+    speciality: str = "lib_spec_any"
     live: str = ""                      # why it cannot play the game from this app ("" = it can)
     live_note: str = ""                 # what its playing is proven on
     sim: str = ""                       # why it cannot play in CRForge
@@ -21,6 +24,15 @@ class Entry:
     @property
     def has_weights(self):
         return self.weights is not None and self.weights.is_file()
+
+
+def measured(key):
+    """(whose battles chose the decks, the decks): its own, or General's for a model that was not measured itself."""
+    from royale.simulation import best_decks
+    own = tuple(best_decks(key))
+    if key == "board":
+        return "board.onnx", own            # the network alone was measured, without the rules around it
+    return ("", own) if own else ("FirstLight V4 General", tuple(best_decks("general")))
 
 
 def entries(checkpoints=()):
@@ -32,15 +44,19 @@ def entries(checkpoints=()):
     for key, sim, note in (("original", "", "lib_note_original"), ("cr-bot", "lib_sim_none", "lib_note_crbot"),
                            ("native", "lib_sim_none", "lib_note_native")):
         m = known[key]
+        by, best = measured("board") if key == "original" else ("", ())
         out.append(Entry("board" if key == "original" else key, m.name, m.architecture, m.checkpoint, m.cards,
-                         "" if m.status == "ready" else "lib_missing", note, sim,
-                         trained("board") if key == "original" else ()))
+                         live="" if m.status == "ready" else "lib_missing", live_note=note, sim=sim,
+                         best=best, measured=by, trained=trained("board") if key == "original" else (),
+                         speciality={"original": "lib_spec_rules", "native": "lib_spec_native"}.get(key, "lib_spec_hog")))
     for row in firstlight_sim.available():
         fish = row["key"] in firstlight_sim.ROYALEFISH_MODELS
+        by, best = ("", ()) if row["hog_only"] else measured(row["key"])
         version = "FirstLight V4 / 16.635" if fish else known[row["key"]].architecture
         out.append(Entry(row["key"], row["name"], version, row["checkpoint"], M.HOG if row["hog_only"] else (),
-                         "lib_live_fish" if fish else "lib_live_unseen", "", "lib_missing" if row["why"] else "",
-                         trained(row["key"])))
+                         live="lib_live_fish" if fish else "lib_live_unseen", sim="lib_missing" if row["why"] else "",
+                         trained=trained(row["key"]), best=best, measured=by,
+                         speciality="lib_spec_hog" if row["hog_only"] else "lib_spec_any"))
     survey = firstlight_sim.ROYALEFISH.parent
     for key, name, path, deck in (
             ("zero", "FirstLight-Zero v1450", next(iter(sorted((survey / "FirstLight-Zero").rglob("*1450*.pt"))), None),
@@ -49,5 +65,6 @@ def entries(checkpoints=()):
              firstlight_sim.ROYALEFISH / "models/C-furnace-graveyard-v862.pt", "furnace graveyard"),
             ("fish-minion-giant", "RoyaleFish Minion Giant 2.8 v342",
              firstlight_sim.ROYALEFISH / "models/H-minion-giant-28-v342.pt", "minion giant 2.8")):
-        out.append(Entry(key, name, "", path, SPECIALIST_DECKS[deck], "lib_forms", "", "lib_forms"))
+        out.append(Entry(key, name, "", path, SPECIALIST_DECKS[deck], live="lib_forms", sim="lib_forms",
+                         speciality="lib_spec_deck"))
     return out
