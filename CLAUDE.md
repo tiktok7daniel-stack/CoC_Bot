@@ -8,6 +8,13 @@
 - **Recovery**: `game.py:_recover()` — ADB/emulator reconnection with exponential backoff
 - **Pre-flight**: `preflight.py:run_preflight()` — assets, ADB, RAM/disk sanity
 - **Tests**: `tests/test_phase1_stability.py`, `tests/test_phase2_stability.py`
+- **CR-Bot live path (6.11.0+)**: `model_worker` proposal -> `royale_model_manager._answer` -> `crbot_play.CrBotPlayer`
+  (gates, staged select/deploy, let go) -> `touch` taps. `abi/move_contract.MoveContract` watches every move state.
+- **Board coordinates**: `perception/board_space.py` (CR-Bot on 9:16 frames) built on `screen_geometry.Geometry`
+  (one tile per point; `tests/test_unified_integration.py`).
+- **Battle intelligence (6.12.0, CRForge only, SHADOW by default)**: `royale/abi/*` (state, opponent, cards,
+  candidates, counterfactual look-ahead, evaluate, arbiter, knowledge); spatial layer `royale/spatial/*` (shadow).
+  Evidence, what is active and how to wire it live: `docs/integration-6.12.0.md`; changes: `docs/changelog.md`.
 
 ## Run Commands
 ```bash
