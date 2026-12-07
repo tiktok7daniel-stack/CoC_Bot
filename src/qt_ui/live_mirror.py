@@ -63,7 +63,8 @@ class EmulatorWindow:
         if sys.platform != "win32" or not account or app.get("royale_emulator") != "ldplayer" \
                 or app.get("royale_live_source") in {"usb", "wifi"}:
             return 0, 0
-        key = account, str(app.get("ldplayer_path")), (app.get("emulator_links") or {}).get(account)
+        from settings import emulator_links_for
+        key = account, str(app.get("ldplayer_path")), emulator_links_for(app, True).get(account)
         if key != self.key:
             self.key, self.found, self._at = key, (0, 0), -1e9
         u = ctypes.windll.user32

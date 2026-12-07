@@ -73,6 +73,7 @@ class LiveTracker:
         self.local_fps = 0.0
         self.local_ms = 0.0
         self._local_t = 0.0
+        self._looks = deque(maxlen=120)    # (when done, the detector's ms, the picture's age when its boxes were ready)
         self._want = False
         self._worker = None
 
@@ -113,7 +114,7 @@ class LiveTracker:
                 self.local_state = "bot_empty"
                 time.sleep(0.08)
                 continue
-            interval = max(0.18 if bot_active else 1 / 15, self.local_ms / 1000 * (2.5 if bot_active else 1.8))
+            interval = max(0.18 if bot_active else 1 / 30, self.local_ms / 1000 * (2.5 if bot_active else 1.8))
             if now - last_infer < interval:
                 time.sleep(min(0.015, interval - (now - last_infer)))
                 continue
@@ -172,6 +173,8 @@ class LiveTracker:
                             del self._frame_boxes[next(iter(self._frame_boxes))]
                 self.local_state = "ready"
                 self._local_t = time.time()
+                self._looks.append((time.monotonic(), (time.perf_counter() - t0) * 1000,
+                                    (time.monotonic() - _decoded_t) * 1000))
                 cost_ms = (time.perf_counter() - t0) * 1000
                 self.local_ms = cost_ms if not self.local_ms else 0.8 * self.local_ms + 0.2 * cost_ms
                 self.local_fps = self.local_tracker.rate
@@ -180,6 +183,16 @@ class LiveTracker:
                 self.local_boxes = []
                 self.local_error = f"{type(e).__name__}: {e}"[:160]
                 time.sleep(0.5)
+
+    def speed(self):
+        """(looks a second, the detector's usual ms, a picture's usual age when its boxes are ready), or None."""
+        now = time.monotonic()
+        looks = [look for look in tuple(self._looks) if now - look[0] < 3]
+        if len(looks) < 2 or looks[-1][0] <= looks[0][0]:
+            return None
+        middle = len(looks) // 2
+        return ((len(looks) - 1) / (looks[-1][0] - looks[0][0]), sorted(x[1] for x in looks)[middle],
+                sorted(x[2] for x in looks)[middle])
 
     def active(self):
         return time.time() - self._last < 1.0

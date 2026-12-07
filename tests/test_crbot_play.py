@@ -161,7 +161,7 @@ class ManagerWiringTest(unittest.TestCase):
             from royale.model_manager import HOG, Model
             neural = Model("cr-bot", "CR-Bot v0.5 PPO + GRU", "RecurrentHybridPolicy",
                            cards=HOG, deck_name="Hog 2.6 (base cards)", mode="replay")
-            with patch.object(ui, "models", return_value=[neural]), patch.object(
+            with patch.object(ui, "roster", return_value=[neural]), patch.object(
                     ui, "page", return_value={"total": 0, "items": []}):
                 manager = ui.RoyaleModelManager()
             taps = []

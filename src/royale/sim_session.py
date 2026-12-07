@@ -254,11 +254,16 @@ class Session:
         else:
             known = bridge.decks()
             policy_name, start, mode, title = args.policy, args.policy_checkpoint, args.mode, args.title
-            names = args.opponents or [args.opponent_deck]
-            missing = [n for n in names if n not in known]
-            if missing:
-                raise ValueError(f"Unknown deck: {missing[0]}")
-            deck, opponents, rivals = decks[0], {n: known[n] for n in names}, list(args.rivals or ())
+            rivals = list(args.rivals or ())
+            if args.setup:
+                setup = json.loads(args.setup.read_text(encoding="utf-8"))
+                deck, opponents = setup["deck"], setup["opponents"]
+            else:
+                names = args.opponents or [args.opponent_deck]
+                missing = [n for n in names if n not in known]
+                if missing:
+                    raise ValueError(f"Unknown deck: {missing[0]}")
+                deck, opponents = decks[0], {n: known[n] for n in names}
             if args.opponent and (args.opponent, args.opponent_checkpoint) != (args.policy, args.policy_checkpoint):
                 rivals.append(f"{args.opponent}|{args.opponent_checkpoint or ''}")
         rivals = [self.player(r) for r in (rivals if mode != "self" else ())]
@@ -275,11 +280,20 @@ class Session:
                    "model": policy_name, "against": ", ".join(r.name for r in rivals) or None, "mode": mode,
                    "title": trainer.title, "deck": deck, "opponents": opponents, "iteration": trainer.iteration,
                    "totals": trainer.totals, "parallel": args.battles, "parent": str(trainer.parent)})
-        names = ["training", "training"]
+        names, mirror, file = ["training", "training"], None, None
+        if args.mirror:
+            from royale import crforge_view
+            mirror = crforge_view.Mirror(self.send, keep=lambda *battle: save_replay(*battle, self.replays))
+            self.open.append(mirror)
         last = trainer.iteration + args.iterations
-        while trainer.iteration < last and not self.control.stopped():
-            self._shown, watch = None, {"stop": self.control.stopped}
-            if not args.headless:
+        ends = time.monotonic() + 60 * args.minutes if args.minutes else None
+
+        def over():
+            return trainer.iteration >= last or (ends is not None and time.monotonic() >= ends)
+        while not over() and not self.control.stopped():
+            self.fit(trainer)
+            self._shown, watch = None, {"stop": self.control.stopped, "mirror": mirror}
+            if not args.headless and mirror is None:
                 self.send({"event": "battle", "engine": args.engine, "policies": names, "decks": None, "seed": None})
                 watch.update(on_frame=self.frame, on_play=self.decision([]))
             self.send({"event": "status", "text": "playing"})
@@ -287,14 +301,26 @@ class Session:
             if stats is None:
                 break
             evaluation = None
-            if trainer.iteration % args.evaluate_every == 0 or trainer.iteration == last:
+            if trainer.iteration % args.evaluate_every == 0 or over():
                 self.send({"event": "status", "text": "evaluating"})
                 evaluation = sim_train.score(trainer.policy, trainer.start,
                                              [(deck, d) for d in opponents.values()] if trainer.plays_both() else
                                              [(deck, deck)], range(args.evaluate_seeds),
-                                             args.engine, self.control.stopped)
+                                             args.engine, self.control.stopped, trainer.battles)
+                trainer.rest()
+            self.send({"event": "status", "text": "saving"})
             folder = trainer.checkpoint(stats, evaluation)
-            self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder)})
+            file = sim_train.publish(folder, args.models)
+            self.send({"event": "iteration", **stats, "evaluation": evaluation, "checkpoint": str(folder),
+                       "file": str(file), "parallel": trainer.battles})
+
+    def fit(self, trainer):
+        """Fewer battles at once while the PC is short of memory."""
+        from royale import resources
+        free = resources.free_gb()
+        if free is not None and free < resources.LOW_GB and trainer.battles > 2:
+            trainer.battles = max(2, trainer.battles // 2)
+            self.send({"event": "memory", "free": round(free, 1), "parallel": trainer.battles})
 
     def compare(self, args, decks):
         """A trained model and the one it started from, each against rivals its training did not use: same battles."""
@@ -370,6 +396,10 @@ def parse(argv=None):
         p.add_argument("--opponents", nargs="*", help="the rivals' decks")
         p.add_argument("--rivals", nargs="*", help='models as "name" or "name|checkpoint"')
     t.add_argument("--battles", type=int)
+    t.add_argument("--minutes", type=float, help="no new round after this long")
+    t.add_argument("--mirror", action="store_true", help="one battle of each round can be followed in CRForge's window")
+    t.add_argument("--setup", type=Path, help='the decks: {"deck": [...], "opponents": {name: [...]}}')
+    t.add_argument("--models", help="where the finished model's file goes")
     t.add_argument("--iterations", type=int, default=100000)
     t.add_argument("--evaluate-every", type=int, default=10)
     t.add_argument("--evaluate-seeds", type=int, default=10)

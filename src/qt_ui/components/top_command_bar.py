@@ -111,9 +111,8 @@ class TopCommandBar(QFrame):
         self.btn_stop = IconButton("stop", "stop", kind="stop", icon_color="#FCA5A5", size=15)
         self.btn_pause = IconButton("pause", "pause_title", icon_color=TOKENS["warn"], size=15)
         self.btn_wake = IconButton("bolt", "run_now", icon_color=TOKENS["gold"], size=16)
-        self.btn_setup = IconButton("plug", "su_title", icon_color="#E9D3A6", size=16)
         for b, a in ((self.btn_start, "start"), (self.btn_stop, "stop"), (self.btn_pause, "pause"),
-                     (self.btn_wake, "wake"), (self.btn_setup, "setup")):
+                     (self.btn_wake, "wake")):
             b.setMinimumHeight(40)
             b.setMinimumWidth(130)
             b.clicked.connect(lambda _=False, a=a: self.action.emit(a))
@@ -143,7 +142,7 @@ class TopCommandBar(QFrame):
         # compact mode: on a narrow window the action buttons show only their icon (+ tooltip)
         self._compact = None
         self._text_keys = {self.btn_start: "start_bot", self.btn_stop: "stop", self.btn_pause: "pause_title",
-                           self.btn_wake: "run_now", self.btn_setup: "su_title", self.btn_save: "save_settings"}
+                           self.btn_wake: "run_now", self.btn_save: "save_settings"}
         on_lang(lambda: self._apply_compact(force=True))
         self._started_at = None
         self._clock = QTimer(self)

@@ -9,7 +9,9 @@
 
 package org.crforge.desktop.model;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import org.crforge.core.battle.data.GameTables;
@@ -135,8 +137,27 @@ public final class ModelOpponent {
               blue ? BattleDecks.BLUE : BattleDecks.RED,
               blue ? BattleDecks.blueSlots() : BattleDecks.redSlots());
     }
-    LiveBattle live = new LiveBattle(tables, vocabulary, config);
     int seed = settings.seed() + battleIndex;
+    String[] towers = {policy.towers(0), policy.towers(1)};
+    JsonNode given = policy.battle();
+    if (given != null) {
+      // A battle that is being trained on: its own decks, towers and seed.
+      DeckFile.Deck[] sides = new DeckFile.Deck[2];
+      for (int s = 0; s < 2; s++) {
+        List<String> cards = new ArrayList<>();
+        given.get("decks").get(s).forEach(card -> cards.add(card.asText()));
+        int[] slots = new int[cards.size()];
+        for (int k = 0; k < slots.length; k++) {
+          slots[k] = given.get("slots").get(s).get(k).asInt();
+        }
+        sides[s] = new DeckFile.Deck("training", cards, slots);
+        towers[s] = given.get("towers").get(s).asText();
+      }
+      seed = given.get("seed").asInt();
+      model = sides[side];
+      mine = sides[1 - side];
+    }
+    LiveBattle live = new LiveBattle(tables, vocabulary, config);
     if (side == 0) {
       live.reset(seed, model.cards(), mine.cards(), model.slots(), mine.slots());
     } else {
@@ -147,8 +168,8 @@ public final class ModelOpponent {
         seed,
         side == 0 ? model : mine,
         side == 0 ? mine : model,
-        new SideSetup(policy.towers(0), config.towerLevel(), config.towerLevel(), levels(config)),
-        new SideSetup(policy.towers(1), config.towerLevel(), config.towerLevel(), levels(config)));
+        new SideSetup(towers[0], config.towerLevel(), config.towerLevel(), levels(config)),
+        new SideSetup(towers[1], config.towerLevel(), config.towerLevel(), levels(config)));
     policy.tell('R', live);
     return new ModelOpponent(policy, settings, live, model, mine);
   }

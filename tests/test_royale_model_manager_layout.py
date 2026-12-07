@@ -14,6 +14,9 @@ from PySide6.QtWidgets import QApplication, QLabel, QWidget, QVBoxLayout
 from tracked_configs import tracked_configs
 
 
+DECK = ("pekka:evo", "battle_ram:evo", "bandit", "electro_wizard", "royal_ghost", "magic_archer", "zap", "poison")
+
+
 class ModelManagerLayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -26,7 +29,8 @@ class ModelManagerLayoutTests(unittest.TestCase):
             painter = Mock()
             painter.fontMetrics().horizontalAdvance.return_value = 120
             view = SimpleNamespace(live_t=monotonic(), fps=30, source_label="USB", capture_age=.05,
-                                   frame_boxes=[], mirror=None, mirror_note="")
+                                   frame_boxes=[], mirror=None, mirror_note="",
+                                   layers={"metrics": True})
             AiPicture._badge(view, painter, 0, 0, 200, 400, 576, 1273)
             text = painter.drawText.call_args.args[-1]
             self.assertIn("LIVE · 30 fps", text)
@@ -142,17 +146,33 @@ class ModelManagerLayoutTests(unittest.TestCase):
                     self.assertEqual(view.mumu_tracker.start.called, expected)
                     self.assertEqual(view.mumu_tracker.stop.called, not expected)
 
-    def test_only_working_models_are_listed(self):
+    def test_every_model_is_listed_with_its_own_deck_and_what_it_can_do(self):
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui
             from royale.model_manager import Model, HOG
             ready = Model("cr-bot", "CR-Bot", "x", cards=HOG, mode="replay")
-            hidden = Model("firstlight-general", "FirstLight", "x", mode="reviewed")
-            with patch.object(ui, "models", return_value=[ready, hidden]), \
-                    patch.object(ui, "page", return_value={"total": 0, "items": []}), \
-                    patch.object(ui, "playable", side_effect=lambda m: m is ready):
+            trained = Model("general@pekka", "Pekka v1", "x", Path(__file__), DECK, mode="crforge", reason="lib_live_unseen",
+                            plays="general", trained=str(Path(__file__)))
+            broken = Model("zero", "Zero", "x", Path(__file__), mode="inventory", reason="lib_forms")
+            with patch.object(ui, "roster", return_value=[ready, trained, broken]), \
+                    patch.object(ui, "page", return_value={"total": 0, "items": []}):
                 card = ui.RoyaleModelManager()
-            self.assertEqual([card.engine.itemData(i).key for i in range(card.engine.count())], ["cr-bot"])
+                self.assertEqual([card.engine.itemData(i).key for i in range(card.engine.count())],
+                                 ["cr-bot", "general@pekka", "zero"])
+                self.assertEqual([m.status for m in (trained, broken)], ["simulation", "incompatible"])
+                self.assertTrue(card.choose_model("general@pekka"))          # as from All Models
+                self.assertEqual((card.engine.value(), card.deck.currentData()), (trained, DECK))
+                self.assertEqual(sum(not t[0].isHidden() for t in card.deck_tiles), 8)
+                self.assertTrue(card.auto_button.isEnabled())
+                window = card.window()
+                window.show_screen, window.screens = Mock(), {"royale_crforge": Mock()}
+                card.start_pressed()
+                asked = window.screens["royale_crforge"].battle.call_args[0][0]
+                self.assertEqual((asked["seat0"], asked["checkpoint0"], asked["deck0"]),
+                                 ("general", str(Path(__file__)), list(DECK)))
+                card.choose_model("zero")
+                self.assertFalse(card.auto_button.isEnabled())
+                self.assertTrue(card.start_reason.text())
 
     def test_controls_do_not_overlap_in_ltr_or_rtl(self):
         with tracked_configs():
@@ -166,8 +186,8 @@ class ModelManagerLayoutTests(unittest.TestCase):
             neural = Model("cr-bot", "CR-Bot v0.5 PPO + GRU", "RecurrentHybridPolicy",
                            cards=HOG, deck_name="Hog 2.6 (base cards)", mode="replay")
             original = Model("original", "Clash Farmer Original AI", "ONNX", mode="simulator")
-            with patch.object(ui, "models", return_value=[native, neural, original]), patch.object(
-                    ui, "page", return_value={"total": 0, "items": []}), patch.object(ui, "playable", return_value=True):
+            with patch.object(ui, "roster", return_value=[native, neural, original]), patch.object(
+                    ui, "page", return_value={"total": 0, "items": []}):
                 card = ui.RoyaleModelManager()
                 host = QWidget()
                 host.setStyleSheet(qss())

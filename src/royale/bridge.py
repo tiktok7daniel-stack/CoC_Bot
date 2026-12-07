@@ -160,8 +160,11 @@ def model_title(key, checkpoint=""):
     if not checkpoint:
         return f"{name} · {Path(row['checkpoint']).name}" if row else name
     made = next((c for c in sim_train.checkpoints() if Path(c["path"]) == Path(checkpoint)), None)
+    if made is None and (beside := Path(checkpoint).with_name("manifest.json")).is_file():
+        made = {"run": Path(checkpoint).stem, "name": Path(checkpoint).name,
+                **json.loads(beside.read_text(encoding="utf-8"))}
     if made:
-        return f"{made.get('title') or made['run']} · {made['name']} · {name}"
+        return f"{made.get('title') or made['run']} · {Path(made['name']).name} · {name}"
     return f"{name} · {Path(checkpoint).name}"
 
 
@@ -189,11 +192,69 @@ def model(path):
     return key, None
 
 
+def trained():
+    """[(run, checkpoint row, file)] the models trained here, newest first: the file with the model's own name."""
+    from royale import sim_train
+    out, seen = [], set()
+    for c in sim_train.checkpoints():
+        if c["run"] not in seen:
+            seen.add(c["run"])
+            out.append((c["run"], c, str(sim_train.published(c["run"]) or c["path"])))
+    return out
+
+
 def checkpoints():
     """The weights FirstLight's interface lists: every model that plays in CRForge, and what was trained from them."""
-    from royale import firstlight_sim, sim_train
+    from royale import firstlight_sim
     released = [str(r["checkpoint"]) for r in firstlight_sim.available() if not r["why"]]
-    return released + [c["path"] for c in sim_train.checkpoints() if c["model"] in firstlight_sim.RELEASED]
+    return released + [file for _, c, file in trained() if c["model"] in firstlight_sim.RELEASED]
+
+
+def training_state(status="", select=None):
+    """What FirstLight's Training page offers."""
+    from royale import firstlight_sim, resources
+    released = [(r["name"], str(r["checkpoint"])) for r in firstlight_sim.available() if not r["why"]]
+    mine = [(c.get("title") or run, file) for run, c, file in trained() if c["model"] in firstlight_sim.RELEASED]
+    runs = [(f"{c.get('title') or run} - round {c['iteration']}", run) for run, c, _ in trained() if c.get("goes_on")]
+    return {"models": mine + released, "runs": runs, "battles": resources.battles(), "status": status, "select": select,
+            "checkpoints": checkpoints()}
+
+
+def training(row, setup):
+    """A training asked for on FirstLight's Training page -> royale.sim_session's arguments. The decks go into `setup`."""
+    from royale import resources, sim_train
+    args = ["train", "--engine", "crforge", "--headless", "--mirror", "--speed", "0", "--evaluate-seeds", "5",
+            "--battles", str(row.get("parallel") or resources.battles())]
+    if row.get("minutes"):
+        args += ["--minutes", str(row["minutes"])]
+    else:
+        args += ["--iterations", str(row["rounds"])]
+    if row.get("resume"):
+        return args + ["--run", row["resume"], "--resume"]
+    run = sim_train.run_name(row["name"])
+    if not run:
+        raise ValueError("Give the new model a name in English letters and digits.")
+    if (sim_train.HOME / run).exists() or (sim_train.MODELS / run).exists():
+        raise ValueError(f"There is a model named {run} already. Choose another name, or continue its training.")
+    mine, other = (deck(s["deck"], s["forms"], s["tower"]) for s in row["sides"])
+    if row["learn"] == "right":
+        mine, theirs = other, [mine]
+    else:
+        theirs = [deck(s["deck"], s["forms"], s["tower"]) for s in row["rival_decks"]] or [other]
+    opponents = {}
+    for n, cards in enumerate(theirs, 1):
+        name = name_of(cards) or f"deck {n}"
+        opponents[name if name not in opponents else f"{name} {n}"] = cards
+    key, checkpoint = model(row["model"])
+    args += ["--run", run, "--title", run, "--mode", "self" if row["learn"] == "both" else "frozen", "--policy", key]
+    if checkpoint:
+        args += ["--policy-checkpoint", checkpoint]
+    rivals = [f"{k}|{c or ''}" for k, c in map(model, row["rivals"])]
+    if rivals and row["learn"] != "both":
+        args += ["--rivals", *rivals]
+    setup.parent.mkdir(parents=True, exist_ok=True)
+    setup.write_text(json.dumps({"deck": mine, "opponents": opponents}), encoding="utf-8")
+    return args + ["--setup", str(setup)]
 
 
 def request(row):

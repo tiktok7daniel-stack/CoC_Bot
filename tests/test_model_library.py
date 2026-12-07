@@ -50,25 +50,27 @@ class DialogTest(unittest.TestCase):
         e = [Entry("board", "Original", "x", None, (), live_note="lib_note_original",
                    best=(("hog", ("hog-rider",) * 8, 34, .6),)),
              Entry("general", "General", "x", None, ("hog-rider",) * 8, live="lib_live_unseen",
-                   trained=({"name": "run/it-1", "path": "C:/p.pt"},)),
+                   trained=({"name": "run/it-1", "run": "run", "iteration": 1, "path": "C:/p.pt", "goes_on": True},)),
              Entry("zero", "Zero", "", None, (), live="lib_forms", sim="lib_forms")]
         d = ModelLibrary(e)
         self.assertEqual(d.pictures, 16)                        # real card pictures, not names
-        self.assertEqual(set(d.buttons), {("board", "play"), ("board", "sim"), ("general", "sim"),
-                                          ("general", "resume"), ("general", "run/it-1")})
+        self.assertEqual(set(d.buttons), {("board", "play"), ("board", "sim"), ("general", "play"), ("general", "sim"),
+                                          ("zero", "play"), *(("general@run", n) for n in
+                                                              ("play", "sim", "resume", "folder"))})
         got = []
         d.play.connect(got.append)
-        d.simulate.connect(lambda *a: got.append(a))
-        for key in (("board", "play"), ("general", "sim"), ("general", "resume")):
+        d.simulate.connect(lambda key: got.append(("sim", key)))
+        d.resume.connect(lambda *a: got.append(a))
+        for key in (("board", "play"), ("general", "sim"), ("general@run", "resume"), ("general@run", "play")):
             d.buttons[key].click()
-        self.assertEqual(got, ["original", ("general", ""), ("general", "C:/p.pt")])
+        self.assertEqual(got, ["original", ("sim", "general"), ("general@run", "run"), "general@run"])
 
     def test_every_trained_version_can_be_chosen(self):
         with tracked_configs():
             from qt_ui.components.model_library import ModelLibrary
         def version(n, wins, low):
             return {"name": f"run/{n}", "path": f"C:/{n}.pt", "deck": ["knight:evo", "giant:hero", "tower:chef"],
-                    "battles": 16 * n, "against": None, "engine": "crforge",
+                    "run": "run", "iteration": n, "battles": 16 * n, "against": None, "engine": "crforge",
                     "evaluation": wins and {"wins": wins, "games": 40, "win_rate_95": [low, .9]}}
         rows = tuple(version(*r) for r in ((3, 22, .4), (2, 30, .6), (1, None, None)))
         d = ModelLibrary([Entry("general", "General", "x", None, live="x", trained=rows)])
@@ -76,9 +78,10 @@ class DialogTest(unittest.TestCase):
         self.assertIsNone(d.best_version(rows[:1]))             # 22 of 40 proves nothing
         self.assertEqual(d.pictures, 6)
         got = []
-        d.simulate.connect(lambda *a: got.append(a))
-        d.buttons["general", "run/2"].click()
-        self.assertEqual(got, [("general", "C:/2.pt")])
+        d.play.connect(got.append)
+        d.buttons["general@run", "play"].click()                # a training's newest version, and its proven best
+        d.buttons["general@run#2", "play"].click()
+        self.assertEqual(got, ["general@run", "general@run#2"])
 
 
 if __name__ == "__main__":

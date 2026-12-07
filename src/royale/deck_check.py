@@ -5,6 +5,9 @@ Works on any portrait screen: the page's four columns always span the width, so 
 differs between screens, and it is found from the cards themselves. The eight cards are then named one by one against
 every card picture (each Evolution and Hero form is its own picture). Anything not read for sure is a refusal.
 """
+from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
+
 from royale.deck_catalog import signature, variant_key
 from royale.training_deck import _templates
 
@@ -15,8 +18,21 @@ SURE, MARGIN = .85, .09                         # as royale.training_deck: a car
 SEEN = .75                                      # enough to find the rows with; never enough to name a card
 
 
+ROUGH = .3                                      # at half size: a picture this far behind the best is not looked at again
+
+
 class NotReadable(ValueError):
     """The page could not be read (yet); it says nothing about which deck it is."""
+
+
+def _half(picture):
+    import cv2
+    return cv2.resize(picture, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+
+
+@lru_cache(maxsize=1)
+def _small(bank):
+    return {name: [_half(p) for p in pictures] for name, pictures in _templates(bank).items()}
 
 
 def _best(crop, pictures):
@@ -30,16 +46,16 @@ def _best(crop, pictures):
     return best
 
 
-def _rows(gray, templates, expected):
+def _rows(gray, small, expected):
     """The two rows' centres (px): where the deck's cards, in any form, are seen."""
     top, found = round(.08 * WIDTH), []
-    region = gray[top:round(1.35 * WIDTH)]
+    region = _half(gray[top:round(1.35 * WIDTH)])
     for card in expected:
         base = variant_key(card).split("-")[0]
-        score, at, shape = _best(region, [a for n, p in templates.items() if n.split("-")[0] == base for a in p])
+        score, at, shape = _best(region, [a for n, p in small.items() if n.split("-")[0] == base for a in p])
         if score < SEEN:
             continue
-        x, y = at[0] + shape[1] / 2, top + at[1] + shape[0] / 2
+        x, y = 2 * at[0] + shape[1], top + 2 * at[1] + shape[0]
         if min(abs(x - c * WIDTH) for c in COLUMNS) < .05 * WIDTH:
             found.append(y)
     if len(found) < 4:
@@ -62,16 +78,22 @@ def read_deck(rgb, expected, bank):
     gray = cv2.cvtColor(cv2.resize(rgb, (WIDTH, round(h * WIDTH / w)), interpolation=cv2.INTER_AREA),
                         cv2.COLOR_RGB2GRAY)
     templates = _templates(bank)
-    rows = _rows(gray, templates, expected)
+    small = _small(bank)
+    rows = _rows(gray, small, expected)
     if rows is None:
         raise NotReadable("the model's cards are not on the Decks page")
+
+    def two_best(slot):
+        y, x = rows[slot // 4], COLUMNS[slot % 4] * WIDTH
+        crop = gray[max(0, round(y - 61)):round(y + 57), max(0, round(x - .106 * WIDTH)):round(x + .106 * WIDTH)]
+        half = _half(crop)
+        rough = {name: _best(half, pictures)[0] for name, pictures in small.items()}
+        close = max(rough.values()) - ROUGH             # the pictures that may be the best or the next, at full size
+        return sorted(((_best(crop, templates[name])[0], name) for name, score in rough.items() if score >= close
+                       ), reverse=True)[:2] + [(0., None)]
     seen = []
-    for y in rows:
-        for column in COLUMNS:
-            x = column * WIDTH
-            crop = gray[max(0, round(y - 61)):round(y + 57), max(0, round(x - .106 * WIDTH)):round(x + .106 * WIDTH)]
-            scores = sorted(((_best(crop, pictures)[0], name) for name, pictures in templates.items()), reverse=True)
-            (score, name), (second, _) = scores[:2]
+    with ThreadPoolExecutor(8) as pool:                 # every card picture at every size
+        for (score, name), (second, _), *_ in pool.map(two_best, range(8)):
             if score < SURE or score - second < MARGIN:
                 raise NotReadable(f"deck slot {len(seen) + 1} could not be read for sure (best: {name}, {score:.2f})")
             seen.append(name)

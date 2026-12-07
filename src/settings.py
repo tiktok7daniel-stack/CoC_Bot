@@ -209,6 +209,8 @@ def default_app_settings():
         "royale_phone_quality": "auto",
         "royale_phone_fps": 30,
         "royale_phone_overlays": True,
+        "royale_show_boxes": True, "royale_show_labels": True, "royale_show_actions": True,    # painted on Live
+        "royale_show_confidence": False, "royale_show_metrics": True,
         "royale_wifi_serial": "",
         "mumu_path": _cfg("MUMU_BIN_PATH", ""),
         "start_with_windows": False,

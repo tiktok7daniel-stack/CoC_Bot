@@ -105,6 +105,31 @@ public final class ModelPolicy implements AutoCloseable {
     return settings.get("towers").get(side).asText();
   }
 
+  /** The battle to show now, as the process that trains names it; null when the arguments name it. */
+  JsonNode battle() {
+    if (!settings.path("follow").asBoolean()) {
+      return null;
+    }
+    answer = null;
+    try {
+      return CompletableFuture.supplyAsync(
+              () -> {
+                write(new byte[] {'B'});
+                try {
+                  byte[] text = new byte[in.readInt()];
+                  in.readFully(text);
+                  return new ObjectMapper().readTree(text);
+                } catch (IOException e) {
+                  throw new IllegalStateException("the training is over", e);
+                }
+              },
+              asking)
+          .get();
+    } catch (InterruptedException | ExecutionException e) {
+      throw new IllegalArgumentException("the training is over", e);
+    }
+  }
+
   public EnvConfig config(int level, int towerLevel) {
     return EnvConfig.DEFAULT;
   }

@@ -16,7 +16,7 @@ from threading import Thread
 
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
-from PySide6.QtWidgets import QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
 
 from ..i18n import on_lang, tr
 from ..theme import TOKENS, ui_font
@@ -24,7 +24,7 @@ from ..widgets import GlassCard, IconButton, label
 from .. import icons
 from ..components.royale_model_manager import RoyaleModelManager
 from .base import Screen, scroll
-from .. import live_moves
+from .. import live_boxes, live_moves
 from ..live_moves import SmoothBoxes
 from .royale_live_screen import decision_projection
 
@@ -94,6 +94,10 @@ def model_text(live):
     return "<br>".join(out)
 
 
+def edges(unit):
+    return [unit["cx"] - unit["w"] / 2, unit["cy"] - unit["h"] / 2, unit["cx"] + unit["w"] / 2, unit["cy"] + unit["h"] / 2]
+
+
 def _nice(n):
     return " ".join(x.capitalize() for x in str(n or "").replace("-", "_").split("_") if x)[:16]
 
@@ -115,10 +119,13 @@ class AiPicture(_Base):
         self.frame_boxes, self.capture_age = None, None
         self.source_label = ""
         self.mirror, self.move = None, None   # the emulator's own picture is shown (its size); the model's last move
+        self.layers = live_boxes.DEFAULT      # what the user wants painted on it
         self.smooth, self.mirror_note = SmoothBoxes(), ""
         self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
 
     def _badge(self, p, ox, oy, w, h, iw, ih):
+        if not self.layers["metrics"]:
+            return
         if not self.mirror and time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5):
             return
         p.setFont(ui_font(8, QFont.Bold))
@@ -144,6 +151,8 @@ class AiPicture(_Base):
                 tag += f" · YOLO {len(bot_boxes)}"
             elif trk.local_state == "ready" and time.time() - trk._local_t < 0.75:
                 tag += f" · YOLO {len(trk.local_tracker.visible_rich())}"
+        if trk is not None and trk.speed() and not getattr(self, "preview", False):
+            tag += " · AI {0:.0f}/s · {1:.0f} ms · +{2:.0f} ms".format(*trk.speed())
         if self.mirror_note and not self.mirror:
             tag += " · " + tr(self.mirror_note)
         dot = 8 if live else 0
@@ -242,54 +251,16 @@ class AiPicture(_Base):
             self.capture_age = None
             self.update()
 
-    @staticmethod
-    def _paint_motion(p, point, track, color):
-        import math
-        trail = track.get("trail") or ()
-        if len(trail) < 2:
-            return
-        origin = point(*track["origin"])
-        faded = QColor(color)
-        faded.setAlpha(160)
-        p.setPen(QPen(faded, 1.5)); p.setBrush(Qt.NoBrush)
-        p.drawEllipse(origin, 3.5, 3.5)
-        p.drawPolyline(QPolygonF([point(*sample) for sample in trail]))
-        vx, vy = track["vx"], track["vy"]
-        start = point(track["cx"], track["cy"])
-        end = point(track["cx"] + vx * 0.35, track["cy"] + vy * 0.35)
-        length = math.hypot(end.x() - start.x(), end.y() - start.y())
-        if length < 5:
-            return
-        ux, uy = (end.x() - start.x()) / length, (end.y() - start.y()) / length
-        tail = end - QPointF(ux * 7, uy * 7)
-        wing = QPointF(-uy * 3, ux * 3)
-        p.setPen(QPen(color, 2))
-        p.drawLine(start, end)
-        p.setBrush(color)
-        p.drawPolygon(QPolygonF([end, tail + wing, tail - wing]))
-
     def _paint_local_detections(self, p, P, now):
         """Draw names, team evidence and motion when the viewer is tracking its own video."""
         trk = getattr(self, "tracker", None)
         if trk is None or trk.local_state != "ready" or now - trk._local_t > 0.75:
             return
-        p.setFont(ui_font(8, QFont.Bold))
         frame_time = getattr(self, "frame_ts", None) or now
-        colors = {True: "#3fa9ff", False: "#ff4d4d", None: "#ffd166"}
-        for item in trk.local_tracker.visible_rich(frame_time):
-            x, y = item["cx"], item["cy"]
-            hw, hh = item["w"] / 2, item["h"] / 2
-            rect = QRectF(P(x - hw, y - hh), P(x + hw, y + hh))
-            color = QColor(colors[item["m"]])
-            fill = QColor(color); fill.setAlpha(35)
-            p.setPen(QPen(color, 2)); p.setBrush(fill)
-            p.drawRect(rect)
-            self._paint_motion(p, P, item, color)
-            text = f"#{item['id']} {_nice(item['n'])} {item['c']:.0%}"
-            tag = QRectF(rect.left(), max(2, rect.top() - 17),
-                         max(rect.width(), p.fontMetrics().horizontalAdvance(text) + 8), 16)
-            p.fillRect(tag, color)
-            p.setPen(QColor("#111820")); p.drawText(tag, Qt.AlignCenter, text)
+        self._paint_boxes(p, P, [dict(item, b=edges(item)) for item in trk.local_tracker.visible_rich(frame_time)])
+
+    def _paint_boxes(self, p, P, boxes):
+        live_boxes.paint(p, boxes, P, QRectF(P(0, 0), P(1, 1)), self.layers)
 
     def paintEvent(self, _e):
         p = QPainter(self)
@@ -314,31 +285,13 @@ class AiPicture(_Base):
         if self.mirror is None:
             p.drawImage(QRectF(ox, oy, w, h), self.img)
         self._paint_layers(p, P, ox, oy, w, h, iw, ih)
-        if self.move and getattr(self, "snapshot", None) is None and not getattr(self, "preview", False):
+        if self.move and self.layers["actions"] and getattr(self, "snapshot", None) is None and not getattr(self, "preview", False):
             live_moves.paint(p, self.move, ox, oy, w, h, iw, ih)
 
     def _paint_layers(self, p, P, ox, oy, w, h, iw, ih):
         if self.frame_boxes is not None:
-            p.setFont(ui_font(8, QFont.Bold))
-            for box in self.smooth.step(self.frame_boxes, time.perf_counter()):
-                a, b, c, d = box["b"]
-                color = QColor({True: "#3fa9ff", False: "#ff4d4d", None: "#ffd166"}[box["m"]])
-                rect = QRectF(P(a, b), P(c, d))
-                if "fade" in box:
-                    color.setAlphaF(max(0.0, box["fade"]))
-                    pen = QPen(color, 2)
-                elif box.get("pred"):                    # 6.9.58: predicted, not seen on this frame: dashed, faded
-                    color.setAlpha(150)
-                    pen = QPen(color, 1.5, Qt.DashLine)
-                else:
-                    pen = QPen(color, 2)
-                p.setPen(pen)
-                p.drawRect(rect)
-                label = _nice(box["n"])
-                if box.get("id"):
-                    label = f"#{box['id']} {label}"
-                p.drawText(rect.topLeft() - QPointF(0, 3), label)
-            for card_at, target, dry in getattr(self, "tap_marks", ()):     # 6.9.61: CR-Bot plays (dry = not sent)
+            self._paint_boxes(p, P, self.smooth.step(self.frame_boxes, time.perf_counter()))
+            for card_at, target, dry in getattr(self, "tap_marks", ()) if self.layers["actions"] else ():     # 6.9.61: CR-Bot plays (dry = not sent)
                 color = QColor("#ffd166" if dry else "#4ade80")
                 p.setPen(QPen(color, 2, Qt.DashLine if dry else Qt.SolidLine))
                 a, b = P(*card_at), P(*target)
@@ -355,12 +308,10 @@ class AiPicture(_Base):
             self._paint_local_detections(p, P, time.time())
             self._badge(p, ox, oy, w, h, iw, ih)
             return
-        f = ui_font(8, QFont.Bold)
-        p.setFont(f)
-        fm = p.fontMetrics()
+        p.setFont(ui_font(8, QFont.Bold))
         snapshot = getattr(self, "snapshot", None)
         # the engine's moves: green better than waiting, red worse
-        for x, y, v, _c in ([] if snapshot else self.d.get("cands_at") or []):
+        for x, y, v, _c in ([] if snapshot or not self.layers["actions"] else self.d.get("cands_at") or []):
             col = QColor(61, 214, 140) if v > 0 else QColor(240, 85, 90)
             col.setAlpha(170)
             p.setPen(Qt.NoPen); p.setBrush(col)
@@ -368,7 +319,7 @@ class AiPicture(_Base):
             p.setPen(QColor("#ffffff"))
             p.drawText(P(x, y) + QPointF(8, 4), f"{v:+.1f}")
         # the AI model's own tiles: white rings
-        for c in ([] if snapshot else (self.d.get("model") or {}).get("tiles") or []):
+        for c in ([] if snapshot or not self.layers["actions"] else (self.d.get("model") or {}).get("tiles") or []):
             p.setPen(QPen(QColor(255, 255, 255, 200), 2)); p.setBrush(Qt.NoBrush)
             p.drawEllipse(P(*c["at"]), 9, 9)
         # what the eyes see
@@ -404,28 +355,12 @@ class AiPicture(_Base):
                                                   b["cy"] + b["h"] / 2]) for b in shown], time.perf_counter())
             shown = [dict(b, cx=(b["b"][0] + b["b"][2]) / 2, cy=(b["b"][1] + b["b"][3]) / 2, w=b["b"][2] - b["b"][0],
                           h=b["b"][3] - b["b"][1], t=now) for b in steady]
+        boxes = []
         for b in shown:
             k = min(0.25, now - b["t"])                  # where the unit is now (its speed since the update)
-            cx, cy = b["cx"] + b["vx"] * k, b["cy"] + b["vy"] * k
-            x0, y0, x1, y1 = cx - b["w"] / 2, cy - b["h"] / 2, cx + b["w"] / 2, cy + b["h"] / 2
-            col = QColor("#3fa9ff") if b.get("m") else QColor("#ff4d4d")
-            r = QRectF(P(x0, y0), P(x1, y1))
-            fill = QColor(col); fill.setAlpha(45)
-            p.setPen(QPen(col, 3)); p.setBrush(fill)  # 6.9.24: visible fill + thicker border
-            p.drawRect(r)
-            self._paint_motion(p, P, b, col)
-            name = _nice(b.get("n"))
-            if b.get("id") is not None:
-                name = f"#{b['id']} {name}"
-            lab = QRectF(r.left(), r.top() - 14, max(fm.horizontalAdvance(name) + 6, r.width()), 14)
-            p.fillRect(lab, col)
-            p.setPen(QColor("#ffffff"))
-            p.drawText(lab, Qt.AlignCenter, name)
-            life = float(b.get("l", 1.0))
-            if not b.get("m") and life < 0.999:
-                bar = QRectF(r.left(), r.bottom() + 1, r.width(), 3)
-                p.fillRect(bar, QColor(0, 0, 0, 160))
-                p.fillRect(QRectF(bar.left(), bar.top(), bar.width() * max(0.0, life), 3), QColor("#ffd24d"))
+            b = dict(b, cx=b["cx"] + b["vx"] * k, cy=b["cy"] + b["vy"] * k)
+            boxes.append(dict(b, b=edges(b), l=None if b.get("m") else b.get("l")))
+        self._paint_boxes(p, P, boxes)
         if snapshot is not None:
             p.setFont(ui_font(8, QFont.Bold))
             text = tr("ra_snapshot")
@@ -436,13 +371,11 @@ class AiPicture(_Base):
             return
         if not shown:
             self._paint_local_detections(p, P, time.time())
-        # 6.6: every tracked unit — its id, an arrow for where it walks (1 s ahead), and the spell's predicted impact
+        # 6.6: where each tracked unit walks (1 s ahead), and the spell's predicted impact
         import math
-        for t in ([] if any(b.get("id") is not None for b in shown) else self.d.get("tracks") or []):
+        for t in ([] if not self.layers["boxes"] or any(b.get("id") is not None for b in shown) else self.d.get("tracks") or []):
             col = QColor("#3fa9ff") if t.get("m") else QColor("#ff4d4d")
             a = P(t["x"], t["y"])
-            p.setPen(QColor("#ffffff"))
-            p.drawText(a + QPointF(-6, 14), f"#{t['id']}" + ("🔒" if t.get("lock") else ""))
             vx, vy = float(t.get("vx") or 0), float(t.get("vy") or 0)
             if abs(vx) + abs(vy) > 0.004:
                 bpt = P(t["x"] + vx, t["y"] + vy)
@@ -453,7 +386,7 @@ class AiPicture(_Base):
                                          bpt - QPointF(7 * math.cos(ang + 0.5), 7 * math.sin(ang + 0.5))]))
             if t.get("eta") is not None and not t.get("m") and t["eta"] < 6:
                 p.setPen(QColor("#ffd24d")); p.drawText(a + QPointF(10, 2), f"{t['eta']:.1f}s")
-        ld = self.d.get("lead")
+        ld = self.d.get("lead") if self.layers["actions"] else None
         if ld:
             a, bpt = P(*ld["from"]), P(*ld["to"])
             pen = QPen(QColor("#ffd24d"), 2, Qt.DashLine)
@@ -486,6 +419,14 @@ class RoyaleAiScreen(Screen):
         self.preview.setCheckable(True)
         top.addWidget(self.preview)
         top.addStretch(1)
+        self.layer_boxes = {}
+        for key, (name, _shown) in live_boxes.LAYERS.items():
+            box = self.layer_boxes[key] = QCheckBox()
+            on_lang(lambda b=box, n=name: b.setText(tr(n)))
+            box.setText(tr(name))
+            self.store.bind("app", key, lambda v, b=box, k=key: b.setChecked(live_boxes.LAYERS[k][1] if v is None else bool(v)))
+            box.toggled.connect(lambda on, k=key: (self.store.set(k, on, "app"), self._show_layers()))
+            top.addWidget(box)
         self.root.addLayout(top)
         self.model_manager = RoyaleModelManager(self.store)
         self.model_manager.native_device_ready.connect(self._native_on_emulator)
@@ -505,6 +446,7 @@ class RoyaleAiScreen(Screen):
         row.addWidget(side, 2)
         hold = QWidget(); hold.setLayout(row)
         self.root.addWidget(hold, 1)
+        self._show_layers()
         self._mtime = 0.0
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh)
@@ -534,6 +476,13 @@ class RoyaleAiScreen(Screen):
         self._vision_panel_t = 0.0
         self._preview_pending = False
         self._preview_at = 0.0
+
+    def _show_layers(self):
+        shown = {key.removeprefix("royale_show_"): box.isChecked() for key, box in self.layer_boxes.items()}
+        for pane in (getattr(self, "pic", None), getattr(getattr(self, "_pop", None), "_pic", None)):
+            if pane is not None:
+                pane.layers = shown
+                pane.update()
 
     def _private_source(self):
         app = self.store.APP
@@ -819,7 +768,7 @@ class RoyaleAiScreen(Screen):
         lay = QVBoxLayout(w)
         lay.setContentsMargins(0, 0, 0, 0)
         pic = AiPicture()                            # only the game, live (the user's wish: no map, no panel)
-        pic.tracker = self.tracker
+        pic.tracker, pic.layers = self.tracker, self.pic.layers
         lay.addWidget(pic, 1)
         from PySide6.QtGui import QGuiApplication
         scr = QGuiApplication.primaryScreen().availableGeometry()
@@ -842,6 +791,7 @@ class RoyaleAiScreen(Screen):
         self.refresh(force=True)
 
     def on_show(self):
+        self.model_manager.reload_models()
         self.model_manager.sync_configured_source()
         self.refresh(force=True)
 

@@ -12,10 +12,11 @@ import hashlib
 import json
 import os
 import random
+import shutil
 import time
 from pathlib import Path
 
-from royale import simulation as S
+from royale import resources, simulation as S
 from royale.firstlight_sim import FIRST_TICK, FirstLight, FirstLightSeat
 
 HOME = Path.home() / ".CoC_Bot/royale_ai/sim"
@@ -122,11 +123,12 @@ def balance(view):
     return (sum(view.our_towers) - sum(view.their_towers)) / 3.0
 
 
-def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, on_play=None):
+def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, on_play=None,
+             mirror=None):
     """Plays jobs [(policies of seat 0 and 1, decks, seed)] side by side, one network call for all their decisions.
 
     -> [(fight or None for a fault, [seat 0's steps, seat 1's])], or None when stopped. A step is (record, balance).
-    on_frame / on_play follow the first battle.
+    on_frame / on_play follow the first battle; mirror (royale.crforge_view.Mirror) shows it in CRForge's window.
     """
     Battle = S.BATTLES[engine]
     runs = [[fight, list(policies), [[], []], random.Random(seed)] for fight, (policies, _, seed)
@@ -140,6 +142,9 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
     step, now = min([Battle.DECISION, *(period(p) for r in runs for p in r[1])]), -1
     if on_frame and runs and runs[0][0]:
         on_frame(runs[0][0])
+    followed = runs[0][0] if mirror and runs else None
+    if followed is not None:
+        mirror.begin(jobs[0][1], jobs[0][2], [p.name for p in jobs[0][0]])
     while True:
         live = [r for r in runs if r[0] is not None and r[0].fault is None and not r[0].done]
         if not live:
@@ -177,8 +182,13 @@ def lockstep(jobs, engine, *, greedy=False, stop=lambda: False, on_frame=None, o
                     on_play(r[0], seat, act, S.played_card(view, act),
                             round(record["p"], 3))
         fights, plays = [r[0] for r in live], [acts[id(r)] for r in live]
+        if followed is not None:
+            mirror.step(followed, acts[id(runs[0])])
         if on_frame is None or live[0] is not runs[0]:
             Battle.step_many(fights, plays, step)
+            if followed is not None and (followed.done or followed.fault):
+                mirror.end(followed)
+                followed = None
             continue
         for frame in range(step // Battle.FRAME):
             if stop():
@@ -217,6 +227,40 @@ def score(candidate, opponent, pairs, seeds, engine, stop=lambda: False, batch=4
     out["win_rate"] = round(out["wins"] / out["games"], 3) if out["games"] else None
     out["win_rate_95"] = S.wilson(out["wins"], out["games"])
     return out
+
+
+MODELS = Path.home() / ".CoC_Bot/models/ClashFarmer"      # a trained model under the name its user gave it
+
+
+def run_name(title):
+    """The folder, and the file, of a model with this name."""
+    name = "".join(c if c.isascii() and c.isalnum() else "-" for c in title.strip())
+    while "--" in name:
+        name = name.replace("--", "-")
+    return name.strip("-")[:60]
+
+
+def publish(folder, home=None):
+    """The checkpoint in this folder as a file with its model's own name, and what it is beside it. -> the file"""
+    row = json.loads((Path(folder) / "manifest.json").read_text(encoding="utf-8"))
+    name = Path(folder).parent.name
+    out = Path(home or MODELS) / name
+    out.mkdir(parents=True, exist_ok=True)
+    source, file = Path(folder) / row["file"], out / f"{name}{Path(row['file']).suffix}"
+    temporary = out / "new.tmp"
+    shutil.copyfile(source, temporary)
+    os.replace(temporary, file)
+    temporary.write_text(json.dumps({**row, "file": file.name, "checkpoint": str(source)}, indent=1), encoding="utf-8")
+    os.replace(temporary, out / "manifest.json")
+    return file
+
+
+def published(run, home=None):
+    """The file publish made of this training's newest checkpoint, or None."""
+    for file in sorted((Path(home or MODELS) / run).glob(f"{run}.*")):
+        if file.suffix in (".pt", ".npz"):
+            return file
+    return None
 
 
 MODES = ("self", "frozen", "mix")
@@ -290,10 +334,12 @@ class Trainer:
     def collect(self, **watch):
         """-> (what there is to learn from, battle statistics) or None when stopped."""
         jobs, learns = [], []
+        # One rival a round: every network that is open holds gigabytes.
+        fixed = self.rng.choice(self.rivals or [self.start])
         for n in range(self.battles):
             name, theirs = self.rng.choice(sorted(self.opponents.items()))
             against = self.mode == "frozen" or (self.mode == "mix" and n % 3 == 2)
-            rival = self.rng.choice(self.rivals or [self.start]) if against else self.policy
+            rival = fixed if against else self.policy
             seat = self.rng.randrange(2)
             players, pair = (self.policy, rival), (self.deck, theirs)
             step = 1 if seat == 0 else -1
@@ -304,9 +350,7 @@ class Trainer:
             done = lockstep(jobs, self.engine, **watch)
         finally:
             self.exploring(False)
-            for rival in self.rivals:
-                if isinstance(rival, FirstLight):
-                    rival.forget()
+            self.rest()
         if done is None:
             return None
         data, stats = [], {"battles": 0, "faults": 0, "wins": 0, "losses": 0, "draws": 0, "return": 0.0,
@@ -328,6 +372,13 @@ class Trainer:
                 trajectories.append((steps[s], balance(fight.view(s)), final))
         self._advantages(trajectories, data, stats)
         return data, stats
+
+    def rest(self):
+        """Nothing but what learns is kept open when there is not much memory left."""
+        free = resources.free_gb()
+        for other in {id(p): p for p in (*self.rivals, self.start)}.values():
+            if isinstance(other, FirstLight):
+                other.close() if len(self.rivals) > 1 or (free is not None and free < 4.0) else other.forget()
 
     def _advantages(self, trajectories, data, stats):
         t = self.torch
@@ -476,8 +527,6 @@ class FirstLightTrainer(Trainer):
 
     def exploring(self, on):
         self.policy.sample = on
-        if not on:
-            self.start.forget()
 
     def _advantages(self, trajectories, data, stats):
         self.rewards = {}

@@ -69,8 +69,8 @@ class BoxTrack:
 class BoxTracker:
     HIGH = 0.35            # a detection this sure may start or keep a track (first association stage)
     LOW = 0.22             # a weaker one may only keep an existing track alive (second stage)
-    CONFIRM_CONF = 0.6     # one detection this sure confirms a new track at once
-    MIN_HITS = 2           # otherwise it needs this many observations ...
+    CONFIRM_CONF = 0.75    # one detection this sure confirms a new track at once
+    MIN_HITS = 3           # otherwise it needs this many observations ...
     TENTATIVE_AGE = 0.45   # ... within this many seconds, or it is dropped
     MAX_AGE = 0.6          # a confirmed unit missed this long is forgotten (configurable track lifetime; its id
                            # survives a short occlusion inside this window)

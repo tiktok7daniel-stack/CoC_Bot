@@ -72,8 +72,7 @@ class NativeOnEmulatorTest(unittest.TestCase):
         QApplication.instance() or QApplication([])
         with tracked_configs():
             from qt_ui.components import royale_model_manager as ui
-            with patch.object(ui, "page", return_value={"total": 0, "items": []}), \
-                    patch.object(ui, "playable", return_value=True):     # no Clash-AI runtime on this machine
+            with patch.object(ui, "page", return_value={"total": 0, "items": []}):
                 manager = ui.RoyaleModelManager()
             got = []
             manager.native_device_ready.connect(lambda info, limit: got.append((info, limit)))
@@ -84,7 +83,8 @@ class NativeOnEmulatorTest(unittest.TestCase):
             for n in range(manager.engine.count()):         # Start stays, and says why when it cannot be pressed
                 manager.engine.setCurrentIndex(n)
                 self.assertFalse(manager.auto_button.isHidden())
-                self.assertEqual(manager.start_reason.isHidden(), not manager.start_problem())
+                self.assertEqual(manager.start_reason.isHidden(),
+                                 not manager.start_problem() and manager.engine.value().mode != "crforge")
             manager.engine.setCurrentIndex(native)
             manager.auto_matches.setValue(3)
             device = {"serial": "127.0.0.1:5557", "size": (720, 1280)}

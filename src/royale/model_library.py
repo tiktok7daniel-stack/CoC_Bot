@@ -82,3 +82,52 @@ def entries(checkpoints=()):
         out.append(Entry(key, name, "", path, SPECIALIST_DECKS[deck], live="lib_forms", sim="lib_forms", project=PROJECTS[key],
                          speciality="lib_spec_deck"))
     return out
+
+
+def chosen_versions(e):
+    """{key: checkpoint} of a model trained here: each training's newest version, and its best where an older one proved
+    better than the weights it started from."""
+    from royale import sim_train
+    out, runs = {}, {}
+    for c in e.trained:
+        runs.setdefault(c["run"], []).append(c)
+    for run, rows in runs.items():
+        out[f"{e.key}@{run}"] = rows[0]
+        top = sim_train.best(rows)
+        if top is not None and top is not rows[0] and sim_train.lead(top["evaluation"]) > 0.5:
+            out[f"{e.key}@{run}#{top['iteration']}"] = top
+    return out
+
+
+def roster(checkpoints=()):
+    """Every model of the list on the AI page, each once: those that play the game, those that play in CRForge with what
+    was trained here from them, and those that cannot be used, with the reason."""
+    from royale import model_manager as M, sim_train
+    from royale.simulation import deck_parts
+    known = {m.key: m for m in M.models()}
+    live = [known.pop(k) for k in ("original", "native", "cr-bot")]
+    playing, rest, trained = [], [], []
+    for e in entries(checkpoints):
+        if e.key in ("cr-bot", "native"):
+            continue
+        base = known.pop(e.key, None)
+        if e.key != "board":
+            cards = base.cards if base else e.cards
+            row = M.Model(e.key, e.name, e.version or e.project, e.weights,
+                          tuple(c.replace("-", "_") for c in cards), mode="inventory" if e.sim else "crforge",
+                          reason=e.sim or e.live, plays=e.key)
+            (rest if e.sim else playing).append(row)
+        for key, c in ({} if e.sim else chosen_versions(e)).items():
+            deck = tuple(c.get("deck") or ())
+            try:
+                deck_parts(deck)
+            except ValueError:
+                deck = ()
+            newest = "#" not in key
+            file = newest and sim_train.published(c["run"]) or c["path"]
+            trained.append(M.Model(key, (c.get("title") or c["run"]) + ("" if newest else f" ★#{c['iteration']}"),
+                                   f"{e.name} \u00b7 #{c['iteration']}", Path(file), deck, mode="crforge",
+                                   reason="lib_live_unseen", plays=e.key, trained=str(file)))
+    rest += [M.Model(m.key, m.name, m.architecture, m.checkpoint, mode="inventory", reason="lib_part_of_original")
+             for m in known.values() if m.key.startswith("royale_")]
+    return live + trained + playing + rest

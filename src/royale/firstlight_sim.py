@@ -9,6 +9,7 @@ deck, hand and elixir are never sent. Left unknown, as FirstLight's contract all
 abilities and what caused an effect. Units of one card that appeared together are one group.
 """
 import argparse
+import gc
 import hashlib
 import json
 import os
@@ -17,6 +18,7 @@ import sys
 import threading
 import time
 from collections import Counter, deque
+from collections.abc import Sequence
 from pathlib import Path
 
 DELAY = 20                 # CRForge's, and the one Everlight learned with. FirstLight V4 learned with none.
@@ -578,6 +580,23 @@ KEEP_BATTLES = 128
 GAMMA, LAMBDA, CLIP, TARGET_KL, LEARNING_RATE = 0.9997, 0.98, 0.1, 0.01, 1e-5      # FirstLight's own
 
 
+class Joined(Sequence):
+    """The battles' records side by side, put together as they are read: kept, they would fill the memory a second time."""
+
+    def __init__(self, length, make):
+        self.length, self.make = length, make
+
+    def __len__(self):
+        return self.length
+
+    def __getitem__(self, k):
+        if isinstance(k, slice):
+            return tuple(self.make(n) for n in range(*k.indices(self.length)))
+        if not -self.length <= k < self.length:
+            raise IndexError(k)
+        return self.make(k % self.length)
+
+
 class Seats:
     """The seats the network plays in this process, and what it learns from them."""
 
@@ -672,7 +691,7 @@ class Seats:
             return tuple(steps[min(k, len(steps) - 1)][values] for steps, _ in lanes)
         inside = table(lambda s, r, k: k < len(r), t.bool)
         rollout = StoredRolloutV4(
-            observations=tuple(concatenate_padded_tensor_records(at(k, 0)) for k in range(length)),
+            observations=Joined(length, lambda k: concatenate_padded_tensor_records(at(k, 0))),
             actions=tuple(concatenate_padded_tensor_records(at(k, 1)) for k in range(length)),
             episode_start=table(lambda s, r, k: k == 0, t.bool), valid_mask=inside,
             behavior_log_prob=table(lambda s, r, k: s[k][2] if k < len(r) else 0.0),
@@ -697,11 +716,16 @@ class Seats:
             model.eval()
         self.optimizer.zero_grad(set_to_none=True)
         self.updates += 1
+        decisions = int(inside.sum())
         self.forget()
+        del rollout, lanes
+        gc.collect()
+        if self.device == "cuda":
+            t.cuda.empty_cache()
         mean = {k: sum(s[k] for s in steps) / len(steps) for k in ("policy", "value", "approx_kl", "gradient_norm")}
         return {"policy_loss": mean["policy"], "value_loss": mean["value"], "kl": mean["approx_kl"],
                 "first_kl": steps[0]["approx_kl"], "gradient_norm": mean["gradient_norm"], "updates": len(steps),
-                "decisions": int(inside.sum())}
+                "decisions": decisions}
 
     def forget(self):
         self.battles.clear()

@@ -43,7 +43,7 @@ class DeckCheckTest(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        _templates.cache_clear()
+        _templates.cache_clear(); deck_check._small.cache_clear()
         cls.folder.cleanup()
 
     def check(self, frame):

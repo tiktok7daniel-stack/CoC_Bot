@@ -150,7 +150,7 @@ def command(arguments=(), models=False):
     """The command that opens CRForge's window."""
     tables = S.crforge_tables()
     path = os.pathsep.join(([str(classes())] if models else []) + [str(libraries() / "*")])
-    return [str(java()), f"-Dcrforge.tablesRoot={tables.parent}", f"-Dcrforge.dataVersion={tables.name}",
+    return [str(java()), "-Xmx1g", f"-Dcrforge.tablesRoot={tables.parent}", f"-Dcrforge.dataVersion={tables.name}",
             f"-Dcrforge.lockVersion={tables.name}", "-cp", path, "org.crforge.desktop.DesktopLauncher",
             *map(str, arguments)]
 
@@ -248,6 +248,118 @@ class Server:
                 crowns = self.fight.crowns()
                 result = int(self.schema.field(self.fight.obs[0], "result"))
                 self.send({"event": "result", "crowns": crowns, "result": result})
+
+
+class Mirror:
+    """A battle being trained on, in CRForge's own window.
+
+    The window plays the battle itself, from the same decks and seed, with the plays the training made: CRForge's battles
+    go the same way every time, and each look of the window's is held against the training's. The training never waits
+    for the window; the window waits for the training.
+    """
+
+    def __init__(self, send, keep=None):
+        self.send, self.keep, self.turn, self.now, self.number = send, keep, threading.Condition(), None, 0
+        self.token, self.schema = secrets.token_hex(16), S.CRForgeBattle._vector(1).schema
+        self.listener = socket.create_server(("127.0.0.1", 0))
+        HOME.mkdir(parents=True, exist_ok=True)
+        self.file = HOME / f"training-{os.getpid()}.json"
+        threading.Thread(target=self._accept, daemon=True, name="mirror").start()
+
+    def close(self):
+        self.listener.close()
+        self.file.unlink(missing_ok=True)
+
+    # -------------------------------------------------------- what the training did
+    def begin(self, decks, seed, names):
+        rows = [S.CRForgeBattle.deck(d) for d in decks]
+        self.number += 1
+        battle = {"setup": {"seed": seed, "decks": [list(map(str, r[0])) for r in rows],
+                            "slots": [list(map(int, r[1])) for r in rows], "towers": [str(r[2]) for r in rows]},
+                  "decks": decks, "seed": seed, "names": names, "number": self.number, "acts": {}, "looks": {},
+                  "plays": [], "upto": -1, "over": False, "differs": False}
+        with self.turn:
+            self.now = battle
+            self.turn.notify_all()
+        given, arguments = settings(decks, [True, True], self.listener.getsockname()[1], self.token)
+        self.file.write_text(json.dumps({**given, "follow": True}), encoding="utf-8")
+        self.send({"event": "mirror", "number": self.number, "names": names, "decks": decks,
+                   "command": command(["--model", self.file, "--seed", 0, *arguments], True)})
+
+    @staticmethod
+    def look(obs):
+        return hashlib.blake2b(b"".join(o.astype("<i4").tobytes() for o in obs), digest_size=8).digest()
+
+    def step(self, fight, plays):
+        """Asked before the training's battle goes on."""
+        s, tick, acts = self.schema, fight.tick, []
+        for seat, p in enumerate(plays):
+            acts.append(s.wait if p is None else s.play(p.slot, p.x, p.y) if p.slot < s.hand_slots else
+                        s.ability(p.slot - s.hand_slots))
+            if p is not None:
+                self.now["plays"].append([tick, seat, p.slot, p.x, p.y])
+        look = self.look(fight.obs)
+        with self.turn:
+            self.now["acts"][tick], self.now["looks"][tick], self.now["upto"] = acts, look, tick
+            self.turn.notify_all()
+
+    def end(self, fight):
+        battle = self.now
+        with self.turn:
+            battle["over"] = True
+            self.turn.notify_all()
+        if self.keep and not fight.fault:
+            self.keep(fight, battle["decks"], battle["seed"], battle["plays"], battle["names"])
+
+    # -------------------------------------------------------- the window
+    def _accept(self):
+        while True:
+            try:
+                connection, _ = self.listener.accept()
+            except OSError:                               # closed: the training is over
+                return
+            threading.Thread(target=self._follow, args=(connection,), daemon=True, name="mirror").start()
+
+    def _follow(self, connection):
+        try:
+            with connection, connection.makefile("rwb") as stream:
+                if stream.read(len(self.token)) == self.token.encode():
+                    self._answer(stream)
+        except OSError:                                   # the window was closed
+            pass
+
+    def _answer(self, stream):
+        import numpy as np
+        seat_bytes = 4 * self.schema.seat_ints + self.schema.actions
+        shown, checked = None, 0
+        while kind := stream.read(1):
+            if kind == b"B":                              # which battle? the newest
+                with self.turn:
+                    self.turn.wait_for(lambda: self.now is not None)
+                    shown, checked = self.now, 0
+                text = json.dumps(shown["setup"]).encode()
+                stream.write(len(text).to_bytes(4, "big") + text)
+                stream.flush()
+                continue
+            data = stream.read(2 * seat_bytes)
+            if len(data) < 2 * seat_bytes:
+                return
+            if kind == b"E" and shown is not None:
+                self.send({"event": "mirror_end", "number": shown["number"], "checked": checked,
+                           "same": not shown["differs"]})
+            if kind != b"D" or shown is None:
+                continue
+            obs = [np.frombuffer(data, "<i4", self.schema.seat_ints, seat * seat_bytes) for seat in (0, 1)]
+            tick = int(self.schema.field(obs[0], "tick"))
+            with self.turn:
+                self.turn.wait_for(lambda: shown is not self.now or shown["over"] or tick <= shown["upto"])
+                acts, look = shown["acts"].get(tick, (self.schema.wait,) * 2), shown["looks"].get(tick)
+            checked += look is not None
+            if look is not None and look != self.look(obs) and not shown["differs"]:
+                shown["differs"] = True
+                self.send({"event": "mirror_differs", "number": shown["number"], "tick": tick})
+            stream.write(b"".join(int(a).to_bytes(4, "big", signed=True) for a in acts))
+            stream.flush()
 
 
 def settings(decks, policies, port, token):

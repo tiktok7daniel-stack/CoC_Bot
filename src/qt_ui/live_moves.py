@@ -16,7 +16,7 @@ from PySide6.QtGui import QColor, QFont, QPen
 from .theme import ui_font
 
 PRESS, LINE, HOLD, FADE = 0.16, 0.22, 1.6, 0.45       # seconds: the press, the line's way, the longest wait, the end
-CYAN, AMBER = QColor("#22d3ee"), QColor("#ffd166")
+CYAN, AMBER, GREEN = QColor("#22d3ee"), QColor("#ffd166"), QColor("#4ade80")   # sent; only worked out; the game took it
 
 
 def title(card):
@@ -71,15 +71,15 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
     grid, (cw, ch) = layout(iw, ih)
     tw, th = (grid[2] - grid[0]) / 18 * w, (grid[3] - grid[1]) / 32 * h
     P = lambda q: QPointF(ox + q[0] * w, oy + q[1] * h)
-    base = AMBER if move.get("dry") else CYAN
+    base = AMBER if move.get("dry") else GREEN if move.get("confirmed") else CYAN
 
     def color(a):
         c = QColor(base)
         c.setAlphaF(max(0.0, min(1.0, a * k)))
         return c
 
-    def glow(draw, width=2.4):
-        for extra, a in ((9, .12), (5, .22), (0, 1.0)):
+    def glow(draw, width=1.6):
+        for extra, a in ((6, .10), (3, .20), (0, 1.0)):
             p.setPen(QPen(color(a), width + extra, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
             draw()
 
@@ -92,7 +92,7 @@ def paint(p, move, ox, oy, w, h, iw, ih, now=None):
         rect = QRectF(0, 0, cw * w * press, ch * h * press)
         rect.moveCenter(start)
         p.setBrush(color(.16))
-        glow(lambda: p.drawRoundedRect(rect, 6, 6), 3)
+        glow(lambda: p.drawRoundedRect(rect, 6, 6), 2)
         p.setBrush(Qt.NoBrush)
         reached = max(0.0, min(1.0, (age - PRESS * .5) / LINE))
         reached = 1 - (1 - reached) ** 3

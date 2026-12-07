@@ -33,6 +33,9 @@ class Model:
     cards: tuple[str, ...] = ()
     deck_name: str = ""
     mode: str = "inventory"
+    reason: str = ""                    # why it does not play the game from this app (a text's key)
+    plays: str = ""                     # the network that plays in CRForge (mode "crforge"), and the weights of one
+    trained: str = ""                   # trained here ("" = the released ones)
 
     @property
     def available(self):
@@ -46,6 +49,8 @@ class Model:
             return "needs_files"
         if self.mode == "inventory":
             return "incompatible"
+        if self.mode == "crforge":
+            return "simulation"
         if self.key == "everlight" and not (EVERLIGHT_RUNTIME / "native_runner/contracts.py").is_file():
             return "needs_files"
         if self.mode == "reviewed" and not firstlight_python().is_file():
@@ -110,7 +115,34 @@ def models():
     return output
 
 
+def crforge_decks(model):
+    """The decks this network plays in CRForge: the one it was trained for, else every deck known here, its best first."""
+    from royale import bridge, simulation
+    known = bridge.decks()
+    if model.cards:
+        same = [n for n, d in known.items() if sorted(simulation.cards_of(d)) == sorted(simulation.cards_of(model.cards))]
+        exact = [n for n in same if list(known[n]) == list(model.cards)]
+        if model.trained:
+            return [{"name": model.deck_name or bridge.name_of(model.cards) or model.name, "cards": tuple(model.cards)}]
+        return [{"name": bridge.deck_title(n), "cards": tuple(known[n])} for n in exact + [n for n in same if n not in exact]]
+    first = [name for name, *_ in simulation.best_decks(model.plays)]
+    names = first + [n for n in known if n not in first and not n.startswith("chosen:")]
+    out = []
+    for n in names:                                       # the same deck under two names is one deck
+        if all(sorted(known[n]) != sorted(row["cards"]) for row in out):
+            out.append({"name": bridge.deck_title(n), "cards": tuple(known[n])})
+    return out
+
+
+def picture_names(cards):
+    """A deck's cards as display_cards and signature spell them ("knight:evo" -> "knight-ev1"), the tower troop left out."""
+    return tuple(str(c).replace(":evo", "-ev1").replace(":hero", "-hero") for c in cards
+                 if not str(c).startswith("tower:"))
+
+
 def compatible_decks(model, catalogue):
+    if model.mode == "crforge":
+        return crforge_decks(model)
     if model.mode == "simulator":
         return [{"name": "Hog 2.6 (base cards)", "cards": HOG},
                 {"name": "Native starter deck", "cards": NATIVE}]

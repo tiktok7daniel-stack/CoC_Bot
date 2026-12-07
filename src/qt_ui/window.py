@@ -29,7 +29,6 @@ from .screens.royale_training_screen import RoyaleTrainingScreen
 from .screens.royale_engines_screen import CRForgeScreen, FirstLightScreen
 from .screens.royale_live_screen import RoyaleLiveScreen
 from .screens.logs_diagnostics_screen import LogsScreen
-from .screens.setup_wizard_dialog import SetupWizard
 from .screens.statistics_screen import StatisticsScreen
 from .screens.village_manager_screen import VillageManagerScreen
 from .screens.village_screen import VillageScreen
@@ -150,7 +149,6 @@ class MainWindow(QMainWindow):
             s = cls(self.ctx)
             self.screens[s.key] = s
             self.stack.addWidget(s)
-        self.setup = SetupWizard(self.ctx, self)
         self._royale = None
         self.store.loaded.connect(self.apply_game_mode)
         self.store.on_change(self.apply_game_mode)
@@ -197,8 +195,6 @@ class MainWindow(QMainWindow):
                 self.hud.show()
             def after_choice():
                 self.choose_game(force=False)              # which game? (unless it was remembered)
-                if self.store.APP.get("show_setup", True) is not False and self.ui_game() != "royale":
-                    QTimer.singleShot(300, self.setup.open_wizard)
             QTimer.singleShot(200, after_choice)
         self.store.load_all(loaded)
 
@@ -313,9 +309,6 @@ class MainWindow(QMainWindow):
         if key == "switch_game":
             self.choose_game(force=True)
             return
-        if key == "setup":
-            self.setup.open_wizard()
-            return
         if getattr(self, "_royale", None) and key not in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live", "acc", "set"):
             key = "royale_home"
         elif getattr(self, "_royale", None) is False and key in ("royale_home", "royale_ai", "royale_training", "royale_firstlight", "royale_crforge", "royale", "royale_live"): key = "dash"
@@ -345,7 +338,6 @@ class MainWindow(QMainWindow):
         acc = self.store.account
         if a == "save": self.store.save()
         elif a == "discard": self.store.discard()
-        elif a == "setup": self.setup.open_wizard()
         elif a == "start":
             if self.ui_game() == "royale" and self.royale_phone_selected():
                 self.start_royale_phone()
@@ -391,6 +383,13 @@ class MainWindow(QMainWindow):
         key = selection.get("model") if isinstance(selection, dict) else None
         self.show_screen("royale_ai")
         manager = self.screens["royale_ai"].model_manager
+        if manager.engine.value().mode in ("crforge", "inventory"):
+            problem = manager.start_problem()
+            if problem:
+                manager._refused(problem)
+            else:
+                manager.start_pressed()
+            return True
         if key in ("cr-bot", "native") and manager.configured_transport() in ("mumu", "ldplayer", "bluestacks"):
             # 6.9.63: Start = the emulator (MuMu / LDPlayer / BlueStacks) + the game + the model's deck +
             # Training Camp / Battle, the model plays

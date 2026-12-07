@@ -16,7 +16,8 @@ ART = Path(__file__).resolve().parents[3] / "assets/royale/cards"
 
 class ModelLibrary(QDialog):
     play = Signal(str)                  # the model manager's key
-    simulate = Signal(str, str)         # simulation model, checkpoint path or ""
+    simulate = Signal(str)              # the same, to play in CRForge now
+    resume = Signal(str, str)           # the same, and the training to go on with
 
     def __init__(self, entries, parent=None):
         super().__init__(parent, Qt.Dialog)
@@ -80,7 +81,9 @@ class ModelLibrary(QDialog):
 
     def _versions(self, e, v):
         best = self.best_version(e.trained)
-        shown = list(e.trained[:self.SHOWN])
+        from royale.model_library import chosen_versions
+        shown, keys = list(e.trained[:self.SHOWN]), {id(c): key for key, c in chosen_versions(e).items()}
+        shown += [c for c in e.trained[self.SHOWN:] if id(c) in keys]
         if best is not None and not any(c is best for c in shown):
             shown.append(best)
         for c in shown:
@@ -88,12 +91,34 @@ class ModelLibrary(QDialog):
             if c.get("deck"):
                 v.addLayout(self._deck([x.replace(":evo", "-ev1").replace(":hero", "-hero") for x in c["deck"]
                                         if not x.startswith("tower:")]))
-            go = self.buttons[e.key, c["name"]] = IconButton("play", "lib_go_version", size=14)
-            go.clicked.connect(lambda _c=False, path=c["path"]: (self.accept(), self.simulate.emit(e.key, path)))
+            key = keys.get(id(c))
+            if key is None:
+                continue
             row = QHBoxLayout()
-            row.addWidget(go)
+            for name, icon, act in (("play", "check", lambda key=key: self.play.emit(key)),
+                                    ("sim", "film", lambda key=key: self.simulate.emit(key)),
+                                    ("resume", "school", lambda key=key, run=c["run"]: self.resume.emit(key, run)),
+                                    ("folder", "folder", lambda path=c["path"]: self.open_folder(path))):
+                if name == "resume" and ("#" in key or not c.get("goes_on")):
+                    continue
+                b = self.buttons[key, name] = IconButton(icon, f"lib_go_{name}", size=14)
+                b.clicked.connect(lambda _c=False, act=act, name=name: (name != "folder" and self.accept(), act()))
+                row.addWidget(b)
             row.addStretch(1)
             v.addLayout(row)
+            v.addWidget(label(str(self.file_of(c)), "dim", wrap=True))
+
+    @staticmethod
+    def file_of(c):
+        from royale import sim_train
+        return sim_train.published(c["run"]) or Path(c["path"])
+
+    def open_folder(self, path):
+        from PySide6.QtCore import QUrl
+        from PySide6.QtGui import QDesktopServices
+        from royale import sim_train
+        found = sim_train.published(Path(path).parent.parent.name) or Path(path)
+        QDesktopServices.openUrl(QUrl.fromLocalFile(str(found.parent)))
 
     @staticmethod
     def describe(e):
@@ -144,12 +169,10 @@ class ModelLibrary(QDialog):
             v.addLayout(self._deck(cards))
         for line in self.describe(e):
             v.addWidget(label(line, "dim", wrap=True))
-        actions = QHBoxLayout()
+        actions, own = QHBoxLayout(), "original" if e.key == "board" else e.key
         for name, icon, shown, act in (
-                ("play", "play", not e.live, lambda: self.play.emit("original" if e.key == "board" else e.key)),
-                ("sim", "film", not e.sim, lambda: self.simulate.emit(e.key, "")),
-                ("resume", "school", not e.sim and bool(e.trained),
-                 lambda: self.simulate.emit(e.key, e.trained[0]["path"]))):
+                ("play", "check", True, lambda: self.play.emit(own)),
+                ("sim", "film", not e.sim, lambda: self.simulate.emit(own))):
             if shown:
                 button = self.buttons[e.key, name] = IconButton(icon, f"lib_go_{name}", size=14)
                 button.clicked.connect(lambda _c=False, act=act: (self.accept(), act()))

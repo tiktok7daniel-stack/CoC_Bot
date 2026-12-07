@@ -29,9 +29,8 @@ class AiScreenFitTest(unittest.TestCase):
             store = SimpleNamespace(APP={"royale_emulator": "ldplayer"}, account="main", filling=False,
                                     set=Mock(), bind=Mock())
             ctx = SimpleNamespace(api=Mock(), store=store, poller=Mock())
-            with patch.object(ui, "models", return_value=[neural]), \
-                    patch.object(ui, "page", return_value={"total": 0, "items": []}), \
-                    patch.object(ui, "playable", return_value=True):
+            with patch.object(ui, "roster", return_value=[neural]), \
+                    patch.object(ui, "page", return_value={"total": 0, "items": []}):
                 screen = RoyaleAiScreen(ctx)
             try:
                 screen.timer.stop(); screen.ftimer.stop()

@@ -12,13 +12,13 @@ import threading
 from PySide6.QtCore import QEvent, QObject, QProcess, QProcessEnvironment, QTimer, Qt, Signal
 from PySide6.QtGui import QPixmap
 from PySide6.QtNetwork import QAbstractSocket, QTcpSocket
-from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy,
+from PySide6.QtWidgets import (QApplication, QFileDialog, QGridLayout, QHBoxLayout, QLayout, QSizePolicy,
                                QSpinBox, QVBoxLayout, QWidget)
 
 from royale.deck_catalog import display_cards, page, signature, variant_key
 from royale.firstlight_decks import load_reviewed_deck
 from royale.crbot_play import CrBotPlayer, device_input
-from royale.model_manager import SHARED_LIVE_MODELS, analysis_command, compatible_decks, models, reviewed_deck_label
+from royale.model_manager import SHARED_LIVE_MODELS, analysis_command, compatible_decks, picture_names, reviewed_deck_label
 
 from ..i18n import on_lang, tr
 from ..widgets import Combo, GlassCard, IconButton, label
@@ -40,10 +40,9 @@ def encode_native_frame(rgb):
     return width, height, payload
 
 
-def playable(model):
-    """6.9.66: the model list shows only models that work (status ready); the others stay registered, unseen."""
-    # a board network trained here plays in the simulator only: it is listed there, not among what plays the game
-    return model.status == "ready" and not model.key.startswith("royale_board_")
+def roster():
+    from royale import model_library, sim_train
+    return model_library.roster(sim_train.checkpoints())
 
 
 class WrapFit(QObject):
@@ -75,9 +74,7 @@ class RoyaleModelManager(GlassCard):
         self.review_deck = None
         catalogue = page(limit=0)
         self.catalogue = page(limit=catalogue["total"])["items"]
-        registered = models()
-        shown = [m for m in registered if playable(m)] or registered      # never an empty list
-        self.engine = Combo([(m, m.name) for m in shown])
+        self.engine = Combo([(m, m.name) for m in roster()])
         self.checkpoint = Combo([])
         self.deck = Combo([])
         self.device = Combo([("cuda", "GPU · CUDA"), ("cpu", "CPU")])
@@ -87,9 +84,6 @@ class RoyaleModelManager(GlassCard):
         self.recording_button = IconButton(key="rm_pick_clip")
         self.evidence_button = IconButton(key="rm_pick_evidence")
         self.info = label("", "sub", wrap=True)
-        # 6.9.60: CR-Bot can play the match itself on the Live device (off by default, safety-gated: royale.crbot_play)
-        self.plays = QCheckBox(tr("rm_crbot_plays"))
-        self.plays.setToolTip(tr("rm_crbot_plays_tip"))
         self.player = CrBotPlayer(self._no_input)
         self.player.background = True
         # 6.9.62: one button - lobby -> Training Camp -> the model plays -> result -> again (royale.autoplay)
@@ -209,10 +203,6 @@ class RoyaleModelManager(GlassCard):
             button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
             actions.addWidget(button, 0, column)
         advanced.addLayout(actions)
-        checks = QHBoxLayout()
-        checks.addWidget(self.plays)
-        checks.addStretch(1)
-        advanced.addLayout(checks)
         play_row = QHBoxLayout()
         play_row.setSpacing(8)
         for control in (self.auto_mode, self.auto_matches, self.auto_button, self.play_stop):
@@ -270,8 +260,6 @@ class RoyaleModelManager(GlassCard):
         self.evidence_button.clicked.connect(self.pick_evidence)
         self.start.clicked.connect(self.run)
         self.stop.clicked.connect(self.stop_analysis)
-        self.plays.setChecked(bool((self.store.APP if self.store is not None else {}).get("royale_crbot_plays")))
-        self.plays.toggled.connect(self.toggle_plays)
         self.auto_button.clicked.connect(lambda _checked=False: self.start_pressed())   # clicked(bool) is not a picker
         app = self.store.APP if self.store is not None else {}
         if app.get("royale_autoplay_mode") in ("training", "ladder"):
@@ -297,7 +285,7 @@ class RoyaleModelManager(GlassCard):
             self.engine.setCurrentIndex(selected)
             for index in range(self.deck.count()):
                 cards = self.deck.itemData(index)
-                if cards and list(signature(cards)) == value.get("deck"):
+                if cards and list(signature(picture_names(cards))) == value.get("deck"):
                     self.deck.setCurrentIndex(index)
                     break
             if self.device.isEnabled() and value.get("device") in ("cpu", "cuda"):
@@ -317,16 +305,11 @@ class RoyaleModelManager(GlassCard):
     def _no_input(card_at, target):
         raise RuntimeError("no input device for this session")
 
-    def toggle_plays(self, on):
-        if self.store is not None and self.store.APP is not None:
-            self.store.set("royale_crbot_plays", bool(on), "app")
-        self.player.enabled = bool(on) and self.player.dispatch is not self._no_input
-
     def save_selection(self):
         if self.store is None or self.store.filling or self.filling_selection or not self.store.APP:
             return
         model = self.engine.value()
-        value = {"model": model.key, "deck": list(signature(self.deck.currentData() or ())),
+        value = {"model": model.key, "deck": list(signature(picture_names(self.deck.currentData() or ()))),
                  "device": self.device.value()}
         if model.mode == "reviewed" and self.review_deck:
             _, cards, forms = self.review_deck
@@ -406,7 +389,7 @@ class RoyaleModelManager(GlassCard):
             _, cards, forms = self.review_deck
             details = list(display_cards((), card_ids=cards, forms=forms))
         else:
-            details = list(display_cards(self.deck.currentData() or ()))
+            details = list(display_cards(picture_names(self.deck.currentData() or ())))
         total = 0
         all_costs = len(details) == 8
         for index, (picture, caption) in enumerate(self.deck_tiles):
@@ -428,7 +411,7 @@ class RoyaleModelManager(GlassCard):
                 total += cost
             else:
                 all_costs = False
-        mode = {"simulator": "rm_deck_sim", "reviewed": "rm_deck_review"}.get(model.mode, "rm_deck_profile")
+        mode = {"simulator": "rm_deck_sim", "crforge": "rm_deck_sim", "reviewed": "rm_deck_review"}.get(model.mode, "rm_deck_profile")
         summary = tr(mode) if details else ""
         if all_costs:
             summary += f" · {tr('rm_average_elixir').format(value=total / 8)}"
@@ -439,7 +422,11 @@ class RoyaleModelManager(GlassCard):
             option = self.engine.itemData(index)
             self.engine.setItemText(index, f"{option.name} · {tr('rm_state_' + option.status)}")
         model = self.engine.value()
-        if model.mode == "simulator":
+        if model.mode == "crforge":
+            description = f"{tr('rm_in_crforge')} \u00b7 {tr(model.reason)}"
+        elif model.reason:
+            description = tr(model.reason)
+        elif model.mode == "simulator":
             description = tr("rm_sim_only")
         elif model.mode == "inventory":
             description = tr("rm_checkpoint_only" if model.available else "rm_missing")
@@ -492,8 +479,6 @@ class RoyaleModelManager(GlassCard):
         self.recording_button.setToolTip(str(source or tr("rm_review_file" if reviewed else "rm_pick_clip")))
         self.evidence_button.setToolTip(str(self.evidence or ""))
         self.start.setEnabled(idle and runnable and (live or simulator or source is not None))
-        self.plays.setVisible(cr_bot)
-        self.plays.setEnabled(cr_bot and live)
         auto_running = self.autoplay is not None and self.autoplay.running
         problem = self.start_problem()
         # 6.9.64: Native Brain plays too - its own Training Camp session on an emulator (no ladder mode)
@@ -504,8 +489,9 @@ class RoyaleModelManager(GlassCard):
             control.setVisible(shown)               # Start is always there; what stops it is said under it
             control.setEnabled(shown and not problem and not auto_running and not self._auto_pending)
         self.auto_button.setToolTip(problem or tr("rm_autoplay_tip"))
-        self.start_reason.setText(problem)
-        self.start_reason.setVisible(bool(problem))
+        note = problem or (f"{tr('rm_in_crforge')} \u00b7 {tr(model.reason)}" if model.mode == "crforge" else "")
+        self.start_reason.setText(note)
+        self.start_reason.setVisible(bool(note))
         self.play_stop.setEnabled(auto_running or self._auto_pending or not idle or model.key == "original")
         self.emulator_button.setEnabled(idle and not auto_running and not self._auto_pending)
         self.stop.setEnabled(not idle and not self.stopping)
@@ -636,7 +622,7 @@ class RoyaleModelManager(GlassCard):
             self.live.reset()
         self.player.reset()
         self.player.dispatch, self.player.enabled = self._no_input, False
-        if phone_feed and (self.plays.isChecked() or self._auto_pending):
+        if phone_feed and self._auto_pending:
             try:
                 if prepared is not None:
                     dispatch = prepared
@@ -905,23 +891,68 @@ class RoyaleModelManager(GlassCard):
         dialog = ModelLibrary(model_library.entries(sim_train.checkpoints()), self.window())
         dialog.play.connect(self.choose_model)
         dialog.simulate.connect(self.open_simulation)
+        dialog.resume.connect(self.open_training)
         dialog.open()
         return dialog
 
     def choose_model(self, key):
-        """Select it here (Start stays the user's press). A running session keeps its own model."""
+        """Select it here (Start stays the user's press). A running session keeps its own model. -> True when selected."""
         if self.analyzing or self._auto_pending or (self.autoplay is not None and self.autoplay.running):
             self.status.setText(tr("lib_busy"))
-            return
+            return False
+        self.reload_models()
         for index in range(self.engine.count()):
             if self.engine.itemData(index).key == key:
                 self.engine.setCurrentIndex(index)
+                return True
+        return False
 
-    def open_simulation(self, model, checkpoint):
+    def reload_models(self):
+        """A model trained since is in the list. The one that is chosen stays chosen."""
+        if self.analyzing or self._auto_pending:
+            return
+        found = roster()
+        if found == [self.engine.itemData(n) for n in range(self.engine.count())]:
+            return
+        key, deck = self.engine.value().key, self.deck.currentText()
+        restore, self.filling_selection = self.filling_selection, True
+        self.engine.blockSignals(True)
+        self.engine.clear()
+        self.engine._items = [(m, m.name) for m in found]
+        for m in found:
+            self.engine.addItem(m.name, m)
+        self.engine.setCurrentIndex(next((n for n, m in enumerate(found) if m.key == key), 0))
+        self.engine.blockSignals(False)
+        self.select_model()
+        if self.deck.findText(deck) >= 0 and self.engine.value().key == key:
+            self.deck.setCurrentIndex(self.deck.findText(deck))
+        self.filling_selection = restore
+
+    def open_simulation(self, key):
+        """Select it here, and let it play in CRForge."""
+        if self.choose_model(key):
+            self.play_in_crforge()
+
+    def play_in_crforge(self):
+        """The selected model with the selected deck, in CRForge, against FirstLight General with a deck of its own."""
+        window, model = self.window(), self.engine.value()
+        if not hasattr(window, "show_screen"):
+            return
+        from royale import bridge
+        known = bridge.decks()
+        rival = next((d for n, d in known.items() if n.startswith("builtin:")), known["hog"])
+        window.show_screen("royale_crforge")
+        original = model.key == "original"
+        window.screens["royale_crforge"].battle({
+            "seat0": "board" if original else model.plays, "checkpoint0": model.trained,
+            "deck0": list(self.deck.currentData() or known["hog"]) if not original else known["hog"],
+            "seat1": "general", "checkpoint1": "", "deck1": list(rival), "source": "models"})
+
+    def open_training(self, key, run):
         window = self.window()
         if hasattr(window, "show_screen"):
-            window.show_screen("royale_crforge", "lab")
-            window.screens["royale_crforge"].lab.choose(model, checkpoint)
+            window.show_screen("royale_firstlight")
+            window.screens["royale_firstlight"].open_training(run=run)
 
     # ------------------------------------------------------------------------------------------------ auto play
     def _save_auto_mode(self):
@@ -941,14 +972,15 @@ class RoyaleModelManager(GlassCard):
         model = self.engine.value()
         if model.status == "needs_files":
             return tr("rm_missing")
-        if model.key not in ("original", "cr-bot", "native"):
-            return f"{tr('rm_sim_model')} · {tr('lib_live_unseen')}"
-        return ""
+        return tr(model.reason) if model.mode == "inventory" else ""
 
     def start_pressed(self):
         """The Start of this page, for whichever model is selected."""
         window = self.window()
         key = self.engine.value().key
+        if self.engine.value().mode == "crforge":
+            self.play_in_crforge()
+            return
         if (key == "original" or key == "native" and self.configured_transport() in ("usb", "wifi")) \
                 and hasattr(window, "run_action"):
             window.run_action("start")              # the Original bot, or Native on a phone: the app's own Start
