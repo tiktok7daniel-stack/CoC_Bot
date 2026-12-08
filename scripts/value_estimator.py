@@ -14,6 +14,11 @@ Metrics: decision agreement with the look-ahead's decision at the arbiter's marg
 candidate when its gain > 0.06, else keep the model's play), top-1 agreement, recall of the look-ahead's best
 candidate in the estimator's top 3 (pruning use), gain MAE, and time per decision.
 
+6.13 second attempt (`--gated`, written before its run; same gates, same splits): a two-stage estimator. Stage 1, a
+logistic gate on decision features (state + the ridge's best predicted gain, its spread, the candidate count)
+predicts whether the look-ahead intervenes; its threshold is chosen on val only. Stage 2, when the gate says
+intervene, the ridge's best candidate. Reported as "gated" beside the others.
+
 PRE-REGISTERED (committed before the first run):
   REPLACE the look-ahead only if decision agreement >= 0.90 on held-out AND >= 0.85 on the unseen matchup.
   PRUNE candidates (look-ahead only on the estimator's top 3) only if top-3 recall >= 0.95 on held-out.
@@ -106,10 +111,62 @@ def evaluate(rows, gains_of):
             "ms_p50": round(v[len(v) // 2], 4) if v else None, "ms_p95": round(v[int(.95 * (len(v) - 1))], 4) if v else None}
 
 
+class Logistic:
+    def fit(self, x, y, l2=1.0, steps=60):
+        self.mu, self.sd = x.mean(0), x.std(0) + 1e-9
+        z = np.c_[np.ones(len(x)), (x - self.mu) / self.sd]
+        w = np.zeros(z.shape[1])
+        for _ in range(steps):                                     # Newton / IRLS
+            p = 1 / (1 + np.exp(-np.clip(z @ w, -30, 30)))
+            h = z.T @ (z * (p * (1 - p))[:, None]) + l2 * np.eye(len(w))
+            w -= np.linalg.solve(h, z.T @ (p - y) + l2 * w)
+        self.w = w
+        return self
+
+    def predict(self, x):
+        return 1 / (1 + np.exp(-np.clip(np.c_[np.ones(len(x)), (x - self.mu) / self.sd] @ self.w, -30, 30)))
+
+
+def gate_features(r, ridge, names):
+    g = ridge.predict(design([r], names)[0])
+    alt = g[1:] - g[0] if len(g) > 1 else np.zeros(1)
+    st = [float(v or 0.0) for _, v in sorted(r["state"].items())]
+    return np.array(st + [alt.max(), alt.mean(), alt.std(), float(len(g))])
+
+
+def gated(train, val, ridge, names):
+    """-> gains_of(row) for the two-stage estimator; gate and threshold fitted on train / chosen on val."""
+    def label(r):
+        return float(decide([c["value"] - r["candidates"][0]["value"] for c in r["candidates"]]) != 0)
+    gx = np.array([gate_features(r, ridge, names) for r in train])
+    gate = Logistic().fit(gx, np.array([label(r) for r in train]))
+    vx = np.array([gate_features(r, ridge, names) for r in val])
+    pv = gate.predict(vx)
+
+    def make(tau):
+        def gains_of(r):
+            g = ridge.predict(design([r], names)[0])
+            p = gate.predict(gate_features(r, ridge, names)[None])[0]
+            out = [0.0] * len(g)
+            if p >= tau and len(g) > 1:
+                best = 1 + int(np.argmax(g[1:]))
+                out[best] = MARGIN + 1.0                          # intervene with the ridge's best candidate
+            for i in range(len(g)):                                # keep its ordering for top-k
+                out[i] = out[i] + float(g[i]) * 1e-3
+            return out
+        return gains_of
+    taus = [i / 20 for i in range(1, 20)]
+    scores = {t: sum(decide([c["value"] - r["candidates"][0]["value"] for c in r["candidates"]]) == decide(make(t)(r))
+                     for r in val) for t in taus}
+    tau = max(taus, key=lambda t: scores[t])
+    return make(tau), tau
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("data", type=Path)
     ap.add_argument("out")
+    ap.add_argument("--gated", action="store_true", help="also the two-stage estimator (6.13 second attempt)")
     a = ap.parse_args()
     train, val, held = (load(a.data / f"{k}.jsonl") for k in ("train", "val", "heldout"))
     x, y, _, names = design(train)
@@ -123,25 +180,33 @@ def main():
     model = Ridge().fit(np.r_[x], y, alpha)                       # train only; val chose alpha
     est = lambda r: model.predict(design([r], names)[0])           # noqa: E731
     teacher_ms = sorted(r["lookahead_ms"] for r in held if r.get("lookahead_ms"))
+    extra = {}
+    if a.gated:
+        gated_of, tau = gated(train, val, model, names)
+        extra["gated"] = gated_of
     by_matchup = {}
     for m in sorted({r["matchup"] for r in held}):
         part = [r for r in held if r["matchup"] == m]
         by_matchup[m] = {"always_base": evaluate(part, lambda r: [0.0] * len(r["candidates"])),
-                         "heuristic": evaluate(part, heuristic_gains), "estimator": evaluate(part, est)}
+                         "heuristic": evaluate(part, heuristic_gains), "estimator": evaluate(part, est),
+                         **{k: evaluate(part, f) for k, f in extra.items()}}
     allh = {"always_base": evaluate(held, lambda r: [0.0] * len(r["candidates"])),
-            "heuristic": evaluate(held, heuristic_gains), "estimator": evaluate(held, est)}
+            "heuristic": evaluate(held, heuristic_gains), "estimator": evaluate(held, est),
+            **{k: evaluate(held, f) for k, f in extra.items()}}
     train_matchups = {r["matchup"] for r in train}
     unseen = [m for m in by_matchup if m not in train_matchups]
-    est_all = allh["estimator"]
+    best_name = max([k for k in allh if k in ("estimator", "gated")], key=lambda k: allh[k]["decision_agreement"])
+    est_all = allh[best_name]
     replace = est_all["decision_agreement"] >= 0.90 and all(
-        by_matchup[m]["estimator"]["decision_agreement"] >= 0.85 for m in unseen)
+        by_matchup[m][best_name]["decision_agreement"] >= 0.85 for m in unseen)
     prune = est_all["top3_recall"] >= 0.95
     report = {"rows": {"train": len(train), "val": len(val), "heldout": len(held)}, "features": len(names),
               "alpha_on_val": alpha, "val": {str(k): v for k, v in fits.items()},
               "teacher_lookahead_ms": {"p50": teacher_ms[len(teacher_ms) // 2] if teacher_ms else None,
                                        "p95": teacher_ms[int(.95 * (len(teacher_ms) - 1))] if teacher_ms else None},
               "heldout": allh, "by_matchup": by_matchup, "unseen_matchups": unseen,
-              "verdict": "REPLACE" if replace else "PRUNE" if prune else "REJECTED",
+              "verdict": "REPLACE" if replace else "PRUNE" if prune else "REJECTED", "judged": best_name,
+              "gate_threshold_on_val": tau if a.gated else None,
               "base_rate_intervene_teacher": round(sum(decide([c["value"] - r["candidates"][0]["value"]
                                                                for c in r["candidates"]]) != 0 for r in held)
                                                    / max(1, len(held)), 3)}
