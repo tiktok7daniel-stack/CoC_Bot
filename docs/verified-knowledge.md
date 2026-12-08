@@ -45,3 +45,12 @@ Unseen matchup: 0.610. Verdict REJECTED: the estimator agrees with the look-ahea
 model's play; it is not used anywhere. The data was adequate for the experiment (thousands of candidates), so the
 negative result is about the method (static features cannot stand in for the forks' tactics), not about the data.
 No weights were changed and no long training was run.
+
+### 6.13 second attempt: two-stage estimator (`--gated`): REJECTED
+
+Written before its run (commit "value estimator second attempt"): a logistic gate predicts whether the look-ahead
+intervenes (state + the ridge's best predicted gain, spread, candidate count), threshold chosen on val, then the
+ridge's best candidate. Result (`intel-results/v613/estimator/value_estimator_v2.json`): val chose threshold 0.75, at
+which the gate never intervenes, so held-out agreement is exactly keeping the model's play (0.689; 0.691 / 0.687 by
+matchup), top-3 recall 0.664. The decision features do not tell when the look-ahead would step in (the teacher
+intervenes in 31% of decisions); a cheaper stand-in for the forks is not available from them. Stays unused.

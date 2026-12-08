@@ -34,6 +34,26 @@ deck, and our hand and elixir as read. CRForge is Apache-2.0; its game tables ar
 
 The vision-to-twin fidelity (screen timing and tile noise, missed plays) is measured in Phase D.
 
+## 6.13 integration round: why the twin refuses under vision noise (`scripts/twin_fidelity.py --noises ...`)
+
+Each part of the INFERRED vision noise model alone, seeds 4000-4005 x hog:native / hog:pekka_bridge_spam (72 moments
+each, `intel-results/v613/twin/`):
+
+| noise | refused before | refused after the river fix | main reason |
+|---|---|---|---|
+| exact | 1.4% | 1.4% | own hand / elixir read at the edge of a play |
+| late reads (enemy 0-4 ticks, own 0-2) | 2.8% | 2.8% | (position error p95 1.36 tiles: units placed late) |
+| tile noise N(0, 0.35) | 29.2% | 12.5% | troops read on the river rows: CRForge drops the play |
+| missed enemy plays (5%) | 27.8% | 29.2% | no deck order lets every seen play happen (cycle rule) |
+| all together | 45.8% | 38.9% | missed plays, then dropped plays |
+
+Fix kept (`twin.legal_spot`): a troop read on the river rows (15-16 of the placing side) cannot have run there, so it
+moves to the nearest legal row (14.5 or 17.5). Nothing else moves (tower footprints differ between the screen's zones
+and CRForge, which runs plays behind the King Tower; spells go anywhere). Not fixed, on purpose: a missed play cannot
+be invented, so the twin refuses (it is the honest answer). Position error under tile noise (p95 1.2 tiles at the
+moment) is the noise itself. Gates C1-C3 still FAIL: the twin stays out of decisions. What would move it: a measured
+(not modelled) vision error rate and fewer missed plays, i.e. a better play reader, not a looser twin.
+
 ## Not reconstructed (refused with the reason)
 
 Evolution and hero slots, Mirror and variant cards, champion abilities, a play whose tile was never read
