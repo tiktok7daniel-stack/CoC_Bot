@@ -2,6 +2,16 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 7.1.0-dev phase 1: card art and forms (2026-12-08, `local/ultimate-7.1-ui`, not installed)
+
+Full report: `docs/phase1-card-forms.md`. Restore point: tag `backup/pre-phase1-03ce9e2`.
+- One forms registry `assets/royale/card_forms.json` (`scripts/build_card_forms.py`): per (card id, variant) release,
+  art, vision, simulation kept apart; release confirmed only when game files AND public art/decks agree.
+- 13 confirmed forms without original art no longer show the normal picture as Evo/Hero ("No Evo/Hero art");
+  Mirror and Archer Queen evolutions unverified and kept out of automatic play; Minion Giant marked as a screen capture.
+- Blue Elixir badge, Champion mark; per-form support table on the Cards page.
+- Tests 696 passed, 11 skipped; Playwright 39 passed (+axe); Storybook 12/12.
+
 ## 7.1.0-dev Ultimate web interface (2026-12-08, `local/ultimate-7.1-ui`, not released, not installed)
 
 Full report: `docs/ui-7.1.md`.

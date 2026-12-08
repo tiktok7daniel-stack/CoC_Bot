@@ -27,6 +27,9 @@
 - **7.1.0-dev web face (branch `local/ultimate-7.1-ui`)**: React app `web/` (built `web/dist`, committed) in
   `qt_ui/web/window.py:WebWindow`; bridge `qt_ui/web/bridge.py`, data `qt_ui/web/api.py`; display pictures
   `royale/display_assets.py` + `assets/royale/display/`; test server `scripts/web_bridge_server.py`. Report: `docs/ui-7.1.md`.
+- **Card forms (phase 1)**: `assets/royale/card_forms.json` (built by `scripts/build_card_forms.py`) is the one answer
+  per (card id, variant): release / art / vision / simulation; read through `card_intel.forms()`. A form without
+  original art is never drawn as the normal picture. Report: `docs/phase1-card-forms.md`.
 
 ## UI rules (web face)
 - One design system: tokens only in `web/src/index.css` (light + dark); shadcn/ui components in

@@ -1,7 +1,7 @@
 // Clash Farmer product components on top of shadcn/ui. Every data view has a loading, an empty and an error state.
 import { type ReactNode, useState } from "react"
 import { useReducedMotion } from "motion/react"
-import { AlertTriangle, CircleCheck, CircleDashed, CircleX, Droplet, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
+import { AlertTriangle, Camera, CircleCheck, CircleDashed, CircleX, Droplet, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -11,7 +11,7 @@ import { NumberTicker } from "@/components/ui/number-ticker"
 import { DotPattern } from "@/components/ui/dot-pattern"
 import { cn } from "@/lib/utils"
 import { fileUrl } from "@/lib/bridge"
-import type { Variant } from "@/lib/types"
+import type { Art, Variant } from "@/lib/types"
 
 // ----------------------------------------------------------------------------------------------- brand
 /** The Clash Farmer crest: a shield with a sprout under a crown notch (original mark). */
@@ -169,56 +169,76 @@ export function SupportPill({ level, why }: { level: string; why?: string }) {
 }
 
 // ----------------------------------------------------------------------------------------------- cards
+const FORM_WORD: Record<Variant, string> = { base: "Normal", evo: "Evo", hero: "Hero" }
+
 export function FormBadge({ variant, verified = true, className }: { variant: Variant; verified?: boolean; className?: string }) {
   if (variant === "base") return null
   const evo = variant === "evo"
   return (
     <span className={cn("inline-flex h-5 items-center gap-1 rounded-full px-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-form-foreground shadow-sm",
       evo ? "bg-evo" : "bg-hero", !verified && "outline-1 outline-dashed outline-offset-2 outline-foreground/70", className)}
-      title={verified ? undefined : "Seen in meta decks only; not in the card data"}>
+      title={verified ? undefined : "Unverified: only in the game files, not seen in public decks or published art. Not used for automatic play."}>
       {evo ? <Sparkles className="size-3" aria-hidden /> : <Crown className="size-3" aria-hidden />}
-      {evo ? "Evo" : "Hero"}
+      {evo ? "Evo" : "Hero"}{!verified && <span className="sr-only"> (unverified)</span>}
     </span>
   )
 }
 
+/** Elixir cost: a blue drop with the number, readable in both themes (white on blue, 5:1 or better). */
 export function Elixir({ cost, className }: { cost: number | null | undefined; className?: string }) {
   if (cost == null) return null
   return (
-    <span className={cn("inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full bg-[#be185d] px-1 text-[11px] font-bold text-white shadow-sm ring-1 ring-white/30", className)}
-      aria-label={`${cost} elixir`}>
-      <Droplet className="size-2.5 fill-white/80" aria-hidden />{cost}
+    <span className={cn("inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full bg-elixir px-1 text-[11px] font-bold leading-none text-white shadow-sm ring-1 ring-white/40", className)}
+      role="img" aria-label={`${cost} elixir`}>
+      <Droplet className="size-2.5 fill-white/85" aria-hidden />{cost}
     </span>
   )
 }
 
-/** A card picture (display set, never the vision set unless nothing else exists) with its cost and form. */
-export function CardArt({ file, name, cost, variant = "base", exact = true, verified = true, size = 72, className, showName = false, fluid = false }: {
+/** A card picture (display set) with its cost and form.
+ *  A form without its own original picture is NEVER shown as if the normal card were its picture: the normal card is
+ *  faded behind a "No Evo art" label. A low-resolution screen capture (vision set) carries a camera mark. */
+export function CardArt({ file, name, cost, variant = "base", exact = true, verified = true, art, size = 72, className, showName = false, fluid = false }: {
   file: string | null | undefined; name: string; cost?: number | null; variant?: Variant; exact?: boolean; verified?: boolean
-  size?: number; className?: string; showName?: boolean; fluid?: boolean
+  art?: Art | null; size?: number; className?: string; showName?: boolean; fluid?: boolean
 }) {
   const [broken, setBroken] = useState(false)
   const url = fileUrl(file)
   const h = Math.round(size * 1.2)
+  const noArt = variant !== "base" && !exact
+  const capture = art === "capture" || (!!file && file.startsWith("assets/royale/cards/"))
+  const small = size < 70
   return (
     <figure className={cn("relative flex shrink-0 flex-col items-center", fluid && "min-w-0 shrink", className)} style={fluid ? { maxWidth: size, width: "100%" } : { width: size }}>
       <div className="relative w-full" style={fluid ? { aspectRatio: "302 / 363" } : { width: size, height: h }}>
         {url && !broken ? (
-          <img src={url} alt={`${name}${variant !== "base" ? ` (${variant})` : ""}`} width={size} height={h} loading="lazy" decoding="async"
-            onError={() => setBroken(true)} className={cn("size-full object-contain drop-shadow-sm", !exact && variant !== "base" && "saturate-[.85]")} />
+          <img src={url} alt={noArt ? `${name}: no ${FORM_WORD[variant]} art` : `${name}${variant !== "base" ? ` (${FORM_WORD[variant]})` : ""}`}
+            width={size} height={h} loading="lazy" decoding="async" onError={() => setBroken(true)}
+            className={cn("size-full object-contain drop-shadow-sm", noArt && "opacity-30 grayscale", capture && "rounded-[10%]")} />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1 rounded-lg bg-muted p-1 text-center text-[10px] leading-tight text-muted-foreground">
-            <ImageOff className="size-4" aria-hidden />{name}
+            <ImageOff className="size-4" aria-hidden />{small ? null : <span>No art</span>}
           </div>
+        )}
+        {noArt && (
+          <Tooltip><TooltipTrigger asChild>
+            <span className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center">
+              <ImageOff className={cn("text-foreground/70", small ? "size-3.5" : "size-4")} aria-hidden />
+              {!small && <span className="rounded-md bg-background/85 px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight text-foreground">No {FORM_WORD[variant]} art</span>}
+            </span>
+          </TooltipTrigger>
+            <TooltipContent className="max-w-[240px]">{verified ? `The game has this ${FORM_WORD[variant]} form, but no original picture of it is available yet. The faded picture is the normal card.` : `Unverified form, and no original picture of it. The faded picture is the normal card.`}</TooltipContent></Tooltip>
+        )}
+        {capture && !noArt && (
+          <Tooltip><TooltipTrigger asChild>
+            <span className="absolute -right-1 -top-1 flex size-5 items-center justify-center rounded-full bg-background text-muted-foreground shadow-sm ring-1 ring-border" role="img" aria-label="Screen capture: no original art">
+              <Camera className="size-3" aria-hidden />
+            </span>
+          </TooltipTrigger><TooltipContent className="max-w-[240px]">No original card art is available: this is a low-resolution capture from the game screen.</TooltipContent></Tooltip>
         )}
         <Elixir cost={cost} className="absolute -left-1 -top-1" />
         {variant !== "base" && (
-          <span className="absolute inset-x-0 -bottom-1 flex justify-center">
-            {exact ? <FormBadge variant={variant} verified={verified} /> : (
-              <Tooltip><TooltipTrigger asChild><span><FormBadge variant={variant} verified={verified} /></span></TooltipTrigger>
-                <TooltipContent>No picture of this form yet: the base card is shown.</TooltipContent></Tooltip>
-            )}
-          </span>
+          <span className="absolute inset-x-0 -bottom-1 flex justify-center"><FormBadge variant={variant} verified={verified} /></span>
         )}
       </div>
       {showName && <figcaption className="mt-1.5 w-full truncate text-center text-[11.5px] text-muted-foreground" title={name}>{name}</figcaption>}
@@ -226,7 +246,12 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
   )
 }
 
-export function DeckStrip({ pictures, size = 56, className }: { pictures: { file: string | null; name: string; cost: number | null; variant: Variant; exact: boolean }[]; size?: number; className?: string }) {
+/** Champion mark (a Champion is a card of its own, not a Hero form). */
+export function ChampionBadge({ className }: { className?: string }) {
+  return <span className={cn("inline-flex h-5 items-center rounded-full border border-champion/60 px-1.5 text-[10.5px] font-semibold uppercase tracking-wide text-champion", className)}>Champion</span>
+}
+
+export function DeckStrip({ pictures, size = 56, className }: { pictures: { file: string | null; name: string; cost: number | null; variant: Variant; exact: boolean; art?: Art | null; verified?: boolean }[]; size?: number; className?: string }) {
   return (
     <div className={cn("grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
       {pictures.map((p, i) => <CardArt key={i} {...p} size={size} fluid />)}

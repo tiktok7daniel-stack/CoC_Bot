@@ -39,7 +39,7 @@ test("champions have no hero form", async ({ page }) => {
   await page.goto("/#/cards")
   await page.getByLabel("Search cards").fill("Archer Queen")
   await page.getByRole("button", { name: /Archer Queen/ }).first().click()
-  await expect(page.getByRole("dialog").getByText("Normal", { exact: true })).toBeVisible()
+  await expect(page.getByRole("dialog").getByText("Normal", { exact: true }).first()).toBeVisible()
   await expect(page.getByRole("dialog").getByText("Hero", { exact: true })).toHaveCount(0)
 })
 

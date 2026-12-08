@@ -1,0 +1,3852 @@
+{
+ "what": "forms of each card and the evidence for each answer (scripts/build_card_forms.py)",
+ "built": "2026-12-08",
+ "game_version": {
+  "card_data": "16.635.1",
+  "game_tables": "17.456.261206"
+ },
+ "rule": "release confirmed = game files have the form as a real card AND public decks or published art use it",
+ "sources": {
+  "game_tables": "C:/AI/crforge-cache/tables/17.456.261209",
+  "art": "RoyaleAPI/cr-api-assets b4530a1",
+  "decks": "assets/royale/decks/meta_decks.json",
+  "licence": "Supercell Fan Content Policy (https://supercell.com/en/fan-content-policy/): fan, non-commercial use, not affiliated with or endorsed by Supercell. Pictures from RoyaleAPI/cr-api-assets."
+ },
+ "counts": {
+  "base/confirmed/capture": 1,
+  "base/confirmed/original": 121,
+  "base/confirmed/unavailable": 1,
+  "evo/confirmed/original": 39,
+  "evo/confirmed/unavailable": 5,
+  "evo/unverified/missing": 2,
+  "hero/confirmed/original": 10,
+  "hero/confirmed/unavailable": 8
+ },
+ "cards": {
+  "archerqueen": {
+   "id": 26000072,
+   "name": "Archer Queen",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000072:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/archerqueen.png",
+     "art_source": "RoyaleAPI/cr-api-assets archer-queen.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000072:evo",
+     "release": "unverified",
+     "why": "only in the game files: not seen in public decks or published art",
+     "evidence": [
+      "game files 17.456.261206 (ArcherQueen_EV1, icon archerqueen_evolution_card)"
+     ],
+     "art": "missing",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "archers": {
+   "id": 26000001,
+   "name": "Archers",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000001:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/archers.png",
+     "art_source": "RoyaleAPI/cr-api-assets archers.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000001:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Archer_EV1, icon archer_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/archers.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets archers-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "arrows": {
+   "id": 28000001,
+   "name": "Arrows",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000001:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "33 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/arrows.png",
+     "art_source": "RoyaleAPI/cr-api-assets arrows.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "babydragon": {
+   "id": 26000015,
+   "name": "Baby Dragon",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000015:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/babydragon.png",
+     "art_source": "RoyaleAPI/cr-api-assets baby-dragon.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000015:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (BabyDragon_EV1, icon baby_dragon_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/babydragon.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets baby-dragon-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "balloon": {
+   "id": 26000006,
+   "name": "Balloon",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000006:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/balloon.png",
+     "art_source": "RoyaleAPI/cr-api-assets balloon.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000006:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Balloon_hero, icon balloon_hero_card)",
+      "6 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "bandit": {
+   "id": 26000046,
+   "name": "Bandit",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000046:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "21 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bandit.png",
+     "art_source": "RoyaleAPI/cr-api-assets bandit.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "barbarianbarrel": {
+   "id": 28000015,
+   "name": "Barbarian Barrel",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000015:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "51 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/barbarianbarrel.png",
+     "art_source": "RoyaleAPI/cr-api-assets barbarian-barrel.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "28000015:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (BarbLog_hero, icon barbarian_barrel_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/barbarianbarrel.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets barbarian-barrel-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "barbarianhut": {
+   "id": 27000005,
+   "name": "Barbarian Hut",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000005:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/barbarianhut.png",
+     "art_source": "RoyaleAPI/cr-api-assets barbarian-hut.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "barbarians": {
+   "id": 26000008,
+   "name": "Barbarians",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000008:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/barbarians.png",
+     "art_source": "RoyaleAPI/cr-api-assets barbarians.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000008:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Barbarians_EV1, icon barbarian_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/barbarians.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets barbarians-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "bats": {
+   "id": 26000049,
+   "name": "Bats",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000049:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bats.png",
+     "art_source": "RoyaleAPI/cr-api-assets bats.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000049:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Bats_EV1, icon bats_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bats.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets bats-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "battlehealer": {
+   "id": 26000068,
+   "name": "Battle Healer",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000068:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/battlehealer.png",
+     "art_source": "RoyaleAPI/cr-api-assets battle-healer.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "battleram": {
+   "id": 26000036,
+   "name": "Battle Ram",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000036:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/battleram.png",
+     "art_source": "RoyaleAPI/cr-api-assets battle-ram.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000036:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (BattleRam_EV1, icon battle_ram_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "13 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/battleram.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets battle-ram-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "berserker": {
+   "id": 26000102,
+   "name": "Berserker",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000102:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/berserker.png",
+     "art_source": "RoyaleAPI/cr-api-assets berserker.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000102:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Berserker_hero, icon berserker_hero_card)",
+      "3 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "bombtower": {
+   "id": 27000004,
+   "name": "Bomb Tower",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000004:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bombtower.png",
+     "art_source": "RoyaleAPI/cr-api-assets bomb-tower.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "bomber": {
+   "id": 26000013,
+   "name": "Bomber",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000013:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bomber.png",
+     "art_source": "RoyaleAPI/cr-api-assets bomber.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000013:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Bomber_EV1, icon bomber_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bomber.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets bomber-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "bossbandit": {
+   "id": 26000103,
+   "name": "Boss Bandit",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000103:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bossbandit.png",
+     "art_source": "RoyaleAPI/cr-api-assets boss-bandit.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "bowler": {
+   "id": 26000034,
+   "name": "Bowler",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000034:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/bowler.png",
+     "art_source": "RoyaleAPI/cr-api-assets bowler.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000034:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Bowler_hero, icon bowler_hero_card)",
+      "12 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "cannon": {
+   "id": 27000000,
+   "name": "Cannon",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000000:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "25 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/cannon.png",
+     "art_source": "RoyaleAPI/cr-api-assets cannon.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000000:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Cannon_EV1, icon cannon_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "18 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/cannon.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets cannon-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "cannoncart": {
+   "id": 26000054,
+   "name": "Cannon Cart",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000054:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/cannoncart.png",
+     "art_source": "RoyaleAPI/cr-api-assets cannon-cart.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "clone": {
+   "id": 28000013,
+   "name": "Clone",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000013:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/clone.png",
+     "art_source": "RoyaleAPI/cr-api-assets clone.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "darkprince": {
+   "id": 26000027,
+   "name": "Dark Prince",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000027:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/darkprince.png",
+     "art_source": "RoyaleAPI/cr-api-assets dark-prince.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000027:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (DarkPrince_hero, icon darkprince_hero_card)",
+      "4 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "dartgoblin": {
+   "id": 26000040,
+   "name": "Dart Goblin",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000040:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/dartgoblin.png",
+     "art_source": "RoyaleAPI/cr-api-assets dart-goblin.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000040:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (BlowdartGoblin_EV1, icon dartgoblin_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/dartgoblin.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets dart-goblin-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "earthquake": {
+   "id": 28000014,
+   "name": "Earthquake",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000014:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/earthquake.png",
+     "art_source": "RoyaleAPI/cr-api-assets earthquake.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "electrodragon": {
+   "id": 26000063,
+   "name": "Electro Dragon",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000063:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/electrodragon.png",
+     "art_source": "RoyaleAPI/cr-api-assets electro-dragon.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000063:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (ElectroDragon_EV1, icon Electro_Dragon_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/electrodragon.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets electro-dragon-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "electrogiant": {
+   "id": 26000085,
+   "name": "Electro Giant",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000085:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/electrogiant.png",
+     "art_source": "RoyaleAPI/cr-api-assets electro-giant.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000085:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (ElectroGiant_EV1, icon electro_giant_evolution_card)",
+      "2 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "electrospirit": {
+   "id": 26000084,
+   "name": "Electro Spirit",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000084:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "21 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/electrospirit.png",
+     "art_source": "RoyaleAPI/cr-api-assets electro-spirit.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "electrowizard": {
+   "id": 26000042,
+   "name": "Electro Wizard",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000042:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "12 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/electrowizard.png",
+     "art_source": "RoyaleAPI/cr-api-assets electro-wizard.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000042:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (ElectroWizard_hero, icon electro_wizard_hero_card)",
+      "7 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "elitebarbarians": {
+   "id": 26000043,
+   "name": "Elite Barbarians",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000043:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/elitebarbarians.png",
+     "art_source": "RoyaleAPI/cr-api-assets elite-barbarians.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000043:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (AngryBarbarians_EV1, icon elite_barbarians_evolution_card)",
+      "10 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "elixircollector": {
+   "id": 27000007,
+   "name": "Elixir Collector",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000007:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/elixircollector.png",
+     "art_source": "RoyaleAPI/cr-api-assets elixir-collector.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "elixirgolem": {
+   "id": 26000067,
+   "name": "Elixir Golem",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000067:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/elixirgolem.png",
+     "art_source": "RoyaleAPI/cr-api-assets elixir-golem.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "executioner": {
+   "id": 26000045,
+   "name": "Executioner",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000045:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/executioner.png",
+     "art_source": "RoyaleAPI/cr-api-assets executioner.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000045:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (AxeMan_EV1, icon executioner_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/executioner.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets executioner-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "firespirit": {
+   "id": 26000031,
+   "name": "Fire Spirit",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000031:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/firespirit.png",
+     "art_source": "RoyaleAPI/cr-api-assets fire-spirit.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "fireball": {
+   "id": 28000000,
+   "name": "Fireball",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000000:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "49 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/fireball.png",
+     "art_source": "RoyaleAPI/cr-api-assets fireball.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "firecracker": {
+   "id": 26000064,
+   "name": "Firecracker",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000064:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/firecracker.png",
+     "art_source": "RoyaleAPI/cr-api-assets firecracker.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000064:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Firecracker_EV1, icon firecracker_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/firecracker.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets firecracker-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "fisherman": {
+   "id": 26000061,
+   "name": "Fisherman",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000061:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/fisherman.png",
+     "art_source": "RoyaleAPI/cr-api-assets fisherman.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "flyingmachine": {
+   "id": 26000057,
+   "name": "Flying Machine",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000057:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/flyingmachine.png",
+     "art_source": "RoyaleAPI/cr-api-assets flying-machine.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "freeze": {
+   "id": 28000005,
+   "name": "Freeze",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000005:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/freeze.png",
+     "art_source": "RoyaleAPI/cr-api-assets freeze.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "furnace": {
+   "id": 27000010,
+   "name": "Furnace",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000010:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "15 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/furnace.png",
+     "art_source": "RoyaleAPI/cr-api-assets furnace.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000010:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (FirespiritHut_EV1, icon furnace_evolution_card_image)",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/furnace.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets furnace-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "giant": {
+   "id": 26000003,
+   "name": "Giant",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000003:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/giant.png",
+     "art_source": "RoyaleAPI/cr-api-assets giant.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000003:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Giant_EV1, icon giant_evolution_card)",
+      "3 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000003:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Giant_hero, icon giant_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/giant.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets giant-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "giantskeleton": {
+   "id": 26000020,
+   "name": "Giant Skeleton",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000020:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "14 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/giantskeleton.png",
+     "art_source": "RoyaleAPI/cr-api-assets giant-skeleton.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "giantsnowball": {
+   "id": 28000017,
+   "name": "Giant Snowball",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000017:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/giantsnowball.png",
+     "art_source": "RoyaleAPI/cr-api-assets giant-snowball.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "28000017:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Snowball_EV1, icon snowball_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/giantsnowball.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets giant-snowball-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblinbarrel": {
+   "id": 28000004,
+   "name": "Goblin Barrel",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000004:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblinbarrel.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-barrel.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "28000004:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (GoblinBarrel_EV1, icon goblin_barrel_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblinbarrel.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-barrel-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblincage": {
+   "id": 27000012,
+   "name": "Goblin Cage",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000012:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblincage.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-cage.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000012:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (GoblinCage_EV1, icon goblin_cage_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblincage.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-cage-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblincurse": {
+   "id": 28000024,
+   "name": "Goblin Curse",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000024:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblincurse.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-curse.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblindemolisher": {
+   "id": 26000095,
+   "name": "Goblin Demolisher",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000095:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblindemolisher.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-demolisher.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblindrill": {
+   "id": 27000013,
+   "name": "Goblin Drill",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000013:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblindrill.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-drill.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000013:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (GoblinDrill_EV1, icon goblin_drill_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblindrill.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-drill-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblingang": {
+   "id": 26000041,
+   "name": "Goblin Gang",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000041:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "15 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblingang.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-gang.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblingiant": {
+   "id": 26000060,
+   "name": "Goblin Giant",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000060:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblingiant.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-giant.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000060:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (GoblinGiant_EV1, icon goblin_giant_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblingiant.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-giant-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblinhut": {
+   "id": 27000001,
+   "name": "Goblin Hut",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000001:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblinhut.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-hut.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblinmachine": {
+   "id": 26000096,
+   "name": "Goblin Machine",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000096:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblinmachine.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblin-machine.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblins": {
+   "id": 26000002,
+   "name": "Goblins",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000002:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblins.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblins.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000002:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Goblins_hero, icon goblins_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblins.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblins-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goblinstein": {
+   "id": 26000099,
+   "name": "Goblinstein",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000099:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goblinstein.png",
+     "art_source": "RoyaleAPI/cr-api-assets goblinstein.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "goldenknight": {
+   "id": 26000074,
+   "name": "Golden Knight",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000074:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/goldenknight.png",
+     "art_source": "RoyaleAPI/cr-api-assets golden-knight.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "golem": {
+   "id": 26000009,
+   "name": "Golem",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000009:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "12 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/golem.png",
+     "art_source": "RoyaleAPI/cr-api-assets golem.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "graveyard": {
+   "id": 28000010,
+   "name": "Graveyard",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000010:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/graveyard.png",
+     "art_source": "RoyaleAPI/cr-api-assets graveyard.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "guards": {
+   "id": 26000025,
+   "name": "Guards",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000025:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/guards.png",
+     "art_source": "RoyaleAPI/cr-api-assets guards.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "healspirit": {
+   "id": 28000016,
+   "name": "Heal Spirit",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000016:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "17 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/healspirit.png",
+     "art_source": "RoyaleAPI/cr-api-assets heal-spirit.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "hogrider": {
+   "id": 26000021,
+   "name": "Hog Rider",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000021:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "26 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/hogrider.png",
+     "art_source": "RoyaleAPI/cr-api-assets hog-rider.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "hunter": {
+   "id": 26000044,
+   "name": "Hunter",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000044:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/hunter.png",
+     "art_source": "RoyaleAPI/cr-api-assets hunter.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000044:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Hunter_EV1, icon hunter_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/hunter.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets hunter-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "icegolem": {
+   "id": 26000038,
+   "name": "Ice Golem",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000038:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/icegolem.png",
+     "art_source": "RoyaleAPI/cr-api-assets ice-golem.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000038:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (IceGolemite_hero, icon icegolem_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/icegolem.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets ice-golem-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "icespirit": {
+   "id": 26000030,
+   "name": "Ice Spirit",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000030:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "26 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/icespirit.png",
+     "art_source": "RoyaleAPI/cr-api-assets ice-spirit.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000030:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (IceSpirits_EV1, icon icespirit_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/icespirit.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets ice-spirit-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "icewizard": {
+   "id": 26000023,
+   "name": "Ice Wizard",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000023:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/icewizard.png",
+     "art_source": "RoyaleAPI/cr-api-assets ice-wizard.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000023:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (IceWizard_hero, icon ice_wizard_hero_card)",
+      "13 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "infernodragon": {
+   "id": 26000037,
+   "name": "Inferno Dragon",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000037:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/infernodragon.png",
+     "art_source": "RoyaleAPI/cr-api-assets inferno-dragon.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000037:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (InfernoDragon_EV1, icon inferno_dragon_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/infernodragon.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets inferno-dragon-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "infernotower": {
+   "id": 27000003,
+   "name": "Inferno Tower",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000003:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/infernotower.png",
+     "art_source": "RoyaleAPI/cr-api-assets inferno-tower.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "knight": {
+   "id": 26000000,
+   "name": "Knight",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000000:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "14 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/knight.png",
+     "art_source": "RoyaleAPI/cr-api-assets knight.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000000:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Knight_EV1, icon knight_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/knight.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets knight-ev1.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000000:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Knight_hero, icon knight_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/knight.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets knight-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "lavahound": {
+   "id": 26000029,
+   "name": "Lava Hound",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000029:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "12 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/lavahound.png",
+     "art_source": "RoyaleAPI/cr-api-assets lava-hound.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "lightning": {
+   "id": 28000007,
+   "name": "Lightning",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000007:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "14 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/lightning.png",
+     "art_source": "RoyaleAPI/cr-api-assets lightning.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "littleprince": {
+   "id": 26000093,
+   "name": "Little Prince",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000093:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/littleprince.png",
+     "art_source": "RoyaleAPI/cr-api-assets little-prince.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "lumberjack": {
+   "id": 26000035,
+   "name": "Lumberjack",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000035:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/lumberjack.png",
+     "art_source": "RoyaleAPI/cr-api-assets lumberjack.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000035:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (RageBarbarian_EV1, icon lumberjack_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/lumberjack.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets lumberjack-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "magicarcher": {
+   "id": 26000062,
+   "name": "Magic Archer",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000062:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/magicarcher.png",
+     "art_source": "RoyaleAPI/cr-api-assets magic-archer.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000062:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (EliteArcher_hero, icon magic_archer_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/magicarcher.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets magic-archer-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "megaknight": {
+   "id": 26000055,
+   "name": "Mega Knight",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000055:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/megaknight.png",
+     "art_source": "RoyaleAPI/cr-api-assets mega-knight.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000055:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (MegaKnight_EV1, icon Megaknight_Evo_card)",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/megaknight.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets mega-knight-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "megaminion": {
+   "id": 26000039,
+   "name": "Mega Minion",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000039:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/megaminion.png",
+     "art_source": "RoyaleAPI/cr-api-assets mega-minion.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000039:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (MegaMinion_hero, icon megaminion_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/megaminion.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets mega-minion-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "mightyminer": {
+   "id": 26000065,
+   "name": "Mighty Miner",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000065:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "13 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/mightyminer.png",
+     "art_source": "RoyaleAPI/cr-api-assets mighty-miner.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "miner": {
+   "id": 26000032,
+   "name": "Miner",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000032:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "16 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/miner.png",
+     "art_source": "RoyaleAPI/cr-api-assets miner.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "minipekka": {
+   "id": 26000018,
+   "name": "Mini P.E.K.K.A",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000018:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/minipekka.png",
+     "art_source": "RoyaleAPI/cr-api-assets mini-pekka.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000018:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (MiniPekka_hero, icon miniPekka_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/minipekka.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets mini-pekka-hero.png",
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "miniongiant": {
+   "id": 26000107,
+   "name": "Minion Giant",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000107:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "18 public meta decks"
+     ],
+     "art": "capture",
+     "art_file": "assets/royale/cards/minion_giant.jpg",
+     "art_source": "vision screen capture (low resolution)",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "minionhorde": {
+   "id": 26000022,
+   "name": "Minion Horde",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000022:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/minionhorde.png",
+     "art_source": "RoyaleAPI/cr-api-assets minion-horde.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000022:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (MinionHorde_EV1, icon minionhorde_evolution_card_image)",
+      "4 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "minions": {
+   "id": 26000005,
+   "name": "Minions",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000005:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/minions.png",
+     "art_source": "RoyaleAPI/cr-api-assets minions.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "mirror": {
+   "id": 28000006,
+   "name": "Mirror",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000006:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/mirror.png",
+     "art_source": "RoyaleAPI/cr-api-assets mirror.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "28000006:evo",
+     "release": "unverified",
+     "why": "only in the game files: not seen in public decks or published art",
+     "evidence": [
+      "game files 17.456.261206 (Mirror_EV1, icon mirror_evolution_card_menu)"
+     ],
+     "art": "missing",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "monk": {
+   "id": 26000077,
+   "name": "Monk",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000077:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/monk.png",
+     "art_source": "RoyaleAPI/cr-api-assets monk.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "mortar": {
+   "id": 27000002,
+   "name": "Mortar",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000002:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/mortar.png",
+     "art_source": "RoyaleAPI/cr-api-assets mortar.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000002:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Mortar_EV1, icon mortar_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/mortar.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets mortar-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "motherwitch": {
+   "id": 26000083,
+   "name": "Mother Witch",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000083:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "34 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/motherwitch.png",
+     "art_source": "RoyaleAPI/cr-api-assets mother-witch.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "musketeer": {
+   "id": 26000014,
+   "name": "Musketeer",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000014:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/musketeer.png",
+     "art_source": "RoyaleAPI/cr-api-assets musketeer.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000014:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Musketeer_EV1, icon musketeer_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/musketeer.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets musketeer-ev1.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000014:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Musketeer_hero, icon musketeer_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/musketeer.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets musketeer-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "nightwitch": {
+   "id": 26000048,
+   "name": "Night Witch",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000048:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/nightwitch.png",
+     "art_source": "RoyaleAPI/cr-api-assets night-witch.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "pekka": {
+   "id": 26000004,
+   "name": "P.E.K.K.A",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000004:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/pekka.png",
+     "art_source": "RoyaleAPI/cr-api-assets pekka.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000004:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Pekka_EV1, icon Pekka_evolution_card)",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/pekka.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets pekka-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "phoenix": {
+   "id": 26000087,
+   "name": "Phoenix",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000087:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/phoenix.png",
+     "art_source": "RoyaleAPI/cr-api-assets phoenix.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "poison": {
+   "id": 28000009,
+   "name": "Poison",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000009:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "19 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/poison.png",
+     "art_source": "RoyaleAPI/cr-api-assets poison.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "prince": {
+   "id": 26000016,
+   "name": "Prince",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000016:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/prince.png",
+     "art_source": "RoyaleAPI/cr-api-assets prince.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "princess": {
+   "id": 26000026,
+   "name": "Princess",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000026:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "14 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/princess.png",
+     "art_source": "RoyaleAPI/cr-api-assets princess.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000026:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Princess_EV1, icon princess_evolution_card)",
+      "5 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "rage": {
+   "id": 28000002,
+   "name": "Rage",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000002:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/rage.png",
+     "art_source": "RoyaleAPI/cr-api-assets rage.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "ramrider": {
+   "id": 26000051,
+   "name": "Ram Rider",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000051:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/ramrider.png",
+     "art_source": "RoyaleAPI/cr-api-assets ram-rider.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "rascals": {
+   "id": 26000053,
+   "name": "Rascals",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000053:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/rascals.png",
+     "art_source": "RoyaleAPI/cr-api-assets rascals.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "rocket": {
+   "id": 28000003,
+   "name": "Rocket",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000003:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "17 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/rocket.png",
+     "art_source": "RoyaleAPI/cr-api-assets rocket.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "ronin": {
+   "id": 26000106,
+   "name": "Ronin",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000106:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "1 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "royaldelivery": {
+   "id": 28000018,
+   "name": "Royal Delivery",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000018:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royaldelivery.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-delivery.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "royalghost": {
+   "id": 26000050,
+   "name": "Royal Ghost",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000050:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalghost.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-ghost.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000050:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Ghost_EV1, icon royal_ghost_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalghost.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-ghost-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "royalgiant": {
+   "id": 26000024,
+   "name": "Royal Giant",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000024:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalgiant.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-giant.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000024:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (RoyalGiant_EV1, icon royalgiant_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalgiant.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-giant-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "royalhogs": {
+   "id": 26000059,
+   "name": "Royal Hogs",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000059:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalhogs.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-hogs.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000059:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (RoyalHogs_EV1, icon royal_hog_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalhogs.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-hogs-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "royalrecruits": {
+   "id": 26000047,
+   "name": "Royal Recruits",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000047:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalrecruits.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-recruits.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000047:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (RoyalRecruits_EV1, icon royal_recruit_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "1 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/royalrecruits.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets royal-recruits-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "runegiant": {
+   "id": 26000101,
+   "name": "Rune Giant",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000101:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/runegiant.png",
+     "art_source": "RoyaleAPI/cr-api-assets rune-giant.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "skeletonarmy": {
+   "id": 26000012,
+   "name": "Skeleton Army",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000012:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletonarmy.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-army.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000012:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (SkeletonArmy_EV1, icon skeleton_army_evolution_card_image)",
+      "RoyaleAPI card art b4530a1",
+      "7 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletonarmy.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-army-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "skeletonbarrel": {
+   "id": 26000056,
+   "name": "Skeleton Barrel",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000056:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletonbarrel.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-barrel.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000056:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (SkeletonBalloon_EV1, icon skeleton_balloon_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletonbarrel.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-barrel-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "skeletondragons": {
+   "id": 26000080,
+   "name": "Skeleton Dragons",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000080:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletondragons.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-dragons.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "skeletonking": {
+   "id": 26000069,
+   "name": "Skeleton King",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000069:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "3 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletonking.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeleton-king.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "skeletons": {
+   "id": 26000010,
+   "name": "Skeletons",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000010:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "59 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletons.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeletons.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000010:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Skeletons_EV1, icon skeletons_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/skeletons.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets skeletons-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "sparky": {
+   "id": 26000033,
+   "name": "Sparky",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000033:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "10 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/sparky.png",
+     "art_source": "RoyaleAPI/cr-api-assets sparky.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "speargoblins": {
+   "id": 26000019,
+   "name": "Spear Goblins",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000019:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/speargoblins.png",
+     "art_source": "RoyaleAPI/cr-api-assets spear-goblins.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "spiritempress": {
+   "id": 28000025,
+   "name": "Spirit Empress",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000025:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/spiritempress.png",
+     "art_source": "RoyaleAPI/cr-api-assets spirit-empress.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "suspiciousbush": {
+   "id": 26000097,
+   "name": "Suspicious Bush",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000097:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/suspiciousbush.png",
+     "art_source": "RoyaleAPI/cr-api-assets suspicious-bush.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "tesla": {
+   "id": 27000006,
+   "name": "Tesla",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000006:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "9 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/tesla.png",
+     "art_source": "RoyaleAPI/cr-api-assets tesla.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "27000006:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Tesla_EV1, icon tesla_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/tesla.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets tesla-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "thelog": {
+   "id": 28000011,
+   "name": "The Log",
+   "rarity": "Legendary",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000011:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "41 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/thelog.png",
+     "art_source": "RoyaleAPI/cr-api-assets the-log.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "threemusketeers": {
+   "id": 26000028,
+   "name": "Three Musketeers",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000028:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/threemusketeers.png",
+     "art_source": "RoyaleAPI/cr-api-assets three-musketeers.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "tombstone": {
+   "id": 27000009,
+   "name": "Tombstone",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000009:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/tombstone.png",
+     "art_source": "RoyaleAPI/cr-api-assets tombstone.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "27000009:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Tombstone_hero, icon tombstone_hero_card)",
+      "1 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "tornado": {
+   "id": 28000012,
+   "name": "Tornado",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000012:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "18 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/tornado.png",
+     "art_source": "RoyaleAPI/cr-api-assets tornado.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "valkyrie": {
+   "id": 26000011,
+   "name": "Valkyrie",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000011:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "8 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/valkyrie.png",
+     "art_source": "RoyaleAPI/cr-api-assets valkyrie.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000011:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Valkyrie_EV1, icon valkyrie_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/valkyrie.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets valkyrie-ev1.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000011:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Valkyrie_hero, icon valkyrie_hero_card)",
+      "13 public meta decks"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": null,
+     "vision": false,
+     "simulation": true
+    }
+   ]
+  },
+  "vines": {
+   "id": 28000026,
+   "name": "Vines",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000026:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/vines.png",
+     "art_source": "RoyaleAPI/cr-api-assets vines.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "void": {
+   "id": 28000023,
+   "name": "Void",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000023:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/void.png",
+     "art_source": "RoyaleAPI/cr-api-assets void.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "wallbreakers": {
+   "id": 26000058,
+   "name": "Wall Breakers",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000058:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/wallbreakers.png",
+     "art_source": "RoyaleAPI/cr-api-assets wall-breakers.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000058:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Wallbreakers_EV1, icon wall_breaker_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "5 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/wallbreakers.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets wall-breakers-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "witch": {
+   "id": 26000007,
+   "name": "Witch",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000007:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/witch.png",
+     "art_source": "RoyaleAPI/cr-api-assets witch.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000007:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Witch_EV1, icon witch_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "6 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/witch.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets witch-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "wizard": {
+   "id": 26000017,
+   "name": "Wizard",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000017:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/wizard.png",
+     "art_source": "RoyaleAPI/cr-api-assets wizard.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "26000017:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Wizard_EV1, icon wizard_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/wizard.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets wizard-ev1.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "hero",
+     "variant_id": "26000017:hero",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Wizard_hero, icon wizard_hero_card)",
+      "RoyaleAPI card art b4530a1",
+      "2 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/wizard.hero.png",
+     "art_source": "RoyaleAPI/cr-api-assets wizard-hero.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "xbow": {
+   "id": 27000008,
+   "name": "X-Bow",
+   "rarity": "Epic",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "27000008:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "4 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/xbow.png",
+     "art_source": "RoyaleAPI/cr-api-assets x-bow.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "zap": {
+   "id": 28000008,
+   "name": "Zap",
+   "rarity": "Common",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "28000008:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "34 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/zap.png",
+     "art_source": "RoyaleAPI/cr-api-assets zap.png",
+     "vision": true,
+     "simulation": true
+    },
+    {
+     "variant": "evo",
+     "variant_id": "28000008:evo",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206 (Zap_EV1, icon zap_evolution_card)",
+      "RoyaleAPI card art b4530a1",
+      "11 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/zap.evo.png",
+     "art_source": "RoyaleAPI/cr-api-assets zap-ev1.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  },
+  "zappies": {
+   "id": 26000052,
+   "name": "Zappies",
+   "rarity": "Rare",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000052:base",
+     "release": "confirmed",
+     "why": "game files and public use agree",
+     "evidence": [
+      "game files 17.456.261206",
+      "RoyaleAPI card art b4530a1",
+      "13 public meta decks"
+     ],
+     "art": "original",
+     "art_file": "assets/royale/display/cards/zappies.png",
+     "art_source": "RoyaleAPI/cr-api-assets zappies.png",
+     "vision": true,
+     "simulation": true
+    }
+   ]
+  }
+ }
+}

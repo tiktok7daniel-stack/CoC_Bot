@@ -9,11 +9,12 @@ const meta: Meta = { title: "Clash Farmer/Kit" }
 export default meta
 type S = StoryObj
 
-/** Normal, Evolution and Hero forms. Valkyrie has no hero picture yet: the base card with the Hero badge and a tooltip. */
+/** Normal, Evolution and Hero forms. Valkyrie Hero and Giant Evolution have no original art: the normal card is faded
+ *  behind a "No ... art" label. Minion Giant has only a screen capture (camera mark). Archer Queen is a Champion. */
 export const CardForms: S = {
   render: () => (
     <div className="flex flex-wrap gap-6">
-      {[real("knight"), real("knight", "evo"), real("knight", "hero"), real("valkyrie", "evo"), real("valkyrie", "hero"), real("archerqueen")].map((p, i) => <CardArt key={i} {...p} size={88} showName />)}
+      {[real("knight"), real("knight", "evo"), real("knight", "hero"), real("valkyrie", "evo"), real("valkyrie", "hero"), real("giant", "evo"), real("miniongiant"), real("archerqueen")].map((p, i) => <CardArt key={i} {...p} size={88} showName />)}
     </div>
   ),
 }

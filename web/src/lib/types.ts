@@ -1,7 +1,14 @@
 // Shapes of what src/qt_ui/web/api.py returns (real data; nothing here is invented).
 export type Variant = "base" | "evo" | "hero"
-export type Form = { variant: Variant; verified: boolean; why: string; picture: string | null; exact: boolean }
-export type DeckPicture = { card: string; key: string | null; id: number | null; name: string; cost: number | null; variant: Variant; variant_id: string | null; file: string | null; exact: boolean }
+/** Art of a form: its own original picture, none (the game has the form, no original picture is available),
+ *  a low-resolution screen capture (vision set), or nothing at all. */
+export type Art = "original" | "unavailable" | "capture" | "missing"
+export type Form = {
+  variant: Variant; verified: boolean; why: string; picture: string | null; exact: boolean
+  release?: "confirmed" | "unverified"; evidence?: string[]; art?: Art; art_source?: string | null
+  vision?: boolean; simulation?: boolean; models?: string[] | null; variant_id?: string
+}
+export type DeckPicture = { card: string; key: string | null; id: number | null; name: string; cost: number | null; variant: Variant; variant_id: string | null; file: string | null; exact: boolean; art?: Art | null; verified?: boolean }
 export type Support = { level: string; models: string[]; evidence: string; why: string }
 export type DeckCheck = { problems: string[]; notes: string[]; evo: number; hero: number; rules: DeckRules }
 export type DeckRules = { cards: number; evo_max: number; hero_max: number; special_max: number; source: string }

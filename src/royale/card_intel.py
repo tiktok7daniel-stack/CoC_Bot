@@ -101,17 +101,38 @@ def _forms_in_meta():
     return _seen
 
 
-def forms(name):
-    """The forms one card has, from the card data: [{"variant", "verified", "why"}], base first.
+FORMS_PATH = PATH.parent / "card_forms.json"
+_registry = None
 
-    "evo": the card data has an evolution. "hero": the card data has a hero ability and the card is not a Champion
-    (a Champion's ability is part of the card, not a second form). A form the data lacks but real meta decks use is
-    listed with verified=False (newer than the data), never invented from file names.
+
+def _forms_registry():
+    """assets/royale/card_forms.json (scripts/build_card_forms.py): the forms of each card with their evidence."""
+    global _registry
+    if _registry is None:
+        try:
+            _registry = json.loads(FORMS_PATH.read_text(encoding="utf-8")).get("cards") or {}
+        except (OSError, ValueError):
+            _registry = {}
+    return _registry
+
+
+def forms(name):
+    """The forms one card has: [{"variant", "verified", "why", ...}], base first.
+
+    From assets/royale/card_forms.json when it lists the card: a form is "verified" only when the game files have it
+    as a real card AND public decks or published art use it ("release": "confirmed"); otherwise it is listed with
+    verified=False ("unverified": shown, marked, never used for automatic play). Each row also says, separately, the
+    art ("original" / "unavailable" / "capture" / "missing"), vision support and the evidence. A Champion's ability
+    is part of the card, never a hero form.
+    Without the registry: the card data's own forms, and forms seen only in meta decks as unverified.
     """
     row = get(name)
     if not row:
         return []
     k = row["key"]
+    reg = _forms_registry().get(k)
+    if reg:
+        return [dict(f, verified=f["release"] == "confirmed") for f in reg["forms"]]
     out = [{"variant": "base", "verified": True, "why": ""}]
     if row.get("evolution"):
         out.append({"variant": "evo", "verified": True, "why": f"evolution in the {meta()['version']} data"})
@@ -144,7 +165,7 @@ def check_deck(cards_):
             if form not in have:
                 problems.append(f"{row['name']} has no {form} form")
             elif not have[form]["verified"]:
-                notes.append(f"{row['name']} {form}: {have[form]['why']}")
+                notes.append(f"{row['name']} {form} is unverified ({have[form]['why']}): not used for automatic play")
         evo += form == "evo"
         hero += form == "hero"
     if evo > DECK_RULES["evo_max"]:

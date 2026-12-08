@@ -73,7 +73,7 @@ export function DeckBuilder({ open, onOpenChange, onSaved }: { open: boolean; on
               <div key={i} className="relative flex h-[104px] items-center justify-center rounded-lg border border-dashed bg-card/60">
                 {p ? (
                   <>
-                    <CardArt file={p.form.picture} name={p.card.name} cost={p.card.cost} variant={p.form.variant} exact={p.form.exact} verified={p.form.verified} size={66} />
+                    <CardArt file={p.form.picture} name={p.card.name} cost={p.card.cost} variant={p.form.variant} exact={p.form.exact} verified={p.form.verified} art={p.form.art} size={66} />
                     <button type="button" onClick={() => setPicks(picks.filter((_, j) => j !== i))} aria-label={`Remove ${p.card.name}`}
                       className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-foreground text-background shadow"><X className="size-3" /></button>
                   </>
@@ -119,7 +119,7 @@ export function DeckBuilder({ open, onOpenChange, onSaved }: { open: boolean; on
                     className={cn("group flex flex-col items-center rounded-lg p-1.5 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-35",
                       taken && "ring-2 ring-primary/50")}
                     aria-label={`${c.name}${single ? "" : `, ${c.forms.length} forms`}`}>
-                    <CardArt file={c.file} name={c.name} cost={c.cost} size={64} />
+                    <CardArt file={c.file} name={c.name} cost={c.cost} art={c.forms[0]?.art} size={64} />
                     <span className="mt-1 w-full truncate text-center text-[11.5px]">{c.name}</span>
                     {!single && <span className="mt-0.5 flex gap-0.5">{c.forms.filter((f) => f.variant !== "base").map((f) => <span key={f.variant} className={cn("size-1.5 rounded-full", f.variant === "evo" ? "bg-evo" : "bg-hero")} />)}</span>}
                   </button>
@@ -137,16 +137,17 @@ export function DeckBuilder({ open, onOpenChange, onSaved }: { open: boolean; on
                             <button key={f.variant} type="button" disabled={!can}
                               onClick={() => { add(c, f); setChooser(null) }}
                               className="flex w-[92px] flex-col items-center gap-1 rounded-lg border p-2 transition-colors hover:border-primary hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40">
-                              <CardArt file={f.picture} name={c.name} cost={c.cost} variant={f.variant} exact={f.exact} verified={f.verified} size={62} />
+                              <CardArt file={f.picture} name={c.name} cost={c.cost} variant={f.variant} exact={f.exact} verified={f.verified} art={f.art} size={62} />
                               <span className="mt-1 text-[12px] font-medium">{FORM_NAME[f.variant]}</span>
-                              {!f.verified && <span className="text-center text-[10.5px] leading-tight text-warning">not in the card data</span>}
+                              {!f.verified && <span className="text-center text-[10.5px] leading-tight text-warning" title={f.why}>Unverified</span>}
                               {!can && <span className="text-center text-[10.5px] leading-tight text-muted-foreground">slot limit reached</span>}
                             </button>
                           )
                         })}
                       </div>
                       <p className="mt-2 max-w-[300px] text-[11.5px] text-muted-foreground">
-                        {c.forms.some((f) => f.variant !== "base" && !f.exact) && "A form without its own picture shows the normal card with the form's badge. "}
+                        {c.forms.some((f) => f.variant !== "base" && !f.exact) && "No original picture exists yet for a faded form; the game has it. "}
+                        {c.forms.some((f) => !f.verified) && "Unverified forms are never used for automatic play. "}
                         Whether a model plays the form is shown under the deck once it has 8 cards.
                       </p>
                     </PopoverContent>

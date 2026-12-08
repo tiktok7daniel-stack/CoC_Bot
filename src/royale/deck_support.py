@@ -77,6 +77,16 @@ def _facts():
         return _state
 
 
+def form_models(card, variant="base"):
+    """Names of the models trained with this card in this form (the base card for "base"). Empty: no model plays it."""
+    k = _k(card)
+    out = []
+    for m, base, forms in _facts()["trained"]:
+        if k in base and (variant == "base" or (k, variant) in forms):
+            out.append(m.name)
+    return out
+
+
 def reset():
     with _lock:
         _state.clear()

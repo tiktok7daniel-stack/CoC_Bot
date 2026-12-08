@@ -53,12 +53,24 @@ def _pic(card, variant="base"):
     return display_assets.picture(card, variant)
 
 
+def _models_for(card, variant):
+    try:
+        from royale import deck_support
+        return deck_support.form_models(card, variant)
+    except Exception:                               # no model data here: the answer is "unknown", not "none"
+        return None
+
+
 def _forms(card):
+    """Each form of a card with its own answers: in the game (release), art, vision, simulation, models."""
     from royale import card_intel
     out = []
     for f in card_intel.forms(card):
         pic = _pic(card, f["variant"])
-        out.append(dict(f, picture=pic["file"] if pic else None, exact=bool(pic and pic["exact"])))
+        out.append(dict(f, picture=pic["file"] if pic else None, exact=bool(pic and pic["exact"]),
+                        art=f.get("art") or ("capture" if pic and pic["kind"] == "vision" else
+                                             "original" if pic and pic["exact"] else "unavailable"),
+                        models=_models_for(card, f["variant"])))
     return out
 
 
@@ -98,10 +110,13 @@ def _deck_out(d):
         form = L.form_of(name) or "base"
         row = card_intel.get(name) or {}
         pic = _pic(name, form)
+        f = next((x for x in card_intel.forms(name) if x["variant"] == form), {}) if row else {}
         pics.append({"card": name, "key": row.get("key"), "id": row.get("id"), "name": row.get("name") or name,
                      "cost": row.get("crforge_cost", row.get("cost")), "variant": form,
                      "variant_id": f"{row.get('id')}:{form}" if row else None,
-                     "file": pic["file"] if pic else None, "exact": bool(pic and pic["exact"])})
+                     "file": pic["file"] if pic else None, "exact": bool(pic and pic["exact"]),
+                     "art": f.get("art") or ("capture" if pic and pic["kind"] == "vision" else None),
+                     "verified": f.get("verified", True)})
     out = dict(d)
     out["pictures"] = pics
     out["check"] = card_intel.check_deck(d["cards"])

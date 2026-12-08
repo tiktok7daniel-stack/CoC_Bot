@@ -17,6 +17,8 @@
     --color-evo: var(--evo);
     --color-hero: var(--hero);
     --color-form-foreground: var(--form-foreground);
+    --color-elixir: var(--elixir);
+    --color-champion: var(--champion);
     --color-info: var(--info);
     --color-surface: var(--surface);
     --color-sidebar-ring: var(--sidebar-ring);
@@ -89,6 +91,8 @@
     --evo: #7c3aed;
     --hero: #b45309;
     --form-foreground: #ffffff;
+    --elixir: #1d4ed8;
+    --champion: #0e7490;
     --border: #e2e6ec;
     --input: #d6dbe3;
     --ring: #13803f;
@@ -137,6 +141,8 @@
     --evo: #b197ff;
     --hero: #f2a93b;
     --form-foreground: #120a24;
+    --elixir: #2563eb;
+    --champion: #22b8cf;
     --border: #232c3b;
     --input: #2b3546;
     --ring: #34c477;
