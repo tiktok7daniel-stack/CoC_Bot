@@ -4,6 +4,7 @@ crest, then the main window connected to the bot's local server on `port`.
 run_qt(port, pipe) is what gui.py starts in its window process.
 """
 import os, sys
+from pathlib import Path
 
 from PySide6.QtCore import QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QLinearGradient, QPainter, QPixmap, QRadialGradient
@@ -75,6 +76,15 @@ def _saved_language():
         return "ar"
 
 
+def ultimate_shell():
+    """The Clash Farmer Ultimate window: CF_UI=ultimate, or an ULTIMATE marker beside src/ (the Ultimate folder).
+    CF_UI=classic always opens the classic window."""
+    choice = os.environ.get("CF_UI", "").strip().lower()
+    if choice in ("classic", "ultimate"):
+        return choice == "ultimate"
+    return (Path(__file__).resolve().parents[2] / "ULTIMATE").exists()
+
+
 def run_qt(port, pipe=None, debug=False):
     import traceback
     from gui import start_log
@@ -83,12 +93,29 @@ def run_qt(port, pipe=None, debug=False):
         start_log("".join(traceback.format_exception(kind, error, trace)))
         sys.__excepthook__(kind, error, trace)
     sys.excepthook = failed             # an error in a button's code: written down, the window stays
+    ultimate = ultimate_shell()
+    if ultimate:                                   # palette before any widget reads TOKENS
+        from .ultimate import style as ultimate_style
+        from .ultimate.window import theme_setting
+        try:
+            import settings
+            mode = theme_setting(settings.load_app())
+        except Exception:
+            mode = "light"
+        ultimate_style.apply(mode)
     app = create_app()
-    from .window import MainWindow
+    if ultimate:
+        set_lang("en")
+        app.setLayoutDirection(Qt.LeftToRight)
+        from .ultimate.window import UltimateWindow
+        from functools import partial
+        MainWindow = partial(UltimateWindow, theme=mode)
+    else:
+        from .window import MainWindow
     api = Api(port)
     try:
         import settings
-        show_intro = settings.load_app().get("intro", not theme.LIGHT) is not False
+        show_intro = (not ultimate) and settings.load_app().get("intro", not theme.LIGHT) is not False
     except Exception:
         show_intro = True
     if not show_intro:

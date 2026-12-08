@@ -14,6 +14,8 @@ import json, time
 from pathlib import Path
 from threading import Thread
 
+from royale import fine_clock
+
 from PySide6.QtCore import QPointF, QRectF, Qt, QTimer
 from PySide6.QtGui import QColor, QFont, QImage, QPainter, QPen, QPolygonF
 from PySide6.QtWidgets import QCheckBox, QHBoxLayout, QLabel, QSizePolicy, QVBoxLayout, QWidget
@@ -121,12 +123,12 @@ class AiPicture(_Base):
         self.mirror, self.moves = None, ()    # the emulator's own picture is shown (its size); the model's moves
         self.layers = live_boxes.DEFAULT      # what the user wants painted on it
         self.smooth, self.mirror_note = SmoothBoxes(), ""
-        self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, time.monotonic()
+        self.live_t, self.seq, self.fps, self._n, self._n_t = 0.0, 0, 0.0, 0, fine_clock.now()
 
     def _badge(self, p, ox, oy, w, h, iw, ih):
         if not self.layers["metrics"]:
             return
-        if not self.mirror and time.monotonic() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5):
+        if not self.mirror and fine_clock.now() - self.live_t >= (1.5 if getattr(self, "preview", False) else 0.5):
             return
         p.setFont(ui_font(8, QFont.Bold))
         fps = 0 if self.mirror else getattr(self, "stream_fps", 0) or self.fps     # a mirror is the emulator's own
@@ -173,20 +175,20 @@ class AiPicture(_Base):
     def set_frame(self, img, ts=None, preview=False, frame_boxes=None, frame_age=None):
         """A full-size picture straight from the bot's video; ts = the wall-clock time it arrived (6.9.17: the boxes
         are placed for THAT moment, so they sit on the units in the picture)."""
-        self.img, self.live_t = img, time.monotonic()
+        self.img, self.live_t = img, fine_clock.now()
         self.frame_ts = ts
         self.preview = preview
         self.frame_boxes = frame_boxes
         self.capture_age = frame_age
         self.snapshot = None
         self._n += 1
-        if time.monotonic() - self._n_t >= 1.0:
-            self.fps, self._n, self._n_t = self._n / (time.monotonic() - self._n_t), 0, time.monotonic()
+        if fine_clock.now() - self._n_t >= 1.0:
+            self.fps, self._n, self._n_t = self._n / (fine_clock.now() - self._n_t), 0, fine_clock.now()
         self.update()
 
     def set_mirror(self, frame_boxes=None):
         """The emulator's own picture is on the page (qt_ui.live_mirror): only what is painted on it changes."""
-        self.live_t, self.frame_ts, self.preview = time.monotonic(), None, False
+        self.live_t, self.frame_ts, self.preview = fine_clock.now(), None, False
         self.frame_boxes, self.capture_age, self.snapshot = frame_boxes, None, None
 
     def clear_live(self):
@@ -228,7 +230,7 @@ class AiPicture(_Base):
         self.update()
 
     def use_snapshot(self):
-        if time.monotonic() - self.live_t <= (1.5 if getattr(self, "preview", False) else 0.5):
+        if fine_clock.now() - self.live_t <= (1.5 if getattr(self, "preview", False) else 0.5):
             return
         ft = float(self.d.get("frame_t") or 0)
         if self.d.get("phase") != "battle" or not ft or time.time() - ft > 8:
@@ -257,7 +259,7 @@ class AiPicture(_Base):
         if trk is None or trk.local_state != "ready" or now - trk._local_t > 0.75:
             return
         frame_time = getattr(self, "frame_ts", None) or now
-        at = time.monotonic() - (time.time() - frame_time)
+        at = fine_clock.now() - (time.time() - frame_time)
         self._paint_boxes(p, P, self.smooth.step(trk.boxes_for(0, at), time.perf_counter()))
 
     def _paint_boxes(self, p, P, boxes):
@@ -274,7 +276,7 @@ class AiPicture(_Base):
     def paint_picture(self, p):
         """The picture and all that is drawn on it; in a mirror (live_mirror.Overlay) only what is drawn on it."""
         if self.mirror is None and (self.img is None or (
-                self.capture_age is not None and time.monotonic() - self.live_t + self.capture_age > .65)):
+                self.capture_age is not None and fine_clock.now() - self.live_t + self.capture_age > .65)):
             p.setPen(QColor(TOKENS["text"])); p.setFont(ui_font(11))
             p.drawText(self.rect(), Qt.AlignCenter | Qt.TextWordWrap, tr("ra_none"))
             return
@@ -646,7 +648,7 @@ class RoyaleAiScreen(Screen):
                 self._use_snapshots(popped)
                 return
             self._seq, img = r
-            ts = time.time() - max(0.0, time.monotonic() - self.video.arr_t)
+            ts = time.time() - max(0.0, fine_clock.now() - self.video.arr_t)
         self.pic.tracker = self.tracker
         self.pic.stream_fps = self.video.fps
         if self.isVisible(): self.pic.set_frame(img, ts)
@@ -657,8 +659,8 @@ class RoyaleAiScreen(Screen):
         self._panel_tick()
 
     def _panel_tick(self):
-        if self.isVisible() and time.monotonic() - self._vision_panel_t > 0.5:
-            self._vision_panel_t = time.monotonic()
+        if self.isVisible() and fine_clock.now() - self._vision_panel_t > 0.5:
+            self._vision_panel_t = fine_clock.now()
             txt = self.text(self.pic.d)
             if txt != self._txt:
                 self._txt = txt
@@ -689,8 +691,8 @@ class RoyaleAiScreen(Screen):
             self.mumu_tracker.start()
         else:
             self.mumu_tracker.stop()
-        if self.isVisible() and time.monotonic() - self._vision_panel_t > .5:
-            self._vision_panel_t = time.monotonic()
+        if self.isVisible() and fine_clock.now() - self._vision_panel_t > .5:
+            self._vision_panel_t = fine_clock.now()
             txt = self.text(self.pic.d if not self.mumu_video.phone_capture else {})
             if txt != self._txt:
                 self._txt = txt
@@ -698,7 +700,7 @@ class RoyaleAiScreen(Screen):
         marks = self.model_manager.player.recent_marks() if self.model_manager.phone_feed else ()
         marks = [m for m in marks if m[0] == m[1]]           # the menus' touches: a play is drawn by live_moves
         if mirrored:
-            boxes = self.mumu_tracker.boxes_for(0, time.monotonic()) if overlays and use_eyes else ()
+            boxes = self.mumu_tracker.boxes_for(0, fine_clock.now()) if overlays and use_eyes else ()
             for pane in panes:
                 pane.tracker, pane.tap_marks = self.mumu_tracker, marks
                 pane.set_mirror(boxes)
@@ -712,7 +714,7 @@ class RoyaleAiScreen(Screen):
         if sample is None:
             return
         self._mumu_seq, image, age = sample
-        frame_t = time.monotonic() - age            # when this frame was received (the trackers' clock)
+        frame_t = fine_clock.now() - age            # when this frame was received (the trackers' clock)
         boxes = self.mumu_tracker.boxes_for(self._mumu_seq, frame_t) if overlays and use_eyes else ()
         for pane in panes:
             pane.tracker = self.mumu_tracker
@@ -732,7 +734,7 @@ class RoyaleAiScreen(Screen):
             pane.set_frame(image, time.time() - age, frame_boxes=boxes, frame_age=age)
 
     def _use_snapshots(self, popped):
-        now = time.monotonic()
+        now = fine_clock.now()
         account = self.store.account
         if (account and not self.video.is_fresh()
                 and not self._preview_pending and now >= self._preview_at):
@@ -864,8 +866,8 @@ class RoyaleAiScreen(Screen):
         if allow_snapshot:
             self.tracker.feed(d.get("dets"), d.get("seen_t"))   # every unit the bot's eyes found, timed (5.97)
         self.pic.set_data(d, p.with_suffix(".jpg"), allow_snapshot=allow_snapshot)
-        if self.isVisible() and time.monotonic() - getattr(self, "_txt_t", 0) > 0.25:
-            self._txt_t = time.monotonic()
+        if self.isVisible() and fine_clock.now() - getattr(self, "_txt_t", 0) > 0.25:
+            self._txt_t = fine_clock.now()
             txt = self.text(d)
             if txt != self._txt:                      # re-laying out the text held the picture up a moment
                 self._txt = txt

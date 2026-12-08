@@ -8,6 +8,8 @@ Only the newest picture is turned into an image (a slow moment skips pictures in
 import socket, struct, subprocess, sys, threading, time
 from collections import deque
 
+from royale import fine_clock
+
 PORT = 27199
 
 
@@ -39,7 +41,7 @@ class LiveVideo:
         self._want = False
 
     def is_fresh(self):
-        return time.monotonic() - self.arr_t < 0.75
+        return fine_clock.now() - self.arr_t < 0.75
 
     def take(self, last_seq):
         """(seq, QImage) when newer than last_seq, else None."""
@@ -97,7 +99,7 @@ class LiveVideo:
                 sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 8 << 20)
                 sock.settimeout(3.0)
                 codec = self._codec()
-                config, n, t0 = b"", 0, time.monotonic()
+                config, n, t0 = b"", 0, fine_clock.now()
 
                 def recv(k):
                     buf = bytearray()
@@ -149,13 +151,13 @@ class LiveVideo:
                                 self.buf.append((now_w, self._bseq, qimg))
                                 while self.buf and now_w - self.buf[0][0] > 0.6: self.buf.popleft()
                         if need_show:
-                            self.arr, self.arr_t = arr, time.monotonic()
+                            self.arr, self.arr_t = arr, fine_clock.now()
                             self.arr_seq += 1
                             self.img = qimg
                             self.size = (w, h)
                             self.seq += 1
-                    if time.monotonic() - t0 >= 1.0:
-                        self.fps, n, t0 = n / (time.monotonic() - t0), 0, time.monotonic()
+                    if fine_clock.now() - t0 >= 1.0:
+                        self.fps, n, t0 = n / (fine_clock.now() - t0), 0, fine_clock.now()
             except Exception as e:
                 self.error = f"{type(e).__name__}: {e}"[:120]
                 time.sleep(1.0)
@@ -211,13 +213,13 @@ class MuMuLiveVideo(LiveVideo):
 
     def is_fresh(self):
         sample = self.sample
-        return sample is not None and time.monotonic() - sample[2] <= .65
+        return sample is not None and fine_clock.now() - sample[2] <= .65
 
     def latest_array(self):
         return self.sample if self.is_fresh() else None
 
     def picture(self, last_seq, delay):
-        now = time.monotonic()
+        now = fine_clock.now()
         if not self.is_fresh():
             return None
         with self._buf_lock:
@@ -231,7 +233,7 @@ class MuMuLiveVideo(LiveVideo):
         import cv2
         from PySide6.QtGui import QImage
 
-        count, started = 0, time.monotonic()
+        count, started = 0, fine_clock.now()
         while not stop.is_set():
             try:
                 for bgr, received, phone in self._source(app, account, stop):
@@ -253,7 +255,7 @@ class MuMuLiveVideo(LiveVideo):
                         label = {"usb": "USB", "wifi": "Wi-Fi", "mumu": "MuMu"}.get(phone.get("transport"), "Android")
                         self.error = f"{label} - {phone['model']} - {width}x{height}"
                     count += 1
-                    now = time.monotonic()
+                    now = fine_clock.now()
                     if now - started >= 1:
                         self.fps, count, started = count / (now - started), 0, now
             except (OSError, RuntimeError, ImportError, subprocess.SubprocessError) as error:

@@ -17,6 +17,8 @@ from collections import deque
 from itertools import count
 import math, threading, time
 
+from royale import fine_clock
+
 BOX_W, BOX_H, BOX_UP = 0.057, 0.042, 0.011      # a unit's box in screen fractions (as royale.live_view draws them)
 
 
@@ -104,7 +106,7 @@ class LiveTracker:
         seq = -1
         last_infer = 0.0
         while self._want:
-            now = time.monotonic()
+            now = fine_clock.now()
             bot_active = self.active()
             has_tracks = bool(self.visible())
             if bot_active and has_tracks:
@@ -163,7 +165,7 @@ class LiveTracker:
                     if conf >= self.HIGH:
                         boxes.append(dets[-1])
                     found.append([unit, mine, (a + c) / 2, (b0 + d) / 2, float(conf), c - a, d - b0])
-                captured_at = time.time() - max(0.0, time.monotonic() - _decoded_t)
+                captured_at = time.time() - max(0.0, fine_clock.now() - _decoded_t)
                 self.local_tracker.feed(found[:50], captured_at)
                 self.local_boxes = boxes[:50]
                 with self._lock:
@@ -174,8 +176,8 @@ class LiveTracker:
                             del self._frame_boxes[next(iter(self._frame_boxes))]
                 self.local_state = "ready"
                 self._local_t = time.time()
-                self._looks.append((time.monotonic(), (time.perf_counter() - t0) * 1000,
-                                    (time.monotonic() - _decoded_t) * 1000))
+                self._looks.append((fine_clock.now(), (time.perf_counter() - t0) * 1000,
+                                    (fine_clock.now() - _decoded_t) * 1000))
                 cost_ms = (time.perf_counter() - t0) * 1000
                 self.local_ms = cost_ms if not self.local_ms else 0.8 * self.local_ms + 0.2 * cost_ms
                 self.local_fps = self.local_tracker.rate
@@ -187,7 +189,7 @@ class LiveTracker:
 
     def speed(self):
         """(looks a second, the detector's usual ms, a picture's usual age when its boxes are ready), or None."""
-        now = time.monotonic()
+        now = fine_clock.now()
         looks = [look for look in tuple(self._looks) if now - look[0] < 3]
         if len(looks) < 2 or looks[-1][0] <= looks[0][0]:
             return None
@@ -208,7 +210,7 @@ class LiveTracker:
         if dets:
             self._bot_empty_since = None
         elif self._bot_empty_since is None:
-            self._bot_empty_since = time.monotonic()
+            self._bot_empty_since = fine_clock.now()
         lat = max(0.0, time.time() - t)
         self.lat = lat if self.lat is None else 0.8 * self.lat + 0.2 * lat
         with self._lock:

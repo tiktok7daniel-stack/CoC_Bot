@@ -13,6 +13,8 @@ import ctypes
 import sys
 import threading
 import time
+
+from royale import fine_clock
 from ctypes import wintypes as w
 
 from PySide6.QtCore import QPoint, QRect, Qt
@@ -70,7 +72,7 @@ class EmulatorWindow:
         u = ctypes.windll.user32
         if not all(h and u.IsWindow(w.HWND(h)) for h in self.found):
             self.found = 0, 0
-            now = time.monotonic()
+            now = fine_clock.now()
             if now - self._at >= self.EVERY and (self._thread is None or not self._thread.is_alive()):
                 self._at = now
                 self._thread = threading.Thread(target=self._look, args=(key, dict(app), account), daemon=True,

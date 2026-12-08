@@ -1,6 +1,8 @@
 """Model controls hosted by the existing Royale AI screen."""
 import json
 import time
+
+from royale import fine_clock
 import zlib
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
@@ -731,7 +733,7 @@ class RoyaleModelManager(GlassCard):
                 self._phone_times[seq] = received, w, h, viewport
                 while len(self._phone_times) > 128:
                     del self._phone_times[next(iter(self._phone_times))]
-        age = time.monotonic() - received
+        age = fine_clock.now() - received
         if seq == last_seq or received - last_time < .245 or w >= h or not 0 <= age <= .65:
             if not self.native_feed or self.native_pending is None:
                 return
@@ -741,7 +743,7 @@ class RoyaleModelManager(GlassCard):
                 if not future.done():
                     return
                 self.native_pending = None
-                if 0 <= time.monotonic() - pending_received <= .65:
+                if 0 <= fine_clock.now() - pending_received <= .65:
                     self._write_feed_frame(pending_seq, pending_received, *future.result())
                 return
             self._phone_sent = seq, received
@@ -769,7 +771,7 @@ class RoyaleModelManager(GlassCard):
         if self.native_feed:
             destination = self.native_socket
             self.native_inflight = seq
-        destination.write(HEADER.pack(seq, time.perf_counter() - (time.monotonic() - received), width, height))
+        destination.write(HEADER.pack(seq, time.perf_counter() - (fine_clock.now() - received), width, height))
         destination.write(payload)
 
     def _connect_native_feed(self, event):
@@ -822,7 +824,7 @@ class RoyaleModelManager(GlassCard):
                 reason = event.get("wait_reason") or outcome
                 latency = event.get("inference_ms")
                 if isinstance(latency, (int, float)):
-                    self.inference_times.append(time.monotonic())
+                    self.inference_times.append(fine_clock.now())
                 if isinstance(latency, (int, float)) or self.engine.value().mode == "simulator" and outcome == "proposal":
                     self.active_engine.setText(tr("rm_engine_active").format(
                         name=self.engine.value().name, device=self.device.currentText()))
@@ -876,7 +878,7 @@ class RoyaleModelManager(GlassCard):
     @property
     def inference_fps(self):
         times = self.inference_times
-        if not self.analyzing or len(times) < 2 or time.monotonic() - times[-1] > 2:
+        if not self.analyzing or len(times) < 2 or fine_clock.now() - times[-1] > 2:
             return 0
         return (len(times) - 1) / max(.001, times[-1] - times[0])
 
@@ -1094,15 +1096,15 @@ class RoyaleModelManager(GlassCard):
                 adb, address = runtime.adb, runtime.wait_address(copy["index"], timeout=150)
             else:
                 adb, address, _identity = emulator_device(app, account)
-                deadline = time.monotonic() + 150
+                deadline = fine_clock.now() + 150
                 while adb_state(adb, address) != "device":
-                    if time.monotonic() > deadline:
+                    if fine_clock.now() > deadline:
                         raise RuntimeError(f"{emulator} copy {copy['index']} did not start ({address})")
                     time.sleep(2)
             device = FastTaps(adb, address)
-            deadline = time.monotonic() + 120
+            deadline = fine_clock.now() + 120
             while device._call("getprop", "sys.boot_completed").strip() != "1":    # Android itself ready
-                if time.monotonic() > deadline:
+                if fine_clock.now() > deadline:
                     raise RuntimeError(f"{emulator}: Android did not finish starting")
                 time.sleep(2)
             device.start_game()

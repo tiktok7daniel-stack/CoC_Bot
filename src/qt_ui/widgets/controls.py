@@ -509,7 +509,7 @@ class Toast(QLabel):
         c = {"info": TOKENS["purple"], "ok": TOKENS["ok"], "bad": TOKENS["bad"], "warn": TOKENS["warn"]}[kind]
         self.setText(text)
         self.setStyleSheet(f"QLabel {{ background: #1A1418; border: 1px solid {c}; border-radius: 12px; padding: 12px 22px;"
-                           f" font-weight: 700; color: {TOKENS['text']}; }}")
+                           f" font-weight: 700; color: #F4F4F5; }}")
         self.adjustSize()
         par = self.parentWidget()
         self.move((par.width() - self.width()) // 2, par.height() - self.height() - 60)

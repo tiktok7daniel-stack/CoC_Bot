@@ -25,6 +25,8 @@ screenshots confirm it), the play is computed, checked and drawn on the Live pic
 from collections import deque
 import queue, subprocess, threading, time
 
+from royale import fine_clock
+
 from royale.observation_contract import proposal_target
 from royale.screen_geometry import Geometry
 
@@ -51,7 +53,7 @@ def card_costs():
 
 
 class CrBotPlayer:
-    def __init__(self, dispatch, *, clock=time.monotonic, costs=None):
+    def __init__(self, dispatch, *, clock=fine_clock.now, costs=None):
         self.dispatch = dispatch            # dispatch((card_x, card_y), (target_x, target_y)) in screen fractions
         self.clock = clock
         self.costs = costs
