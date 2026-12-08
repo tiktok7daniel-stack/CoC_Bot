@@ -54,6 +54,15 @@ static class Launcher
         foreach (string k in new[] { "QT_QPA_PLATFORM", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "PYTHONHOME", "PYTHONPATH" })
             env.Remove(k);                                  // a developer's settings must not reach the app
         env["CF_UI"] = "ultimate";
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".CoC_Bot");
+        string log = Path.Combine(data, "ultimate-start.log");      // errors of pythonw (no console) go here
+        try
+        {
+            Directory.CreateDirectory(data);
+            File.AppendAllText(log, "\r\n== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " start " + root + "\r\n");
+            env["CF_START_LOG"] = log;
+        }
+        catch (Exception) { }                               // no log is not a reason to stop
         if (Array.IndexOf(args, "--qt") >= 0) env["CF_WEB"] = "0";
         for (int i = 0; i < External.GetLength(0); i++)
         {
@@ -68,7 +77,6 @@ static class Launcher
         // The window takes a few seconds; an exit within 20 s with an error code means it did not open.
         if (p.WaitForExit(20000) && p.ExitCode != 0)
         {
-            string log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @".CoC_Bot\window.log");
             return Fail("Clash Farmer Ultimate closed while starting (code " + p.ExitCode + ").\n\n" +
                         "What happened is written in:\n" + log);
         }

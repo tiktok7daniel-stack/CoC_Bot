@@ -1,3 +1,9 @@
+import os, sys
+if sys.stderr is None and os.environ.get("CF_START_LOG"):   # pythonw from the launcher: keep errors in a file
+    try:
+        sys.stderr = open(os.environ["CF_START_LOG"], "a", encoding="utf-8", buffering=1)
+    except OSError:
+        pass
 import nowindow
 nowindow.install()   # no black CMD windows for adb & co (also in every child process)
 import gpu_setup
