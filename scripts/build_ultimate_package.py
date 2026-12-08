@@ -45,6 +45,56 @@ def copy_tree(src, dst):
         shutil.copytree(src, dst, dirs_exist_ok=True, ignore=shutil.ignore_patterns("__pycache__"))
 
 
+# External engines, models and their Python environments the app finds through CLASH_FARMER_* variables (the launcher
+# points each variable at the copy). Excluded: Git history, training runs, recordings, datasets, logs, and every .env
+# file (they can hold keys). RoyaleMind is never copied.
+EXTERNAL = [
+    ("C:/AI/clash-ai", "clash-ai", {".git", "runs", "recordings"}),
+    ("C:/AI/FirstLight-CR-Next", "FirstLight-CR-Next", {".git", "data", "logs", "reports", "runtime/desktop"}),
+    ("C:/AI/External-Survey/RoyaleFish", "RoyaleFish", {".git"}),
+    ("C:/AI/External-Survey/voonhous_crforge", "voonhous_crforge", {".git"}),
+    ("C:/AI/crforge-venv", "crforge-venv", set()),
+    ("C:/AI/crforge-cache", "crforge-cache", set()),
+    ("C:/AI/ClashMaster-main", "ClashMaster-main", {".git", ".pytest_cache", "runs", "research_archive", "ui_backups"}),
+    ("C:/FirstLight_CR-main", "FirstLight_CR-main", {".git"}),
+    ("C:/AI/scrcpy-4.1", "scrcpy", set()),
+]
+NEVER = (".env", ".env.*", "*.key", "*.pem", "credentials*.json")
+
+
+def copy_external(src, dst, skip, rel=""):
+    """Copy src to dst, leaving out the relative paths in skip (any depth given as a/b) and NEVER files."""
+    dst.mkdir(parents=True, exist_ok=True)
+    nested = {x for x in skip if "/" in x}
+    for child in sorted(src.iterdir()):
+        r = f"{rel}{child.name}"
+        if r in skip:
+            continue
+        if child.is_dir() and any(n.startswith(r + "/") for n in nested):
+            copy_external(child, dst / child.name, skip, r + "/")
+        elif child.is_dir():
+            code = subprocess.run(["robocopy", str(child), str(dst / child.name), "/E", "/NFL", "/NDL", "/NJH", "/NJS",
+                                   "/NP", "/R:1", "/W:1", "/XD", "__pycache__", ".git", "/XF", *NEVER],
+                                  capture_output=True, text=True).returncode
+            if code >= 8:
+                raise RuntimeError(f"robocopy {child} failed ({code})")
+        elif not any(child.match(n) for n in NEVER):
+            shutil.copy2(child, dst / child.name)
+
+
+def build_launcher(dest):
+    """Compile the launcher (.NET Framework csc.exe, part of Windows) with the app icon."""
+    csc = Path(os.environ.get("WINDIR", "C:/Windows")) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    icon = ROOT / "src/qt_ui/assets/app_icon.ico"
+    out = dest / "Clash Farmer Ultimate.exe"
+    r = subprocess.run([str(csc), "/nologo", "/target:winexe", "/optimize+", f"/win32icon:{icon}", f"/out:{out}",
+                        "/reference:System.Windows.Forms.dll", str(ROOT / "scripts/launcher/ClashFarmerLauncher.cs")],
+                       capture_output=True, text=True)
+    if r.returncode or not out.is_file():
+        sys.exit(f"launcher did not compile: {r.stdout[-1500:]}{r.stderr[-500:]}")
+    return out
+
+
 def size(path):
     return sum(f.stat().st_size for f in Path(path).rglob("*") if f.is_file())
 
@@ -56,6 +106,7 @@ def main(argv=None):
     ap.add_argument("--python", default=None, help="base Python folder (default: the venv's home)")
     ap.add_argument("--reports", default=None)
     ap.add_argument("--no-runtime", action="store_true")
+    ap.add_argument("--no-external", action="store_true", help="leave engines/models at their C:/AI locations")
     ap.add_argument("--replace", action="store_true")
     a = ap.parse_args(argv)
     dest = Path(a.dest).resolve()
@@ -64,7 +115,7 @@ def main(argv=None):
     if dest.exists():
         if not a.replace:
             sys.exit(f"refused: {dest} exists (use --replace)")
-        for part in ("app", "docs", "LICENSES", "reports"):
+        for part in ("app", "docs", "LICENSES", "reports", "external"):
             shutil.rmtree(dest / part, ignore_errors=True)
     dest.mkdir(parents=True, exist_ok=True)
     started = time.time()
@@ -103,17 +154,26 @@ def main(argv=None):
         if out.returncode:
             sys.exit(f"the packaged Python does not start its packages: {out.stderr[-800:]}")
 
-    # 3. launchers
+    # 2b. engines, models and their environments
+    copied = {}
+    if not a.no_external:
+        for src, name, skip in EXTERNAL:
+            if Path(src).is_dir():
+                t0 = time.time()
+                copy_external(Path(src), dest / "external" / name, skip)
+                copied[name] = {"from": src, "seconds": round(time.time() - t0)}
+                print(f"external {name}: {copied[name]['seconds']} s", flush=True)
+            else:
+                copied[name] = {"from": src, "missing": True}
+
+    # 3. launchers (the .exe is the one to use; the .bat files are fallbacks with a console)
+    build_launcher(dest)
     py = r"%~dp0runtime\python\python.exe"
     common = "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%~dp0app\"\r\n"
-    (dest / "Clash Farmer Ultimate.bat").write_text(
-        common + f"set CF_UI=ultimate\r\n\"{py}\" src\\main.py --gui\r\nif errorlevel 1 pause\r\n", encoding="utf-8")
+    for old in ("Clash Farmer Ultimate.bat",):            # replaced by the .exe
+        (dest / old).unlink(missing_ok=True)
     (dest / "Clash Farmer Ultimate (Qt face).bat").write_text(
-        common + f"set CF_UI=ultimate
-set CF_WEB=0
-\"{py}\" src\main.py --gui
-if errorlevel 1 pause
-", encoding="utf-8")
+        "@echo off\r\nstart \"\" \"%~dp0Clash Farmer Ultimate.exe\" --qt\r\n", encoding="utf-8")
     (dest / "Clash Farmer Classic.bat").write_text(
         common + f"set CF_UI=classic\r\n\"{py}\" src\\main.py --gui\r\nif errorlevel 1 pause\r\n", encoding="utf-8")
     (dest / "Run Tests.bat").write_text(
@@ -156,6 +216,7 @@ if errorlevel 1 pause
             "app_files": sum(1 for _ in (dest / "app").rglob("*") if _.is_file()),
             "app_mb": round(size(dest / "app") / 2 ** 20, 1),
             "runtime_mb": round(size(runtime) / 2 ** 20, 1) if runtime.exists() else None,
+            "external": copied, "launcher": "Clash Farmer Ultimate.exe",
             "stable_install_touched": False}
     (dest / "PACKAGE.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(json.dumps(info, indent=1))
