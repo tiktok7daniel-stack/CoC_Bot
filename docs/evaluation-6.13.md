@@ -39,8 +39,8 @@ below "Results", and are never used to change this plan.
 
 ## Results (2026-12-08; `intel-results/eval/phase_h_report.json`, `scripts/phase_h_report.py`)
 
-Complete: 28 games per configuration (24 vs the board net, 4 vs FirstLight), 0 faults. A power cut stopped the run
-once; the missing games were finished later with the same seeds and matchups (`intel-results/eval/resume.sh`), no
+Complete: 28 games per configuration (24 vs the board net, 4 vs FirstLight), 0 faults. The previous session ended during the run
+(cause not recorded); the missing games were finished later with the same seeds and matchups (`intel-results/eval/resume.sh`), no
 game played twice (the report refuses duplicates).
 
 | paired tower margin | games | mean | 95% interval (games) | better / worse | wins |
