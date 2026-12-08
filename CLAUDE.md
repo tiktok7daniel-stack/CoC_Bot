@@ -15,6 +15,9 @@
 - **Battle intelligence (6.12.0, CRForge only, SHADOW by default)**: `royale/abi/*` (state, opponent, cards,
   candidates, counterfactual look-ahead, evaluate, arbiter, knowledge); spatial layer `royale/spatial/*` (shadow).
   Evidence, what is active and how to wire it live: `docs/integration-6.12.0.md`; changes: `docs/changelog.md`.
+- **6.13.0-dev additions (branch `local/intelligence-6.13`)**: live frame caches `perception/frame_cache.py`;
+  shadow `abi/state.py` (BattleState), `abi/twin.py`, `abi/deep_path.py`, `abi/knowledge.py` lifecycle. Capability
+  matrix, performance and regression report: `docs/release-6.13.0-dev.md`; evaluation: `docs/evaluation-6.13.md`.
 
 ## Run Commands
 ```bash

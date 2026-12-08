@@ -2,6 +2,21 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 6.13.0-dev (2026-12-08, local branch `local/intelligence-6.13`, not released, version string still 6.12.0)
+
+Intelligence architecture phases A-I on top of 6.12.0 `02fc0f9`. Full report: `docs/release-6.13.0-dev.md`.
+
+- LIVE change (the only one): one scaled frame copy shared by the screen readers and a card-face embedding cache
+  (`perception/frame_cache.py`). Rows identical on two recordings; frame p95 149 -> 134 ms (LDPlayer), 226 -> 164 ms
+  (phone).
+- Shadow / offline: immutable `BattleState` with revisions and provenance (`abi/state.py`); opponent hand
+  over-confidence fixed (Brier 0.124 -> 0.057); digital twin (`abi/twin.py`, failed its fidelity gates under vision
+  noise: not activated); deep path (`abi/deep_path.py`, fast path p95 +0.08 ms); verified-knowledge lifecycle
+  (`abi/knowledge.py`); no-leakage dataset; value estimator REJECTED; calibration preset REJECTED as a decision rule.
+- Phase H (CRForge, pre-registered): robust arbiter - model +0.734 [0.520, 0.946] tower margin per game, 28 games, new
+  seeds; calibrated - robust -0.217 [-0.506, 0.068].
+- Tests: 640 passed, 11 skipped (CRForge-only; 15/15 pass in CRForge's Python).
+
 ## 6.12.0 (2026-12-07): unified 6.11.0 + Advanced Battle Intelligence
 
 Branch `local/unified-6.12.0` = `local/crbot-hog26-validation` (6.11.0, first account) merged with
