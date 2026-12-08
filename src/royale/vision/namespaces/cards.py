@@ -59,10 +59,10 @@ class _CardsNamespace:
     )
     CLONE: Card = Card("clone", True, 3, [], 28000013)
     DART_GOBLIN: Card = Card(
-        "dart_goblin", False, 3, [Units.DART_GOBLIN], 26000027
+        "dart_goblin", False, 3, [Units.DART_GOBLIN], 26000040
     )
     DARK_PRINCE: Card = Card(
-        "dark_prince", False, 4, [Units.DARK_PRINCE], 26000040
+        "dark_prince", False, 4, [Units.DARK_PRINCE], 26000027
     )
     EARTHQUAKE: Card = Card("earthquake", True, 3, [], 28000014)
     ELECTRO_DRAGON: Card = Card(

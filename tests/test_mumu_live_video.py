@@ -16,7 +16,7 @@ class MuMuLiveTests(unittest.TestCase):
         newer = object()
         video.frames.extend(((4, older, 9.83), (5, newer, 9.98)))
         video.sample = (5, object(), 9.98)
-        with patch("qt_ui.live_video.time.monotonic", return_value=10):
+        with patch("royale.fine_clock.now", return_value=10):
             self.assertEqual(video.picture(0, .1)[:2], (4, older))
             self.assertIsNone(video.picture(4, .1))
             self.assertEqual(video.picture(4, 0)[:2], (5, newer))
@@ -25,7 +25,7 @@ class MuMuLiveTests(unittest.TestCase):
         video = MuMuLiveVideo()
         video.frames.append((1, object(), 9))
         video.sample = (1, object(), 9)
-        with patch("qt_ui.live_video.time.monotonic", return_value=10):
+        with patch("royale.fine_clock.now", return_value=10):
             self.assertIsNone(video.picture(0, 0))
             self.assertIsNone(video.latest_array())
         video.stop()

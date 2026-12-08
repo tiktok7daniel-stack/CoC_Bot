@@ -208,7 +208,7 @@
 },
 "barbarian_hut": {
 "id": 27000005,
-"cost": 7,
+"cost": 6,
 "kind": "building",
 "anywhere": false,
 "air": false,
@@ -508,33 +508,8 @@
 "rarity": "Epic"
 },
 "dart_goblin": {
-"id": 26000027,
-"cost": 3,
-"kind": "troop",
-"anywhere": false,
-"air": false,
-"hits_air": true,
-"hits_ground": true,
-"buildings_only": false,
-"hp": 469.0,
-"damage": 104.0,
-"hit_ms": 1400,
-"range": 1.2,
-"splash": 1.1,
-"speed": 60.0,
-"count": 1,
-"deploy_ms": 1000,
-"units": [
-"dart_goblin"
-],
-"rarity": "Epic",
-"sight": 7.5,
-"radius": 0.5,
-"mass": 3
-},
-"dark_prince": {
 "id": 26000040,
-"cost": 4,
+"cost": 3,
 "kind": "troop",
 "anywhere": false,
 "air": false,
@@ -550,7 +525,7 @@
 "count": 1,
 "deploy_ms": 1000,
 "units": [
-"dark_prince"
+"dart_goblin"
 ],
 "rarity": "Rare",
 "sight": 5.5,
@@ -565,6 +540,31 @@
 "splash": null,
 "cycles": 2
 }
+},
+"dark_prince": {
+"id": 26000027,
+"cost": 4,
+"kind": "troop",
+"anywhere": false,
+"air": false,
+"hits_air": true,
+"hits_ground": true,
+"buildings_only": false,
+"hp": 469.0,
+"damage": 104.0,
+"hit_ms": 1400,
+"range": 1.2,
+"splash": 1.1,
+"speed": 60.0,
+"count": 1,
+"deploy_ms": 1000,
+"units": [
+"dark_prince"
+],
+"rarity": "Epic",
+"sight": 7.5,
+"radius": 0.5,
+"mass": 3
 },
 "earthquake": {
 "id": 28000014,
@@ -1234,7 +1234,7 @@
 },
 "goblin_hut": {
 "id": 27000001,
-"cost": 5,
+"cost": 4,
 "kind": "building",
 "anywhere": false,
 "air": false,

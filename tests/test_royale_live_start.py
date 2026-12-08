@@ -64,7 +64,7 @@ class LiveStartTests(unittest.TestCase):
                                       stop_analysis=Mock(), training_frames={}, native_feed=False)
             manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
             frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
-            with (patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125),
+            with (patch("royale.fine_clock.now", return_value=10.125),
                   patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
                 RoyaleModelManager.offer_phone_frame(manager, frame, source)
             self.assertEqual(worker.write.call_count, 2)
@@ -94,7 +94,7 @@ class LiveStartTests(unittest.TestCase):
             manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
             rgb = np.zeros((2688, 1216, 3), dtype=np.uint8)
             rgb[:, :, 0] = 26
-            with patch("qt_ui.components.royale_model_manager.time.monotonic", return_value=10.125):
+            with patch("royale.fine_clock.now", return_value=10.125):
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
                 RoyaleModelManager.offer_phone_frame(manager, (9, rgb, 10.0), "phone")
                 socket.write.assert_not_called()

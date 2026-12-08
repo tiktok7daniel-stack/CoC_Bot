@@ -1,0 +1,1825 @@
+{
+ "what": "CRForge exact-play check and random-play smoke battles (not strength)",
+ "summary": {
+  "playable": 175,
+  "not_playable": 9,
+  "ran": 175,
+  "faults": 0,
+  "seconds": 24.5
+ },
+ "decks": {
+  "meta:280572f7a492": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.85
+   ],
+   "ticks": 3593
+  },
+  "meta:b951924b3100": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.24
+   ],
+   "ticks": 2801
+  },
+  "meta:25a6233d0491": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.21
+   ],
+   "ticks": 2757
+  },
+  "meta:91a094a398ab": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.18
+   ],
+   "ticks": 2801
+  },
+  "meta:4b38cfd8e84e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.21
+   ],
+   "ticks": 3238
+  },
+  "meta:96cf1b4a490d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 1644
+  },
+  "meta:a7679ad0ee4f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.21
+   ],
+   "ticks": 4226
+  },
+  "meta:e00986b5e184": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 2496
+  },
+  "meta:226533e9e9f6": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 3094
+  },
+  "meta:73784655a3c1": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3681
+  },
+  "meta:bf29ad3da16b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.2
+   ],
+   "ticks": 4194
+  },
+  "meta:f10687aba913": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 2443
+  },
+  "meta:ee87abf64f8e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3681
+  },
+  "meta:0e64fe2b6147": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.29
+   ],
+   "ticks": 4759
+  },
+  "meta:aa1a16efa6c9": {
+   "crforge": "not playable",
+   "why": "mergemaiden: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:5fa79dd5c7db": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 3601
+  },
+  "meta:17311982a137": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3681
+  },
+  "meta:aaaeaa0ffffd": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.08
+   ],
+   "ticks": 2631
+  },
+  "meta:805442e76d0a": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3709
+  },
+  "meta:7c60002e5c57": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3003
+  },
+  "meta:4c86c88372f2": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3513
+  },
+  "meta:962dfffa876f": {
+   "crforge": "not playable",
+   "why": "mergemaiden: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:e9e26bb2b69f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3662
+  },
+  "meta:76dbf8744e45": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.19
+   ],
+   "ticks": 3681
+  },
+  "meta:76587f53c041": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 3728
+  },
+  "meta:37b779b985df": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.25
+   ],
+   "ticks": 3827
+  },
+  "meta:9417f0f91c57": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:19bdcdda038e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4064
+  },
+  "meta:ef203de3f5ff": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3631
+  },
+  "meta:c205e1c53b29": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3273
+  },
+  "meta:c16df278893f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 4595
+  },
+  "meta:ef43051cb1e0": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3402
+  },
+  "meta:c6d040d61462": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 4130
+  },
+  "meta:16487dc53ceb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3446
+  },
+  "meta:449c6b5a138c": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3413
+  },
+  "meta:1d81abe72255": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.18
+   ],
+   "ticks": 4590
+  },
+  "meta:bfd67890430e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:82a975dea080": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3259
+  },
+  "meta:79c332d118b3": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:d986253a0d2f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.22
+   ],
+   "ticks": 4399
+  },
+  "meta:38609aa778c3": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:6e4a79c0bd02": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 3681
+  },
+  "meta:d5d99b13111f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 2801
+  },
+  "meta:4ab753d8a4da": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.19
+   ],
+   "ticks": 4229
+  },
+  "meta:0ad2c4b8ec98": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:2b1093bba6ff": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3550
+  },
+  "meta:4ed924402531": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 4085
+  },
+  "meta:015d63febfeb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:5632be66911b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.19
+   ],
+   "ticks": 4818
+  },
+  "meta:8f378b1bf9f5": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:c83d2d89ea2c": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 3681
+  },
+  "meta:82ef371e4f62": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 3728
+  },
+  "meta:c6cead6a45ba": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:d671ebdcfa53": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3728
+  },
+  "meta:2189d730e209": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:f0d99127d871": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.29
+   ],
+   "ticks": 4779
+  },
+  "meta:e9c02b4eb22e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3681
+  },
+  "meta:835bbb74ecdb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:55e49d8e74cd": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:9a46c397845d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3637
+  },
+  "meta:51bb80b01587": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.25
+   ],
+   "ticks": 5670
+  },
+  "meta:4011736cf30f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:db8db459e502": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 2843
+  },
+  "meta:d6c0718e2e85": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:90ec796a7bf3": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2702
+  },
+  "meta:f61836101a9a": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:70a8a2934a0f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:092c430cea6b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3662
+  },
+  "meta:526fc1aa1e0e": {
+   "crforge": "not playable",
+   "why": "mergemaiden: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:b10b89a90ada": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3917
+  },
+  "meta:9a51adaa8dc7": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4631
+  },
+  "meta:13f2acecd302": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 3941
+  },
+  "meta:1632958cc863": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3681
+  },
+  "meta:f03e5a75f5ad": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3299
+  },
+  "meta:b5081b2e0c4b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4372
+  },
+  "meta:3c3686f1c882": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.21
+   ],
+   "ticks": 5121
+  },
+  "meta:147bcbc6a221": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:13f0a62ed8b7": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2261
+  },
+  "meta:82a576cfea1d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3415
+  },
+  "meta:6373049d6f97": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.07
+   ],
+   "ticks": 2921
+  },
+  "meta:d29107e6eb84": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3618
+  },
+  "meta:947b34474e05": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.14
+   ],
+   "ticks": 4206
+  },
+  "meta:7760f2876324": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:955bde761a8b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:71e454983983": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.07
+   ],
+   "ticks": 2692
+  },
+  "meta:6dd4752bd2f6": {
+   "crforge": "not playable",
+   "why": "mergemaiden: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:6f32385a4258": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:77b0d3d6a970": {
+   "crforge": "not playable",
+   "why": "giantbuffer: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:b0ec403ed12f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:4fdc528f43cb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 4251
+  },
+  "meta:deac5e3212be": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:2ff3ea9fda5b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.18
+   ],
+   "ticks": 4667
+  },
+  "meta:10bb2aa0944b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4055
+  },
+  "meta:3d4747fd0564": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2847
+  },
+  "meta:1bb3209fb4ed": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:eb4c11c3320f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4362
+  },
+  "meta:6d7496020eee": {
+   "crforge": "not playable",
+   "why": "giantbuffer: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:58c0db2c5095": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2566
+  },
+  "meta:ba10df9de5a0": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 4098
+  },
+  "meta:1e0af0aa962c": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.2
+   ],
+   "ticks": 5086
+  },
+  "meta:fc1559c82ab0": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 4000
+  },
+  "meta:76db727ea612": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3669
+  },
+  "meta:1db29bedef86": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:56aafe84be16": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:e1b44d7368bd": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3944
+  },
+  "meta:eee70c3f4707": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 3681
+  },
+  "meta:b6de7a5c080e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:7b7aa0a40d5a": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2318
+  },
+  "meta:cacdc970ed23": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:cb33c3f9da51": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3681
+  },
+  "meta:35841b002c61": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4433
+  },
+  "meta:88b30d4d2ede": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 4502
+  },
+  "meta:719c665171cb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.19
+   ],
+   "ticks": 5061
+  },
+  "meta:ab675c65da3f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3249
+  },
+  "meta:095e5cc1d06c": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:35a5e831643d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 3681
+  },
+  "meta:bf7382a69009": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:a7b7a93550c2": {
+   "crforge": "not playable",
+   "why": "mergemaiden: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:95780c2fab08": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3811
+  },
+  "meta:0bc8e8493213": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3616
+  },
+  "meta:1bd6dd909b99": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 5198
+  },
+  "meta:03ccf00de895": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 4505
+  },
+  "meta:42906bb260ae": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:cd124601a69e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3480
+  },
+  "meta:de5feb80786a": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3843
+  },
+  "meta:4ee52b7737ba": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:ce8f3a607667": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:5ac6691ecd61": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:095df339bdcf": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4692
+  },
+  "meta:beaf68f1e880": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3764
+  },
+  "meta:31b2b0ddcc74": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:108a87dc61a1": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3297
+  },
+  "meta:99e1f84c8f26": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.2
+   ],
+   "ticks": 5910
+  },
+  "meta:b953667792a9": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3757
+  },
+  "meta:52fe00d24149": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:ac12f30b04fc": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 4042
+  },
+  "meta:0146f400a106": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3681
+  },
+  "meta:75b49b7325c8": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:81478750d351": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3681
+  },
+  "meta:7f0107bb5145": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4297
+  },
+  "meta:722bedd01ebc": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 2434
+  },
+  "meta:60e01b5efcdb": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 4048
+  },
+  "meta:0a0e2e16bde9": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3806
+  },
+  "meta:b6ee003a1679": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3615
+  },
+  "meta:1b37de652766": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 4586
+  },
+  "meta:4f19c96bb140": {
+   "crforge": "not playable",
+   "why": "giantbuffer: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:8a07b31268d8": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3681
+  },
+  "meta:bb3ad254695e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.24
+   ],
+   "ticks": 5747
+  },
+  "meta:3f2c33d5db14": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3991
+  },
+  "meta:67a765fb3850": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 3936
+  },
+  "meta:0c4a53367b3a": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:52c17582179d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.07
+   ],
+   "ticks": 2541
+  },
+  "meta:24de8fa66cff": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.13
+   ],
+   "ticks": 4040
+  },
+  "meta:a109e097f97e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:64193859fd42": {
+   "crforge": "not playable",
+   "why": "giantbuffer: not in this app's card set",
+   "battles": 0,
+   "faults": 0,
+   "battle_s": []
+  },
+  "meta:fe9cbfb91693": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.08
+   ],
+   "ticks": 3055
+  },
+  "meta:1063a8286a68": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.07
+   ],
+   "ticks": 2248
+  },
+  "meta:bef13a03d36f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3681
+  },
+  "meta:6c6c5d5b956e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:aa03d25c3708": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 5077
+  },
+  "meta:bfe9dd256542": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3817
+  },
+  "meta:940b80ff8bc8": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3547
+  },
+  "meta:feb1762238ac": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 4268
+  },
+  "meta:367a8533a236": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3681
+  },
+  "meta:98faf0b9ab0d": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.17
+   ],
+   "ticks": 4866
+  },
+  "meta:6dec8c9a0678": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3681
+  },
+  "meta:d3f9677a016e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3612
+  },
+  "meta:6f4431cff1ca": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:fdcad2deee5b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:90593a4b3858": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3871
+  },
+  "meta:a6b2276059c4": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3681
+  },
+  "meta:fac973bf963f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.16
+   ],
+   "ticks": 4686
+  },
+  "meta:b0e8e913109e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.15
+   ],
+   "ticks": 4246
+  },
+  "meta:1f66ca1ae6ee": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:e646be4d9ab3": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3406
+  },
+  "meta:ab1811935d82": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.21
+   ],
+   "ticks": 5473
+  },
+  "meta:259ef4aa386e": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3962
+  },
+  "meta:49a553240dea": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.06
+   ],
+   "ticks": 2512
+  },
+  "meta:87a39fb0fce4": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.2
+   ],
+   "ticks": 5237
+  },
+  "meta:0e842b477b5f": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.07
+   ],
+   "ticks": 2964
+  },
+  "meta:c1c138c9a12b": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.11
+   ],
+   "ticks": 3902
+  },
+  "meta:bba3f6346fa4": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.1
+   ],
+   "ticks": 3602
+  },
+  "meta:30fc695f34d9": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.12
+   ],
+   "ticks": 3681
+  },
+  "meta:83d4565cdaf8": {
+   "crforge": "playable",
+   "why": "",
+   "battles": 1,
+   "faults": 0,
+   "battle_s": [
+    0.09
+   ],
+   "ticks": 3681
+  }
+ }
+}

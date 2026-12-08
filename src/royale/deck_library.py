@@ -4,7 +4,10 @@ It adds what the app lacked and repeats nothing that exists:
 
 - decks the AI models play come from ``royale.model_manager`` (``models()``, ``compatible_decks``);
 - the catalogue (featured deck and the IL_Replay archive) comes from ``royale.deck_catalog``;
-- card facts (id, cost, kind, rarity) come from ``assets/royale/cards.json`` (``royale.brain.cards_db``);
+- the meta deck set (``assets/royale/decks/meta_decks.json``, compositions only, ``scripts/import_deck_set.py``);
+- how well each deck is supported comes from ``royale.deck_support`` (never from being listed here);
+- card facts (id, cost, kind, rarity) come from the one card knowledge base ``royale.card_intel``; the brain's
+  ``cards.json`` adds the air / ground flags;
 - the game's copy-deck link is ``royale.deck_pick.deck_link``.
 
 New here: one card key for the three spellings in use ("hog-rider", "hog_rider", "hogrider"), card pictures with
@@ -45,19 +48,26 @@ def form_of(name):
     return "hero" if m.group(1) == "hero" else "evo"
 
 
-def _cards():
+def _brain_cards():
     from royale.brain import cards_db
-    return {key(n): dict(c, file=n) for n, c in (cards_db() or {}).items()}
+    return cards_db() or {}
 
 
 def card(name):
-    """Facts of one card (None when the card is not in the app's card table)."""
-    c = _cards().get(key(name))
-    if not c:
+    """Facts of one card (None when the card knowledge base has no such card)."""
+    from royale import card_intel
+    row = card_intel.get(name)
+    if not row:
         return None
-    return {"key": key(name), "name": c["file"].replace("_", " ").title(), "id": c.get("id"), "cost": c.get("cost"),
-            "kind": c.get("kind"), "rarity": c.get("rarity"), "air": c.get("air"), "hits_air": c.get("hits_air"),
-            "buildings_only": c.get("buildings_only"), "form": form_of(name)}
+    extra = _brain_cards().get(row.get("vision_name") or "", {})
+    return {"key": row["key"], "name": row["name"], "id": row["id"],
+            "cost": int(row["cost"]) if isinstance(row.get("cost"), float) and row["cost"].is_integer()
+            else row.get("cost"),
+            "kind": row.get("kind"), "rarity": row.get("rarity"), "air": extra.get("air"),
+            "hits_air": row.get("attacks_air") if row.get("attacks_air") is not None else extra.get("hits_air"),
+            "buildings_only": extra.get("buildings_only"), "form": form_of(name), "playable": row.get("playable"),
+            "has_evo": bool(row.get("evolution")), "has_hero": bool(row.get("hero")),
+            "file": row.get("vision_name")}
 
 
 def picture(name):
@@ -65,8 +75,8 @@ def picture(name):
 
     None means no picture: the caller shows a plain placeholder with the card's name, never another card's art.
     """
-    c = _cards().get(key(name))
-    if not c:
+    c = card(name)
+    if not c or not c["file"]:
         return None, ""
     stem, form = c["file"], form_of(name)
     for f in ([form] if form else []) + [""]:
@@ -93,7 +103,8 @@ WIN_CONDITIONS = {
     "graveyard": "Graveyard", "xbow": "X-Bow", "mortar": "Mortar", "pekka": "P.E.K.K.A", "megaknight": "Mega Knight",
     "electrogiant": "E-Giant", "goblingiant": "Goblin Giant", "elixirgolem": "Elixir Golem", "royalhogs": "Hogs",
     "wallbreakers": "Wall Breakers", "threemusketeers": "3M", "sparky": "Sparky", "goblindrill": "Drill",
-    "skeletonbarrel": "Skeleton Barrel", "miniongiant": "Giant", "runegiant": "Giant",
+    "skeletonbarrel": "Skeleton Barrel", "miniongiant": "Minion Giant", "runegiant": "Rune Giant",
+    "giantbuffer": "Rune Giant", "furnace": "Furnace", "royalrecruits": "Recruits",
 }
 
 
@@ -112,6 +123,7 @@ def archetype(cards):
              "elixirgolem", "miniongiant", "runegiant"}
     if {"xbow", "mortar"} & set(keys):
         name = "Siege"
+        wins = ["X-Bow" if "xbow" in keys else "Mortar"]
     elif "goblinbarrel" in keys and {"princess", "goblingang", "dartgoblin", "skeletonarmy", "goblinhut",
                                        "speargoblins", "rascals", "goblins"} & set(keys):
         name = "Bait"
@@ -138,7 +150,8 @@ def describe(cards, name=None, source=None, deck_id=None, **extra):
         link = deck_link(ids, scheme=False)
     return dict({"id": deck_id or "cards:" + "+".join(sorted(key(c) + (":" + form_of(c) if form_of(c) else "")
                                                          for c in cards)),
-                 "name": name or " · ".join((c or {}).get("name", str(n)) for c, n in zip(found[:2], cards[:2])),
+                 "name": name or (f"{win} {kind} {average_elixir(cards)}" if win else
+                                  " · ".join((c or {}).get("name", str(n)) for c, n in zip(found[:2], cards[:2]))),
                  "cards": cards, "card_ids": ids, "unknown_cards": [n for n, c in zip(cards, found) if not c],
                  "average_elixir": average_elixir(cards), "cycle": cycle_cost(cards),
                  "archetype": kind, "win_condition": win, "source": source or "custom", "copy_url": link}, **extra)
@@ -151,7 +164,8 @@ def parse_link(text):
     ids = [int(x) for x in re.findall(r"\d{8}", raw)]
     if len(ids) != 8 or len(set(ids)) != 8:
         raise ValueError("a deck link holds 8 different card ids (26xxxxxx / 27xxxxxx / 28xxxxxx)")
-    by_id = {c.get("id"): k for k, c in _cards().items() if c.get("id")}
+    from royale import card_intel
+    by_id = {r["id"]: r["key"] for r in card_intel.cards(playable=False)}
     try:
         from royale.deck_catalog import EXTRA_CARD_IDS
         by_id.update({v: k for k, v in EXTRA_CARD_IDS.items()})
@@ -248,7 +262,9 @@ def all_decks(query="", source=None, max_age=300):
             _CACHE["decks"], _CACHE["notes"] = _read_all()
             _CACHE["at"] = time.time()
         base, notes = _CACHE["decks"], list(_CACHE["notes"])
-    custom = [describe(d["cards"], name=d["name"], source="custom", deck_id=d["id"]) for d in _load()["custom"]]
+    from royale import deck_support
+    custom = [describe(d["cards"], name=d["name"], source="custom", deck_id=d["id"],
+                       support=deck_support.support(d["cards"], d["id"]), variants=1) for d in _load()["custom"]]
     fav = favorites()
     model_ids = {frozenset(key(c) for c in d["cards"]): d["models"] for d in base if d.get("models")}
     seen, out = set(), []
@@ -266,7 +282,8 @@ def all_decks(query="", source=None, max_age=300):
     if source == "favorites":
         out = [d for d in out if d["favorite"]]
     elif source == "supported":
-        out = [d for d in out if d["models"]]
+        from royale.deck_support import EXPERIMENTAL, FULL
+        out = [d for d in out if d["support"]["level"] in (FULL, EXPERIMENTAL)]
     elif source:
         out = [d for d in out if d["source"] == source]
     return out, notes
@@ -285,4 +302,21 @@ def _read_all():
                                   deck_id=row["id"], games=row.get("games"), win_rate=row.get("win_rate")))
     except Exception as e:
         notes.append(f"catalogue unavailable: {type(e).__name__}: {e}")
+    meta = ROOT / "assets" / "royale" / "decks" / "meta_decks.json"
+    try:
+        data = json.loads(meta.read_text(encoding="utf-8"))
+        for row in data["decks"]:
+            if not row["problems"]:
+                decks.append(describe(row["cards"], source="meta", deck_id=row["id"], notes=row["notes"],
+                                      game_version=data["game_version"]))
+    except (OSError, ValueError, KeyError) as e:
+        notes.append(f"meta deck set unavailable: {type(e).__name__}: {e}")
+    from royale import deck_support
+    variants = {}
+    for d in decks:
+        variants.setdefault(frozenset(key(c) for c in d["cards"]), []).append(d["id"])
+    for d in decks:
+        d["support"] = deck_support.support(d["cards"], d["id"])
+        d["variants"] = len(variants[frozenset(key(c) for c in d["cards"])])
+        d.setdefault("game_version", None)
     return decks, notes
