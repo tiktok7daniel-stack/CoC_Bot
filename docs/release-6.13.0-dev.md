@@ -111,3 +111,51 @@ path, never the fast path (INFERRED from these numbers).
    from vision, a twin that passes C1-C3 under real vision noise (it does not today), and a Training Camp shadow
    session showing the same gain. Until then the 6.12.0 statement stands: CRForge evidence only.
 4. Calibration, the twin and the value estimator stay off (REJECTED or failed gates).
+
+## 8. Integration round (2026-12-08, after c3e8c4b)
+
+Status words as above. Evidence files under `C:/CoC_Bot-ccr-d344ab20-onpy71/intel-results/v613/`.
+
+### What changed in the code
+| change | where | live? | status |
+|---|---|---|---|
+| BattleState in SHADOW inside the live worker, after the answer is sent; checks to `battle_state.jsonl` | `abi/live_shadow.py`, `model_worker.py` | yes, shadow (decides nothing; `CF_BATTLE_STATE_SHADOW=0` turns it off) | VERIFIED on recordings |
+| detector class flicker vote per unit; detections off the arena dropped | `abi/state.py` | shadow | VERIFIED: identity switches 10 -> 6, off-board units 6 -> 0 (two recordings) |
+| twin: troops read on the river rows moved to the nearest legal row | `abi/twin.py` | no | VERIFIED: refusals under tile noise 29% -> 12.5%, all noise 46% -> 39%; C1-C3 still FAIL |
+| async deep path deciding (robust arbiter off the fast path) | `scripts/async_arena.py` | no (CRForge) | VERIFIED in CRForge: +0.755 dev, +0.645 [0.009, 1.255] fresh |
+| value estimator second attempt (two-stage gate) | `scripts/value_estimator.py --gated` | no | REJECTED (= keeping the model, 0.689) |
+
+### Frame pipeline, 3 interleaved runs per config (`perf/ab_report.json`; medians of runs, warm frames)
+| recording | 6.12.0 p50 / p95 / p99 ms | 6.13 caches | 6.13 caches + shadow | capacity fps (1000/p50) |
+|---|---|---|---|---|
+| LDPlayer tc1 (176 frames) | 132.7 / 150.4 / 193.7 | 125.0 / 135.4 / 175.2 | 126.5 / 137.0 / 175.1 | 7.5 -> 7.9 |
+| phone (228 frames) | 186.7 / 222.1 / 284.0 | 146.4 / 176.4 / 233.0 | 142.4 / 164.8 / 230.9 | 5.4 -> 7.0 |
+
+Readings (outcome, decision, elixir, hand, next card, tower HP, every unit name and box) identical frame by frame in
+all 18 runs. CPU p50 ~130-145%, RSS max ~3.2 GB, GPU p50 31-50%, VRAM max ~2.6 GB: no config differs beyond run
+spread. Shadow cost in the real worker: 0.14-0.15 ms p50, 0.20-0.26 ms p95 a frame. The LDPlayer detector stage reads
+14 -> 32 ms: cProfile shows torch cuda_synchronize 0.15 -> 2.69 s while CPU resize 6.1 -> 2.9 s and the card embedder
+4.2 -> 2.4 s, so the detector now waits for GPU work the slower CPU used to hide (frame total lower). NOT measured:
+real FPS and end-to-end frame age (recordings have no receive time), live Training Camp.
+
+### Accuracy of what the shadow reads (recordings; INFERRED as accuracy, VERIFIED as consistency)
+No ground truth labels exist for these recordings, so accuracy is not measured; consistency is: elixir OBSERVED on
+186/186 and 232/238 frames (6 ESTIMATED after a missing read), no stale fact at snapshot time, longest a kept unit was
+unseen 1.3 s (dropped at 1.5 s), towers within 0..1, no enemy information beyond the screen (the row is the input).
+
+### Stability
+Start -> battle frames -> stop file, twice: exit 0, stopped within 0.8-1.0 s, 0 leftover processes, shadow summary
+written (`stop/stop_cycles.json`); 18 perf runs + 2 profile runs exited 0. Full suite 645 passed / 11 skipped; the 11
+pass in CRForge's Python (15/15, 277 s). Unchanged since 6.12.0 (git diff): Qt UI, model manager, CrBotPlayer, touch,
+FirstLight/Everlight, crforge_view, i.e. card selection, command execution, Start/Stop, F9 emergency stop.
+
+### Comparison asked for (CRForge results are not game results)
+| system | live? | evidence |
+|---|---|---|
+| 1. 6.12.0 | stable install | reference |
+| 2. 6.13 performance only | candidate | frame p95 -10% / -21..26%, readings identical |
+| 3. + unified BattleState | candidate, shadow | no decision change; cost 0.2 ms p95 |
+| 4. + opponent belief | shadow | Brier 0.124 -> 0.057; feeds no decision |
+| 5. + robust engine (blocking) | NOT live-capable | CRForge +0.73 / +1.22 / +0.87; p95 146-604 ms on the fast path |
+| 6. + async deep path | off live | CRForge +0.755 / +0.645, fast path +0.6-0.8 ms p95 |
+| 7. all accepted together | live = 2 + 3; CRForge = 6 | live decisions unchanged from 6.12.0 |

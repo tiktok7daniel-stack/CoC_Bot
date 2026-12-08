@@ -2,6 +2,18 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 6.13.0-rc (2026-12-08, `local/intelligence-6.13`, not released, version string still 6.12.0)
+
+Integration round on 6.13.0-dev (`docs/release-6.13.0-dev.md` section 8):
+- BattleState runs in SHADOW inside the live worker (after the answer; `CF_BATTLE_STATE_SHADOW=0` off); detector class
+  flicker vote, off-arena detections dropped.
+- Frame caches re-measured: 3 interleaved runs, readings identical in all 18; phone p95 222 -> 165-176 ms, LDPlayer
+  150 -> 135-137 ms.
+- Async deep path decided whole CRForge matches: +0.755 dev, +0.645 [0.009, 1.255] on fresh seeds; fast path +0.6-0.8
+  ms p95. Off live (needs the twin, which still fails its gates).
+- Twin river fix (refusals 46% -> 39%); value estimator second attempt rejected.
+- Tests 645 passed / 11 skipped (+15/15 in CRForge's Python).
+
 ## 6.13.0-dev (2026-12-08, local branch `local/intelligence-6.13`, not released, version string still 6.12.0)
 
 Intelligence architecture phases A-I on top of 6.12.0 `02fc0f9`. Full report: `docs/release-6.13.0-dev.md`.

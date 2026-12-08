@@ -18,6 +18,8 @@
 - **6.13.0-dev additions (branch `local/intelligence-6.13`)**: live frame caches `perception/frame_cache.py`;
   shadow `abi/state.py` (BattleState), `abi/twin.py`, `abi/deep_path.py`, `abi/knowledge.py` lifecycle. Capability
   matrix, performance and regression report: `docs/release-6.13.0-dev.md`; evaluation: `docs/evaluation-6.13.md`.
+  Live worker runs BattleState in SHADOW (`abi/live_shadow.py`, hooked in `model_worker.py` after the answer is sent).
+  Async deep path in matches: `scripts/async_arena.py` (mode async4; CRForge only, off live).
 
 ## Run Commands
 ```bash

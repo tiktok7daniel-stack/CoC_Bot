@@ -100,3 +100,20 @@ seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 
   `async4` is confirmed on games no variant has seen: seeds 3400-3402, both seats, matchups hog:mortar_cycle and
   native:hog (our other deck), opponent the board net; modes base, sync, async4. C1: async4 - base interval lower
   bound > 0. C2 (fast path) as A3. If C1 fails, async4 is INCONCLUSIVE and stays off.
+
+### Results of the integration round (2026-12-08; `intel-results/v613/async/report.json`, `.../confirm/report.json`)
+
+| paired tower margin (12 games each) | mean | 95% interval | better / worse |
+|---|---|---|---|
+| sync - base (dev seeds) | +1.219 | [0.874, 1.554] | 12 / 0 |
+| async - base | +0.120 | [-0.338, 0.600] | 7 / 5 |
+| async2 - base (defective) | -0.041 | [-0.524, 0.497] | 5 / 7 |
+| async3 - base (defective) | -0.041 | [-0.524, 0.497] | 5 / 7 |
+| async4 - base | +0.755 | [0.450, 1.072] | 11 / 1 |
+| CONFIRMATION, fresh seeds 3400-3402, hog:mortar_cycle + native:hog: sync - base | +0.870 | [0.289, 1.390] | 9 / 3 |
+| CONFIRMATION: async4 - base | +0.645 | [0.009, 1.255] | 8 / 4 |
+
+Verdict: async4 A1 met on dev games and C1 met on fresh games (lower bound +0.009: barely; 12 games), A2 62% / 74%,
+A3 met (fast path p95 2.55-2.73 ms vs the model 1.91). async, async2, async3: A1 not met. VERIFIED in CRForge only;
+async2 and async3 shared a harness defect (identical towers: their extra verdicts were never affordable). Live: OFF
+(no CRForge battle live; the twin that would replace it fails C1-C3).
