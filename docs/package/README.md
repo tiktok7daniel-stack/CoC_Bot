@@ -10,7 +10,7 @@
 - `app/` البرنامج نفسه (الـ commit مكتوب في `PACKAGE.json`).
 - `runtime/python/` بايثون خاص بالنسخة دي ومعاه كل المكتبات.
 - `external/` نسخ من المحركات والموديلات والأوزان اللي البرنامج بيستخدمها (Clash-AI / CR-Bot، FirstLight،
-  RoyaleFish، CRForge، scrcpy). الـ Launcher بيوجّه البرنامج للنسخ دي، فالأصول اللي في `C:\AI` ماتتلمسش.
+  RoyaleFish، FirstLight-Zero، CRForge، scrcpy). الـ Launcher بيوجّه البرنامج للنسخ دي، فالأصول اللي في `C:\AI` ماتتلمسش.
 - `docs/ui-7.1.md` الواجهة الجديدة: الأدوات والاختبارات والقياسات. `docs/ultimate-7.0.md` اللي قبلها.
 - `reports/` نتايج الاختبارات. `LICENSES/` الرخص ومصادر كل حاجة.
 
@@ -28,7 +28,7 @@ classic window: `Clash Farmer Classic.bat`. No keys, subscriptions or sign-in.
 
 - `app/` the program at the commit in `PACKAGE.json`; `runtime/python/` its own Python with every package.
 - `external/` copies of the engines, models and weights the app uses (Clash-AI / CR-Bot, FirstLight, RoyaleFish,
-  CRForge with its Python and cache, ClashMaster, FirstLight release, scrcpy), without Git history, training runs,
+  FirstLight-Zero, CRForge with its Python and cache, ClashMaster, FirstLight release, scrcpy), without Git history, training runs,
   recordings, datasets, logs or any `.env`/key file. The launcher points the app at them (`CLASH_FARMER_*`).
 - `docs/ui-7.1.md` the web interface; `docs/ultimate-7.0.md` the release before it. `reports/`, `LICENSES/`.
 - `Run Tests.bat` runs the test suite; `Check Package.bat` checks that cards and decks load.

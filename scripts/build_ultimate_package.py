@@ -53,6 +53,7 @@ EXTERNAL = [
     ("C:/AI/FirstLight-CR-Next", "FirstLight-CR-Next", {".git", "data", "logs", "reports", "runtime/desktop"}),
     ("C:/AI/External-Survey/RoyaleFish", "RoyaleFish", {".git"}),
     ("C:/AI/External-Survey/voonhous_crforge", "voonhous_crforge", {".git"}),
+    ("C:/AI/External-Survey/FirstLight-Zero", "FirstLight-Zero", {".git"}),  # found next to RoyaleFish
     ("C:/AI/crforge-venv", "crforge-venv", set()),
     ("C:/AI/crforge-cache", "crforge-cache", set()),
     ("C:/AI/ClashMaster-main", "ClashMaster-main", {".git", ".pytest_cache", "runs", "research_archive", "ui_backups"}),
