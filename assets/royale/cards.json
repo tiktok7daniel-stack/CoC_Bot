@@ -3173,7 +3173,7 @@
 "rarity": "Epic"
 },
 "rune_giant": {
-"id": 0,
+"id": 26000101,
 "cost": 4,
 "kind": "troop",
 "anywhere": false,
@@ -3195,7 +3195,7 @@
 "rarity": null
 },
 "spirit_empress": {
-"id": 0,
+"id": 28000025,
 "cost": 6,
 "kind": "troop",
 "anywhere": false,
@@ -3217,7 +3217,7 @@
 "rarity": null
 },
 "void": {
-"id": 0,
+"id": 28000023,
 "cost": 5,
 "kind": "spell",
 "anywhere": true,

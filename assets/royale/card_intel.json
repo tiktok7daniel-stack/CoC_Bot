@@ -39,6 +39,14 @@
    "cards.json": -1,
    "kept": 1.0,
    "why": "RoyaleFish and CRForge agree"
+  },
+  {
+   "card": "spiritempress",
+   "field": "kind",
+   "royalefish": "spell",
+   "cards.json": "troop",
+   "kept": "troop",
+   "why": "the game files it as a spell card that deploys troop forms"
   }
  ],
  "cards": {
@@ -4431,9 +4439,9 @@
    "crforge_cost": 7,
    "playable": false
   },
-  "giantbuffer": {
+  "runegiant": {
    "id": 26000101,
-   "key": "giantbuffer",
+   "key": "runegiant",
    "name": "Rune Giant",
    "internal": "GiantBuffer",
    "kind": "troop",
@@ -4464,7 +4472,7 @@
    "placement": "own_deployment_zone",
    "evolution": null,
    "hero": null,
-   "vision_name": null,
+   "vision_name": "rune_giant",
    "version": "16.635.1",
    "source": "RoyaleFish data_16635 (Apache-2.0)",
    "crforge_cost": 4,
@@ -6298,9 +6306,9 @@
    "crforge_cost": 1,
    "playable": false
   },
-  "darkmagic": {
+  "void": {
    "id": 28000023,
-   "key": "darkmagic",
+   "key": "void",
    "name": "Void",
    "internal": "DarkMagic",
    "kind": "spell",
@@ -6326,7 +6334,7 @@
    "placement": "full_arena",
    "evolution": null,
    "hero": null,
-   "vision_name": null,
+   "vision_name": "void",
    "version": "16.635.1",
    "source": "RoyaleFish data_16635 (Apache-2.0)",
    "crforge_cost": 5,
@@ -6366,12 +6374,12 @@
    "crforge_cost": 2,
    "playable": true
   },
-  "mergemaiden": {
+  "spiritempress": {
    "id": 28000025,
-   "key": "mergemaiden",
+   "key": "spiritempress",
    "name": "Spirit Empress",
    "internal": "MergeMaiden",
-   "kind": "spell",
+   "kind": "troop",
    "rarity": "Legendary",
    "cost": 6.0,
    "hitpoints": null,
@@ -6399,7 +6407,7 @@
    "placement": "own_deployment_zone",
    "evolution": null,
    "hero": null,
-   "vision_name": null,
+   "vision_name": "spirit_empress",
    "version": "16.635.1",
    "source": "RoyaleFish data_16635 (Apache-2.0)",
    "crforge_cost": 6,

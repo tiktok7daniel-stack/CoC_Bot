@@ -7,8 +7,8 @@ so with four or more plays seen, a seen card that is not among the last four pla
 guessed from pro.json's deck statistics as probabilities.
 
 7.0: `deck_hypotheses`, `predicted_cards` and `archetypes` read the decks the app knows (abi.deck_guess). Measured
-leave-one-out on the 172 meta decks (scripts/opponent_eval.py): naming the hidden cards, precision 0.412 / 0.448 /
-0.497 / 0.492 after 2 / 3 / 4 / 5 cards seen, against 0.377 / 0.380 / 0.365 / 0.349 for pro.json alone. They are
+leave-one-out on the 172 meta decks (scripts/opponent_eval.py): naming the hidden cards, precision 0.413 / 0.447 /
+0.499 / 0.499 after 2 / 3 / 4 / 5 cards seen, against 0.379 / 0.380 / 0.364 / 0.349 for pro.json alone. They are
 offered beside `unseen_guess`, which still feeds `in_hand` (its probabilities were calibrated in 6.13).
 """
 from dataclasses import dataclass, field

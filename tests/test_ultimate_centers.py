@@ -48,13 +48,14 @@ class Evidence(unittest.TestCase):
 class MetaInLibrary(unittest.TestCase):
     def test_meta_decks_carry_support_and_version(self):
         decks, notes = deck_library.all_decks(source="meta")
-        self.assertEqual(len(decks), 175 + 9)
+        self.assertEqual(len(decks), 184)
         for d in decks:
             self.assertIn(d["support"]["level"], ("Fully Supported", "Experimentally Supported", "Requires Training",
                                                   "Unsupported"))
             self.assertEqual(d["game_version"], "16.635.1")
-        unsupported = [d for d in decks if d["support"]["level"] == "Unsupported"]
-        self.assertEqual(len(unsupported), 9)                   # Rune Giant / Spirit Empress decks
+        # Rune Giant / Spirit Empress / Void had id 0 before 7.0: their 9 decks were unsupported; now trainable
+        self.assertFalse([d for d in decks if d["support"]["level"] == "Unsupported"])
+        self.assertFalse([d for d in decks if d["support"]["evidence"] == "not tested"])   # all ran in CRForge
 
 
 if __name__ == "__main__":

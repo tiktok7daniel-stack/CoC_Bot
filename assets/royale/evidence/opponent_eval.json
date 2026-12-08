@@ -9,34 +9,34 @@
   "orders": 3,
   "library": 625,
   "seen_2": {
-   "precision_deck_guess": 0.39,
-   "precision_pro_json": 0.377,
-   "precision_combined": 0.412,
-   "archetype_top1": 0.585,
-   "library_fit_share": 0.921,
+   "precision_deck_guess": 0.395,
+   "precision_pro_json": 0.379,
+   "precision_combined": 0.413,
+   "archetype_top1": 0.597,
+   "library_fit_share": 0.932,
    "n": 516
   },
   "seen_3": {
-   "precision_deck_guess": 0.447,
+   "precision_deck_guess": 0.446,
    "precision_pro_json": 0.38,
-   "precision_combined": 0.448,
-   "archetype_top1": 0.688,
-   "library_fit_share": 0.754,
+   "precision_combined": 0.447,
+   "archetype_top1": 0.694,
+   "library_fit_share": 0.756,
    "n": 516
   },
   "seen_4": {
-   "precision_deck_guess": 0.485,
-   "precision_pro_json": 0.365,
-   "precision_combined": 0.497,
-   "archetype_top1": 0.676,
-   "library_fit_share": 0.585,
+   "precision_deck_guess": 0.487,
+   "precision_pro_json": 0.364,
+   "precision_combined": 0.499,
+   "archetype_top1": 0.682,
+   "library_fit_share": 0.587,
    "n": 516
   },
   "seen_5": {
-   "precision_deck_guess": 0.453,
+   "precision_deck_guess": 0.463,
    "precision_pro_json": 0.349,
-   "precision_combined": 0.492,
-   "archetype_top1": 0.667,
+   "precision_combined": 0.499,
+   "archetype_top1": 0.674,
    "library_fit_share": 0.407,
    "n": 516
   }

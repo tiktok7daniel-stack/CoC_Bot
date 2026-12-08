@@ -112,6 +112,12 @@ def main(data_dir, tables="C:/AI/crforge-cache/tables/17.456.261209"):
             for field, theirs in (("rarity", "rarity"), ("kind", "kind")):
                 a, b = row[field], mine[1].get(theirs)
                 if a and b and str(a).lower() != str(b).lower() and not (field == "kind" and b == "hero"):
+                    troopish = row["spawns"] or row["summons_cards"] or {"Melee", "Ranged", "Flying"} & set(row["tags"])
+                    if field == "kind" and a == "spell" and b == "troop" and troopish:
+                        conflicts.append({"card": k, "field": "kind", "royalefish": a, "cards.json": b, "kept": b,
+                                          "why": "the game files it as a spell card that deploys troop forms"})
+                        row["kind"] = b
+                        continue
                     conflicts.append({"card": k, "field": "id", "royalefish": f"{s['name']} {field} {a}",
                                       "cards.json": f"{mine[0]} {field} {b}", "kept": "royalefish",
                                       "why": "the two sources hold different cards under one id"})

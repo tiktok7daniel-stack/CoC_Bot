@@ -287,10 +287,10 @@ class _CardsNamespace:
     GOBLINSTEIN: Card = Card("goblinstein", False, 5, [Units.GOBLINSTEIN], 26000099)
     SUSPICIOUS_BUSH: Card = Card("suspicious_bush", False, 2, [Units.SUSPICIOUS_BUSH], 26000097)
     VINES: Card = Card("vines", True, 3, [], 28000026)
-    RUNE_GIANT: Card = Card("rune_giant", False, 4, [Units.RUNE_GIANT], 0)
-    SPIRIT_EMPRESS: Card = Card("spirit_empress", False, 6, [Units.SPIRIT_EMPRESS], 0)
+    RUNE_GIANT: Card = Card("rune_giant", False, 4, [Units.RUNE_GIANT], 26000101)
+    SPIRIT_EMPRESS: Card = Card("spirit_empress", False, 6, [Units.SPIRIT_EMPRESS], 28000025)
     MINION_GIANT: Card = Card("minion_giant", False, 4, [Units.MINION_GIANT], 26000107)
-    VOID: Card = Card("void", True, 5, [], 0)
+    VOID: Card = Card("void", True, 5, [], 28000023)
 
 Cards = _CardsNamespace()
 NAME2CARD = {k: v for k, v in vars(Cards).items() if isinstance(v, Card)}

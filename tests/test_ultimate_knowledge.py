@@ -57,7 +57,10 @@ class CardKnowledge(unittest.TestCase):
         c = deck_library.card("Void")
         self.assertEqual(c["id"], 28000023)
         self.assertEqual(c["cost"], 5)
-        self.assertEqual(deck_library.picture("Void"), (None, ""))  # no art: a placeholder, never another card
+        self.assertEqual(deck_library.picture("Void")[0].name, "void.jpg")
+        self.assertEqual(card_intel.get("spirit empress")["id"], 28000025)   # had id 0 before 7.0
+        self.assertEqual(card_intel.get("rune giant")["id"], 26000101)
+        self.assertEqual(deck_library.picture("Tesla:evo")[1] in ("evo", ""), True)
         path, form = deck_library.picture("knight:evo")
         self.assertEqual(form, "evo")
         self.assertTrue(path.name.endswith("_ev1.jpg"))

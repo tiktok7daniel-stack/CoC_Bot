@@ -526,7 +526,7 @@
     "lumberjack:evo",
     "fireball",
     "furnace",
-    "mergemaiden",
+    "spiritempress",
     "ramrider",
     "zap"
    ],
@@ -783,7 +783,7 @@
     "barbarianbarrel",
     "goblincurse",
     "hogrider",
-    "mergemaiden",
+    "spiritempress",
     "skeletons"
    ],
    "card_ids": [
@@ -2488,7 +2488,7 @@
     "furnace",
     "goblindemolisher",
     "golem",
-    "mergemaiden",
+    "spiritempress",
     "valkyrie:hero",
     "zap:evo"
    ],
@@ -3100,7 +3100,7 @@
     "royalghost:evo",
     "icewizard:hero",
     "megaknight:evo",
-    "mergemaiden",
+    "spiritempress",
     "miner",
     "poison",
     "ramrider",
@@ -3170,7 +3170,7 @@
    "id": "meta:77b0d3d6a970",
    "cards": [
     "fireball",
-    "giantbuffer",
+    "runegiant",
     "infernodragon",
     "lavahound",
     "skeletondragons",
@@ -3496,7 +3496,7 @@
     "barbarianbarrel",
     "bats",
     "cannon",
-    "giantbuffer",
+    "runegiant",
     "littleprince",
     "miniongiant",
     "poison",
@@ -4255,7 +4255,7 @@
     "fireball",
     "lavahound",
     "megaminion",
-    "mergemaiden",
+    "spiritempress",
     "tombstone",
     "valkyrie",
     "zap"
@@ -5265,7 +5265,7 @@
    "cards": [
     "barbarianbarrel",
     "electrospirit",
-    "giantbuffer",
+    "runegiant",
     "littleprince",
     "miner",
     "poison",
@@ -5591,7 +5591,7 @@
     "bats",
     "berserker",
     "cannon",
-    "giantbuffer",
+    "runegiant",
     "littleprince",
     "miner",
     "poison"
