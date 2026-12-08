@@ -2,6 +2,16 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 7.1.0-dev phase 1 part 2: official sources (2026-12-08, `local/ultimate-7.1-ui`)
+
+- `scripts/update_official_assets.py` + `assets/royale/official_assets.json`: official catalog (10 Nov 2026) and
+  release notes; 16 of 18 missing pictures found on api-assets.clashroyale.com, downloaded, SHA-256/size checked and
+  looked at. NOT bundled: the Supercell Fan Content Policy forbids Supercell Assets with bots/automation software.
+- Mirror Evo and Archer Queen Evo confirmed by official release notes; Barbarian King added (Champion, 7, id 26000108
+  inferred). Archer Queen Evo and Barbarian King: no official picture link yet.
+- Simulator column says "In tables" (release or table rows are not simulator support).
+- Tests 700 passed, 11 skipped; Playwright 39 passed.
+
 ## 7.1.0-dev phase 1: card art and forms (2026-12-08, `local/ultimate-7.1-ui`, not installed)
 
 Full report: `docs/phase1-card-forms.md`. Restore point: tag `backup/pre-phase1-03ce9e2`.

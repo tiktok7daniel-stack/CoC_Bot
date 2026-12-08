@@ -75,7 +75,7 @@ function FormSupport({ forms, champion }: { forms: Form[]; champion: boolean }) 
     ["In the game", (f) => f.release ? cell(f.release === "confirmed" ? "Confirmed" : "Unverified", f.release === "confirmed" ? "good" : "warn", [f.why, ...(f.evidence ?? [])].filter(Boolean).join("\n")) : cell("–", "idle")],
     ["Art", (f) => { const [t, tone] = ART_TEXT[f.art ?? "missing"] ?? ["–", "idle"]; return cell(t, tone, f.art_source ?? undefined) }],
     ["Vision", (f) => f.vision == null ? cell("–", "idle") : cell(f.vision ? "Reads it" : "Not yet", f.vision ? "good" : "idle")],
-    ["Simulator", (f) => f.simulation == null ? cell("–", "idle") : cell(f.simulation ? "CRForge" : "No", f.simulation ? "good" : "idle")],
+    ["Simulator", (f) => f.simulation == null ? cell("–", "idle") : cell(f.simulation ? "In tables" : "No", f.simulation ? "good" : "idle", f.simulation ? "The CRForge game tables have this form. How the simulator plays it is not checked here." : "The CRForge game tables do not have this form.")],
     ["Models", (f) => f.models == null ? cell("–", "idle") : cell(f.models.length ? `${f.models.length} trained` : "None", f.models.length ? "good" : "idle", f.models.join("\n") || "No model was trained with this form")],
   ]
   return (
@@ -92,7 +92,7 @@ function FormSupport({ forms, champion }: { forms: Form[]; champion: boolean }) 
 
 function CardDetail({ c, conflicts }: { c: CardRow; conflicts: { field: string; kept: unknown; why: string }[] }) {
   const rows: [string, string | number | null | undefined][] = [
-    ["Card ID", c.id], ["Elixir", c.cost], ["Type", KIND_NAME[c.kind] ?? c.kind], ["Rarity", c.rarity && c.rarity[0].toUpperCase() + c.rarity.slice(1)], ["Hitpoints (lvl 1)", c.hitpoints],
+    ["Card ID", c.id_inferred ? `${c.id} (inferred)` : c.id], ["Elixir", c.cost], ["Type", KIND_NAME[c.kind] ?? c.kind], ["Rarity", c.rarity && c.rarity[0].toUpperCase() + c.rarity.slice(1)], ["Hitpoints (lvl 1)", c.hitpoints],
     ["Damage (lvl 1)", c.damage], ["Hit speed", c.hit_ms ? `${(c.hit_ms / 1000).toFixed(1)} s` : null],
     ["Range", c.range_tiles != null ? `${c.range_tiles} tiles` : null], ["Speed", c.speed], ["Count", c.count],
     ["Targets", ([c.ground && "ground", c.air && "air"].filter(Boolean).join(" & ").replace(/^./, (l) => l.toUpperCase())) || null],

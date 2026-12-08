@@ -6,7 +6,7 @@
   "cards.json": "assets/royale/cards.json (RoyaleFish + ClashRoyaleBuildABot MIT names)",
   "crforge": "CRForge game tables 17.456 (Apache-2.0)"
  },
- "count": 153,
+ "count": 154,
  "conflicts": [
   {
    "card": "miniongiant",
@@ -6446,6 +6446,28 @@
    "source": "RoyaleFish data_16635 (Apache-2.0)",
    "crforge_cost": 3,
    "playable": true
+  },
+  "barbarianking": {
+   "id": 26000108,
+   "id_inferred": true,
+   "key": "barbarianking",
+   "name": "Barbarian King",
+   "internal": "BarbarianKing",
+   "kind": "hero",
+   "rarity": "Champion",
+   "cost": 7,
+   "crforge_cost": 7,
+   "tags": [
+    "Melee",
+    "Tank",
+    "HighDamage"
+   ],
+   "evolution": null,
+   "hero": null,
+   "vision_name": null,
+   "playable": true,
+   "version": "17.456",
+   "source": "CRForge game tables 17.456 only (no stats yet)"
   }
  }
 }

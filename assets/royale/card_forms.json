@@ -5,20 +5,20 @@
   "card_data": "16.635.1",
   "game_tables": "17.456.261206"
  },
- "rule": "release confirmed = game files have the form as a real card AND public decks or published art use it",
+ "rule": "release confirmed = official release notes name it, OR game files have the form as a real card AND public decks, published art or the official API list it. Release is not vision/simulator/model support",
  "sources": {
   "game_tables": "C:/AI/crforge-cache/tables/17.456.261209",
   "art": "RoyaleAPI/cr-api-assets b4530a1",
+  "official": "assets/royale/official_assets.json (catalog 10 November 2026, release notes)",
   "decks": "assets/royale/decks/meta_decks.json",
   "licence": "Supercell Fan Content Policy (https://supercell.com/en/fan-content-policy/): fan, non-commercial use, not affiliated with or endorsed by Supercell. Pictures from RoyaleAPI/cr-api-assets."
  },
  "counts": {
   "base/confirmed/capture": 1,
   "base/confirmed/original": 121,
-  "base/confirmed/unavailable": 1,
+  "base/confirmed/unavailable": 2,
   "evo/confirmed/original": 39,
-  "evo/confirmed/unavailable": 5,
-  "evo/unverified/missing": 2,
+  "evo/confirmed/unavailable": 7,
   "hero/confirmed/original": 10,
   "hero/confirmed/unavailable": 8
  },
@@ -36,25 +36,36 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/archerqueen.png",
      "art_source": "RoyaleAPI/cr-api-assets archer-queen.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/p7OQmOAFTery7zCzlpDdm-LOD1kINTm42AwIHchZfWk.png",
+      "sha256": "1c8b000d195adffe0196bf70319d88319c1ce3dd49186902b764e80a3d79de57",
+      "width": 285,
+      "height": 420,
+      "bytes": 182301,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
     {
      "variant": "evo",
      "variant_id": "26000072:evo",
-     "release": "unverified",
-     "why": "only in the game files: not seen in public decks or published art",
+     "release": "confirmed",
+     "why": "announced in the official release notes",
      "evidence": [
-      "game files 17.456.261206 (ArcherQueen_EV1, icon archerqueen_evolution_card)"
+      "game files 17.456.261206 (ArcherQueen_EV1, icon archerqueen_evolution_card)",
+      "official release notes 2026-12-01: https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-fight-the-holiday-spirit/"
      ],
-     "art": "missing",
+     "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "no official picture link found (official catalog 10 November 2026)",
+     "official_art": null,
      "vision": false,
      "simulation": true
     }
@@ -73,11 +84,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/archers.png",
      "art_source": "RoyaleAPI/cr-api-assets archers.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/W4Hmp8MTSdXANN8KdblbtHwtsbt0o749BbxNqmJYfA8.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -89,11 +104,15 @@
      "evidence": [
       "game files 17.456.261206 (Archer_EV1, icon archer_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/archers.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets archers-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/W4Hmp8MTSdXANN8KdblbtHwtsbt0o749BbxNqmJYfA8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -112,11 +131,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "33 public meta decks"
+      "33 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/arrows.png",
      "art_source": "RoyaleAPI/cr-api-assets arrows.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Flsoci-Y6y8ZFVi5uRFTmgkPnCmMyMVrU7YmmuPvSBo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -135,11 +158,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/babydragon.png",
      "art_source": "RoyaleAPI/cr-api-assets baby-dragon.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/cjC9n4AvEZJ3urkVh-rwBkJ-aRSsydIMqSAV48hAih0.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -151,11 +178,15 @@
      "evidence": [
       "game files 17.456.261206 (BabyDragon_EV1, icon baby_dragon_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/babydragon.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets baby-dragon-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/cjC9n4AvEZJ3urkVh-rwBkJ-aRSsydIMqSAV48hAih0.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -174,11 +205,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/balloon.png",
      "art_source": "RoyaleAPI/cr-api-assets balloon.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/qBipxLo-3hhCnPrApp2Nn3b2NgrSrvwzWytvREev0CY.png",
+      "sha256": "f6111a028608dd6e1ab15b6206e241dc9ea8d59a26d9669e6c35222e63764d55",
+      "width": 285,
+      "height": 420,
+      "bytes": 162379,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -189,11 +229,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Balloon_hero, icon balloon_hero_card)",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/qBipxLo-3hhCnPrApp2Nn3b2NgrSrvwzWytvREev0CY.png",
+      "sha256": "cd3a7ac7c3cbc6509a48f72e4f3ef3578b41f6949ea8383b1077de7f21b46e33",
+      "width": 285,
+      "height": 420,
+      "bytes": 205107,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -212,11 +261,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "21 public meta decks"
+      "21 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bandit.png",
      "art_source": "RoyaleAPI/cr-api-assets bandit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/QWDdXMKJNpv0go-HYaWQWP6p8uIOHjqn-zX7G0p3DyM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -235,11 +288,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "51 public meta decks"
+      "51 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/barbarianbarrel.png",
      "art_source": "RoyaleAPI/cr-api-assets barbarian-barrel.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Gb0G1yNy0i5cIGUHin8uoFWxqntNtRPhY_jeMXg7HnA.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -251,11 +308,15 @@
      "evidence": [
       "game files 17.456.261206 (BarbLog_hero, icon barbarian_barrel_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/barbarianbarrel.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets barbarian-barrel-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Gb0G1yNy0i5cIGUHin8uoFWxqntNtRPhY_jeMXg7HnA.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -273,15 +334,43 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/barbarianhut.png",
      "art_source": "RoyaleAPI/cr-api-assets barbarian-hut.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/ho0nOG2y3Ch86elHHcocQs8Fv_QNe0cFJ2CijsxABZA.png"
+     },
      "vision": true,
      "simulation": true
     }
    ]
+  },
+  "barbarianking": {
+   "id": 26000108,
+   "name": "Barbarian King",
+   "rarity": "Champion",
+   "forms": [
+    {
+     "variant": "base",
+     "variant_id": "26000108:base",
+     "release": "confirmed",
+     "why": "announced in the official release notes",
+     "evidence": [
+      "game files 17.456.261206",
+      "official release notes 2026-12-01: https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-fight-the-holiday-spirit/"
+     ],
+     "art": "unavailable",
+     "art_file": null,
+     "art_source": "no official picture link found (official catalog 10 November 2026)",
+     "official_art": null,
+     "vision": false,
+     "simulation": true
+    }
+   ],
+   "id_inferred": true
   },
   "barbarians": {
    "id": 26000008,
@@ -296,11 +385,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/barbarians.png",
      "art_source": "RoyaleAPI/cr-api-assets barbarians.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/TvJsuu2S4yhyk1jVYUAQwdKOnW4U77KuWWOTPOWnwfI.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -312,11 +405,15 @@
      "evidence": [
       "game files 17.456.261206 (Barbarians_EV1, icon barbarian_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/barbarians.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets barbarians-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/TvJsuu2S4yhyk1jVYUAQwdKOnW4U77KuWWOTPOWnwfI.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -335,11 +432,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bats.png",
      "art_source": "RoyaleAPI/cr-api-assets bats.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/EnIcvO21hxiNpoI-zO6MDjLmzwPbq8Z4JPo2OKoVUjU.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -351,11 +452,15 @@
      "evidence": [
       "game files 17.456.261206 (Bats_EV1, icon bats_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bats.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets bats-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/EnIcvO21hxiNpoI-zO6MDjLmzwPbq8Z4JPo2OKoVUjU.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -373,11 +478,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/battlehealer.png",
      "art_source": "RoyaleAPI/cr-api-assets battle-healer.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/KdwXcoigS2Kg-cgA7BJJIANbUJG6SNgjetRQ-MegZ08.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -396,11 +505,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/battleram.png",
      "art_source": "RoyaleAPI/cr-api-assets battle-ram.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/dyc50V2cplKi4H7pq1B3I36pl_sEH5DQrNHboS_dbbM.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -412,11 +525,15 @@
      "evidence": [
       "game files 17.456.261206 (BattleRam_EV1, icon battle_ram_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "13 public meta decks"
+      "13 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/battleram.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets battle-ram-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/dyc50V2cplKi4H7pq1B3I36pl_sEH5DQrNHboS_dbbM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -435,11 +552,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/berserker.png",
      "art_source": "RoyaleAPI/cr-api-assets berserker.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/NA6W8S1JBYBlOPwD3dNvJLFvVDKq-UuBs_J3i3ewLFI.png",
+      "sha256": "2ccd8c514a5e8bd6004103671e8c889eeee09efb8d9b9fefb3155531de3bd25f",
+      "width": 285,
+      "height": 420,
+      "bytes": 164685,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -450,11 +576,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Berserker_hero, icon berserker_hero_card)",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/NA6W8S1JBYBlOPwD3dNvJLFvVDKq-UuBs_J3i3ewLFI.png",
+      "sha256": "618f76ebbb523abf16dd8dbf5c2d69d259aa8deb0a33b0c90ad7b5fafa9fced5",
+      "width": 285,
+      "height": 420,
+      "bytes": 189678,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -473,11 +608,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bombtower.png",
      "art_source": "RoyaleAPI/cr-api-assets bomb-tower.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/rirYRyHPc97emRjoH-c1O8uZCBzPVnToaGuNGusF3TQ.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -496,11 +635,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bomber.png",
      "art_source": "RoyaleAPI/cr-api-assets bomber.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/12n1CesxKIcqVYntjxcF36EFA-ONw7Z-DoL0_rQrbdo.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -512,11 +655,15 @@
      "evidence": [
       "game files 17.456.261206 (Bomber_EV1, icon bomber_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bomber.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets bomber-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/12n1CesxKIcqVYntjxcF36EFA-ONw7Z-DoL0_rQrbdo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -535,11 +682,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bossbandit.png",
      "art_source": "RoyaleAPI/cr-api-assets boss-bandit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/nuceG9o7rAyvyc7D3sp2QSiRYtSOEgraq0NJkDf729s.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -558,11 +709,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/bowler.png",
      "art_source": "RoyaleAPI/cr-api-assets bowler.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/SU4qFXmbQXWjvASxVI6z9IJuTYolx4A0MKK90sTIE88.png",
+      "sha256": "4ba4133422a2b120ad3a22515481a6f4bf7c61c05a22a74d9cf6e946c11ea026",
+      "width": 285,
+      "height": 420,
+      "bytes": 142004,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -573,11 +733,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Bowler_hero, icon bowler_hero_card)",
-      "12 public meta decks"
+      "12 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/SU4qFXmbQXWjvASxVI6z9IJuTYolx4A0MKK90sTIE88.png",
+      "sha256": "7fb3d89db4203a04009fdf53c9e76f573314d10c217a45b2ef9a345d91fa3f31",
+      "width": 285,
+      "height": 420,
+      "bytes": 192492,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     }
@@ -596,11 +765,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "25 public meta decks"
+      "25 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/cannon.png",
      "art_source": "RoyaleAPI/cr-api-assets cannon.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/nZK1y-beLxO5vnlyUhK6-2zH2NzXJwqykcosqQ1cmZ8.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -612,11 +785,15 @@
      "evidence": [
       "game files 17.456.261206 (Cannon_EV1, icon cannon_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "18 public meta decks"
+      "18 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/cannon.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets cannon-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/nZK1y-beLxO5vnlyUhK6-2zH2NzXJwqykcosqQ1cmZ8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -635,11 +812,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/cannoncart.png",
      "art_source": "RoyaleAPI/cr-api-assets cannon-cart.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/aqwxRz8HXzqlMCO4WMXNA1txynjXTsLinknqsgZLbok.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -657,11 +838,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/clone.png",
      "art_source": "RoyaleAPI/cr-api-assets clone.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/mHVCet-1TkwWq-pxVIU2ZWY9_2z7Z7wtP25ArEUsP_g.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -680,11 +865,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/darkprince.png",
      "art_source": "RoyaleAPI/cr-api-assets dark-prince.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/M7fXlrKXHu2IvpSGpk36kXVstslbR08Bbxcy0jQcln8.png",
+      "sha256": "fa8b5cb3d6bf80ba3fcb561a0c48a5e63cb63da785819d4aff85248ad1492eb6",
+      "width": 285,
+      "height": 420,
+      "bytes": 139358,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -695,11 +889,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (DarkPrince_hero, icon darkprince_hero_card)",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/M7fXlrKXHu2IvpSGpk36kXVstslbR08Bbxcy0jQcln8.png",
+      "sha256": "fa7e27e5f7effe9e755af5cb5b4039129c97c95e204b991fb76839611ed0e335",
+      "width": 285,
+      "height": 420,
+      "bytes": 195746,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -718,11 +921,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/dartgoblin.png",
      "art_source": "RoyaleAPI/cr-api-assets dart-goblin.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/BmpK3bqEAviflqHCdxxnfm-_l3pRPJw3qxHkwS55nCY.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -734,11 +941,15 @@
      "evidence": [
       "game files 17.456.261206 (BlowdartGoblin_EV1, icon dartgoblin_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/dartgoblin.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets dart-goblin-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/BmpK3bqEAviflqHCdxxnfm-_l3pRPJw3qxHkwS55nCY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -757,11 +968,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/earthquake.png",
      "art_source": "RoyaleAPI/cr-api-assets earthquake.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/XeQXcrUu59C52DslyZVwCnbi4yamID-WxfVZLShgZmE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -780,11 +995,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/electrodragon.png",
      "art_source": "RoyaleAPI/cr-api-assets electro-dragon.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/tN9h6lnMNPCNsx0LMFmvpHgznbDZ1fBRkx-C7UfNmfY.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -796,11 +1015,15 @@
      "evidence": [
       "game files 17.456.261206 (ElectroDragon_EV1, icon Electro_Dragon_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/electrodragon.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets electro-dragon-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/tN9h6lnMNPCNsx0LMFmvpHgznbDZ1fBRkx-C7UfNmfY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -819,11 +1042,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/electrogiant.png",
      "art_source": "RoyaleAPI/cr-api-assets electro-giant.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/_uChZkNHAMq6tPb3v6A49xinOe3CnhjstOhG6OZbPYc.png",
+      "sha256": "d2fb46d32566cb921b76af50aadb5658fb80819c460e2d9c1ce0bbcdc8c0813e",
+      "width": 285,
+      "height": 420,
+      "bytes": 143546,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -834,11 +1066,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (ElectroGiant_EV1, icon electro_giant_evolution_card)",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/_uChZkNHAMq6tPb3v6A49xinOe3CnhjstOhG6OZbPYc.png",
+      "sha256": "829e2bb04fad8757b6c77e0e276f660217fd02cd1b0c19856fd60710c741b21a",
+      "width": 285,
+      "height": 420,
+      "bytes": 193686,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -857,11 +1098,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "21 public meta decks"
+      "21 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/electrospirit.png",
      "art_source": "RoyaleAPI/cr-api-assets electro-spirit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/WKd4-IAFsgPpMo7dDi9sujmYjRhOMEWiE07OUJpvD9g.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -880,11 +1125,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "12 public meta decks"
+      "12 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/electrowizard.png",
      "art_source": "RoyaleAPI/cr-api-assets electro-wizard.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/RsFaHgB3w6vXsTjXdPr3x8l_GbV9TbOUCvIx07prbrQ.png",
+      "sha256": "43f6b98f941cc7aa944c85a0d1f666b3794f2ea6cdbca34ab3eb59bb6536e9f3",
+      "width": 285,
+      "height": 420,
+      "bytes": 170675,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -895,11 +1149,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (ElectroWizard_hero, icon electro_wizard_hero_card)",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/RsFaHgB3w6vXsTjXdPr3x8l_GbV9TbOUCvIx07prbrQ.png",
+      "sha256": "fea4c5f5c8de0693b3272eaede0c1e7b0086df75dbce4a1b88c2c28e6bcc77ff",
+      "width": 285,
+      "height": 420,
+      "bytes": 198507,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -918,11 +1181,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/elitebarbarians.png",
      "art_source": "RoyaleAPI/cr-api-assets elite-barbarians.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/C88C5JH_F3lLZj6K-tLcMo5DPjrFmvzIb1R2M6xCfTE.png",
+      "sha256": "4313aa16feb99c374b9bd4f84e1744fd8e43b78b707f916031706bae11f190f6",
+      "width": 285,
+      "height": 420,
+      "bytes": 149426,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -933,11 +1205,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (AngryBarbarians_EV1, icon elite_barbarians_evolution_card)",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/C88C5JH_F3lLZj6K-tLcMo5DPjrFmvzIb1R2M6xCfTE.png",
+      "sha256": "863d360f6bedea42994728290ca97baf610fa250a10623006df48c19f0066cee",
+      "width": 285,
+      "height": 420,
+      "bytes": 210618,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -956,11 +1237,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/elixircollector.png",
      "art_source": "RoyaleAPI/cr-api-assets elixir-collector.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/BGLo3Grsp81c72EpxLLk-Sofk3VY56zahnUNOv3JcT0.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -979,11 +1264,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/elixirgolem.png",
      "art_source": "RoyaleAPI/cr-api-assets elixir-golem.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/puhMsZjCIqy21HW3hYxjrk_xt8NIPyFqjRy-BeLKZwo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1002,11 +1291,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/executioner.png",
      "art_source": "RoyaleAPI/cr-api-assets executioner.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/9XL5BP2mqzV8kza6KF8rOxrpCZTyuGLp2l413DTjEoM.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1018,11 +1311,15 @@
      "evidence": [
       "game files 17.456.261206 (AxeMan_EV1, icon executioner_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/executioner.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets executioner-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/9XL5BP2mqzV8kza6KF8rOxrpCZTyuGLp2l413DTjEoM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1041,11 +1338,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/firespirit.png",
      "art_source": "RoyaleAPI/cr-api-assets fire-spirit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/16-BqusVvynIgYI8_Jci3LDC-r8AI_xaIYLgXqtlmS8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1064,11 +1365,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "49 public meta decks"
+      "49 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/fireball.png",
      "art_source": "RoyaleAPI/cr-api-assets fireball.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/lZD9MILQv7O-P3XBr_xOLS5idwuz3_7Ws9G60U36yhc.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1087,11 +1392,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/firecracker.png",
      "art_source": "RoyaleAPI/cr-api-assets firecracker.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/c1rL3LO1U2D9-TkeFfAC18gP3AO8ztSwrcHMZplwL2Q.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1103,11 +1412,15 @@
      "evidence": [
       "game files 17.456.261206 (Firecracker_EV1, icon firecracker_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/firecracker.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets firecracker-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/c1rL3LO1U2D9-TkeFfAC18gP3AO8ztSwrcHMZplwL2Q.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1126,11 +1439,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/fisherman.png",
      "art_source": "RoyaleAPI/cr-api-assets fisherman.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/U2KZ3g0wyufcuA5P2Xrn3Z3lr1WiJmc5S0IWOZHgizQ.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1149,11 +1466,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/flyingmachine.png",
      "art_source": "RoyaleAPI/cr-api-assets flying-machine.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/hzKNE3QwFcrSrDDRuVW3QY_OnrDPijSiIp-PsWgFevE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1172,11 +1493,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/freeze.png",
      "art_source": "RoyaleAPI/cr-api-assets freeze.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/I1M20_Zs_p_BS1NaNIVQjuMJkYI_1-ePtwYZahn0JXQ.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1195,11 +1520,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "15 public meta decks"
+      "15 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/furnace.png",
      "art_source": "RoyaleAPI/cr-api-assets furnace.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/iqbDiG7yYRIzvCPXdt9zPb3IvMt7F7Gi4wIPnh2x4aI.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1211,11 +1540,15 @@
      "evidence": [
       "game files 17.456.261206 (FirespiritHut_EV1, icon furnace_evolution_card_image)",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/furnace.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets furnace-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/iqbDiG7yYRIzvCPXdt9zPb3IvMt7F7Gi4wIPnh2x4aI.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1234,11 +1567,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/giant.png",
      "art_source": "RoyaleAPI/cr-api-assets giant.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+      "sha256": "a4520281c4126054e649896152cc335bbfd85bfdd1c072dae5646b7442fa0379",
+      "width": 285,
+      "height": 420,
+      "bytes": 166356,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1249,11 +1591,21 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Giant_EV1, icon giant_evolution_card)",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)",
+      "official release notes 2026-10-27: https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-king-vs-king/"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+      "sha256": "c4f41b9b293607c6be1cbe5b98977517d9d34c8e978103a9f2abd2b3bc929634",
+      "width": 285,
+      "height": 420,
+      "bytes": 201515,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     },
@@ -1265,11 +1617,20 @@
      "evidence": [
       "game files 17.456.261206 (Giant_hero, icon giant_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/giant.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets giant-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+      "sha256": "a6bcdb44e90b82d5b056f18066125aeb34a8601278a5cb0b7d7d43deafebbf21",
+      "width": 285,
+      "height": 420,
+      "bytes": 206896,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1288,11 +1649,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "14 public meta decks"
+      "14 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/giantskeleton.png",
      "art_source": "RoyaleAPI/cr-api-assets giant-skeleton.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/0p0gd0XaVRu1Hb1iSG1hTYbz2AN6aEiZnhaAib5O8Z8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1311,11 +1676,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/giantsnowball.png",
      "art_source": "RoyaleAPI/cr-api-assets giant-snowball.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/7MaJLa6hK9WN2_VIshuh5DIDfGwm0wEv98gXtAxLDPs.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1327,11 +1696,15 @@
      "evidence": [
       "game files 17.456.261206 (Snowball_EV1, icon snowball_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/giantsnowball.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets giant-snowball-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/7MaJLa6hK9WN2_VIshuh5DIDfGwm0wEv98gXtAxLDPs.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1350,11 +1723,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblinbarrel.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-barrel.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/CoZdp5PpsTH858l212lAMeJxVJ0zxv9V-f5xC8Bvj5g.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1366,11 +1743,15 @@
      "evidence": [
       "game files 17.456.261206 (GoblinBarrel_EV1, icon goblin_barrel_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblinbarrel.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-barrel-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/CoZdp5PpsTH858l212lAMeJxVJ0zxv9V-f5xC8Bvj5g.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1389,11 +1770,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblincage.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-cage.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/vD24bBgK4rSq7wx5QEbuqChtPMRFviL_ep76GwQw1yA.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1405,11 +1790,15 @@
      "evidence": [
       "game files 17.456.261206 (GoblinCage_EV1, icon goblin_cage_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblincage.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-cage-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/vD24bBgK4rSq7wx5QEbuqChtPMRFviL_ep76GwQw1yA.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1428,11 +1817,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblincurse.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-curse.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/OQPfGgT5mHEUvPuKKt0plZT0PNtIjCqUgQ3Rm86dQ2k.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1451,11 +1844,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblindemolisher.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-demolisher.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/KVVOgdn40xasFLYuQv8Go_U_LCV7wSG9q9eE1H7f3Qk.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1474,11 +1871,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblindrill.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-drill.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/eN2TKUYbih-26yBi0xy5LVFOA0zDftgDqxxnVfdIg1o.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1490,11 +1891,15 @@
      "evidence": [
       "game files 17.456.261206 (GoblinDrill_EV1, icon goblin_drill_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblindrill.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-drill-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/eN2TKUYbih-26yBi0xy5LVFOA0zDftgDqxxnVfdIg1o.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1513,11 +1918,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "15 public meta decks"
+      "15 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblingang.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-gang.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/NHflxzVAQT4oAz7eDfdueqpictb5vrWezn1nuqFhE4w.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1535,11 +1944,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblingiant.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-giant.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/SoW16cY3jXBwaTDvb39DkqiVsoFVaDWbzf5QBYphJrY.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1551,11 +1964,15 @@
      "evidence": [
       "game files 17.456.261206 (GoblinGiant_EV1, icon goblin_giant_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblingiant.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-giant-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/SoW16cY3jXBwaTDvb39DkqiVsoFVaDWbzf5QBYphJrY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1574,11 +1991,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblinhut.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-hut.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/l8ZdzzNLcwB4u7ihGgxNFQOjCT_njFuAhZr7D6PRF7E.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1596,11 +2017,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblinmachine.png",
      "art_source": "RoyaleAPI/cr-api-assets goblin-machine.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/-iLlotr6GCFndL_1BSBqWBb6DnsHBhLerd5EblZDNfU.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1619,11 +2044,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblins.png",
      "art_source": "RoyaleAPI/cr-api-assets goblins.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/X_DQUye_OaS3QN6VC9CPw05Fit7wvSm3XegXIXKP--0.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1635,11 +2064,15 @@
      "evidence": [
       "game files 17.456.261206 (Goblins_hero, icon goblins_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblins.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets goblins-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/X_DQUye_OaS3QN6VC9CPw05Fit7wvSm3XegXIXKP--0.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1658,11 +2091,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goblinstein.png",
      "art_source": "RoyaleAPI/cr-api-assets goblinstein.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/mQ20B49dXdk7Nv0lMdLw175M3YvkSpN6KNnho8UKBd8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1681,11 +2118,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/goldenknight.png",
      "art_source": "RoyaleAPI/cr-api-assets golden-knight.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/WJd207D0O1sN-l1FTb8P9KhYL2oF5jY26vRUfTUW3FQ.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1704,11 +2145,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "12 public meta decks"
+      "12 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/golem.png",
      "art_source": "RoyaleAPI/cr-api-assets golem.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/npdmCnET7jmVjJvjJQkFnNSNnDxYHDBigbvIAloFMds.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1727,11 +2172,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/graveyard.png",
      "art_source": "RoyaleAPI/cr-api-assets graveyard.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Icp8BIyyfBTj1ncCJS7mb82SY7TPV-MAE-J2L2R48DI.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1750,11 +2199,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/guards.png",
      "art_source": "RoyaleAPI/cr-api-assets guards.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/1ArKfLJxYo6_NU_S9cAeIrfbXqWH0oULVJXedxBXQlU.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1773,11 +2226,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "17 public meta decks"
+      "17 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/healspirit.png",
      "art_source": "RoyaleAPI/cr-api-assets heal-spirit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/GITl06sa2nGRLPvboyXbGEv5E3I-wAwn1Eqa5esggbc.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1796,11 +2253,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "26 public meta decks"
+      "26 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/hogrider.png",
      "art_source": "RoyaleAPI/cr-api-assets hog-rider.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Ubu0oUl8tZkusnkZf8Xv9Vno5IO29Y-jbZ4fhoNJ5oc.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1819,11 +2280,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/hunter.png",
      "art_source": "RoyaleAPI/cr-api-assets hunter.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/VNabB1WKnYtYRSG7X_FZfnZjQDHTBs9A96OGMFmecrA.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1835,11 +2300,15 @@
      "evidence": [
       "game files 17.456.261206 (Hunter_EV1, icon hunter_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/hunter.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets hunter-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/VNabB1WKnYtYRSG7X_FZfnZjQDHTBs9A96OGMFmecrA.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1858,11 +2327,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/icegolem.png",
      "art_source": "RoyaleAPI/cr-api-assets ice-golem.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/r05cmpwV1o7i7FHodtZwW3fmjbXCW34IJCsDEV5cZC4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1874,11 +2347,15 @@
      "evidence": [
       "game files 17.456.261206 (IceGolemite_hero, icon icegolem_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/icegolem.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets ice-golem-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/r05cmpwV1o7i7FHodtZwW3fmjbXCW34IJCsDEV5cZC4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1897,11 +2374,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "26 public meta decks"
+      "26 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/icespirit.png",
      "art_source": "RoyaleAPI/cr-api-assets ice-spirit.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/lv1budiafU9XmSdrDkk0NYyqASAFYyZ06CPysXKZXlA.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1913,11 +2394,15 @@
      "evidence": [
       "game files 17.456.261206 (IceSpirits_EV1, icon icespirit_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/icespirit.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets ice-spirit-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/lv1budiafU9XmSdrDkk0NYyqASAFYyZ06CPysXKZXlA.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -1936,11 +2421,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/icewizard.png",
      "art_source": "RoyaleAPI/cr-api-assets ice-wizard.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/W3dkw0HTw9n1jB-zbknY2w3wHuyuLxSRIAV5fUT1SEY.png",
+      "sha256": "2607db0d871f13be4aa2d91ba68029f06a59b04b8c2e51cfb5c34863f19e4f12",
+      "width": 285,
+      "height": 420,
+      "bytes": 158469,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1951,11 +2445,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (IceWizard_hero, icon ice_wizard_hero_card)",
-      "13 public meta decks"
+      "13 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/W3dkw0HTw9n1jB-zbknY2w3wHuyuLxSRIAV5fUT1SEY.png",
+      "sha256": "3e8968cb20c58e382ac221a0619eca5f137120f0311e1445735da2b95f9ded20",
+      "width": 285,
+      "height": 420,
+      "bytes": 192521,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -1974,11 +2477,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/infernodragon.png",
      "art_source": "RoyaleAPI/cr-api-assets inferno-dragon.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/y5HDbKtTbWG6En6TGWU0xoVIGs1-iQpIP4HC-VM7u8A.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -1990,11 +2497,15 @@
      "evidence": [
       "game files 17.456.261206 (InfernoDragon_EV1, icon inferno_dragon_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/infernodragon.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets inferno-dragon-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/y5HDbKtTbWG6En6TGWU0xoVIGs1-iQpIP4HC-VM7u8A.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2013,11 +2524,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/infernotower.png",
      "art_source": "RoyaleAPI/cr-api-assets inferno-tower.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/GSHY_wrooMMLET6bG_WJB8redtwx66c4i80ipi4gYOM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2036,11 +2551,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "14 public meta decks"
+      "14 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/knight.png",
      "art_source": "RoyaleAPI/cr-api-assets knight.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2052,11 +2571,15 @@
      "evidence": [
       "game files 17.456.261206 (Knight_EV1, icon knight_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/knight.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets knight-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2068,11 +2591,15 @@
      "evidence": [
       "game files 17.456.261206 (Knight_hero, icon knight_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/knight.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets knight-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2091,11 +2618,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "12 public meta decks"
+      "12 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/lavahound.png",
      "art_source": "RoyaleAPI/cr-api-assets lava-hound.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/unicRQ975sBY2oLtfgZbAI56ZvaWz7azj-vXTLxc0r8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2114,11 +2645,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "14 public meta decks"
+      "14 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/lightning.png",
      "art_source": "RoyaleAPI/cr-api-assets lightning.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/fpnESbYqe5GyZmaVVYe-SEu7tE0Kxh_HZyVigzvLjks.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2137,11 +2672,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/littleprince.png",
      "art_source": "RoyaleAPI/cr-api-assets little-prince.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/dY-gSseki6KBpkIG17safHH5YlB8SErFZO9OXbJxf9w.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2160,11 +2699,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/lumberjack.png",
      "art_source": "RoyaleAPI/cr-api-assets lumberjack.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/E6RWrnCuk13xMX5OE1EQtLEKTZQV6B78d00y8PlXt6Q.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2176,11 +2719,15 @@
      "evidence": [
       "game files 17.456.261206 (RageBarbarian_EV1, icon lumberjack_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/lumberjack.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets lumberjack-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/E6RWrnCuk13xMX5OE1EQtLEKTZQV6B78d00y8PlXt6Q.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2198,11 +2745,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/magicarcher.png",
      "art_source": "RoyaleAPI/cr-api-assets magic-archer.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Avli3W7BxU9HQ2SoLiXnBgGx25FoNXUSFm7OcAk68ek.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2214,11 +2765,15 @@
      "evidence": [
       "game files 17.456.261206 (EliteArcher_hero, icon magic_archer_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/magicarcher.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets magic-archer-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Avli3W7BxU9HQ2SoLiXnBgGx25FoNXUSFm7OcAk68ek.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2237,11 +2792,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/megaknight.png",
      "art_source": "RoyaleAPI/cr-api-assets mega-knight.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/O2NycChSNhn_UK9nqBXUhhC_lILkiANzPuJjtjoz0CE.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2253,11 +2812,15 @@
      "evidence": [
       "game files 17.456.261206 (MegaKnight_EV1, icon Megaknight_Evo_card)",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/megaknight.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets mega-knight-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/O2NycChSNhn_UK9nqBXUhhC_lILkiANzPuJjtjoz0CE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2276,11 +2839,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/megaminion.png",
      "art_source": "RoyaleAPI/cr-api-assets mega-minion.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/-T_e4YLbuhPBKbYnBwQfXgynNpp5eOIN_0RracYwL9c.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2292,11 +2859,15 @@
      "evidence": [
       "game files 17.456.261206 (MegaMinion_hero, icon megaminion_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/megaminion.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets mega-minion-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/-T_e4YLbuhPBKbYnBwQfXgynNpp5eOIN_0RracYwL9c.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2315,11 +2886,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "13 public meta decks"
+      "13 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/mightyminer.png",
      "art_source": "RoyaleAPI/cr-api-assets mighty-miner.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Cd9R56yraxTvJiD8xJ2qT2OdsHyh94FqOAarXpbyelo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2338,11 +2913,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "16 public meta decks"
+      "16 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/miner.png",
      "art_source": "RoyaleAPI/cr-api-assets miner.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Y4yWvdwBCg2FpAZgs8T09Gy34WOwpLZW-ttL52Ae8NE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2361,11 +2940,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/minipekka.png",
      "art_source": "RoyaleAPI/cr-api-assets mini-pekka.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Fmltc4j3Ve9vO_xhHHPEO3PRP3SmU2oKp2zkZQHRZT4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2377,11 +2960,15 @@
      "evidence": [
       "game files 17.456.261206 (MiniPekka_hero, icon miniPekka_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/minipekka.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets mini-pekka-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Fmltc4j3Ve9vO_xhHHPEO3PRP3SmU2oKp2zkZQHRZT4.png"
+     },
      "vision": false,
      "simulation": true
     }
@@ -2399,11 +2986,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "18 public meta decks"
+      "18 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "capture",
      "art_file": "assets/royale/cards/minion_giant.jpg",
-     "art_source": "vision screen capture (low resolution)",
+     "art_source": "vision screen capture (low resolution); official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/VRjL0yVLzrnoe-IBh2l2fDHDok0L-UoM9cG-X_8xbMk.png",
+      "sha256": "db173917b98539bcafb8081c23b1c4ea67228955fd13068b32734694d6c2b178",
+      "width": 285,
+      "height": 420,
+      "bytes": 163728,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2422,11 +3018,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/minionhorde.png",
      "art_source": "RoyaleAPI/cr-api-assets minion-horde.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Wyjq5l0IXHTkX9Rmpap6HaH08MvjbxFp1xBO9a47YSI.png",
+      "sha256": "62784a1e27b8124b1f6f2cf2bc41618979cd02cc39e260fccccf8fbeace5a10e",
+      "width": 285,
+      "height": 420,
+      "bytes": 157079,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2437,11 +3042,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (MinionHorde_EV1, icon minionhorde_evolution_card_image)",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/Wyjq5l0IXHTkX9Rmpap6HaH08MvjbxFp1xBO9a47YSI.png",
+      "sha256": "4d4af52ce611343d4b00d14fc6ab440d7dbb6e2017a14d2a1d72077eb542d121",
+      "width": 285,
+      "height": 420,
+      "bytes": 208969,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -2460,11 +3074,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/minions.png",
      "art_source": "RoyaleAPI/cr-api-assets minions.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/yHGpoEnmUWPGV_hBbhn-Kk-Bs838OjGzWzJJlQpQKQA.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2483,25 +3101,44 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/mirror.png",
      "art_source": "RoyaleAPI/cr-api-assets mirror.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/wC6Cm9rKLEOk72zTsukVwxewKIoO4ZcMJun54zCPWvA.png",
+      "sha256": "d4af910156ba10f76d0d1183e3553349c84ddaca954f913843145aa164c6f299",
+      "width": 285,
+      "height": 420,
+      "bytes": 85173,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
     {
      "variant": "evo",
      "variant_id": "28000006:evo",
-     "release": "unverified",
-     "why": "only in the game files: not seen in public decks or published art",
+     "release": "confirmed",
+     "why": "game files and public use agree",
      "evidence": [
-      "game files 17.456.261206 (Mirror_EV1, icon mirror_evolution_card_menu)"
+      "game files 17.456.261206 (Mirror_EV1, icon mirror_evolution_card_menu)",
+      "official API catalog (10 November 2026)",
+      "official release notes 2026-10-27: https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-king-vs-king/"
      ],
-     "art": "missing",
+     "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/wC6Cm9rKLEOk72zTsukVwxewKIoO4ZcMJun54zCPWvA.png",
+      "sha256": "19b5103d3c03d246c8d6f6f17d81b4773485bf16c75981e0a49f1c7ac2d9d6de",
+      "width": 285,
+      "height": 420,
+      "bytes": 193240,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -2520,11 +3157,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/monk.png",
      "art_source": "RoyaleAPI/cr-api-assets monk.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/2onG4t4-CxqwFVZAn6zpWxFz3_mG2ksSj4Q7zldo1SM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2543,11 +3184,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/mortar.png",
      "art_source": "RoyaleAPI/cr-api-assets mortar.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/lPOSw6H7YOHq2miSCrf7ZDL3ANjhJdPPDYOTujdNrVE.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2559,11 +3204,15 @@
      "evidence": [
       "game files 17.456.261206 (Mortar_EV1, icon mortar_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/mortar.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets mortar-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/lPOSw6H7YOHq2miSCrf7ZDL3ANjhJdPPDYOTujdNrVE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2582,11 +3231,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "34 public meta decks"
+      "34 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/motherwitch.png",
      "art_source": "RoyaleAPI/cr-api-assets mother-witch.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/fO-Xah8XZkYKaSK9SCp3wnzwxtvIhun9NVY-zzte1Ng.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2605,11 +3258,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/musketeer.png",
      "art_source": "RoyaleAPI/cr-api-assets musketeer.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2621,11 +3278,15 @@
      "evidence": [
       "game files 17.456.261206 (Musketeer_EV1, icon musketeer_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/musketeer.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets musketeer-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2637,11 +3298,15 @@
      "evidence": [
       "game files 17.456.261206 (Musketeer_hero, icon musketeer_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/musketeer.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets musketeer-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2660,11 +3325,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/nightwitch.png",
      "art_source": "RoyaleAPI/cr-api-assets night-witch.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/NpCrXDEDBBJgNv9QrBAcJmmMFbS7pe3KCY8xJ5VB18A.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2683,11 +3352,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/pekka.png",
      "art_source": "RoyaleAPI/cr-api-assets pekka.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/MlArURKhn_zWAZY-Xj1qIRKLVKquarG25BXDjUQajNs.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2698,11 +3371,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Pekka_EV1, icon Pekka_evolution_card)",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/pekka.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets pekka-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/MlArURKhn_zWAZY-Xj1qIRKLVKquarG25BXDjUQajNs.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2721,11 +3398,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/phoenix.png",
      "art_source": "RoyaleAPI/cr-api-assets phoenix.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/i0RoY1fs6ay7VAxyFEfZGIPnD002nAKcne9FtJsWBHM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2744,11 +3425,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "19 public meta decks"
+      "19 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/poison.png",
      "art_source": "RoyaleAPI/cr-api-assets poison.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/98HDkG2189yOULcVG9jz2QbJKtfuhH21DIrIjkOjxI8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2767,11 +3452,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/prince.png",
      "art_source": "RoyaleAPI/cr-api-assets prince.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/3JntJV62aY0G1Qh6LIs-ek-0ayeYFY3VItpG7cb9I60.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2790,11 +3479,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "14 public meta decks"
+      "14 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/princess.png",
      "art_source": "RoyaleAPI/cr-api-assets princess.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/bAwMcqp9EKVIKH3ZLm_m0MqZFSG72zG-vKxpx8aKoVs.png",
+      "sha256": "d026f31af145940121e9031fe1c5836974a8235e73b329e2f36bc6595d1bb0a7",
+      "width": 285,
+      "height": 420,
+      "bytes": 176892,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2805,11 +3503,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Princess_EV1, icon princess_evolution_card)",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/bAwMcqp9EKVIKH3ZLm_m0MqZFSG72zG-vKxpx8aKoVs.png",
+      "sha256": "57893970fbf6d83e32ce09a9ee4e8587c1c8fe89c5f39b1e8050b3b9701a501b",
+      "width": 285,
+      "height": 420,
+      "bytes": 200760,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -2828,11 +3535,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/rage.png",
      "art_source": "RoyaleAPI/cr-api-assets rage.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/bGP21OOmcpHMJ5ZA79bHVV2D-NzPtDkvBskCNJb7pg0.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2851,11 +3562,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/ramrider.png",
      "art_source": "RoyaleAPI/cr-api-assets ram-rider.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/QaJyerT7f7oMyZ3Fv1glKymtLSvx7YUXisAulxl7zRI.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2874,11 +3589,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/rascals.png",
      "art_source": "RoyaleAPI/cr-api-assets rascals.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/KV48DfwVHKx9XCjzBdk3daT_Eb52Me4VgjVO7WctRc4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2897,11 +3616,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "17 public meta decks"
+      "17 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/rocket.png",
      "art_source": "RoyaleAPI/cr-api-assets rocket.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Ie07nQNK9CjhKOa4-arFAewi4EroqaA-86Xo7r5tx94.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2919,11 +3642,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/X0dTFs7OGUavreDEzOtYd_YNZ8Zly6qgAE-dd-bNfWU.png",
+      "sha256": "f923549f678492e9bab20cc6c6f3d5bc59d01c5057c4ec459422c66582fbedaa",
+      "width": 285,
+      "height": 420,
+      "bytes": 171292,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -2942,11 +3674,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royaldelivery.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-delivery.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/LPg7AGjGI3_xmi7gLLgGC50yKM1jJ2teWkZfoHJcIZo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -2965,11 +3701,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalghost.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-ghost.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/3En2cz0ISQAaMTHY3hj3rTveFN2kJYq-H4VxvdJNvCM.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -2981,11 +3721,15 @@
      "evidence": [
       "game files 17.456.261206 (Ghost_EV1, icon royal_ghost_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalghost.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-ghost-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/3En2cz0ISQAaMTHY3hj3rTveFN2kJYq-H4VxvdJNvCM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3003,11 +3747,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalgiant.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-giant.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/mnlRaNtmfpQx2e6mp70sLd0ND-pKPF70Cf87_agEKg4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3019,11 +3767,15 @@
      "evidence": [
       "game files 17.456.261206 (RoyalGiant_EV1, icon royalgiant_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalgiant.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-giant-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/mnlRaNtmfpQx2e6mp70sLd0ND-pKPF70Cf87_agEKg4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3042,11 +3794,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalhogs.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-hogs.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/ASSQJG_MoVq9e81HZzo4bynMnyLNpNJMfSLb3hqydOw.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3058,11 +3814,15 @@
      "evidence": [
       "game files 17.456.261206 (RoyalHogs_EV1, icon royal_hog_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalhogs.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-hogs-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/ASSQJG_MoVq9e81HZzo4bynMnyLNpNJMfSLb3hqydOw.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3081,11 +3841,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalrecruits.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-recruits.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/jcNyYGUiXXNz3kuz8NBkHNKNREQKraXlb_Ts7rhCIdM.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3097,11 +3861,15 @@
      "evidence": [
       "game files 17.456.261206 (RoyalRecruits_EV1, icon royal_recruit_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/royalrecruits.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets royal-recruits-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/jcNyYGUiXXNz3kuz8NBkHNKNREQKraXlb_Ts7rhCIdM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3120,11 +3888,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/runegiant.png",
      "art_source": "RoyaleAPI/cr-api-assets rune-giant.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/UogMnGHQXT-TOVXRxslKdAKXUPhqUvrD_hV9x8lbzdE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3143,11 +3915,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletonarmy.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-army.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/fAOToOi1pRy7svN2xQS6mDkhQw2pj9m_17FauaNqyl4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3159,11 +3935,15 @@
      "evidence": [
       "game files 17.456.261206 (SkeletonArmy_EV1, icon skeleton_army_evolution_card_image)",
       "RoyaleAPI card art b4530a1",
-      "7 public meta decks"
+      "7 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletonarmy.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-army-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/fAOToOi1pRy7svN2xQS6mDkhQw2pj9m_17FauaNqyl4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3182,11 +3962,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletonbarrel.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-barrel.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/vCB4DWCcrGbTkarjcOiVz4aNDx6GWLm0yUepg9E1MGo.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3198,11 +3982,15 @@
      "evidence": [
       "game files 17.456.261206 (SkeletonBalloon_EV1, icon skeleton_balloon_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletonbarrel.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-barrel-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/vCB4DWCcrGbTkarjcOiVz4aNDx6GWLm0yUepg9E1MGo.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3221,11 +4009,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletondragons.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-dragons.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/qPOtg9uONh47_NLxGhhFc_ww9PlZ6z3Ry507q1NZUXs.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3244,11 +4036,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "3 public meta decks"
+      "3 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletonking.png",
      "art_source": "RoyaleAPI/cr-api-assets skeleton-king.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/dCd69_wN9f8DxwuqOGtR4QgWhHIPIaTNxZ1e23RzAAc.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3267,11 +4063,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "59 public meta decks"
+      "59 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletons.png",
      "art_source": "RoyaleAPI/cr-api-assets skeletons.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/oO7iKMU5m0cdxhYPZA3nWQiAUh2yoGgdThLWB1rVSec.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3283,11 +4083,15 @@
      "evidence": [
       "game files 17.456.261206 (Skeletons_EV1, icon skeletons_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/skeletons.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets skeletons-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/oO7iKMU5m0cdxhYPZA3nWQiAUh2yoGgdThLWB1rVSec.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3306,11 +4110,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "10 public meta decks"
+      "10 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/sparky.png",
      "art_source": "RoyaleAPI/cr-api-assets sparky.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/2GKMkBrArZXgQxf2ygFjDs4VvGYPbx8F6Lj_68iVhIM.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3329,11 +4137,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/speargoblins.png",
      "art_source": "RoyaleAPI/cr-api-assets spear-goblins.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/FSDFotjaXidI4ku_WFpVCTWS1hKGnFh1sxX0lxM43_E.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3352,11 +4164,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/spiritempress.png",
      "art_source": "RoyaleAPI/cr-api-assets spirit-empress.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/MWWBZqiQeRBXSqEITVMj46nO_uCIUsqBidvUw9K2twY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3375,11 +4191,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/suspiciousbush.png",
      "art_source": "RoyaleAPI/cr-api-assets suspicious-bush.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/vqTzGAjseQv9F5rf4tsFWeocvg0dyPw1j_nB1cmDZfI.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3398,11 +4218,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "9 public meta decks"
+      "9 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/tesla.png",
      "art_source": "RoyaleAPI/cr-api-assets tesla.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/OiwnGrxFMNiHetYEerE-UZt0L_uYNzFY7qV_CA_OxR4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3414,11 +4238,15 @@
      "evidence": [
       "game files 17.456.261206 (Tesla_EV1, icon tesla_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/tesla.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets tesla-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/OiwnGrxFMNiHetYEerE-UZt0L_uYNzFY7qV_CA_OxR4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3437,11 +4265,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "41 public meta decks"
+      "41 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/thelog.png",
      "art_source": "RoyaleAPI/cr-api-assets the-log.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/_iDwuDLexHPFZ_x4_a0eP-rxCS6vwWgTs6DLauwwoaY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3460,11 +4292,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/threemusketeers.png",
      "art_source": "RoyaleAPI/cr-api-assets three-musketeers.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/_J2GhbkX3vswaFk1wG-dopwiHyNc_YiPhwroiKF3Mek.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3483,11 +4319,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/tombstone.png",
      "art_source": "RoyaleAPI/cr-api-assets tombstone.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/LjSfSbwQfkZuRJY4pVxKspZ-a0iM5KAhU8w-a_N5Z7Y.png",
+      "sha256": "77cd2a5da06b82c7638132698e3b2ebed36f7dd8ff6234ea67fed94e3b0abae1",
+      "width": 285,
+      "height": 420,
+      "bytes": 122452,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3498,11 +4343,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Tombstone_hero, icon tombstone_hero_card)",
-      "1 public meta decks"
+      "1 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/LjSfSbwQfkZuRJY4pVxKspZ-a0iM5KAhU8w-a_N5Z7Y.png",
+      "sha256": "c871eab1b46288153ca430ea3dbc5d24cfbbb6448958dfe9bb6b5f780123d429",
+      "width": 285,
+      "height": 420,
+      "bytes": 201186,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -3521,11 +4375,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "18 public meta decks"
+      "18 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/tornado.png",
      "art_source": "RoyaleAPI/cr-api-assets tornado.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/QJB-QK1QJHdw4hjpAwVSyZBozc2ZWAR9pQ-SMUyKaT0.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3544,11 +4402,20 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "8 public meta decks"
+      "8 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/valkyrie.png",
      "art_source": "RoyaleAPI/cr-api-assets valkyrie.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+      "sha256": "487d59f3d7f63a831f34946c79eadb5bb7e6068f3966706241c1df0eb6bf2308",
+      "width": 285,
+      "height": 420,
+      "bytes": 163138,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3560,11 +4427,20 @@
      "evidence": [
       "game files 17.456.261206 (Valkyrie_EV1, icon valkyrie_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/valkyrie.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets valkyrie-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+      "sha256": "c424aeae93cd38b88011e57628624fee11cabb90eec5f6343b159a68983d4f87",
+      "width": 285,
+      "height": 420,
+      "bytes": 197940,
+      "checked": "2026-12-08"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3575,11 +4451,20 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206 (Valkyrie_hero, icon valkyrie_hero_card)",
-      "13 public meta decks"
+      "13 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "unavailable",
      "art_file": null,
-     "art_source": null,
+     "art_source": "official picture exists on api-assets.clashroyale.com (SHA-256 checked); not bundled: the Supercell Fan Content Policy does not allow its use with bots",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+      "sha256": "927ee6dc05ef4f4fa6ff287110ec9e6fe7f6ad34e301c41d2b91ba744b9c13fa",
+      "width": 285,
+      "height": 420,
+      "bytes": 201796,
+      "checked": "2026-12-08"
+     },
      "vision": false,
      "simulation": true
     }
@@ -3598,11 +4483,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/vines.png",
      "art_source": "RoyaleAPI/cr-api-assets vines.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/V5sJlPuo2WBRtirJ1lGEPJA4NvQ0KPwFeMrpxLX5z_8.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3620,11 +4509,15 @@
      "why": "game files and public use agree",
      "evidence": [
       "game files 17.456.261206",
-      "RoyaleAPI card art b4530a1"
+      "RoyaleAPI card art b4530a1",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/void.png",
      "art_source": "RoyaleAPI/cr-api-assets void.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/BykyeWDqzn4PlHSszu3NbrXT1mHxW2EA8vHbQGR5LDE.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3643,11 +4536,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/wallbreakers.png",
      "art_source": "RoyaleAPI/cr-api-assets wall-breakers.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/_xPphEfC8eEwFNrfU3cMQG9-f5JaLQ31ARCA7l3XtW4.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3659,11 +4556,15 @@
      "evidence": [
       "game files 17.456.261206 (Wallbreakers_EV1, icon wall_breaker_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "5 public meta decks"
+      "5 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/wallbreakers.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets wall-breakers-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/_xPphEfC8eEwFNrfU3cMQG9-f5JaLQ31ARCA7l3XtW4.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3682,11 +4583,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/witch.png",
      "art_source": "RoyaleAPI/cr-api-assets witch.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/cfwk1vzehVyHC-uloEIH6NOI0hOdofCutR5PyhIgO6w.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3698,11 +4603,15 @@
      "evidence": [
       "game files 17.456.261206 (Witch_EV1, icon witch_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "6 public meta decks"
+      "6 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/witch.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets witch-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/cfwk1vzehVyHC-uloEIH6NOI0hOdofCutR5PyhIgO6w.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3721,11 +4630,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/wizard.png",
      "art_source": "RoyaleAPI/cr-api-assets wizard.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3737,11 +4650,15 @@
      "evidence": [
       "game files 17.456.261206 (Wizard_EV1, icon wizard_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/wizard.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets wizard-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3753,11 +4670,15 @@
      "evidence": [
       "game files 17.456.261206 (Wizard_hero, icon wizard_hero_card)",
       "RoyaleAPI card art b4530a1",
-      "2 public meta decks"
+      "2 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/wizard.hero.png",
      "art_source": "RoyaleAPI/cr-api-assets wizard-hero.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardheroes/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3776,11 +4697,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "4 public meta decks"
+      "4 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/xbow.png",
      "art_source": "RoyaleAPI/cr-api-assets x-bow.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/zVQ9Hme1hlj9Dc6e1ORl9xWwglcSrP7ejow5mAhLUJc.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3799,11 +4724,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "34 public meta decks"
+      "34 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/zap.png",
      "art_source": "RoyaleAPI/cr-api-assets zap.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/7dxh2-yCBy1x44GrBaL29vjqnEEeJXHEAlsi5g6D1eY.png"
+     },
      "vision": true,
      "simulation": true
     },
@@ -3815,11 +4744,15 @@
      "evidence": [
       "game files 17.456.261206 (Zap_EV1, icon zap_evolution_card)",
       "RoyaleAPI card art b4530a1",
-      "11 public meta decks"
+      "11 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/zap.evo.png",
      "art_source": "RoyaleAPI/cr-api-assets zap-ev1.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cardevolutions/300/7dxh2-yCBy1x44GrBaL29vjqnEEeJXHEAlsi5g6D1eY.png"
+     },
      "vision": true,
      "simulation": true
     }
@@ -3838,11 +4771,15 @@
      "evidence": [
       "game files 17.456.261206",
       "RoyaleAPI card art b4530a1",
-      "13 public meta decks"
+      "13 public meta decks",
+      "official API catalog (10 November 2026)"
      ],
      "art": "original",
      "art_file": "assets/royale/display/cards/zappies.png",
      "art_source": "RoyaleAPI/cr-api-assets zappies.png",
+     "official_art": {
+      "url": "https://api-assets.clashroyale.com/cards/300/QZfHRpLRmutZbCr5fpLnTpIp89vLI6NrAwzGZ8tHEc4.png"
+     },
      "vision": true,
      "simulation": true
     }

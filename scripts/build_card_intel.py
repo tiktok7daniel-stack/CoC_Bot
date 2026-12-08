@@ -132,6 +132,27 @@ def main(data_dir, tables="C:/AI/crforge-cache/tables/17.456.261209"):
                     conflicts.append({"card": k, "field": field, "royalefish": a, "cards.json": b, "kept": a,
                                       "why": why})
         cards[k] = row
+    # Cards released after 16.635.1 (e.g. Barbarian King, December 2026) are only in the newer CRForge tables. They get
+    # a row with what those tables say (cost, rarity, shown or not); stats stay unknown. Their id is INFERRED: the game
+    # numbers each card by its row in spells_<kind> (every known card matches, e.g. Ronin row 106 = 26000106).
+    known = {c["internal"] for c in cards.values()}
+    base_id = {"spells_characters": 26000000, "spells_buildings": 27000000, "spells_other": 28000000}
+    for f, first in base_id.items():
+        path = Path(tables) / f"{f}.json"
+        if not path.exists():
+            continue
+        for i, (name, r) in enumerate(json.loads(path.read_text(encoding="utf-8"))["rows"].items()):
+            c = r["columns"]
+            if name in known or c.get("NotInUse") or c.get("NotVisible") or not str(c.get("IconFile") or "").endswith("_card"):
+                continue
+            k = key(words(name))
+            cards[k] = {"id": first + i, "id_inferred": True, "key": k, "name": words(name), "internal": name,
+                        "kind": "hero" if c.get("Rarity") == "Champion" else
+                                {"spells_characters": "troop", "spells_buildings": "building"}.get(f, "spell"),
+                        "rarity": c.get("Rarity"), "cost": c.get("ManaCost"), "crforge_cost": c.get("ManaCost"),
+                        "tags": [t for t in str(c.get("CardPropertyTags") or "").split(",") if t],
+                        "evolution": None, "hero": None, "vision_name": None, "playable": True,
+                        "version": cr_version, "source": f"CRForge game tables {cr_version} only (no stats yet)"}
     out = {"version": "16.635.1", "checked_against": cr_version, "sources": {
         "royalefish": "https://github.com/fabiospalla9-tech/RoyaleFish data_16635, Apache-2.0",
         "cards.json": "assets/royale/cards.json (RoyaleFish + ClashRoyaleBuildABot MIT names)",

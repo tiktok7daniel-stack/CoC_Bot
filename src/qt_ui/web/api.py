@@ -76,7 +76,7 @@ def _forms(card):
 
 def _card_row(c):
     pic = _pic(c["key"])
-    return {"key": c["key"], "id": c.get("id"), "name": c.get("name"), "kind": c.get("kind"), "rarity": c.get("rarity"),
+    return {"key": c["key"], "id": c.get("id"), "id_inferred": bool(c.get("id_inferred")), "name": c.get("name"), "kind": c.get("kind"), "rarity": c.get("rarity"),
             "cost": c.get("crforge_cost", c.get("cost")), "hitpoints": c.get("hitpoints"), "damage": c.get("damage"),
             "hit_ms": c.get("hit_ms"), "range_tiles": c.get("range_tiles"), "speed": c.get("speed"),
             "count": c.get("count"), "air": c.get("attacks_air"), "ground": c.get("attacks_ground"),

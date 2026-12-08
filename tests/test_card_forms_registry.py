@@ -73,15 +73,53 @@ class FormStatesTest(unittest.TestCase):
         self.assertEqual(out["art"], "unavailable")
         self.assertFalse(out["exact"])
 
-    def test_form_only_in_game_files_is_unverified_and_kept_out_of_automatic_play(self):
+    def test_unverified_form_is_kept_out_of_automatic_play(self):
+        """No form is unverified in today's data; the rule is checked on a copy where Mirror Evo has only the files."""
+        import copy
         from royale import card_intel
-        f = form("Mirror", "evo")
-        self.assertEqual(f["release"], "unverified")
-        self.assertFalse(f["verified"])
-        deck = ["Mirror:evo", "Knight", "Archers", "Fireball", "Hog Rider", "Cannon", "The Log", "Skeletons"]
-        notes = json.dumps(card_intel.check_deck(deck))
+        reg = copy.deepcopy(card_intel._forms_registry())
+        f = next(x for x in reg["mirror"]["forms"] if x["variant"] == "evo")
+        f.update(release="unverified", why="only in the game files")
+        with mock.patch.object(card_intel, "_registry", reg):
+            self.assertFalse(form("Mirror", "evo")["verified"])
+            deck = ["Mirror:evo", "Knight", "Archers", "Fireball", "Hog Rider", "Cannon", "The Log", "Skeletons"]
+            notes = json.dumps(card_intel.check_deck(deck))
         self.assertIn("unverified", notes)
         self.assertIn("not used for automatic play", notes)
+
+    def test_official_release_notes_confirm_forms(self):
+        for card, variant in (("Mirror", "evo"), ("Archer Queen", "evo"), ("Giant", "evo")):
+            f = form(card, variant)
+            self.assertEqual(f["release"], "confirmed", card)
+            self.assertTrue(any("official release notes" in e for e in f["evidence"]), card)
+        self.assertIn("no official picture link", form("Archer Queen", "evo")["art_source"])
+
+    def test_release_is_not_support(self):
+        """A confirmed release does not make vision or models read the form."""
+        for card, variant in (("Archer Queen", "evo"), ("Barbarian King", "base")):
+            f = form(card, variant)
+            self.assertEqual(f["release"], "confirmed")
+            self.assertFalse(f["vision"], card)
+
+    def test_barbarian_king_is_a_new_champion_with_an_inferred_id(self):
+        from royale import card_intel
+        c = card_intel.get("Barbarian King")
+        self.assertEqual((c["id"], c["rarity"], c["cost"], c.get("id_inferred")), (26000108, "Champion", 7, True))
+        self.assertEqual([f["variant"] for f in card_intel.forms("Barbarian King")], ["base"])
+
+    def test_official_pictures_are_recorded_but_not_bundled(self):
+        off = json.loads((ROOT / "assets/royale/official_assets.json").read_text(encoding="utf-8"))
+        mg = off["cards"]["miniongiant"]["images"]["base"]
+        self.assertEqual(mg["url"], "https://api-assets.clashroyale.com/cards/300/"
+                                    "VRjL0yVLzrnoe-IBh2l2fDHDok0L-UoM9cG-X_8xbMk.png")
+        self.assertEqual((mg["width"], mg["height"]), (285, 420))
+        self.assertEqual(len(mg["sha256"]), 64)
+        for c in off["cards"].values():
+            for v, img in c["images"].items():
+                self.assertRegex(img["url"], r"^https://api-assets\.clashroyale\.com/(cards|cardevolutions|cardheroes)/300/")
+        display = {p.name for p in (ROOT / "assets/royale/display/cards").iterdir()}
+        self.assertFalse({"miniongiant.png", "ronin.png", "giant.evo.png", "mirror.evo.png"} & display)
+        self.assertIn("Fan Content Policy", form("Ronin", "base")["art_source"])
 
     def test_card_with_no_art_at_all(self):
         f = form("Ronin", "base")

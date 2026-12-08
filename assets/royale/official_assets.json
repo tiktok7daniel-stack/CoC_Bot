@@ -1,0 +1,2180 @@
+{
+ "what": "official card forms and picture links (scripts/update_official_assets.py); pictures are NOT bundled: see docs/phase1-card-forms.md (Fan Content Policy)",
+ "built": "2026-12-08",
+ "catalog": {
+  "source": "https://supercellstats.com/clash-royale/cards",
+  "updated": "10 November 2026",
+  "note": "public catalog built from the official Supercell API"
+ },
+ "release_notes": [
+  {
+   "url": "https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-king-vs-king/",
+   "date": "2026-10-27",
+   "title": "New Season: King vs. King!",
+   "forms": [
+    [
+     "giant",
+     "evo"
+    ],
+    [
+     "mirror",
+     "evo"
+    ]
+   ]
+  },
+  {
+   "url": "https://supercell.com/en/games/clashroyale/blog/release-notes/new-season-fight-the-holiday-spirit/",
+   "date": "2026-12-01",
+   "title": "New Season: Fight the Holiday Spirit!",
+   "forms": [
+    [
+     "barbarianking",
+     "base"
+    ],
+    [
+     "archerqueen",
+     "evo"
+    ]
+   ]
+  }
+ ],
+ "policy": {
+  "url": "https://supercell.com/en/fan-content-policy/",
+  "read": "2026-12-08",
+  "blocks": "Supercell Assets may not be used in connection with Fan Content that contains automation software or bots; non-commercial; unofficial notice required"
+ },
+ "cards": {
+  "archerqueen": {
+   "name": "Archer Queen",
+   "slug": "archer-queen",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/p7OQmOAFTery7zCzlpDdm-LOD1kINTm42AwIHchZfWk.png",
+     "sha256": "1c8b000d195adffe0196bf70319d88319c1ce3dd49186902b764e80a3d79de57",
+     "bytes": 182301,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "archers": {
+   "name": "Archers",
+   "slug": "archers",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/W4Hmp8MTSdXANN8KdblbtHwtsbt0o749BbxNqmJYfA8.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/W4Hmp8MTSdXANN8KdblbtHwtsbt0o749BbxNqmJYfA8.png"
+    }
+   }
+  },
+  "arrows": {
+   "name": "Arrows",
+   "slug": "arrows",
+   "type": "Spell",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Flsoci-Y6y8ZFVi5uRFTmgkPnCmMyMVrU7YmmuPvSBo.png"
+    }
+   }
+  },
+  "babydragon": {
+   "name": "Baby Dragon",
+   "slug": "baby-dragon",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/cjC9n4AvEZJ3urkVh-rwBkJ-aRSsydIMqSAV48hAih0.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/cjC9n4AvEZJ3urkVh-rwBkJ-aRSsydIMqSAV48hAih0.png"
+    }
+   }
+  },
+  "balloon": {
+   "name": "Balloon",
+   "slug": "balloon",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/qBipxLo-3hhCnPrApp2Nn3b2NgrSrvwzWytvREev0CY.png",
+     "sha256": "f6111a028608dd6e1ab15b6206e241dc9ea8d59a26d9669e6c35222e63764d55",
+     "bytes": 162379,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/qBipxLo-3hhCnPrApp2Nn3b2NgrSrvwzWytvREev0CY.png",
+     "sha256": "cd3a7ac7c3cbc6509a48f72e4f3ef3578b41f6949ea8383b1077de7f21b46e33",
+     "bytes": 205107,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "bandit": {
+   "name": "Bandit",
+   "slug": "bandit",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/QWDdXMKJNpv0go-HYaWQWP6p8uIOHjqn-zX7G0p3DyM.png"
+    }
+   }
+  },
+  "barbarianbarrel": {
+   "name": "Barbarian Barrel",
+   "slug": "barbarian-barrel",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "2",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Gb0G1yNy0i5cIGUHin8uoFWxqntNtRPhY_jeMXg7HnA.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Gb0G1yNy0i5cIGUHin8uoFWxqntNtRPhY_jeMXg7HnA.png"
+    }
+   }
+  },
+  "barbarianhut": {
+   "name": "Barbarian Hut",
+   "slug": "barbarian-hut",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/ho0nOG2y3Ch86elHHcocQs8Fv_QNe0cFJ2CijsxABZA.png"
+    }
+   }
+  },
+  "barbarians": {
+   "name": "Barbarians",
+   "slug": "barbarians",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/TvJsuu2S4yhyk1jVYUAQwdKOnW4U77KuWWOTPOWnwfI.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/TvJsuu2S4yhyk1jVYUAQwdKOnW4U77KuWWOTPOWnwfI.png"
+    }
+   }
+  },
+  "bats": {
+   "name": "Bats",
+   "slug": "bats",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/EnIcvO21hxiNpoI-zO6MDjLmzwPbq8Z4JPo2OKoVUjU.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/EnIcvO21hxiNpoI-zO6MDjLmzwPbq8Z4JPo2OKoVUjU.png"
+    }
+   }
+  },
+  "battlehealer": {
+   "name": "Battle Healer",
+   "slug": "battle-healer",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/KdwXcoigS2Kg-cgA7BJJIANbUJG6SNgjetRQ-MegZ08.png"
+    }
+   }
+  },
+  "battleram": {
+   "name": "Battle Ram",
+   "slug": "battle-ram",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/dyc50V2cplKi4H7pq1B3I36pl_sEH5DQrNHboS_dbbM.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/dyc50V2cplKi4H7pq1B3I36pl_sEH5DQrNHboS_dbbM.png"
+    }
+   }
+  },
+  "berserker": {
+   "name": "Berserker",
+   "slug": "berserker",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/NA6W8S1JBYBlOPwD3dNvJLFvVDKq-UuBs_J3i3ewLFI.png",
+     "sha256": "2ccd8c514a5e8bd6004103671e8c889eeee09efb8d9b9fefb3155531de3bd25f",
+     "bytes": 164685,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/NA6W8S1JBYBlOPwD3dNvJLFvVDKq-UuBs_J3i3ewLFI.png",
+     "sha256": "618f76ebbb523abf16dd8dbf5c2d69d259aa8deb0a33b0c90ad7b5fafa9fced5",
+     "bytes": 189678,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "bombtower": {
+   "name": "Bomb Tower",
+   "slug": "bomb-tower",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/rirYRyHPc97emRjoH-c1O8uZCBzPVnToaGuNGusF3TQ.png"
+    }
+   }
+  },
+  "bomber": {
+   "name": "Bomber",
+   "slug": "bomber",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/12n1CesxKIcqVYntjxcF36EFA-ONw7Z-DoL0_rQrbdo.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/12n1CesxKIcqVYntjxcF36EFA-ONw7Z-DoL0_rQrbdo.png"
+    }
+   }
+  },
+  "bossbandit": {
+   "name": "Boss Bandit",
+   "slug": "boss-bandit",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/nuceG9o7rAyvyc7D3sp2QSiRYtSOEgraq0NJkDf729s.png"
+    }
+   }
+  },
+  "bowler": {
+   "name": "Bowler",
+   "slug": "bowler",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/SU4qFXmbQXWjvASxVI6z9IJuTYolx4A0MKK90sTIE88.png",
+     "sha256": "4ba4133422a2b120ad3a22515481a6f4bf7c61c05a22a74d9cf6e946c11ea026",
+     "bytes": 142004,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/SU4qFXmbQXWjvASxVI6z9IJuTYolx4A0MKK90sTIE88.png",
+     "sha256": "7fb3d89db4203a04009fdf53c9e76f573314d10c217a45b2ef9a345d91fa3f31",
+     "bytes": 192492,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "cannon": {
+   "name": "Cannon",
+   "slug": "cannon",
+   "type": "Building",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/nZK1y-beLxO5vnlyUhK6-2zH2NzXJwqykcosqQ1cmZ8.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/nZK1y-beLxO5vnlyUhK6-2zH2NzXJwqykcosqQ1cmZ8.png"
+    }
+   }
+  },
+  "cannoncart": {
+   "name": "Cannon Cart",
+   "slug": "cannon-cart",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/aqwxRz8HXzqlMCO4WMXNA1txynjXTsLinknqsgZLbok.png"
+    }
+   }
+  },
+  "cannoneer": {
+   "name": "Cannoneer",
+   "slug": "cannoneer",
+   "type": "Tower troop",
+   "rarity": "Epic",
+   "elixir": null,
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/cUfU4UowRdbIiRvxv0ns4ezQUNndJTy7D2q4I_K_fzg.png"
+    }
+   }
+  },
+  "clone": {
+   "name": "Clone",
+   "slug": "clone",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/mHVCet-1TkwWq-pxVIU2ZWY9_2z7Z7wtP25ArEUsP_g.png"
+    }
+   }
+  },
+  "daggerduchess": {
+   "name": "Dagger Duchess",
+   "slug": "dagger-duchess",
+   "type": "Tower troop",
+   "rarity": "Legendary",
+   "elixir": null,
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/MVj028nMLCmBuP3HlV503uxVAxFg7jyliJVZ5JYJ1h8.png"
+    }
+   }
+  },
+  "darkprince": {
+   "name": "Dark Prince",
+   "slug": "dark-prince",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/M7fXlrKXHu2IvpSGpk36kXVstslbR08Bbxcy0jQcln8.png",
+     "sha256": "fa8b5cb3d6bf80ba3fcb561a0c48a5e63cb63da785819d4aff85248ad1492eb6",
+     "bytes": 139358,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/M7fXlrKXHu2IvpSGpk36kXVstslbR08Bbxcy0jQcln8.png",
+     "sha256": "fa7e27e5f7effe9e755af5cb5b4039129c97c95e204b991fb76839611ed0e335",
+     "bytes": 195746,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "dartgoblin": {
+   "name": "Dart Goblin",
+   "slug": "dart-goblin",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/BmpK3bqEAviflqHCdxxnfm-_l3pRPJw3qxHkwS55nCY.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/BmpK3bqEAviflqHCdxxnfm-_l3pRPJw3qxHkwS55nCY.png"
+    }
+   }
+  },
+  "earthquake": {
+   "name": "Earthquake",
+   "slug": "earthquake",
+   "type": "Spell",
+   "rarity": "Rare",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/XeQXcrUu59C52DslyZVwCnbi4yamID-WxfVZLShgZmE.png"
+    }
+   }
+  },
+  "electrodragon": {
+   "name": "Electro Dragon",
+   "slug": "electro-dragon",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/tN9h6lnMNPCNsx0LMFmvpHgznbDZ1fBRkx-C7UfNmfY.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/tN9h6lnMNPCNsx0LMFmvpHgznbDZ1fBRkx-C7UfNmfY.png"
+    }
+   }
+  },
+  "electrogiant": {
+   "name": "Electro Giant",
+   "slug": "electro-giant",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "7",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/_uChZkNHAMq6tPb3v6A49xinOe3CnhjstOhG6OZbPYc.png",
+     "sha256": "d2fb46d32566cb921b76af50aadb5658fb80819c460e2d9c1ce0bbcdc8c0813e",
+     "bytes": 143546,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/_uChZkNHAMq6tPb3v6A49xinOe3CnhjstOhG6OZbPYc.png",
+     "sha256": "829e2bb04fad8757b6c77e0e276f660217fd02cd1b0c19856fd60710c741b21a",
+     "bytes": 193686,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "electrospirit": {
+   "name": "Electro Spirit",
+   "slug": "electro-spirit",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "1",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/WKd4-IAFsgPpMo7dDi9sujmYjRhOMEWiE07OUJpvD9g.png"
+    }
+   }
+  },
+  "electrowizard": {
+   "name": "Electro Wizard",
+   "slug": "electro-wizard",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/RsFaHgB3w6vXsTjXdPr3x8l_GbV9TbOUCvIx07prbrQ.png",
+     "sha256": "43f6b98f941cc7aa944c85a0d1f666b3794f2ea6cdbca34ab3eb59bb6536e9f3",
+     "bytes": 170675,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/RsFaHgB3w6vXsTjXdPr3x8l_GbV9TbOUCvIx07prbrQ.png",
+     "sha256": "fea4c5f5c8de0693b3272eaede0c1e7b0086df75dbce4a1b88c2c28e6bcc77ff",
+     "bytes": 198507,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "elitebarbarians": {
+   "name": "Elite Barbarians",
+   "slug": "elite-barbarians",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "6",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/C88C5JH_F3lLZj6K-tLcMo5DPjrFmvzIb1R2M6xCfTE.png",
+     "sha256": "4313aa16feb99c374b9bd4f84e1744fd8e43b78b707f916031706bae11f190f6",
+     "bytes": 149426,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/C88C5JH_F3lLZj6K-tLcMo5DPjrFmvzIb1R2M6xCfTE.png",
+     "sha256": "863d360f6bedea42994728290ca97baf610fa250a10623006df48c19f0066cee",
+     "bytes": 210618,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "elixircollector": {
+   "name": "Elixir Collector",
+   "slug": "elixir-collector",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/BGLo3Grsp81c72EpxLLk-Sofk3VY56zahnUNOv3JcT0.png"
+    }
+   }
+  },
+  "elixirgolem": {
+   "name": "Elixir Golem",
+   "slug": "elixir-golem",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/puhMsZjCIqy21HW3hYxjrk_xt8NIPyFqjRy-BeLKZwo.png"
+    }
+   }
+  },
+  "executioner": {
+   "name": "Executioner",
+   "slug": "executioner",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/9XL5BP2mqzV8kza6KF8rOxrpCZTyuGLp2l413DTjEoM.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/9XL5BP2mqzV8kza6KF8rOxrpCZTyuGLp2l413DTjEoM.png"
+    }
+   }
+  },
+  "firespirit": {
+   "name": "Fire Spirit",
+   "slug": "fire-spirit",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "1",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/16-BqusVvynIgYI8_Jci3LDC-r8AI_xaIYLgXqtlmS8.png"
+    }
+   }
+  },
+  "fireball": {
+   "name": "Fireball",
+   "slug": "fireball",
+   "type": "Spell",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/lZD9MILQv7O-P3XBr_xOLS5idwuz3_7Ws9G60U36yhc.png"
+    }
+   }
+  },
+  "firecracker": {
+   "name": "Firecracker",
+   "slug": "firecracker",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/c1rL3LO1U2D9-TkeFfAC18gP3AO8ztSwrcHMZplwL2Q.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/c1rL3LO1U2D9-TkeFfAC18gP3AO8ztSwrcHMZplwL2Q.png"
+    }
+   }
+  },
+  "fisherman": {
+   "name": "Fisherman",
+   "slug": "fisherman",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/U2KZ3g0wyufcuA5P2Xrn3Z3lr1WiJmc5S0IWOZHgizQ.png"
+    }
+   }
+  },
+  "flyingmachine": {
+   "name": "Flying Machine",
+   "slug": "flying-machine",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/hzKNE3QwFcrSrDDRuVW3QY_OnrDPijSiIp-PsWgFevE.png"
+    }
+   }
+  },
+  "freeze": {
+   "name": "Freeze",
+   "slug": "freeze",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/I1M20_Zs_p_BS1NaNIVQjuMJkYI_1-ePtwYZahn0JXQ.png"
+    }
+   }
+  },
+  "furnace": {
+   "name": "Furnace",
+   "slug": "furnace",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/iqbDiG7yYRIzvCPXdt9zPb3IvMt7F7Gi4wIPnh2x4aI.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/iqbDiG7yYRIzvCPXdt9zPb3IvMt7F7Gi4wIPnh2x4aI.png"
+    }
+   }
+  },
+  "giant": {
+   "name": "Giant",
+   "slug": "giant",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "5",
+   "evo": true,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+     "sha256": "a4520281c4126054e649896152cc335bbfd85bfdd1c072dae5646b7442fa0379",
+     "bytes": 166356,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+     "sha256": "c4f41b9b293607c6be1cbe5b98977517d9d34c8e978103a9f2abd2b3bc929634",
+     "bytes": 201515,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Axr4ox5_b7edmLsoHxBX3vmgijAIibuF6RImTbqLlXE.png",
+     "sha256": "a6bcdb44e90b82d5b056f18066125aeb34a8601278a5cb0b7d7d43deafebbf21",
+     "bytes": 206896,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "giantskeleton": {
+   "name": "Giant Skeleton",
+   "slug": "giant-skeleton",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/0p0gd0XaVRu1Hb1iSG1hTYbz2AN6aEiZnhaAib5O8Z8.png"
+    }
+   }
+  },
+  "giantsnowball": {
+   "name": "Giant Snowball",
+   "slug": "giant-snowball",
+   "type": "Spell",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/7MaJLa6hK9WN2_VIshuh5DIDfGwm0wEv98gXtAxLDPs.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/7MaJLa6hK9WN2_VIshuh5DIDfGwm0wEv98gXtAxLDPs.png"
+    }
+   }
+  },
+  "goblinbarrel": {
+   "name": "Goblin Barrel",
+   "slug": "goblin-barrel",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/CoZdp5PpsTH858l212lAMeJxVJ0zxv9V-f5xC8Bvj5g.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/CoZdp5PpsTH858l212lAMeJxVJ0zxv9V-f5xC8Bvj5g.png"
+    }
+   }
+  },
+  "goblincage": {
+   "name": "Goblin Cage",
+   "slug": "goblin-cage",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/vD24bBgK4rSq7wx5QEbuqChtPMRFviL_ep76GwQw1yA.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/vD24bBgK4rSq7wx5QEbuqChtPMRFviL_ep76GwQw1yA.png"
+    }
+   }
+  },
+  "goblincurse": {
+   "name": "Goblin Curse",
+   "slug": "goblin-curse",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "2",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/OQPfGgT5mHEUvPuKKt0plZT0PNtIjCqUgQ3Rm86dQ2k.png"
+    }
+   }
+  },
+  "goblindemolisher": {
+   "name": "Goblin Demolisher",
+   "slug": "goblin-demolisher",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/KVVOgdn40xasFLYuQv8Go_U_LCV7wSG9q9eE1H7f3Qk.png"
+    }
+   }
+  },
+  "goblindrill": {
+   "name": "Goblin Drill",
+   "slug": "goblin-drill",
+   "type": "Building",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/eN2TKUYbih-26yBi0xy5LVFOA0zDftgDqxxnVfdIg1o.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/eN2TKUYbih-26yBi0xy5LVFOA0zDftgDqxxnVfdIg1o.png"
+    }
+   }
+  },
+  "goblingang": {
+   "name": "Goblin Gang",
+   "slug": "goblin-gang",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/NHflxzVAQT4oAz7eDfdueqpictb5vrWezn1nuqFhE4w.png"
+    }
+   }
+  },
+  "goblingiant": {
+   "name": "Goblin Giant",
+   "slug": "goblin-giant",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "6",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/SoW16cY3jXBwaTDvb39DkqiVsoFVaDWbzf5QBYphJrY.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/SoW16cY3jXBwaTDvb39DkqiVsoFVaDWbzf5QBYphJrY.png"
+    }
+   }
+  },
+  "goblinhut": {
+   "name": "Goblin Hut",
+   "slug": "goblin-hut",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/l8ZdzzNLcwB4u7ihGgxNFQOjCT_njFuAhZr7D6PRF7E.png"
+    }
+   }
+  },
+  "goblinmachine": {
+   "name": "Goblin Machine",
+   "slug": "goblin-machine",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/-iLlotr6GCFndL_1BSBqWBb6DnsHBhLerd5EblZDNfU.png"
+    }
+   }
+  },
+  "goblins": {
+   "name": "Goblins",
+   "slug": "goblins",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/X_DQUye_OaS3QN6VC9CPw05Fit7wvSm3XegXIXKP--0.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/X_DQUye_OaS3QN6VC9CPw05Fit7wvSm3XegXIXKP--0.png"
+    }
+   }
+  },
+  "goblinstein": {
+   "name": "Goblinstein",
+   "slug": "goblinstein",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/mQ20B49dXdk7Nv0lMdLw175M3YvkSpN6KNnho8UKBd8.png"
+    }
+   }
+  },
+  "goldenknight": {
+   "name": "Golden Knight",
+   "slug": "golden-knight",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/WJd207D0O1sN-l1FTb8P9KhYL2oF5jY26vRUfTUW3FQ.png"
+    }
+   }
+  },
+  "golem": {
+   "name": "Golem",
+   "slug": "golem",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "8",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/npdmCnET7jmVjJvjJQkFnNSNnDxYHDBigbvIAloFMds.png"
+    }
+   }
+  },
+  "graveyard": {
+   "name": "Graveyard",
+   "slug": "graveyard",
+   "type": "Spell",
+   "rarity": "Legendary",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Icp8BIyyfBTj1ncCJS7mb82SY7TPV-MAE-J2L2R48DI.png"
+    }
+   }
+  },
+  "guards": {
+   "name": "Guards",
+   "slug": "guards",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/1ArKfLJxYo6_NU_S9cAeIrfbXqWH0oULVJXedxBXQlU.png"
+    }
+   }
+  },
+  "healspirit": {
+   "name": "Heal Spirit",
+   "slug": "heal-spirit",
+   "type": "Spell",
+   "rarity": "Rare",
+   "elixir": "1",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/GITl06sa2nGRLPvboyXbGEv5E3I-wAwn1Eqa5esggbc.png"
+    }
+   }
+  },
+  "hogrider": {
+   "name": "Hog Rider",
+   "slug": "hog-rider",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Ubu0oUl8tZkusnkZf8Xv9Vno5IO29Y-jbZ4fhoNJ5oc.png"
+    }
+   }
+  },
+  "hunter": {
+   "name": "Hunter",
+   "slug": "hunter",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/VNabB1WKnYtYRSG7X_FZfnZjQDHTBs9A96OGMFmecrA.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/VNabB1WKnYtYRSG7X_FZfnZjQDHTBs9A96OGMFmecrA.png"
+    }
+   }
+  },
+  "icegolem": {
+   "name": "Ice Golem",
+   "slug": "ice-golem",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "2",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/r05cmpwV1o7i7FHodtZwW3fmjbXCW34IJCsDEV5cZC4.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/r05cmpwV1o7i7FHodtZwW3fmjbXCW34IJCsDEV5cZC4.png"
+    }
+   }
+  },
+  "icespirit": {
+   "name": "Ice Spirit",
+   "slug": "ice-spirit",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "1",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/lv1budiafU9XmSdrDkk0NYyqASAFYyZ06CPysXKZXlA.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/lv1budiafU9XmSdrDkk0NYyqASAFYyZ06CPysXKZXlA.png"
+    }
+   }
+  },
+  "icewizard": {
+   "name": "Ice Wizard",
+   "slug": "ice-wizard",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/W3dkw0HTw9n1jB-zbknY2w3wHuyuLxSRIAV5fUT1SEY.png",
+     "sha256": "2607db0d871f13be4aa2d91ba68029f06a59b04b8c2e51cfb5c34863f19e4f12",
+     "bytes": 158469,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/W3dkw0HTw9n1jB-zbknY2w3wHuyuLxSRIAV5fUT1SEY.png",
+     "sha256": "3e8968cb20c58e382ac221a0619eca5f137120f0311e1445735da2b95f9ded20",
+     "bytes": 192521,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "infernodragon": {
+   "name": "Inferno Dragon",
+   "slug": "inferno-dragon",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/y5HDbKtTbWG6En6TGWU0xoVIGs1-iQpIP4HC-VM7u8A.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/y5HDbKtTbWG6En6TGWU0xoVIGs1-iQpIP4HC-VM7u8A.png"
+    }
+   }
+  },
+  "infernotower": {
+   "name": "Inferno Tower",
+   "slug": "inferno-tower",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/GSHY_wrooMMLET6bG_WJB8redtwx66c4i80ipi4gYOM.png"
+    }
+   }
+  },
+  "knight": {
+   "name": "Knight",
+   "slug": "knight",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": true,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/jAj1Q5rclXxU9kVImGqSJxa4wEMfEhvwNQ_4jiGUuqg.png"
+    }
+   }
+  },
+  "lavahound": {
+   "name": "Lava Hound",
+   "slug": "lava-hound",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "7",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/unicRQ975sBY2oLtfgZbAI56ZvaWz7azj-vXTLxc0r8.png"
+    }
+   }
+  },
+  "lightning": {
+   "name": "Lightning",
+   "slug": "lightning",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/fpnESbYqe5GyZmaVVYe-SEu7tE0Kxh_HZyVigzvLjks.png"
+    }
+   }
+  },
+  "littleprince": {
+   "name": "Little Prince",
+   "slug": "little-prince",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/dY-gSseki6KBpkIG17safHH5YlB8SErFZO9OXbJxf9w.png"
+    }
+   }
+  },
+  "lumberjack": {
+   "name": "Lumberjack",
+   "slug": "lumberjack",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/E6RWrnCuk13xMX5OE1EQtLEKTZQV6B78d00y8PlXt6Q.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/E6RWrnCuk13xMX5OE1EQtLEKTZQV6B78d00y8PlXt6Q.png"
+    }
+   }
+  },
+  "magicarcher": {
+   "name": "Magic Archer",
+   "slug": "magic-archer",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Avli3W7BxU9HQ2SoLiXnBgGx25FoNXUSFm7OcAk68ek.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Avli3W7BxU9HQ2SoLiXnBgGx25FoNXUSFm7OcAk68ek.png"
+    }
+   }
+  },
+  "megaknight": {
+   "name": "Mega Knight",
+   "slug": "mega-knight",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "7",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/O2NycChSNhn_UK9nqBXUhhC_lILkiANzPuJjtjoz0CE.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/O2NycChSNhn_UK9nqBXUhhC_lILkiANzPuJjtjoz0CE.png"
+    }
+   }
+  },
+  "megaminion": {
+   "name": "Mega Minion",
+   "slug": "mega-minion",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "3",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/-T_e4YLbuhPBKbYnBwQfXgynNpp5eOIN_0RracYwL9c.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/-T_e4YLbuhPBKbYnBwQfXgynNpp5eOIN_0RracYwL9c.png"
+    }
+   }
+  },
+  "mightyminer": {
+   "name": "Mighty Miner",
+   "slug": "mighty-miner",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Cd9R56yraxTvJiD8xJ2qT2OdsHyh94FqOAarXpbyelo.png"
+    }
+   }
+  },
+  "miner": {
+   "name": "Miner",
+   "slug": "miner",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Y4yWvdwBCg2FpAZgs8T09Gy34WOwpLZW-ttL52Ae8NE.png"
+    }
+   }
+  },
+  "minipekka": {
+   "name": "Mini P.E.K.K.A",
+   "slug": "mini-pekka",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Fmltc4j3Ve9vO_xhHHPEO3PRP3SmU2oKp2zkZQHRZT4.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Fmltc4j3Ve9vO_xhHHPEO3PRP3SmU2oKp2zkZQHRZT4.png"
+    }
+   }
+  },
+  "miniongiant": {
+   "name": "Minion Giant",
+   "slug": "minion-giant",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/VRjL0yVLzrnoe-IBh2l2fDHDok0L-UoM9cG-X_8xbMk.png",
+     "sha256": "db173917b98539bcafb8081c23b1c4ea67228955fd13068b32734694d6c2b178",
+     "bytes": 163728,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "minionhorde": {
+   "name": "Minion Horde",
+   "slug": "minion-horde",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Wyjq5l0IXHTkX9Rmpap6HaH08MvjbxFp1xBO9a47YSI.png",
+     "sha256": "62784a1e27b8124b1f6f2cf2bc41618979cd02cc39e260fccccf8fbeace5a10e",
+     "bytes": 157079,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/Wyjq5l0IXHTkX9Rmpap6HaH08MvjbxFp1xBO9a47YSI.png",
+     "sha256": "4d4af52ce611343d4b00d14fc6ab440d7dbb6e2017a14d2a1d72077eb542d121",
+     "bytes": 208969,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "minions": {
+   "name": "Minions",
+   "slug": "minions",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/yHGpoEnmUWPGV_hBbhn-Kk-Bs838OjGzWzJJlQpQKQA.png"
+    }
+   }
+  },
+  "mirror": {
+   "name": "Mirror",
+   "slug": "mirror",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": null,
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/wC6Cm9rKLEOk72zTsukVwxewKIoO4ZcMJun54zCPWvA.png",
+     "sha256": "d4af910156ba10f76d0d1183e3553349c84ddaca954f913843145aa164c6f299",
+     "bytes": 85173,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/wC6Cm9rKLEOk72zTsukVwxewKIoO4ZcMJun54zCPWvA.png",
+     "sha256": "19b5103d3c03d246c8d6f6f17d81b4773485bf16c75981e0a49f1c7ac2d9d6de",
+     "bytes": 193240,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "monk": {
+   "name": "Monk",
+   "slug": "monk",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/2onG4t4-CxqwFVZAn6zpWxFz3_mG2ksSj4Q7zldo1SM.png"
+    }
+   }
+  },
+  "mortar": {
+   "name": "Mortar",
+   "slug": "mortar",
+   "type": "Building",
+   "rarity": "Common",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/lPOSw6H7YOHq2miSCrf7ZDL3ANjhJdPPDYOTujdNrVE.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/lPOSw6H7YOHq2miSCrf7ZDL3ANjhJdPPDYOTujdNrVE.png"
+    }
+   }
+  },
+  "motherwitch": {
+   "name": "Mother Witch",
+   "slug": "mother-witch",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/fO-Xah8XZkYKaSK9SCp3wnzwxtvIhun9NVY-zzte1Ng.png"
+    }
+   }
+  },
+  "musketeer": {
+   "name": "Musketeer",
+   "slug": "musketeer",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": true,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Tex1C48UTq9FKtAX-3tzG0FJmc9jzncUZG3bb5Vf-Ds.png"
+    }
+   }
+  },
+  "nightwitch": {
+   "name": "Night Witch",
+   "slug": "night-witch",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/NpCrXDEDBBJgNv9QrBAcJmmMFbS7pe3KCY8xJ5VB18A.png"
+    }
+   }
+  },
+  "pekka": {
+   "name": "P.E.K.K.A",
+   "slug": "pekka",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "7",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/MlArURKhn_zWAZY-Xj1qIRKLVKquarG25BXDjUQajNs.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/MlArURKhn_zWAZY-Xj1qIRKLVKquarG25BXDjUQajNs.png"
+    }
+   }
+  },
+  "phoenix": {
+   "name": "Phoenix",
+   "slug": "phoenix",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/i0RoY1fs6ay7VAxyFEfZGIPnD002nAKcne9FtJsWBHM.png"
+    }
+   }
+  },
+  "poison": {
+   "name": "Poison",
+   "slug": "poison",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/98HDkG2189yOULcVG9jz2QbJKtfuhH21DIrIjkOjxI8.png"
+    }
+   }
+  },
+  "prince": {
+   "name": "Prince",
+   "slug": "prince",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/3JntJV62aY0G1Qh6LIs-ek-0ayeYFY3VItpG7cb9I60.png"
+    }
+   }
+  },
+  "princess": {
+   "name": "Princess",
+   "slug": "princess",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/bAwMcqp9EKVIKH3ZLm_m0MqZFSG72zG-vKxpx8aKoVs.png",
+     "sha256": "d026f31af145940121e9031fe1c5836974a8235e73b329e2f36bc6595d1bb0a7",
+     "bytes": 176892,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/bAwMcqp9EKVIKH3ZLm_m0MqZFSG72zG-vKxpx8aKoVs.png",
+     "sha256": "57893970fbf6d83e32ce09a9ee4e8587c1c8fe89c5f39b1e8050b3b9701a501b",
+     "bytes": 200760,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "rage": {
+   "name": "Rage",
+   "slug": "rage",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "2",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/bGP21OOmcpHMJ5ZA79bHVV2D-NzPtDkvBskCNJb7pg0.png"
+    }
+   }
+  },
+  "ramrider": {
+   "name": "Ram Rider",
+   "slug": "ram-rider",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/QaJyerT7f7oMyZ3Fv1glKymtLSvx7YUXisAulxl7zRI.png"
+    }
+   }
+  },
+  "rascals": {
+   "name": "Rascals",
+   "slug": "rascals",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/KV48DfwVHKx9XCjzBdk3daT_Eb52Me4VgjVO7WctRc4.png"
+    }
+   }
+  },
+  "rocket": {
+   "name": "Rocket",
+   "slug": "rocket",
+   "type": "Spell",
+   "rarity": "Rare",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Ie07nQNK9CjhKOa4-arFAewi4EroqaA-86Xo7r5tx94.png"
+    }
+   }
+  },
+  "ronin": {
+   "name": "Ronin",
+   "slug": "ronin",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/X0dTFs7OGUavreDEzOtYd_YNZ8Zly6qgAE-dd-bNfWU.png",
+     "sha256": "f923549f678492e9bab20cc6c6f3d5bc59d01c5057c4ec459422c66582fbedaa",
+     "bytes": 171292,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "royalchef": {
+   "name": "Royal Chef",
+   "slug": "royal-chef",
+   "type": "Tower troop",
+   "rarity": "Legendary",
+   "elixir": null,
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/CLxP2o0iX7q9peMkekI8Ki4DgWixra8L5aUbiAeBU9U.png"
+    }
+   }
+  },
+  "royaldelivery": {
+   "name": "Royal Delivery",
+   "slug": "royal-delivery",
+   "type": "Spell",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/LPg7AGjGI3_xmi7gLLgGC50yKM1jJ2teWkZfoHJcIZo.png"
+    }
+   }
+  },
+  "royalghost": {
+   "name": "Royal Ghost",
+   "slug": "royal-ghost",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/3En2cz0ISQAaMTHY3hj3rTveFN2kJYq-H4VxvdJNvCM.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/3En2cz0ISQAaMTHY3hj3rTveFN2kJYq-H4VxvdJNvCM.png"
+    }
+   }
+  },
+  "royalgiant": {
+   "name": "Royal Giant",
+   "slug": "royal-giant",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "6",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/mnlRaNtmfpQx2e6mp70sLd0ND-pKPF70Cf87_agEKg4.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/mnlRaNtmfpQx2e6mp70sLd0ND-pKPF70Cf87_agEKg4.png"
+    }
+   }
+  },
+  "royalhogs": {
+   "name": "Royal Hogs",
+   "slug": "royal-hogs",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/ASSQJG_MoVq9e81HZzo4bynMnyLNpNJMfSLb3hqydOw.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/ASSQJG_MoVq9e81HZzo4bynMnyLNpNJMfSLb3hqydOw.png"
+    }
+   }
+  },
+  "royalrecruits": {
+   "name": "Royal Recruits",
+   "slug": "royal-recruits",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "7",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/jcNyYGUiXXNz3kuz8NBkHNKNREQKraXlb_Ts7rhCIdM.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/jcNyYGUiXXNz3kuz8NBkHNKNREQKraXlb_Ts7rhCIdM.png"
+    }
+   }
+  },
+  "runegiant": {
+   "name": "Rune Giant",
+   "slug": "rune-giant",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/UogMnGHQXT-TOVXRxslKdAKXUPhqUvrD_hV9x8lbzdE.png"
+    }
+   }
+  },
+  "skeletonarmy": {
+   "name": "Skeleton Army",
+   "slug": "skeleton-army",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/fAOToOi1pRy7svN2xQS6mDkhQw2pj9m_17FauaNqyl4.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/fAOToOi1pRy7svN2xQS6mDkhQw2pj9m_17FauaNqyl4.png"
+    }
+   }
+  },
+  "skeletonbarrel": {
+   "name": "Skeleton Barrel",
+   "slug": "skeleton-barrel",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "3",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/vCB4DWCcrGbTkarjcOiVz4aNDx6GWLm0yUepg9E1MGo.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/vCB4DWCcrGbTkarjcOiVz4aNDx6GWLm0yUepg9E1MGo.png"
+    }
+   }
+  },
+  "skeletondragons": {
+   "name": "Skeleton Dragons",
+   "slug": "skeleton-dragons",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/qPOtg9uONh47_NLxGhhFc_ww9PlZ6z3Ry507q1NZUXs.png"
+    }
+   }
+  },
+  "skeletonking": {
+   "name": "Skeleton King",
+   "slug": "skeleton-king",
+   "type": "Troop",
+   "rarity": "Champion",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/dCd69_wN9f8DxwuqOGtR4QgWhHIPIaTNxZ1e23RzAAc.png"
+    }
+   }
+  },
+  "skeletons": {
+   "name": "Skeletons",
+   "slug": "skeletons",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "1",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/oO7iKMU5m0cdxhYPZA3nWQiAUh2yoGgdThLWB1rVSec.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/oO7iKMU5m0cdxhYPZA3nWQiAUh2yoGgdThLWB1rVSec.png"
+    }
+   }
+  },
+  "sparky": {
+   "name": "Sparky",
+   "slug": "sparky",
+   "type": "Troop",
+   "rarity": "Legendary",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/2GKMkBrArZXgQxf2ygFjDs4VvGYPbx8F6Lj_68iVhIM.png"
+    }
+   }
+  },
+  "speargoblins": {
+   "name": "Spear Goblins",
+   "slug": "spear-goblins",
+   "type": "Troop",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/FSDFotjaXidI4ku_WFpVCTWS1hKGnFh1sxX0lxM43_E.png"
+    }
+   }
+  },
+  "spiritempress": {
+   "name": "Spirit Empress",
+   "slug": "spirit-empress",
+   "type": "Spell",
+   "rarity": "Legendary",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/MWWBZqiQeRBXSqEITVMj46nO_uCIUsqBidvUw9K2twY.png"
+    }
+   }
+  },
+  "suspiciousbush": {
+   "name": "Suspicious Bush",
+   "slug": "suspicious-bush",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "2",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/vqTzGAjseQv9F5rf4tsFWeocvg0dyPw1j_nB1cmDZfI.png"
+    }
+   }
+  },
+  "tesla": {
+   "name": "Tesla",
+   "slug": "tesla",
+   "type": "Building",
+   "rarity": "Common",
+   "elixir": "4",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/OiwnGrxFMNiHetYEerE-UZt0L_uYNzFY7qV_CA_OxR4.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/OiwnGrxFMNiHetYEerE-UZt0L_uYNzFY7qV_CA_OxR4.png"
+    }
+   }
+  },
+  "thelog": {
+   "name": "The Log",
+   "slug": "the-log",
+   "type": "Spell",
+   "rarity": "Legendary",
+   "elixir": "2",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/_iDwuDLexHPFZ_x4_a0eP-rxCS6vwWgTs6DLauwwoaY.png"
+    }
+   }
+  },
+  "threemusketeers": {
+   "name": "Three Musketeers",
+   "slug": "three-musketeers",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "9",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/_J2GhbkX3vswaFk1wG-dopwiHyNc_YiPhwroiKF3Mek.png"
+    }
+   }
+  },
+  "tombstone": {
+   "name": "Tombstone",
+   "slug": "tombstone",
+   "type": "Building",
+   "rarity": "Rare",
+   "elixir": "3",
+   "evo": false,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/LjSfSbwQfkZuRJY4pVxKspZ-a0iM5KAhU8w-a_N5Z7Y.png",
+     "sha256": "77cd2a5da06b82c7638132698e3b2ebed36f7dd8ff6234ea67fed94e3b0abae1",
+     "bytes": 122452,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/LjSfSbwQfkZuRJY4pVxKspZ-a0iM5KAhU8w-a_N5Z7Y.png",
+     "sha256": "c871eab1b46288153ca430ea3dbc5d24cfbbb6448958dfe9bb6b5f780123d429",
+     "bytes": 201186,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "tornado": {
+   "name": "Tornado",
+   "slug": "tornado",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/QJB-QK1QJHdw4hjpAwVSyZBozc2ZWAR9pQ-SMUyKaT0.png"
+    }
+   }
+  },
+  "towerprincess": {
+   "name": "Tower Princess",
+   "slug": "tower-princess",
+   "type": "Tower troop",
+   "rarity": "Common",
+   "elixir": null,
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Nzo5Gjbh7NG6O3Hyu7ev54Pu5zK7vDMR2fbpGdVsS64.png"
+    }
+   }
+  },
+  "valkyrie": {
+   "name": "Valkyrie",
+   "slug": "valkyrie",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": true,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+     "sha256": "487d59f3d7f63a831f34946c79eadb5bb7e6068f3966706241c1df0eb6bf2308",
+     "bytes": 163138,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+     "sha256": "c424aeae93cd38b88011e57628624fee11cabb90eec5f6343b159a68983d4f87",
+     "bytes": 197940,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/0lIoYf3Y_plFTzo95zZL93JVxpfb3MMgFDDhgSDGU9A.png",
+     "sha256": "927ee6dc05ef4f4fa6ff287110ec9e6fe7f6ad34e301c41d2b91ba744b9c13fa",
+     "bytes": 201796,
+     "width": 285,
+     "height": 420,
+     "checked": "2026-12-08"
+    }
+   }
+  },
+  "vines": {
+   "name": "Vines",
+   "slug": "vines",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "3",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/V5sJlPuo2WBRtirJ1lGEPJA4NvQ0KPwFeMrpxLX5z_8.png"
+    }
+   }
+  },
+  "void": {
+   "name": "Void",
+   "slug": "void",
+   "type": "Spell",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/BykyeWDqzn4PlHSszu3NbrXT1mHxW2EA8vHbQGR5LDE.png"
+    }
+   }
+  },
+  "wallbreakers": {
+   "name": "Wall Breakers",
+   "slug": "wall-breakers",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "2",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/_xPphEfC8eEwFNrfU3cMQG9-f5JaLQ31ARCA7l3XtW4.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/_xPphEfC8eEwFNrfU3cMQG9-f5JaLQ31ARCA7l3XtW4.png"
+    }
+   }
+  },
+  "witch": {
+   "name": "Witch",
+   "slug": "witch",
+   "type": "Troop",
+   "rarity": "Epic",
+   "elixir": "5",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/cfwk1vzehVyHC-uloEIH6NOI0hOdofCutR5PyhIgO6w.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/cfwk1vzehVyHC-uloEIH6NOI0hOdofCutR5PyhIgO6w.png"
+    }
+   }
+  },
+  "wizard": {
+   "name": "Wizard",
+   "slug": "wizard",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "5",
+   "evo": true,
+   "hero": true,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+    },
+    "hero": {
+     "url": "https://api-assets.clashroyale.com/cardheroes/300/Mej7vnv4H_3p_8qPs_N6_GKahy6HDr7pU7i9eTHS84U.png"
+    }
+   }
+  },
+  "xbow": {
+   "name": "X-Bow",
+   "slug": "x-bow",
+   "type": "Building",
+   "rarity": "Epic",
+   "elixir": "6",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/zVQ9Hme1hlj9Dc6e1ORl9xWwglcSrP7ejow5mAhLUJc.png"
+    }
+   }
+  },
+  "zap": {
+   "name": "Zap",
+   "slug": "zap",
+   "type": "Spell",
+   "rarity": "Common",
+   "elixir": "2",
+   "evo": true,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/7dxh2-yCBy1x44GrBaL29vjqnEEeJXHEAlsi5g6D1eY.png"
+    },
+    "evo": {
+     "url": "https://api-assets.clashroyale.com/cardevolutions/300/7dxh2-yCBy1x44GrBaL29vjqnEEeJXHEAlsi5g6D1eY.png"
+    }
+   }
+  },
+  "zappies": {
+   "name": "Zappies",
+   "slug": "zappies",
+   "type": "Troop",
+   "rarity": "Rare",
+   "elixir": "4",
+   "evo": false,
+   "hero": false,
+   "images": {
+    "base": {
+     "url": "https://api-assets.clashroyale.com/cards/300/QZfHRpLRmutZbCr5fpLnTpIp89vLI6NrAwzGZ8tHEc4.png"
+    }
+   }
+  }
+ }
+}

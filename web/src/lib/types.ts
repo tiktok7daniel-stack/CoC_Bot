@@ -6,6 +6,7 @@ export type Art = "original" | "unavailable" | "capture" | "missing"
 export type Form = {
   variant: Variant; verified: boolean; why: string; picture: string | null; exact: boolean
   release?: "confirmed" | "unverified"; evidence?: string[]; art?: Art; art_source?: string | null
+  official_art?: { url: string; sha256?: string; width?: number; height?: number } | null
   vision?: boolean; simulation?: boolean; models?: string[] | null; variant_id?: string
 }
 export type DeckPicture = { card: string; key: string | null; id: number | null; name: string; cost: number | null; variant: Variant; variant_id: string | null; file: string | null; exact: boolean; art?: Art | null; verified?: boolean }
@@ -20,7 +21,7 @@ export type Deck = {
 }
 export type DecksAnswer = { decks: Deck[]; total: number; notes: string[]; matrix: Record<string, number> }
 export type CardRow = {
-  key: string; id: number; name: string; kind: string; rarity: string; cost: number | null; hitpoints: number | null
+  key: string; id: number; id_inferred?: boolean; name: string; kind: string; rarity: string; cost: number | null; hitpoints: number | null
   damage: number | null; hit_ms: number | null; range_tiles: number | null; speed: number | null; count: number | null
   air: boolean | null; ground: boolean | null; tags: string[]; forms: Form[]; playable: boolean; version: string
   source: string; cost_by_version: Record<string, number> | null; file: string | null

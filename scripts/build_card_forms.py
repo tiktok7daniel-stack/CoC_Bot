@@ -3,11 +3,16 @@
   python scripts/build_card_forms.py [--tables DIR] [--art CR_API_ASSETS]
 
 One row per (card id, variant). Each answer is kept apart, because they are different questions:
-  release   is the form in the game?  "confirmed" needs TWO independent kinds of evidence:
+  release   is the form in the game?  "confirmed" needs either an official Supercell release note naming it, or TWO
+            independent kinds of evidence:
               (a) the game files have the form as a real card (its own card icon and text, in use), and
-              (b) public evidence it is played or published: RoyaleAPI's card art, or real decks of the public meta list.
+              (b) public evidence it is played or published: RoyaleAPI's card art, real decks of the public meta list,
+                  or the official API listing (assets/royale/official_assets.json).
             Only one of them -> "unverified" (shown, marked, never used for automatic play). A table row, a PNG name
             or a simulator template alone proves nothing (the game files hold unreleased and placeholder forms).
+            A confirmed release says nothing about vision, simulator or model support: those are separate answers.
+  official_art the picture on Supercell's server (link, SHA-256, size) when the official data lists one. It is NOT
+            bundled or shown: the Fan Content Policy does not allow Supercell pictures with bots (phase1 report).
   art       "original" (the form's own card picture in assets/royale/display), "unavailable" (no original picture:
             the interface says so and never passes the normal card off as this form), "capture" (only a low-resolution
             screen capture from the vision set), "missing".
@@ -87,6 +92,18 @@ def main(argv=None):
             k, _, v = c.partition(":")
             in_decks[(key(k), v or "base")] = in_decks.get((key(k), v or "base"), 0) + 1
     vision_dir = ROOT / "assets/royale/cards"
+    off_path = ROOT / "assets/royale/official_assets.json"
+    official = json.loads(off_path.read_text(encoding="utf-8")) if off_path.is_file() else {"cards": {}, "release_notes": []}
+    notes = {}
+    for n in official.get("release_notes", []):
+        for k, v in n["forms"]:
+            notes[(k, v)] = n
+    listed = {}
+    for k, c in official["cards"].items():
+        for v in ("base", "evo", "hero"):
+            if v == "base" or c.get(v):
+                listed[(k, v)] = (c.get("images") or {}).get(v)
+    off_when = (official.get("catalog") or {}).get("updated")
 
     cards, counts = {}, {}
     for row in card_intel.cards(playable=True):
@@ -106,7 +123,9 @@ def main(argv=None):
             art_name = s if variant == "base" else f"{s}-ev1" if variant == "evo" else f"{s}-hero"
             art = art_name in art_files
             decks = in_decks.get((k, variant), 0)
-            if variant != "base" and not (files or art or decks):
+            api = (k, variant) in listed
+            note = notes.get((k, variant))
+            if variant != "base" and not (files or art or decks or api or note):
                 continue                         # no evidence of any kind: the card has no such form
             evidence = []
             if files:
@@ -115,11 +134,16 @@ def main(argv=None):
                 evidence.append(f"RoyaleAPI card art {art_commit or ''}".strip())
             if decks:
                 evidence.append(f"{decks} public meta decks")
-            public = art or decks > 0
-            release = "confirmed" if files and public else "unverified"
+            if api:
+                evidence.append(f"official API catalog ({off_when})")
+            if note:
+                evidence.append(f"official release notes {note['date']}: {note['url']}")
+            public = art or decks > 0 or api
+            release = "confirmed" if (files and public) or note else "unverified"
             if variant == "base" and public and not files:
                 release = "confirmed"            # a base card in public decks or art; tables may lag behind
-            why = {("confirmed"): "game files and public use agree"}.get(release) if release == "confirmed" else (
+            why = ("announced in the official release notes" if note and not (files and public) else
+                   "game files and public use agree") if release == "confirmed" else (
                 "only in the game files: not seen in public decks or published art" if files else
                 "seen in public decks or art, but the game files do not have it as a real card")
             pic = pics.get((k, variant))
@@ -132,20 +156,35 @@ def main(argv=None):
                 art_state, art_file = ("unavailable" if release == "confirmed" else "missing"), None
             vsuffix = {"base": "", "evo": "_ev1", "hero": "_hero"}[variant]
             vision = bool(vname and (vision_dir / f"{vname}{vsuffix}.jpg").is_file())
+            img = listed.get((k, variant)) or {}
+            official_art = {x: img[x] for x in ("url", "sha256", "width", "height", "bytes", "checked") if x in img} or None
+            if art_state != "original" and official_art:
+                art_source = ("official picture exists on api-assets.clashroyale.com" +
+                              (" (SHA-256 checked)" if official_art.get("sha256") else "") +
+                              "; not bundled: the Supercell Fan Content Policy does not allow its use with bots")
+            elif art_state not in ("original", "capture") and release == "confirmed":
+                art_source = "no official picture link found (official catalog " + str(off_when) + ")"
+            else:
+                art_source = None
             out.append({"variant": variant, "variant_id": f"{row['id']}:{variant}", "release": release, "why": why,
                         "evidence": evidence, "art": art_state, "art_file": art_file,
                         "art_source": (f"RoyaleAPI/cr-api-assets {pic.get('source_file')}" if pic else
-                                       "vision screen capture (low resolution)" if art_state == "capture" else None),
+                                       "vision screen capture (low resolution)" + ("; " + art_source if art_source else "")
+                                       if art_state == "capture" else art_source),
+                        "official_art": official_art,
                         "vision": vision, "simulation": bool(files) if variant != "base" else bool(files)})
             counts[(variant, release, art_state)] = counts.get((variant, release, art_state), 0) + 1
-        cards[k] = {"id": row["id"], "name": row["name"], "rarity": row.get("rarity"), "forms": out}
+        cards[k] = {"id": row["id"], "name": row["name"], "rarity": row.get("rarity"), "forms": out,
+                    **({"id_inferred": True} if row.get("id_inferred") else {})}
 
     doc = {
         "what": "forms of each card and the evidence for each answer (scripts/build_card_forms.py)",
         "built": date.today().isoformat(),
         "game_version": {"card_data": card_intel.meta().get("version"), "game_tables": tver},
-        "rule": "release confirmed = game files have the form as a real card AND public decks or published art use it",
+        "rule": "release confirmed = official release notes name it, OR game files have the form as a real card AND "
+                "public decks, published art or the official API list it. Release is not vision/simulator/model support",
         "sources": {"game_tables": str(tables).replace("\\", "/"), "art": f"RoyaleAPI/cr-api-assets {art_commit}",
+                    "official": f"assets/royale/official_assets.json (catalog {off_when}, release notes)",
                     "decks": "assets/royale/decks/meta_decks.json", "licence": man.get("licence")},
         "counts": {"/".join(k): v for k, v in sorted(counts.items())},
         "cards": cards,
