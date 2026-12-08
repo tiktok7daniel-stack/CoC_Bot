@@ -140,6 +140,19 @@ class AsyncRobust:
         return state.legal is None or state.legal(play.slot, play.x, play.y)
 
 
+class Timed:
+    """The model alone, its decision timed like the async fast path's (snapshot excluded: the base has none)."""
+
+    def __init__(self, base):
+        self.base, self.fast_ms, self.name = base, [], base.name
+
+    def __call__(self, view, rng):
+        t0 = time.perf_counter()
+        play = self.base(view, rng)
+        self.fast_ms.append((time.perf_counter() - t0) * 1000)
+        return play
+
+
 def q(v, p):
     v = sorted(v)
     return round(v[int(p * (len(v) - 1))], 3) if v else None
@@ -148,7 +161,7 @@ def q(v, p):
 def match(mode, ours, theirs, seed, seat, speed, budget_ms):
     lookahead = None
     if mode == "base":
-        policy = sim.policy("board")
+        policy = Timed(sim.policy("board"))
     elif mode == "sync":
         lookahead = Lookahead(24, rollout_factory=lambda: sim.policy("board"))
         policy = Arbiter(sim.policy("board"), ours, CONFIG, lookahead, seed=seed)
@@ -182,6 +195,8 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
                    copy_ms={"p50": q(policy.copy_ms, .5), "p95": q(policy.copy_ms, .95), "p99": q(policy.copy_ms, .99)},
                    deep=policy.deep.report())
         policy.deep.close()
+    if mode == "base":
+        out.update(fast_ms=[round(x, 3) for x in policy.fast_ms])
     if mode == "sync":
         outcomes = Counter(r.get("outcome") for r in policy.log)
         out.update(stats=dict(outcomes), decision_ms=[round(r["ms"]["total_ms"], 2) for r in policy.log])

@@ -63,3 +63,17 @@ Verdict:
   acts like a higher margin (0.107) and drops interventions that were worth making. Calibration is kept for
   reporting expected values honestly, not for the decision.
 - All of this is CRForge only. Live play is unchanged (model plays, ABI shadow).
+
+## 6.13 integration round: async deep path in whole matches (PRE-REGISTERED, written before its games)
+
+`scripts/async_arena.py`. Config robust-np (robust without two-step plans). Modes: `base` (model alone), `sync`
+(arbiter on the fast path: zero-latency reference that blocks), `async` (fast path never waits; deep-path verdict used
+only when fresh and computed for the same proposal; game paced at 1x real time). Seeds 3300-3302 (never used), both
+seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 12 games per mode, paired by game.
+
+- A1 (async is worth having): async - base paired tower margin, mean > 0 and 95% interval (games) lower bound > 0.
+- A2 (how much survives latency): reported, not a gate: (async - base) / (sync - base).
+- A3 (fast path): async fast-path p95 (snapshot + proposal + lookup; the harness battle copy reported apart) <= the
+  model's own decision p95 in `base` + 5 ms, and p99 <= 1.10 x the model's p99 + 5 ms.
+- A1 not met: the async deep path stays off (shadow); with 12 games a positive mean with an interval crossing 0 is
+  INCONCLUSIVE, not a pass.
