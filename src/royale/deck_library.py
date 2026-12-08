@@ -66,7 +66,8 @@ def card(name):
             "kind": row.get("kind"), "rarity": row.get("rarity"), "air": extra.get("air"),
             "hits_air": row.get("attacks_air") if row.get("attacks_air") is not None else extra.get("hits_air"),
             "buildings_only": extra.get("buildings_only"), "form": form_of(name), "playable": row.get("playable"),
-            "has_evo": bool(row.get("evolution")), "has_hero": bool(row.get("hero")),
+            "has_evo": any(f["variant"] == "evo" for f in card_intel.forms(name)),
+            "has_hero": any(f["variant"] == "hero" for f in card_intel.forms(name)),
             "file": row.get("vision_name")}
 
 
@@ -252,6 +253,11 @@ def model_decks():
 _CACHE = {"at": 0.0, "decks": None, "notes": None}
 
 
+def composition(cards):
+    """The identity of a deck: its 8 cards with their forms ('knight:hero'), order ignored."""
+    return tuple(sorted(key(c) + (":" + form_of(c) if form_of(c) else "") for c in cards))
+
+
 def all_decks(query="", source=None, max_age=300):
     """Every deck: the models' decks first, custom decks, then the catalogue. -> (decks, notes).
 
@@ -267,12 +273,20 @@ def all_decks(query="", source=None, max_age=300):
                        support=deck_support.support(d["cards"], d["id"]), variants=1) for d in _load()["custom"]]
     fav = favorites()
     model_ids = {frozenset(key(c) for c in d["cards"]): d["models"] for d in base if d.get("models")}
-    seen, out = set(), []
-    for d in [x for x in base if x["source"] == "model"] + custom + [x for x in base if x["source"] != "model"]:
-        if d["id"] in seen:
+    # one row per composition (8 cards with their forms): a model's deck, then custom, meta, featured, archive.
+    # A different evolution / hero arrangement of the same cards is a different deck and stays.
+    order = {"model": 0, "custom": 1, "meta": 2, "featured": 3, "archive": 4}
+    seen, out, first = set(), [], {}
+    for d in sorted([x for x in base if x["source"] == "model"] + custom + [x for x in base if x["source"] != "model"],
+                    key=lambda x: order.get(x["source"], 5)):
+        comp = composition(d["cards"])
+        if d["id"] in seen or (comp in first and d["source"] != "custom"):
+            if comp in first and d["source"] not in first[comp]["also_in"] and d["source"] != first[comp]["source"]:
+                first[comp]["also_in"].append(d["source"])
             continue
         seen.add(d["id"])
-        d = dict(d, favorite=d["id"] in fav)
+        d = dict(d, favorite=d["id"] in fav, also_in=[])
+        first.setdefault(comp, d)
         d["models"] = d.get("models") or model_ids.get(frozenset(key(c) for c in d["cards"]), [])
         out.append(d)
     q = (query or "").casefold().strip()

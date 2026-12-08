@@ -1,0 +1,341 @@
+"""What the web face of Clash Farmer Ultimate asks for, answered from the real modules (no invented data).
+
+Every public function takes plain arguments and returns JSON-ready data. The same functions serve two callers:
+  - the app: ``bridge.Bridge`` (Qt WebChannel) adds the actions that need the running window (Start, Stop, F9,
+    choosing a model or deck, the Training Lab buttons) on top of these;
+  - the test server ``scripts/web_bridge_server.py`` (Playwright, Storybook), which has no window: those actions
+    answer ``{"error": "needs the app"}`` there.
+Paths of pictures are given relative to the repository root (``file`` keys); the caller turns them into URLs.
+"""
+import json
+import os
+import shutil
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[3]           # the repository / package app folder
+HOME = Path.home() / ".CoC_Bot"
+NO_WINDOW = 0x08000000 if os.name == "nt" else 0
+
+
+class NeedsApp(Exception):
+    """An action that only the running app can do (it owns the model manager and the device)."""
+
+
+def rel(path):
+    """A picture path as the web face asks for it: relative to ROOT with forward slashes, or None."""
+    if not path:
+        return None
+    try:
+        return Path(path).resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return None
+
+
+def _read(path):
+    try:
+        return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+# ------------------------------------------------------------------------------------------------ about the app
+def info():
+    import version
+    return {"version": getattr(version, "VERSION", ""), "root": ROOT.as_posix(),
+            "screen_only": True, "notes": "Screen and ADB taps only: no game memory, no injection, APK untouched."}
+
+
+# ------------------------------------------------------------------------------------------------ cards
+def _card_row(c):
+    from royale import deck_library as L
+    path, form = L.picture(c["key"]) if c.get("key") else (None, "")
+    return {"key": c["key"], "id": c.get("id"), "name": c.get("name"), "kind": c.get("kind"), "rarity": c.get("rarity"),
+            "cost": c.get("crforge_cost", c.get("cost")), "hitpoints": c.get("hitpoints"), "damage": c.get("damage"),
+            "hit_ms": c.get("hit_ms"), "range_tiles": c.get("range_tiles"), "speed": c.get("speed"),
+            "count": c.get("count"), "air": c.get("attacks_air"), "ground": c.get("attacks_ground"),
+            "tags": c.get("tags") or [], "evolution": bool(c.get("evolution")), "hero": bool(c.get("hero")),
+            "playable": bool(c.get("playable")), "version": c.get("version"), "source": c.get("source"),
+            "cost_by_version": c.get("cost_by_version"), "file": rel(path)}
+
+
+def cards(playable=True):
+    from royale import card_intel
+    rows = [_card_row(c) for c in card_intel.cards(playable=playable)]
+    return {"meta": card_intel.meta(), "cards": sorted(rows, key=lambda r: (r["cost"] or 0, r["name"] or "")),
+            "conflicts": card_intel.conflicts()}
+
+
+def card(key):
+    from royale import card_intel
+    c = card_intel.get(key)
+    if not c:
+        raise KeyError(f"no card '{key}' in assets/royale/card_intel.json")
+    row = _card_row(c)
+    row["detail"] = {k: v for k, v in c.items() if k not in ("key",)}
+    return row
+
+
+# ------------------------------------------------------------------------------------------------ decks
+def _deck_out(d):
+    from royale import deck_library as L
+    pics = []
+    for name in d["cards"]:
+        path, form = L.picture(name)
+        meta = L.card(name) or {}
+        pics.append({"card": name, "name": meta.get("name") or name, "cost": meta.get("cost"), "form": form,
+                     "file": rel(path)})
+    out = dict(d)
+    out["pictures"] = pics
+    return out
+
+
+def decks(query="", source=None, limit=None):
+    from royale import deck_library as L, deck_support as S
+    rows, notes = L.all_decks(query or "", source or None)
+    all_rows, _ = L.all_decks()
+    shown = rows[:limit] if limit else rows
+    return {"decks": [_deck_out(d) for d in shown], "total": len(rows), "notes": notes,
+            "matrix": S.matrix(all_rows)}
+
+
+def deck_favorite(deck_id, on):
+    from royale import deck_library as L
+    L.set_favorite(deck_id, bool(on))
+    return {"ok": True}
+
+
+def deck_delete(deck_id):
+    from royale import deck_library as L
+    L.delete_custom(deck_id)
+    return {"ok": True}
+
+
+def deck_import(link, name=""):
+    from royale import deck_library as L
+    try:
+        cards_ = L.parse_link(link)
+    except ValueError as e:
+        return {"error": str(e)}
+    L.save_custom(name.strip() or " · ".join(cards_[:2]), cards_)
+    return {"ok": True, "cards": cards_}
+
+
+def deck_save(name, cards_):
+    from royale import deck_library as L
+    try:
+        L.save_custom(name, list(cards_))
+    except ValueError as e:
+        return {"error": str(e)}
+    return {"ok": True}
+
+
+def builder_cards():
+    """Every card form a custom deck can hold (base, and evo / hero where a picture exists)."""
+    from royale import deck_library as L
+    from royale.brain import cards_db
+    out = []
+    for n in sorted(cards_db() or {}):
+        for f in [n] + [f"{n}:{x}" for x in ("evo", "hero") if L.picture(f"{n}:{x}")[1] == x]:
+            meta = L.card(f) or {}
+            path, form = L.picture(f)
+            out.append({"card": f, "name": meta.get("name") or n, "cost": meta.get("cost"), "form": form,
+                        "file": rel(path)})
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ models
+def models():
+    from royale import model_library, sim_train
+    out = []
+    for m in model_library.roster(sim_train.checkpoints()):
+        ck = m.checkpoint
+        try:
+            status = m.status
+        except Exception as e:                      # a broken entry is shown, not hidden
+            status = f"error: {e}"
+        size = ck.stat().st_size if ck and ck.is_file() else None
+        problem = "weights missing" if status == "needs_files" else (
+            "listed, not playable from here" if m.mode == "inventory" else "")
+        out.append({"key": m.key, "name": m.name, "architecture": m.architecture, "mode": m.mode, "status": status,
+                    "ready": not problem, "problem": problem, "trained": bool(m.trained),
+                    "checkpoint": str(ck) if ck else None, "size_mb": round(size / 1e6, 1) if size else None,
+                    "cards": list(m.cards or ()), "deck_name": m.deck_name})
+    return {"models": out, "ready": sum(1 for m in out if m["ready"]), "provider": provider()}
+
+
+def provider():
+    try:
+        import onnxruntime as ort
+        ps = ort.get_available_providers()
+        return "CUDA (GPU)" if "CUDAExecutionProvider" in ps else ps[0] if ps else "none"
+    except ImportError:
+        return "onnxruntime not in this Python (the model worker has its own)"
+
+
+# ------------------------------------------------------------------------------------------------ training
+def training():
+    from royale import sim_train
+    eyes = _read(HOME / "royale_train" / "status.json")
+    selfplay = _read(HOME / "royale_ai" / "exit" / "progress.json")
+    health = _read(HOME / "health.json")
+    try:
+        from royale import trainer
+        eyes_running = bool(trainer.running())
+    except Exception:
+        eyes_running = False
+    try:
+        from royale import exit_train
+        self_running = bool(exit_train.running())
+    except Exception:
+        self_running = False
+    cks = []
+    for c in sim_train.checkpoints():
+        ev = c.get("evaluation") or {}
+        cks.append({"model": c.get("model"), "iteration": c.get("iteration"), "deck": c.get("deck"),
+                    "engine": c.get("engine"), "data_version": c.get("data_version"), "licence": c.get("licence"),
+                    "created": c.get("created") or c.get("time"), "evaluation": ev, "path": c.get("path")})
+    return {"eyes": {"running": eyes_running, "stage": eyes.get("stage"), "note": eyes.get("note"),
+                     "base_map50": eyes.get("base_map50"), "new_map50": eyes.get("new_map50"),
+                     "used": eyes.get("used"), "finished": eyes.get("finished"), "error": eyes.get("error"),
+                     "data": {k: int(v.get("n", 0)) for k, v in (eyes.get("data") or {}).items()}},
+            "selfplay": {"running": self_running, "iteration": selfplay.get("iteration"),
+                         "answers": selfplay.get("answers"), "accepted": selfplay.get("accepted"),
+                         "last_score": selfplay.get("last_score"), "t": selfplay.get("t")},
+            "health": {"ok": health.get("ok"), "t": health.get("t"), "items": [
+                {"name": i.get("name"), "value": i.get("value"), "state": i.get("state", "warn")}
+                for i in health.get("items") or []]},
+            "checkpoints": cks}
+
+
+# ------------------------------------------------------------------------------------------------ simulation
+def simulation():
+    rep = _read(ROOT / "assets/royale/decks/meta_decks_crforge.json")
+    try:
+        from royale import firstlight_sim
+        fl = bool(firstlight_sim.available())
+    except Exception:
+        fl = False
+    crforge = Path("C:/AI/crforge-venv/Scripts/python.exe").is_file()
+    evals = []
+    for name in ("projectile_eval.json", "opponent_eval.json"):
+        d = _read(ROOT / "assets/royale/evidence" / name)
+        if d:
+            evals.append({"file": name, "what": d.get("what"), "label": d.get("label"), "scope": d.get("scope"),
+                          "script": d.get("script"), "summary": d.get("summary") or {}})
+    names = {}
+    meta = _read(ROOT / "assets/royale/decks/meta_decks.json")
+    for d in meta.get("decks") or []:
+        names[d.get("id")] = d.get("cards")
+    rows = [{"id": k, "cards": names.get(k), **v} for k, v in (rep.get("decks") or {}).items()]
+    return {"crforge_available": crforge, "firstlight_available": fl, "meta_eval": {"what": rep.get("what"),
+            **(rep.get("summary") or {})}, "meta_rows": rows, "evaluations": evals}
+
+
+# ------------------------------------------------------------------------------------------------ knowledge
+def knowledge():
+    from royale import evidence
+    items = evidence.items()
+    counts = {}
+    for i in items:
+        counts[i["label"]] = counts.get(i["label"], 0) + 1
+    return {"items": items, "counts": counts}
+
+
+# ------------------------------------------------------------------------------------------------ history / replays
+def history():
+    from royale import match_history as H
+    rows = H.history()
+    return {"rows": rows, "totals": H.totals(rows)}
+
+
+def replays():
+    from royale import match_history as H, replay_center as R
+    rows = H.history()
+    return {"patterns": R.patterns(rows), "cases": [str(c) for c in R.cases()], "folder": str(R.CASES)}
+
+
+def make_case(kind):
+    from royale import match_history as H, replay_center as R
+    for p in R.patterns(H.history()):
+        if p["kind"] == kind:
+            return {"ok": True, "path": str(R.make_case(p))}
+    return {"error": f"no repeated problem '{kind}' now"}
+
+
+def history_export(kind):
+    from royale import match_history as H
+    rows = H.history()
+    path = Path.home() / f"clash-farmer-history.{'csv' if kind == 'csv' else 'json'}"
+    path.write_text(H.to_csv(rows) if kind == "csv" else H.to_json(rows), encoding="utf-8")
+    return {"ok": True, "path": str(path)}
+
+
+# ------------------------------------------------------------------------------------------------ performance
+def _gpu():
+    exe = shutil.which("nvidia-smi")
+    if not exe:
+        return None
+    try:
+        out = subprocess.run([exe, "--query-gpu=name,utilization.gpu,memory.used,memory.total",
+                              "--format=csv,noheader,nounits"], capture_output=True, text=True, timeout=3,
+                             creationflags=NO_WINDOW).stdout.strip().splitlines()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not out:
+        return None
+    name, util, used, total = [x.strip() for x in out[0].split(",")]
+    return {"name": name, "util_pct": float(util), "mem_used_mb": float(used), "mem_total_mb": float(total)}
+
+
+def percentiles(values):
+    v = sorted(values)
+    if not v:
+        return None
+    pick = lambda q: round(v[min(len(v) - 1, int(round(q * (len(v) - 1))))], 1)
+    return {"n": len(v), "p50": pick(0.5), "p95": pick(0.95), "p99": pick(0.99)}
+
+
+def performance(inference_ms=()):
+    import psutil
+    proc = psutil.Process()
+    kids = proc.children(recursive=True)
+    rss = proc.memory_info().rss + sum(_safe(lambda c=c: c.memory_info().rss) for c in kids)
+    vm = psutil.virtual_memory()
+    return {"t": time.time(), "cpu_pct": psutil.cpu_percent(interval=None), "cores": psutil.cpu_count(),
+            "ram_used_pct": vm.percent, "ram_total_gb": round(vm.total / 2 ** 30, 1),
+            "app_rss_mb": round(rss / 2 ** 20, 1), "app_processes": 1 + len(kids), "gpu": _gpu(),
+            "inference": percentiles(list(inference_ms))}
+
+
+def _safe(fn, default=0):
+    try:
+        return fn()
+    except Exception:
+        return default
+
+
+# ------------------------------------------------------------------------------------------------ device
+def device_scan():
+    from ..ultimate.pages import detect
+    return detect()
+
+
+# ------------------------------------------------------------------------------------------------ dashboard
+def dashboard():
+    from royale import card_intel, deck_library as L, deck_support as S, match_history as H, evidence
+    all_rows, _ = L.all_decks()
+    rows = H.history()
+    items = evidence.items()
+    m = models()
+    return {"cards": card_intel.meta(), "decks": len(all_rows), "matrix": S.matrix(all_rows),
+            "history": H.totals(rows), "recent": rows[:6], "models_ready": m["ready"], "models": len(m["models"]),
+            "evidence": {lab: sum(1 for i in items if i["label"] == lab) for lab in
+                         ("VERIFIED", "RECORDED", "EXPERIMENTAL", "NOT RUN", "REJECTED")}}
+
+
+# what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
+CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_favorite, deck_delete, deck_import, deck_save,
+                                  builder_cards, models, training, simulation, knowledge, history, replays,
+                                  make_case, history_export, performance, device_scan, dashboard)}

@@ -13,3 +13,9 @@ src/configs_build.py
 scripts/start.sh
 app/data
 *.lock
+
+# web face (Clash Farmer Ultimate 7.1): dependencies and test output are not kept; web/dist is (the app loads it)
+web/node_modules/
+web/test-results/
+web/playwright-report/
+web/storybook-static/

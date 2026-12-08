@@ -74,3 +74,83 @@ def meta():
             "sources": raw.get("sources"), "count": raw.get("count"),
             "playable": sum(1 for r in raw["cards"].values() if r.get("playable")),
             "conflicts": len(raw.get("conflicts") or ())}
+
+
+# ------------------------------------------------------------------------------------------------ forms and deck rules
+# Observed in the 184 meta decks (game data 16.635.1): up to 2 evolutions, up to 2 heroes, up to 3 of them together.
+# INFERRED from real decks, not an official rule; check_deck() reports it as such.
+DECK_RULES = {"cards": 8, "evo_max": 2, "hero_max": 2, "special_max": 3,
+              "source": "inferred from the 184 meta decks (16.635.1 era); not an official rule"}
+META_DECKS = PATH.parent / "decks" / "meta_decks.json"
+_seen = None
+
+
+def _forms_in_meta():
+    """{(card key, form)} used by real meta decks: a form newer than the card data still shows up here."""
+    global _seen
+    if _seen is None:
+        seen = set()
+        try:
+            for d in json.loads(META_DECKS.read_text(encoding="utf-8")).get("decks") or []:
+                for c in d.get("cards") or []:
+                    if ":" in c:
+                        seen.add((key(c), c.split(":", 1)[1]))
+        except (OSError, ValueError):
+            seen = set()
+        _seen = seen
+    return _seen
+
+
+def forms(name):
+    """The forms one card has, from the card data: [{"variant", "verified", "why"}], base first.
+
+    "evo": the card data has an evolution. "hero": the card data has a hero ability and the card is not a Champion
+    (a Champion's ability is part of the card, not a second form). A form the data lacks but real meta decks use is
+    listed with verified=False (newer than the data), never invented from file names.
+    """
+    row = get(name)
+    if not row:
+        return []
+    k = row["key"]
+    out = [{"variant": "base", "verified": True, "why": ""}]
+    if row.get("evolution"):
+        out.append({"variant": "evo", "verified": True, "why": f"evolution in the {meta()['version']} data"})
+    elif (k, "evo") in _forms_in_meta():
+        out.append({"variant": "evo", "verified": False, "why": f"used in meta decks; not in the {meta()['version']} data"})
+    if row.get("hero") and row.get("rarity") != "Champion":
+        out.append({"variant": "hero", "verified": True, "why": f"hero form in the {meta()['version']} data"})
+    elif (k, "hero") in _forms_in_meta() and row.get("rarity") != "Champion":
+        out.append({"variant": "hero", "verified": False, "why": f"used in meta decks; not in the {meta()['version']} data"})
+    return out
+
+
+def check_deck(cards_):
+    """Problems (block) and notes (allowed, said) of 8 card names with forms ('knight:hero')."""
+    problems, notes = [], []
+    keys = [key(c) for c in cards_]
+    if len(cards_) != DECK_RULES["cards"]:
+        problems.append(f"a deck holds {DECK_RULES['cards']} cards ({len(cards_)} chosen)")
+    if len(set(keys)) != len(keys):
+        problems.append("the same card twice")
+    evo = hero = 0
+    for c in cards_:
+        form = c.split(":", 1)[1] if ":" in c else ""
+        row = get(c)
+        if not row:
+            problems.append(f"unknown card '{c}'")
+            continue
+        if form:
+            have = {f["variant"]: f for f in forms(c)}
+            if form not in have:
+                problems.append(f"{row['name']} has no {form} form")
+            elif not have[form]["verified"]:
+                notes.append(f"{row['name']} {form}: {have[form]['why']}")
+        evo += form == "evo"
+        hero += form == "hero"
+    if evo > DECK_RULES["evo_max"]:
+        problems.append(f"{evo} evolutions (at most {DECK_RULES['evo_max']} seen in real decks)")
+    if hero > DECK_RULES["hero_max"]:
+        problems.append(f"{hero} heroes (at most {DECK_RULES['hero_max']} seen in real decks)")
+    if evo + hero > DECK_RULES["special_max"]:
+        problems.append(f"{evo + hero} evolution/hero cards (at most {DECK_RULES['special_max']} seen in real decks)")
+    return {"problems": problems, "notes": notes, "evo": evo, "hero": hero, "rules": DECK_RULES}

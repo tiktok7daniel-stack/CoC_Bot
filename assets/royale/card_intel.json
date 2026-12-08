@@ -245,7 +245,7 @@
   "pekka": {
    "id": 26000004,
    "key": "pekka",
-   "name": "Pekka",
+   "name": "P.E.K.K.A",
    "internal": "Pekka",
    "kind": "troop",
    "rarity": "Epic",
@@ -888,7 +888,7 @@
   "minipekka": {
    "id": 26000018,
    "key": "minipekka",
-   "name": "Minipekka",
+   "name": "Mini P.E.K.K.A",
    "internal": "MiniPekka",
    "kind": "troop",
    "rarity": "Rare",
@@ -5043,7 +5043,7 @@
   "xbow": {
    "id": 27000008,
    "key": "xbow",
-   "name": "X Bow",
+   "name": "X-Bow",
    "internal": "Xbow",
    "kind": "building",
    "rarity": "Epic",

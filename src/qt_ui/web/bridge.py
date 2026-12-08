@@ -1,0 +1,262 @@
+"""The Qt WebChannel object the web face talks to (``window.cf`` in the page).
+
+``request(rid, name, args_json)`` answers through the ``answered(rid, json)`` signal:
+  - data calls (``api.CALLS``) run on a worker thread, so a slow read never freezes the window;
+  - actions that touch the running window (Start, Stop, F9, model / deck choice, Training Lab buttons) run on the
+    Qt thread, through the same widgets the Qt faces use: nothing that starts, stops or plays is written twice.
+``pushed(json)`` sends the live status once a second (model, device, game, decision, inference timing).
+"""
+import json
+import threading
+import time
+import traceback
+
+from PySide6.QtCore import QObject, QTimer, Signal, Slot
+
+from . import api
+
+
+class Bridge(QObject):
+    answered = Signal(str, str)
+    pushed = Signal(str)
+    _done = Signal(str, str)                          # worker thread -> Qt thread
+
+    def __init__(self, window):
+        super().__init__(window)
+        self.w = window
+        self.ready_at = None
+        self.shown = {}                                # page -> perf_counter when the page said it is drawn
+        self._done.connect(self.answered)
+        self.actions = {f.__name__: f for f in (
+            self.state, self.set_model, self.set_deck, self.set_mode, self.set_matches, self.start_play,
+            self.watch, self.stop, self.emergency_stop, self.pick_device, self.open_library, self.use_deck,
+            self.train_deck, self.train_eyes, self.stop_eyes, self.train_self, self.stop_self, self.run_health,
+            self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
+            self.toast)}
+        self.timer = QTimer(self)
+        self.timer.setInterval(1000)
+        self.timer.timeout.connect(self.push)
+        self.timer.start()
+
+    # ------------------------------------------------------------------ the channel
+    @Slot(str, str, str)
+    def request(self, rid, name, args_json):
+        try:
+            args = json.loads(args_json or "[]")
+        except ValueError:
+            args = []
+        if name in self.actions:
+            self.answered.emit(rid, self._wrap(lambda: self.actions[name](*args)))
+        elif name in api.CALLS:
+            threading.Thread(target=lambda: self._done.emit(rid, self._wrap(lambda: api.CALLS[name](*args))),
+                             daemon=True, name=f"cf-web-{name}").start()
+        else:
+            self.answered.emit(rid, json.dumps({"error": f"unknown call '{name}'"}))
+
+    @staticmethod
+    def _wrap(fn):
+        try:
+            return json.dumps({"data": fn()}, default=str)
+        except Exception as e:                          # shown in the page, with the place it failed
+            return json.dumps({"error": f"{type(e).__name__}: {e}",
+                               "where": traceback.format_exc(limit=3).splitlines()[-3:]})
+
+    def push(self):
+        if self.ready_at is None:
+            return
+        try:
+            self.pushed.emit(json.dumps(self.state(), default=str))
+        except Exception as e:                          # a status line never takes the window down
+            self.pushed.emit(json.dumps({"error": str(e)}))
+
+    # ------------------------------------------------------------------ status
+    @property
+    def m(self):
+        return self.w.manager
+
+    def state(self):
+        m = self.m
+        running = bool(m.autoplay is not None and getattr(m.autoplay, "running", False))
+        model = m.engine.value()
+        problem = m.start_problem() if model else "no model"
+        device = None
+        try:
+            from ..components.emulator_picker import configured, remembered
+            row = remembered(m.store.APP, m.store.account) or configured(m.store.APP, m.store.account)
+            device = {"emulator": row.get("emulator"), "index": row.get("index")} if row else None
+        except Exception:
+            device = None
+        online = getattr(self.w.api, "online", None)
+        inf = list(getattr(m, "inference_ms", ()) or ())
+        return {
+            "app": True, "t": time.time(),
+            "models": [{"index": i, "name": m.engine.itemData(i).name, "key": m.engine.itemData(i).key}
+                       for i in range(m.engine.count()) if m.engine.itemData(i) is not None],
+            "model_index": m.engine.currentIndex(), "model": model.name if model else None,
+            "model_problem": problem or "",
+            "decks": [{"index": i, "name": m.deck.itemText(i), "cards": list(m.deck.itemData(i) or ())}
+                      for i in range(m.deck.count())],
+            "deck_index": m.deck.currentIndex(),
+            "modes": [{"index": i, "name": m.auto_mode.itemText(i)} for i in range(m.auto_mode.count())],
+            "mode_index": m.auto_mode.currentIndex(), "matches": m.auto_matches.value(),
+            "running": running, "analyzing": bool(m.analyzing),
+            "can_start": bool(m.auto_button.isEnabled()) and not running,
+            "can_watch": bool(m.start.isEnabled()) and not m.analyzing,
+            "start_reason": m.start_reason.text(), "status": m.auto_status.text() or m.status.text(),
+            "fps": m.inference_fps, "decision": m.decision.text() or m.last_proposal or "",
+            "device": device, "server_online": online is not False,
+            "inference": api.percentiles(inf[-300:]),
+            "theme": self.w.theme,
+        }
+
+    def perf(self):
+        return api.performance(getattr(self.m, "inference_ms", ()) or ())
+
+    # ------------------------------------------------------------------ choices and actions (Qt thread)
+    def set_model(self, i):
+        self.m.engine.setCurrentIndex(int(i))
+        return self.state()
+
+    def set_deck(self, i):
+        self.m.deck.setCurrentIndex(int(i))
+        return self.state()
+
+    def set_mode(self, i):
+        self.m.auto_mode.setCurrentIndex(int(i))
+        return self.state()
+
+    def set_matches(self, n):
+        self.m.auto_matches.setValue(int(n))
+        return self.state()
+
+    def start_play(self):
+        if not self.m.auto_button.isEnabled():
+            return {"error": self.m.start_reason.text() or "Start is not possible now"}
+        self.m.auto_button.click()
+        return {"ok": True}
+
+    def watch(self):
+        if not self.m.start.isEnabled():
+            return {"error": self.m.start_reason.text() or "Watch is not possible now"}
+        self.m.start.click()
+        return {"ok": True}
+
+    def stop(self):
+        self.m.play_stop.click()
+        if self.m.analyzing:
+            self.m.stop.click()
+        return {"ok": True}
+
+    def emergency_stop(self):
+        self.m.emergency_stop()
+        return {"ok": True}
+
+    def pick_device(self):
+        self.m.pick_device()
+        return self.state()
+
+    def open_library(self):
+        self.m.open_library()
+        return {"ok": True}
+
+    def _deck(self, deck_id):
+        from royale import deck_library as L
+        rows, _ = L.all_decks()
+        for d in rows:
+            if d["id"] == deck_id:
+                return d
+        raise KeyError(f"no deck '{deck_id}'")
+
+    def use_deck(self, deck_id):
+        """The deck's first model and the deck itself in Play (same rule as the Qt Deck Library)."""
+        from royale import deck_library as L
+        d = self._deck(deck_id)
+        m = self.m
+        wanted = sorted(L.key(c) for c in d["cards"])
+        model_set = deck_set = False
+        for i in range(m.engine.count()):
+            if m.engine.itemData(i).name in d["models"]:
+                m.engine.setCurrentIndex(i)
+                model_set = True
+                break
+        for i in range(m.deck.count()):
+            if sorted(L.key(c) for c in (m.deck.itemData(i) or ())) == wanted:
+                m.deck.setCurrentIndex(i)
+                deck_set = True
+                break
+        return {"model_set": model_set, "deck_set": deck_set,
+                "note": "" if deck_set else "This deck is not in Play's deck list (no model plays it yet)."}
+
+    def train_deck(self, deck_id):
+        from royale import card_intel
+        d = self._deck(deck_id)
+        names = [(card_intel.get(c) or {}).get("vision_name") for c in d["cards"]]
+        if None in names:
+            return {"error": "This deck has a card the training engine does not know."}
+        lab = self.w.screens.get("royale_training")
+        box = getattr(lab, "training_deck", None)
+        if box is None:
+            return {"error": "The Training Lab is not available in this build."}
+        value = tuple(names)
+        i = box.findData(value)
+        if i < 0:
+            box.addItem(d["name"], value)
+            i = box.count() - 1
+        box.setCurrentIndex(i)
+        return {"ok": True, "deck": d["name"]}
+
+    def _lab(self):
+        lab = self.w.screens.get("royale_training")
+        if lab is None:
+            raise api.NeedsApp("the Training Lab screen is not in this window")
+        return lab
+
+    def train_eyes(self):
+        self._lab().train_eyes()
+        return {"ok": True}
+
+    def stop_eyes(self):
+        self._lab().stop_eyes()
+        return {"ok": True}
+
+    def train_self(self):
+        lab = self._lab()
+        box = getattr(lab, "training_deck", None)
+        lab.train_self()
+        return {"ok": True, "deck": box.currentText() if box is not None else None}
+
+    def stop_self(self):
+        self._lab().stop_self()
+        return {"ok": True}
+
+    def run_health(self):
+        self._lab().run_health()
+        return {"ok": True}
+
+    def open_workbench(self, page):
+        """The full Qt tool for a page (Training Lab, CRForge / FirstLight, Live view, Settings and logs)."""
+        self.w.show_workbench(page)
+        return {"ok": True}
+
+    def copy(self, text):
+        from PySide6.QtWidgets import QApplication
+        QApplication.clipboard().setText(str(text))
+        return {"ok": True}
+
+    def set_theme(self, mode):
+        self.w.save_theme("dark" if mode == "dark" else "light")
+        return {"ok": True}
+
+    def toast(self, text, kind="ok"):
+        self.w.toast.show_msg(str(text), kind)
+        return {"ok": True}
+
+    # ------------------------------------------------------------------ timing marks from the page
+    def page_ready(self):
+        if self.ready_at is None:
+            self.ready_at = time.perf_counter()
+        return {"ok": True}
+
+    def page_shown(self, page):
+        self.shown[str(page)] = time.perf_counter()
+        return {"ok": True}
