@@ -1,4 +1,4 @@
-"""Builds the "Clash Farmer Ultimate" folder: the app at one commit, its own Python with every package, launchers,
+"""Builds the Crownlab folder: the app at one commit, its own Python with every package, launchers,
 documents, licences, evidence and test reports. The installed (stable) Clash Farmer is never touched.
 
   python scripts/build_ultimate_package.py DEST [--venv VENV] [--python BASE_PYTHON_DIR] [--reports DIR]
@@ -7,7 +7,7 @@ documents, licences, evidence and test reports. The installed (stable) Clash Far
 DEST/
   app/                the repository at HEAD (git archive: tracked files only) + src/configs.py + ULTIMATE marker
   runtime/python/     a copy of the base Python (3.11) with the venv's site-packages inside: no absolute paths
-  Clash Farmer Ultimate.bat (web face) / Clash Farmer Ultimate (Qt face).bat / Clash Farmer Classic.bat / Run Tests.bat /
+  Crownlab.exe (splash, then the app) / Crownlab (Qt face).bat / Crownlab Classic.bat / Run Tests.bat /
   Check Package.bat
   docs/               README (Arabic and English), RECOVERY, PROVENANCE, the release notes and evaluation documents
   LICENSES/           this app's licence and the licences of the open data and code it carries
@@ -137,7 +137,7 @@ def main(argv=None):
     for extra in ("src/configs.py",):                    # ignored by git, needed to start (no secrets in it)
         if (ROOT / extra).is_file():
             shutil.copy2(ROOT / extra, dest / "app" / extra)
-    (dest / "app" / "ULTIMATE").write_text("Clash Farmer Ultimate: start with the new interface\n", encoding="utf-8")
+    (dest / "app" / "ULTIMATE").write_text("Crownlab: start with the new interface\n", encoding="utf-8")
 
     # 2. a Python of its own: base Python + the venv's packages
     venv = Path(a.venv)
@@ -171,11 +171,12 @@ def main(argv=None):
     build_launcher(dest)
     py = r"%~dp0runtime\python\python.exe"
     common = "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%~dp0app\"\r\n"
-    for old in ("Clash Farmer Ultimate.bat",):            # replaced by the .exe
+    for old in ("Clash Farmer Ultimate.bat", "Clash Farmer Ultimate.exe", "Clash Farmer Ultimate (Qt face).bat",
+                "Clash Farmer Classic.bat"):              # the names before Crownlab
         (dest / old).unlink(missing_ok=True)
-    (dest / "Clash Farmer Ultimate (Qt face).bat").write_text(
-        "@echo off\r\nstart \"\" \"%~dp0Clash Farmer Ultimate.exe\" --qt\r\n", encoding="utf-8")
-    (dest / "Clash Farmer Classic.bat").write_text(
+    (dest / "Crownlab (Qt face).bat").write_text(
+        "@echo off\r\nstart \"\" \"%~dp0Crownlab.exe\" --qt\r\n", encoding="utf-8")
+    (dest / "Crownlab Classic.bat").write_text(
         common + f"set CF_UI=classic\r\n\"{py}\" src\\main.py --gui\r\nif errorlevel 1 pause\r\n", encoding="utf-8")
     (dest / "Run Tests.bat").write_text(
         common + "set QT_QPA_PLATFORM=offscreen\r\nset ADB_SERVER_SOCKET=tcp:127.0.0.1:1\r\nset CUDA_VISIBLE_DEVICES=\r\n"
@@ -188,7 +189,7 @@ def main(argv=None):
     # 4. documents, licences, reports
     docs = dest / "docs"
     docs.mkdir(exist_ok=True)
-    for name in ("ui-7.1.md", "ultimate-7.0.md", "royalemind-audit.md", "changelog.md", "release-6.13.0-dev.md",
+    for name in ("crownlab-8.0.md", "ui-7.1.md", "ultimate-7.0.md", "royalemind-audit.md", "changelog.md", "release-6.13.0-dev.md",
                  "evaluation-6.13.md", "integration-6.12.0.md"):
         if (ROOT / "docs" / name).is_file():
             shutil.copy2(ROOT / "docs" / name, docs / name)
@@ -210,14 +211,14 @@ def main(argv=None):
             if f.is_file() and f.suffix in (".log", ".json", ".txt", ".md"):
                 shutil.copy2(f, rep / f.name)
 
-    info = {"name": "Clash Farmer Ultimate", "commit": commit, "branch": branch,
+    info = {"name": "Crownlab", "commit": commit, "branch": branch,
             "version": run(sys.executable, "-c", "import re,sys;print(re.search(r'VERSION = \"([^\"]+)\"', "
                                                  "open(sys.argv[1]).read()).group(1))", str(ROOT / "src/version.py")),
             "built": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - started, 1),
             "app_files": sum(1 for _ in (dest / "app").rglob("*") if _.is_file()),
             "app_mb": round(size(dest / "app") / 2 ** 20, 1),
             "runtime_mb": round(size(runtime) / 2 ** 20, 1) if runtime.exists() else None,
-            "external": copied, "launcher": "Clash Farmer Ultimate.exe",
+            "external": copied, "launcher": "Crownlab.exe",
             "stable_install_touched": False}
     (dest / "PACKAGE.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
     print(json.dumps(info, indent=1))
