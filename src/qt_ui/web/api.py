@@ -1,4 +1,4 @@
-"""What the web face of Clash Farmer Ultimate asks for, answered from the real modules (no invented data).
+"""What the web face of Crownlab asks for, answered from the real modules (no invented data).
 
 Every public function takes plain arguments and returns JSON-ready data. The same functions serve two callers:
   - the app: ``bridge.Bridge`` (Qt WebChannel) adds the actions that need the running window (Start, Stop, F9,
@@ -126,7 +126,7 @@ def _deck_out(d):
 def decks(query="", source=None, limit=None):
     from royale import deck_library as L, deck_support as S
     rows, notes = L.all_decks(query or "", source or None)
-    all_rows, _ = L.all_decks()
+    all_rows, _ = L.all_decks(source="archived" if source == "archived" else None)
     shown = rows[:limit] if limit else rows
     return {"decks": [_deck_out(d) for d in shown], "total": len(rows), "notes": notes,
             "matrix": S.matrix(all_rows)}
@@ -391,7 +391,128 @@ def dashboard():
                          ("VERIFIED", "RECORDED", "EXPERIMENTAL", "NOT RUN", "REJECTED")}}
 
 
+# ------------------------------------------------------------------------------------------------ Crownlab 8.0
+# Unified Game State, model readiness, component versions and the FirstLight / CRForge jobs (royale.jobs).
+def game_state():
+    """The newest unified state of each source (screen vision, CRForge seat view, Game Observer) and their fidelity."""
+    from royale import game_state as G
+    return G.HUB.snapshot()
+
+
+def vision_runs():
+    from royale import game_state as G
+    return [{"path": str(p), "name": f"{p.parent.parent.name}/{p.parent.name}", "size_kb": round(p.stat().st_size / 1024)}
+            for p in G.recorded_vision_runs()[:40]]
+
+
+def vision_replay(path, limit=400):
+    """A recorded screen-vision run read through the unified state (the same path the live worker's shadow uses)."""
+    from royale import game_state as G
+    p = Path(str(path))
+    if p.name != "frames.jsonl" or not p.is_file():
+        raise ValueError("choose a recorded frames.jsonl")
+    states, summary = G.vision_states(p, limit=int(limit))
+    for st in states[-1:]:
+        G.HUB.publish(st)
+    step = max(1, len(states) // 120)
+    return {"summary": summary, "states": states[::step]}
+
+
+def readiness(verify=False):
+    from royale import readiness as R
+    return {"models": R.models(verify=bool(verify)), "statuses": list(R.STATUSES)}
+
+
+def components():
+    from royale import readiness as R
+    return {"components": R.components(), "statuses": list(R.STATUSES)}
+
+
+def game_version_check():
+    from royale import readiness as R
+    return R.game_version(check=True)
+
+
+def sim_options():
+    """What the FirstLight / CRForge forms may choose: engines, policies, decks (with their cards), replays."""
+    from royale import bridge, firstlight_sim, simulation as S, sim_session
+    decks = bridge.decks()
+    fl = {r["key"]: r for r in firstlight_sim.available()}
+    replays = sorted(sim_session.REPLAYS.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)[:40]         if sim_session.REPLAYS.is_dir() else []
+    return {"engines": list(S.BATTLES), "primary": S.PRIMARY,
+            "policies": [{"key": k, "name": k.title(), "firstlight": False, "why": ""} for k in ("board", "random", "wait")] +
+                        [{"key": k, "name": r["name"], "firstlight": True, "hog_only": r["hog_only"], "why": r["why"]}
+                         for k, r in fl.items()],
+            "decks": [{"key": k, "name": bridge.deck_title(k), "cards": [str(c) for c in v]} for k, v in decks.items()],
+            "replays": [{"path": str(p), "name": p.stem} for p in replays]}
+
+
+def crforge_replays():
+    """Replay files CRForge's own replay viewer opens: its examples and the replays it saved for Crownlab."""
+    from royale import simulation as S, sim_session
+    found = []
+    for folder in (sim_session.REPLAYS / "crforge", S.CRFORGE / "examples"):
+        if folder.is_dir():
+            for f in sorted(folder.rglob("*")):
+                if f.is_file() and (f.suffix in (".json", ".jsonl", ".gz", ".zst")) and f.name != "README.md":
+                    found.append({"path": str(f), "name": str(f.relative_to(folder.parent)).replace("\\", "/"),
+                                  "size_kb": round(f.stat().st_size / 1024)})
+    return found[:200]
+
+
+def sim_checkpoints():
+    from royale import sim_train
+    return [{k: c.get(k) for k in ("name", "run", "model", "iteration", "deck", "engine", "data_version", "licence",
+                                   "created", "evaluation", "path", "goes_on", "comparison")}
+            for c in sim_train.checkpoints()]
+
+
+def crforge_engine():
+    """What the CRForge engine is here and which game systems it has (each checked on its own, from its tables)."""
+    from royale import simulation as S, card_intel
+    tables = sorted(Path(os.environ.get("CLASH_FARMER_CRFORGE_CACHE", "C:/AI/crforge-cache")).glob("tables/*"))
+    rows = {}
+    if tables:
+        for f in ("spells_characters", "spells_buildings", "spells_other"):
+            t = tables[-1] / f"{f}.json"
+            if t.is_file():
+                rows[f] = len(json.loads(t.read_text(encoding="utf-8")).get("rows", {}))
+    forms = card_intel.meta()
+    return {"python": str(S.CRFORGE_PYTHON), "python_ok": Path(S.CRFORGE_PYTHON).is_file(),
+            "tables": tables[-1].name if tables else None, "table_rows": rows, "grid": [S.WIDTH, S.HEIGHT],
+            "engines": list(S.BATTLES), "primary": S.PRIMARY, "cards": forms,
+            "evidence": simulation().get("meta_eval")}
+
+
+def job_start(kind, options=None, title=""):
+    from royale import jobs
+    return jobs.JOBS.start(kind, options or {}, title)
+
+
+def job_poll(job_id, since=0):
+    from royale import jobs
+    return jobs.JOBS.poll(job_id, since)
+
+
+def job_command(job_id, cmd, value=None):
+    from royale import jobs
+    return jobs.JOBS.command(job_id, cmd, value)
+
+
+def job_stop(job_id):
+    from royale import jobs
+    return jobs.JOBS.stop(job_id)
+
+
+def job_list():
+    from royale import jobs
+    return jobs.JOBS.list()
+
+
 # what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
 CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_favorite, deck_delete, deck_import, deck_save,
                                   builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
-                                  make_case, history_export, performance, device_scan, dashboard)}
+                                  make_case, history_export, performance, device_scan, dashboard,
+                                  game_state, vision_runs, vision_replay, readiness, components, game_version_check,
+                                  sim_options, sim_checkpoints, crforge_replays, crforge_engine, job_start, job_poll, job_command,
+                                  job_stop, job_list)}

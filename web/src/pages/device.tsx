@@ -43,7 +43,7 @@ export default function Device() {
       )}
       <Panel className="flex-row items-start gap-3">
         <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
-        <div className="text-[13px]"><div className="font-medium">Screen only</div><div className="text-muted-foreground">Clash Farmer reads the emulator's screen and taps through ADB. It never reads game memory, injects code or changes the game.</div></div>
+        <div className="text-[13px]"><div className="font-medium">Screen only</div><div className="text-muted-foreground">Crownlab reads the emulator's screen and taps through ADB. It never reads game memory, injects code or changes the game.</div></div>
       </Panel>
     </div>
   )

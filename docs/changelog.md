@@ -2,6 +2,17 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 8.0.0-dev Crownlab (2026-12-08, `local/ultimate-7.1-ui`, local only)
+
+Full report: `docs/crownlab-8.0.md`. Restore point: tag `backup/pre-crownlab-13f6c84`.
+- Renamed Crownlab, no logo; frameless window with theme title bar; real startup stages and splash.
+- New sections FirstLight and CRForge; old Training Lab / Simulation pages archived; decks labelled, old prebuilt
+  decks archived (not deleted).
+- CRForge's OWN visualizer is a child window of Crownlab inside CRForge > Visualizer and FirstLight > Battles (exact
+  CRForge look and controls); the redrawn battle canvas is archived.
+- Unified Game State (screen vision / seat view / Game Observer), readiness and component versions, simulator jobs.
+- Tests 711 passed, 14 skipped; real-window 20 passed; Playwright 35 passed.
+
 ## 7.1.0-dev phase 1 part 2: official sources (2026-12-08, `local/ultimate-7.1-ui`)
 
 - `scripts/update_official_assets.py` + `assets/royale/official_assets.json`: official catalog (10 Nov 2026) and

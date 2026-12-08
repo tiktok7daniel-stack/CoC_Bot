@@ -61,7 +61,7 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Clash Farmer Ultimate design tokens.
+/* Crownlab design tokens.
    Identity: arena green (primary action, healthy state) and crown gold (brand, favourites), on calm slate.
    Evolution = violet, Hero = amber: the two card forms are always told apart by colour AND a text badge.
    Contrast of text on its background is checked by tests/axe (WCAG AA 4.5:1). */

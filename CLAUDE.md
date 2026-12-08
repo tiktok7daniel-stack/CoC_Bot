@@ -33,6 +33,11 @@
   `assets/royale/official_assets.json` (`scripts/update_official_assets.py`); Supercell pictures are NOT bundled
   (Fan Content Policy: no use with bots) until DANIEL decides.
 
+- **8.0.0-dev Crownlab**: report `docs/crownlab-8.0.md`. CRForge's own window is a child window of Crownlab
+  (`qt_ui/web/crforge_embed.py` + `web/src/components/cf/crforge-window.tsx`): never redraw CRForge's battle view.
+  Unified Game State `royale/game_state.py`, jobs `royale/jobs.py`, readiness `royale/readiness.py`, startup stages
+  `startup_status.py`. Real-app check: `scripts/shoot_crownlab.py OUT [--only] [--crforge] [--window] [--battle]`.
+
 ## UI rules (web face)
 - One design system: tokens only in `web/src/index.css` (light + dark); shadcn/ui components in
   `web/src/components/ui`, product components in `web/src/components/cf/kit.tsx`. No second component library.

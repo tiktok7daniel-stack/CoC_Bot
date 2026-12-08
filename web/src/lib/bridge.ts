@@ -7,6 +7,7 @@ type QtBridge = {
   request: (rid: string, name: string, args: string) => void
   answered: { connect: (fn: (rid: string, json: string) => void) => void }
   pushed: { connect: (fn: (json: string) => void) => void }
+  window?: { connect: (fn: (json: string) => void) => void }
 }
 
 declare global {
@@ -29,6 +30,7 @@ let qt: QtBridge | null = null
 let root = ""
 const waiting = new Map<string, { ok: (v: unknown) => void; bad: (e: Error) => void }>()
 const listeners = new Set<(state: AppState) => void>()
+const windowListeners = new Set<(w: WindowState) => void>()
 let seq = 0
 let ready: Promise<void> | null = null
 
@@ -54,6 +56,10 @@ function connect(): Promise<void> {
       qt.pushed.connect((json) => {
         const s = JSON.parse(json) as AppState
         listeners.forEach((fn) => fn(s))
+      })
+      qt.window?.connect((json) => {
+        const w = JSON.parse(json) as WindowState
+        windowListeners.forEach((fn) => fn(w))
       })
       resolve()
     })
@@ -92,6 +98,14 @@ export async function init(): Promise<{ version: string; app: boolean }> {
 export function onState(fn: (s: AppState) => void) {
   listeners.add(fn)
   return () => listeners.delete(fn)
+}
+
+export type WindowState = { maximized: boolean; fullscreen: boolean; minimized: boolean; active: boolean; title: string }
+
+/** The window's state (maximized / full screen) whenever it changes; only in the app. */
+export function onWindow(fn: (w: WindowState) => void) {
+  windowListeners.add(fn)
+  return () => windowListeners.delete(fn)
 }
 
 export type AppState = {

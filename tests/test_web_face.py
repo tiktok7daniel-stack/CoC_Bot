@@ -35,7 +35,7 @@ class WebFace(unittest.TestCase):
 
     def test_page_loads_from_disk(self):
         self.assertIsNotNone(self.p["ready_s"], "the page never said it was ready")
-        self.assertEqual(self.p["title"], "Clash Farmer Ultimate")
+        self.assertEqual(self.p["title"], "Crownlab")
         # the page must get the window's size; with Direct3D next to the Live view's OpenGL widget it got 0x0 (black)
         self.assertEqual(self.p["graphics_api"], "OpenGL")  # (OpenGLRhi is its alias)
         self.assertGreater(min(self.p["viewport"]), 100, f"page viewport {self.p['viewport']}")
@@ -58,6 +58,17 @@ class WebFace(unittest.TestCase):
         slow = {k: v for k, v in self.p["switch_ms"].items() if v is None}
         self.assertEqual(slow, {}, "pages that never reported drawn")
         self.assertEqual(self.p["h1_decks"], "Decks")
+
+    def test_crownlab_window(self):
+        """No Windows frame: the page's own title bar with four window buttons; the name in text only."""
+        self.assertTrue(self.p["frameless"])
+        self.assertEqual(self.p["window_title"], "Crownlab")
+        self.assertIn("Crownlab", self.p["titlebar"])
+        self.assertEqual(self.p["win_buttons"], ["Full screen (F11)", "Minimize", "Maximize", "Close"])
+        self.assertFalse(self.p["win_state"]["fullscreen"])
+        self.assertTrue(self.p["after_max"])
+        self.assertGreater(self.p["components"], 8)
+        self.assertEqual(self.p["sources"], ["screen_vision", "crforge_seat", "crforge_observer", "memory_reading"])
 
     def test_workbench_and_back(self):
         self.assertEqual((self.p["workbench"], self.p["web_again"]), (1, 0))

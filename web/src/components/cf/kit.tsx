@@ -1,4 +1,4 @@
-// Clash Farmer product components on top of shadcn/ui. Every data view has a loading, an empty and an error state.
+// Crownlab product components on top of shadcn/ui. Every data view has a loading, an empty and an error state.
 import { type ReactNode, useState } from "react"
 import { useReducedMotion } from "motion/react"
 import { AlertTriangle, Camera, CircleCheck, CircleDashed, CircleX, Droplet, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
@@ -12,20 +12,6 @@ import { DotPattern } from "@/components/ui/dot-pattern"
 import { cn } from "@/lib/utils"
 import { fileUrl } from "@/lib/bridge"
 import type { Art, Variant } from "@/lib/types"
-
-// ----------------------------------------------------------------------------------------------- brand
-/** The Clash Farmer crest: a shield with a sprout under a crown notch (original mark). */
-export function Crest({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 32 32" className={cn("size-8", className)} aria-hidden="true">
-      <path d="M16 2.5 27 6.6v8.6c0 7-4.6 12.2-11 14.3C9.6 27.4 5 22.2 5 15.2V6.6L16 2.5Z" fill="var(--primary)" />
-      <path d="M16 2.5 27 6.6v8.6c0 7-4.6 12.2-11 14.3V2.5Z" fill="black" opacity=".12" />
-      <path d="m10.5 9.2 2.4 2 3.1-3.4 3.1 3.4 2.4-2-.9 4.6h-9.2l-.9-4.6Z" fill="var(--gold)" />
-      <path d="M16 24.5v-6.8m0 0c0-2.6-2-4.2-4.6-4.2.1 2.6 2 4.2 4.6 4.2Zm0 0c0-2.4 1.9-3.9 4.4-3.9-.1 2.4-1.9 3.9-4.4 3.9Z"
-        stroke="var(--primary-foreground)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-    </svg>
-  )
-}
 
 // ----------------------------------------------------------------------------------------------- page frame
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
@@ -96,7 +82,7 @@ export function ErrorState({ error, retry }: { error: Error; retry?: () => void 
       <AlertTriangle className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
       <div className="min-w-0 flex-1">
         <div className="text-[13.5px] font-medium">{needsApp ? "Available in the app" : "This could not be read"}</div>
-        <div className="mt-0.5 break-words text-[12.5px] text-muted-foreground">{needsApp ? "This part talks to the running app (model, device). Open Clash Farmer Ultimate to use it." : error.message}</div>
+        <div className="mt-0.5 break-words text-[12.5px] text-muted-foreground">{needsApp ? "This part talks to the running app (model, device). Open Crownlab to use it." : error.message}</div>
       </div>
       {retry && !needsApp && <Button variant="outline" size="sm" onClick={retry}><RefreshCw /> Retry</Button>}
     </Panel>

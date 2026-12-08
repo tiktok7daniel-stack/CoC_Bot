@@ -1,14 +1,16 @@
-"""Clash Farmer Ultimate, web face: the React interface (web/dist) in Qt WebEngine, on the same window.
+"""Crownlab (formerly Clash Farmer Ultimate), web face: the React interface (web/dist) in Qt WebEngine, on the same window.
 
 ``WebWindow`` IS the Qt Ultimate window (which IS the classic MainWindow): everything that starts, stops, plays and
 trains is built exactly as before. The web page becomes the face; the Qt Ultimate face stays inside the window as
 the "workbench" for the full tools (Training Lab, CRForge / FirstLight, Live view, Settings and logs) and comes back
 with one click. The page is loaded from disk (no server, no network): ``web/dist/index.html``.
 """
+import json
 import time
 from pathlib import Path
 
-from PySide6.QtCore import QFile, QIODevice, Qt, QUrl, QUrlQuery
+from PySide6.QtCore import QByteArray, QEvent, QFile, QIODevice, QRect, Qt, QUrl, QUrlQuery
+from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -25,9 +27,12 @@ from .bridge import Bridge
 QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.OpenGLRhi)
 
 DIST = Path(__file__).resolve().parents[3] / "web" / "dist" / "index.html"
-PAGES = ("dashboard", "play", "decks", "cards", "models", "training", "simulation", "live", "history", "replays",
-         "knowledge", "performance", "device", "settings")
-WORKBENCH = {"training": "training", "simulation": "simulation", "live": "live", "device": "device",
+NAME = "Crownlab"
+GEOMETRY = Path.home() / ".CoC_Bot" / "crownlab_window.json"     # size, place, maximized / full screen (kept data folder)
+EDGES = {"left": Qt.LeftEdge, "right": Qt.RightEdge, "top": Qt.TopEdge, "bottom": Qt.BottomEdge}
+PAGES = ("dashboard", "play", "live", "decks", "cards", "models", "firstlight", "crforge", "history", "device",
+         "settings")
+WORKBENCH = {"firstlight": "simulation", "crforge": "simulation", "live": "live", "device": "device",
              "settings": "device", "play": "play"}
 
 
@@ -39,8 +44,17 @@ def available():
 class WebWindow(UltimateWindow):
     def __init__(self, api, pipe=None, theme="light"):
         super().__init__(api, pipe, theme)
-        self.setWindowTitle("Clash Farmer Ultimate")
+        self.setWindowTitle(NAME)
+        # Our own title bar (drawn by the page, light or dark with the theme): no Windows frame. Moving, resizing,
+        # snapping and double-click maximize go through Qt's system move / resize, so Windows still does them.
+        self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinMaxButtonsHint)
+        self._normal = None                         # the size before full screen, to come back to
         self._build_web()
+        for key, fn in (("F11", self.toggle_fullscreen), ("Escape", self.leave_fullscreen)):
+            sc = QShortcut(QKeySequence(key), self)
+            sc.setContext(Qt.ApplicationShortcut)
+            sc.activated.connect(fn)
+        self.restore_place()
 
     def _build_web(self):
         qt_face = self.takeCentralWidget()
@@ -53,6 +67,8 @@ class WebWindow(UltimateWindow):
         page.setBackgroundColor(Qt.black if self.theme == "dark" else Qt.white)
         self.channel = QWebChannel(page)
         self.bridge = Bridge(self)
+        from qt_ui.web.crforge_embed import CRForgeEmbed
+        self.crforge = CRForgeEmbed(self)
         self.channel.registerObject("cf", self.bridge)
         page.setWebChannel(self.channel)
         js = QFile(":/qtwebchannel/qwebchannel.js")
@@ -72,7 +88,7 @@ class WebWindow(UltimateWindow):
         bv.setSpacing(0)
         bar = QHBoxLayout()
         bar.setContentsMargins(12, 8, 12, 8)
-        back = QPushButton("  Back to Clash Farmer Ultimate")
+        back = QPushButton(f"  Back to {NAME}")
         back.setObjectName("uPrimary")
         back.setCursor(Qt.PointingHandCursor)
         back.clicked.connect(self.show_web)
@@ -93,6 +109,91 @@ class WebWindow(UltimateWindow):
         q.addQueryItem("theme", self.theme)
         url.setQuery(q)
         self.view.load(url)
+
+    # ------------------------------------------------------------------ the window (our title bar's buttons)
+    def window_state(self):
+        return {"maximized": self.isMaximized(), "fullscreen": self.isFullScreen(), "minimized": self.isMinimized(),
+                "active": self.isActiveWindow(), "title": NAME}
+
+    def toggle_maximized(self):
+        if self.isFullScreen():
+            self.leave_fullscreen()
+        self.showNormal() if self.isMaximized() else self.showMaximized()
+        return self.window_state()
+
+    def toggle_fullscreen(self):
+        if self.isFullScreen():
+            return self.leave_fullscreen()
+        self._normal = "maximized" if self.isMaximized() else "normal"
+        self.showFullScreen()
+        return self.window_state()
+
+    def leave_fullscreen(self):
+        if self.isFullScreen():
+            self.showMaximized() if self._normal == "maximized" else self.showNormal()
+        return self.window_state()
+
+    def start_move(self):
+        h = self.windowHandle()
+        if self.isFullScreen() or h is None:
+            return False
+        return bool(h.startSystemMove())            # Windows moves it (and snaps it, or restores it when maximized)
+
+    def start_resize(self, edges):
+        h = self.windowHandle()
+        if self.isMaximized() or self.isFullScreen() or h is None:
+            return False
+        flags = Qt.Edges()
+        for e in edges or ():
+            flags |= EDGES[e]
+        return bool(h.startSystemResize(flags)) if flags else False
+
+    def save_place(self):
+        try:
+            GEOMETRY.parent.mkdir(parents=True, exist_ok=True)
+            state = "fullscreen" if self.isFullScreen() else "maximized" if self.isMaximized() else "normal"
+            GEOMETRY.write_text(json.dumps({"geometry": bytes(self.saveGeometry().toBase64()).decode("ascii"),
+                                            "state": state, "before_fullscreen": self._normal}), encoding="utf-8")
+        except OSError:
+            pass
+
+    def restore_place(self):
+        """Size, place and state of the last run, on a screen that still exists (else centred on the main one)."""
+        try:
+            row = json.loads(GEOMETRY.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            row = {}
+        ok = False
+        if row.get("geometry"):
+            ok = self.restoreGeometry(QByteArray.fromBase64(row["geometry"].encode("ascii")))
+        frame = self.frameGeometry()
+        if not ok or not any(sc.availableGeometry().intersects(frame) for sc in QGuiApplication.screens()):
+            sc = QGuiApplication.primaryScreen().availableGeometry()
+            w, h = min(1440, int(sc.width() * 0.86)), min(900, int(sc.height() * 0.88))
+            self.setGeometry(QRect(sc.x() + (sc.width() - w) // 2, sc.y() + (sc.height() - h) // 2, w, h))
+        self._normal = row.get("before_fullscreen")
+        self._start_state = row.get("state", "normal")
+
+    def show(self):
+        state = getattr(self, "_start_state", "normal")
+        if state == "fullscreen":
+            self.showFullScreen()
+        elif state == "maximized":
+            self.showMaximized()
+        else:
+            super().show()
+
+    def changeEvent(self, e):
+        super().changeEvent(e)
+        if e.type() == QEvent.WindowStateChange and hasattr(self, "bridge"):
+            self.bridge.push_window()
+
+    def closeEvent(self, e):
+        self.save_place()
+        from royale import jobs
+        jobs.JOBS.stop_all()                        # our own CRForge / FirstLight children, and only them
+        self.crforge.close()                        # CRForge's window and its models' process
+        super().closeEvent(e)
 
     # ------------------------------------------------------------------ faces
     def show_web(self):

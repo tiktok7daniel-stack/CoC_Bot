@@ -105,9 +105,13 @@ def run_qt(port, pipe=None, debug=False):
     from gui import start_log
 
     def failed(kind, error, trace):
-        start_log("".join(traceback.format_exception(kind, error, trace)))
+        path = start_log("".join(traceback.format_exception(kind, error, trace)))
+        import startup_status
+        startup_status.failed(f"{kind.__name__}: {error}", path)   # only while starting; later it does nothing
         sys.__excepthook__(kind, error, trace)
     sys.excepthook = failed             # an error in a button's code: written down, the window stays
+    import startup_status
+    startup_status.stage("Loading services…")
     ultimate = ultimate_shell()
     if ultimate:                                   # palette before any widget reads TOKENS
         from .ultimate import style as ultimate_style
@@ -121,6 +125,8 @@ def run_qt(port, pipe=None, debug=False):
         web_window = web_face()
     app = create_app()
     if ultimate:
+        from PySide6.QtGui import QIcon
+        app.setWindowIcon(QIcon())                 # Crownlab: name in text only, no logo
         set_lang("en")
         app.setLayoutDirection(Qt.LeftToRight)
         from .ultimate.window import UltimateWindow
@@ -128,6 +134,12 @@ def run_qt(port, pipe=None, debug=False):
         MainWindow = partial(web_window or UltimateWindow, theme=mode)
     else:
         from .window import MainWindow
+    startup_status.stage("Loading card database…")
+    try:
+        from royale import card_intel
+        card_intel.cards()
+    except Exception as e:                         # the Cards page says what is wrong; the window still opens
+        start_log(f"card database: {type(e).__name__}: {e}")
     api = Api(port)
     try:
         import settings
@@ -135,9 +147,18 @@ def run_qt(port, pipe=None, debug=False):
     except Exception:
         show_intro = True
     if not show_intro:
-        win = MainWindow(api, pipe)
+        startup_status.stage("Initializing AI engines…")
+        try:
+            win = MainWindow(api, pipe)
+        except Exception as e:
+            path = start_log(traceback.format_exc())
+            startup_status.failed(f"The window could not be built: {type(e).__name__}: {e}", path)
+            raise
+        startup_status.stage("Preparing workspace…")
         win.show()
         win.start()
+        if not hasattr(win, "bridge"):              # the Qt face is drawn now; the web face says ready from its page
+            startup_status.ready()
     else:
         from PySide6.QtCore import QPropertyAnimation
         from .components.intro import Intro

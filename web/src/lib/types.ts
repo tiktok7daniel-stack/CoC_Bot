@@ -17,6 +17,7 @@ export type Deck = {
   id: string; name: string; cards: string[]; card_ids: number[]; average_elixir: number | null; cycle: number | null
   archetype: string; win_condition: string; source: string; copy_url: string; models: string[]; support: Support
   variants: number; game_version: string; favorite: boolean; also_in: string[]; pictures: DeckPicture[]; check: DeckCheck
+  label?: "Trained" | "Compatible" | "Simulation" | "Custom" | "Untested"; sim_models?: string[]
   unknown_cards: string[]
 }
 export type DecksAnswer = { decks: Deck[]; total: number; notes: string[]; matrix: Record<string, number> }

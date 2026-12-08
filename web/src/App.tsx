@@ -2,8 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type Compone
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, BookOpenCheck, Film, FlaskConical, Gauge, GraduationCap, History, Layers, LayoutDashboard, Library,
-  MonitorSmartphone, Moon, Play, Radar, Search, Settings, Sun,
+  Bot, Cpu, History, Layers, LayoutDashboard, Library, MonitorSmartphone, Moon, Play, Radar, Search, Settings, Sparkles,
+  Sun,
 } from "lucide-react"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
@@ -13,7 +13,8 @@ import {
   SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
 } from "@/components/ui/sidebar"
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
-import { Crest, Dot, type Tone } from "@/components/cf/kit"
+import { Dot, type Tone } from "@/components/cf/kit"
+import { ResizeEdges, TitleBar } from "@/components/cf/titlebar"
 import { AppStateProvider, useApp } from "@/lib/app-state"
 import { call, init } from "@/lib/bridge"
 import { Loading } from "@/components/cf/kit"
@@ -26,12 +27,9 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   decks: () => import("@/pages/decks"),
   cards: () => import("@/pages/cards"),
   models: () => import("@/pages/models"),
-  training: () => import("@/pages/training"),
-  simulation: () => import("@/pages/simulation"),
-  replays: () => import("@/pages/replays"),
-  history: () => import("@/pages/history"),
-  performance: () => import("@/pages/performance"),
-  knowledge: () => import("@/pages/knowledge"),
+  firstlight: () => import("@/pages/firstlight"),
+  crforge: () => import("@/pages/crforge"),
+  history: () => import("@/pages/records"),
   device: () => import("@/pages/device"),
   settings: () => import("@/pages/settings"),
 }
@@ -53,15 +51,12 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     { key: "cards", name: "Cards", icon: Library },
     { key: "models", name: "AI Models", icon: Bot },
   ] },
-  { group: "Improve", items: [
-    { key: "training", name: "Training Lab", icon: GraduationCap },
-    { key: "simulation", name: "Simulation", icon: FlaskConical },
-    { key: "replays", name: "Replays", icon: Film },
+  { group: "Engines", items: [
+    { key: "firstlight", name: "FirstLight", icon: Sparkles },
+    { key: "crforge", name: "CRForge", icon: Cpu },
   ] },
-  { group: "Insights", items: [
-    { key: "history", name: "Match History", icon: History },
-    { key: "performance", name: "Performance", icon: Gauge },
-    { key: "knowledge", name: "Knowledge", icon: BookOpenCheck },
+  { group: "Records", items: [
+    { key: "history", name: "Replays & History", icon: History },
   ] },
 ]
 const SYSTEM: NavItem[] = [
@@ -70,9 +65,12 @@ const SYSTEM: NavItem[] = [
 ]
 const ALL = [...NAV.flatMap((g) => g.items), ...SYSTEM]
 
+/** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
+const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
 function readPage(): PageKey {
-  const h = window.location.hash.replace(/^#\/?/, "") as PageKey
-  return h in pages ? h : "dashboard"
+  const h = window.location.hash.replace(/^#\/?/, "")
+  if (h in pages) return h as PageKey
+  return MOVED[h] ?? "dashboard"
 }
 
 function initialTheme(): "light" | "dark" {
@@ -117,7 +115,7 @@ function Shell() {
     if (window.location.hash !== `#/${p}`) window.location.hash = `/${p}`
     setPage(p)
   }, [])
-  useEffect(() => { window.cfGo = (p: string) => go(p as PageKey) }, [go])
+  useEffect(() => { window.cfGo = (p: string) => go((p in pages ? p : MOVED[p] ?? "dashboard") as PageKey) }, [go])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v) }
@@ -146,16 +144,13 @@ function Shell() {
   }, [app, state])
 
   return (
-    <SidebarProvider className="h-svh" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
+    <div className="flex h-svh flex-col overflow-hidden">
+    <ResizeEdges />
+    <TitleBar />
+    <SidebarProvider className="min-h-0 flex-1 [&_[data-slot=sidebar-container]]:top-9 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.25rem)]" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
       <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-        <SidebarHeader className="px-3 pt-4 pb-2">
-          <div className="flex items-center gap-2.5 px-1">
-            <Crest className="size-8 shrink-0" />
-            <div className="min-w-0 leading-tight group-data-[collapsible=icon]:hidden">
-              <div className="text-[14.5px] font-semibold tracking-tight text-sidebar-accent-foreground">Clash Farmer</div>
-              <div className="text-[11.5px] text-muted-foreground">Ultimate</div>
-            </div>
-          </div>
+        <SidebarHeader className="px-3 pt-3 pb-1">
+          <div className="px-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground group-data-[collapsible=icon]:hidden">Clash Royale AI</div>
         </SidebarHeader>
         <SidebarContent className="px-1">
           {NAV.map((g) => (
@@ -180,7 +175,7 @@ function Shell() {
         </SidebarFooter>
       </Sidebar>
 
-      <SidebarInset className="min-w-0 overflow-hidden">
+      <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
         <header className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
             {current && <current.icon className="size-4 text-muted-foreground" />}
@@ -215,7 +210,7 @@ function Shell() {
         </main>
       </SidebarInset>
 
-      <CommandDialog open={palette} onOpenChange={setPalette} title="Go to" description="Pages of Clash Farmer Ultimate">
+      <CommandDialog open={palette} onOpenChange={setPalette} title="Go to" description="Pages of Crownlab">
         <Command>
         <CommandInput placeholder="Go to a page…" />
         <CommandList>
@@ -233,6 +228,7 @@ function Shell() {
         </Command>
       </CommandDialog>
     </SidebarProvider>
+    </div>
   )
 }
 

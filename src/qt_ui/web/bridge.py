@@ -19,6 +19,7 @@ from . import api
 class Bridge(QObject):
     answered = Signal(str, str)
     pushed = Signal(str)
+    window = Signal(str)                              # the window's state (maximized, full screen) for the title bar
     _done = Signal(str, str)                          # worker thread -> Qt thread
 
     def __init__(self, window):
@@ -33,7 +34,10 @@ class Bridge(QObject):
             self.watch, self.stop, self.emergency_stop, self.pick_device, self.open_library, self.use_deck,
             self.train_deck, self.train_eyes, self.stop_eyes, self.train_self, self.stop_self, self.run_health,
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
-            self.toast)}
+            self.toast, self.win_state, self.win_min, self.win_max, self.win_fullscreen, self.win_close,
+            self.win_move, self.win_resize, self.crforge_open, self.crforge_place, self.crforge_command,
+            self.crforge_close, self.crforge_status)}
+        self._first_shown = False
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
         self.timer.timeout.connect(self.push)
@@ -112,6 +116,51 @@ class Bridge(QObject):
             "inference": api.percentiles(inf[-300:]),
             "theme": self.w.theme,
         }
+
+    # ------------------------------------------------------------------ the window (the page's title bar)
+    def push_window(self):
+        self.window.emit(json.dumps(self.w.window_state()))
+
+    def win_state(self):
+        return self.w.window_state()
+
+    def win_min(self):
+        self.w.showMinimized()
+        return self.w.window_state()
+
+    def win_max(self):
+        return self.w.toggle_maximized()
+
+    def win_fullscreen(self):
+        return self.w.toggle_fullscreen()
+
+    def win_close(self):
+        from PySide6.QtCore import QTimer
+        QTimer.singleShot(0, self.w.close)               # after this answer has gone back to the page
+        return {"ok": True}
+
+    def win_move(self):
+        return {"ok": self.w.start_move()}
+
+    def win_resize(self, edges):
+        edges = [e for e in (edges or []) if e in ("left", "right", "top", "bottom")]
+        return {"ok": self.w.start_resize(edges)}
+
+    # ------------------------------------------------------------------ CRForge's own window in the CRForge section
+    def crforge_open(self, options):
+        return self.w.crforge.open(options)
+
+    def crforge_place(self, rect, shown):
+        return self.w.crforge.place(rect, shown)
+
+    def crforge_command(self, text):
+        return self.w.crforge.command(text)
+
+    def crforge_close(self):
+        return self.w.crforge.close()
+
+    def crforge_status(self):
+        return self.w.crforge.status()
 
     def perf(self):
         return api.performance(getattr(self.m, "inference_ms", ()) or ())
@@ -259,8 +308,14 @@ class Bridge(QObject):
     def page_ready(self):
         if self.ready_at is None:
             self.ready_at = time.perf_counter()
+            import startup_status
+            startup_status.stage("Almost ready…")
         return {"ok": True}
 
     def page_shown(self, page):
         self.shown[str(page)] = time.perf_counter()
+        if not self._first_shown:                       # the first page is drawn: the launcher's loading screen closes
+            self._first_shown = True
+            import startup_status
+            startup_status.ready()
         return {"ok": True}

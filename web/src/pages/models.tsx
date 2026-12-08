@@ -7,6 +7,8 @@ import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
 import type { DeckPicture, Model, ModelsAnswer } from "@/lib/types"
 import type { PageKey } from "@/lib/nav"
+import { ReadinessTable } from "@/components/cf/readiness"
+import { Section } from "@/components/cf/kit"
 
 const MODE: Record<string, string> = { crforge: "Plays in CRForge", simulator: "Simulator network", reviewed: "Reviewed checkpoint", inventory: "Listed only", replay: "Plays live" }
 
@@ -35,6 +37,9 @@ export default function Models({ go }: { go: (p: PageKey) => void }) {
               await call("set_model", i).catch((e) => toast.error(e.message)); refresh(); go("play")
             }} />
             {other.length > 0 && <Group title="Not ready" models={other} app={app} current={state?.model} />}
+            <Section title="Engine, data and readiness" description="For every model: the engine it needs, the card data it was trained on, whether its weights match the pinned release, and where it may play.">
+              <ReadinessTable />
+            </Section>
           </div>
         )
       )}

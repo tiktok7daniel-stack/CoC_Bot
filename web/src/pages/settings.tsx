@@ -5,9 +5,10 @@ import { Panel, PageHeader, Section, Pill, ErrorState, Loading } from "@/compone
 import { useApp } from "@/lib/app-state"
 import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
+import { Versions } from "@/components/cf/versions"
 
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
-const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"]]
+const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
 
 export default function Settings() {
   const { app } = useApp()
@@ -16,7 +17,7 @@ export default function Settings() {
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
   const assets = useCall<Assets>("assets")
   return (
-    <div className="max-w-4xl space-y-8">
+    <div className="max-w-5xl space-y-8">
       <PageHeader title="Settings" description="Appearance, shortcuts, the full classic tools and where every picture comes from." />
       <Section title="Appearance">
         <Panel className="flex-row items-center gap-4">
@@ -27,6 +28,9 @@ export default function Settings() {
           </div>
         </Panel>
       </Section>
+      <Section title="Component versions" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
+        <Versions />
+      </Section>
       <Section title="Keyboard">
         <Panel className="gap-2.5">
           {KEYS.map(([k, v]) => <div key={k} className="flex items-center gap-3 text-[13px]"><Keyboard className="size-4 text-muted-foreground" /><kbd className="min-w-24 rounded border bg-muted px-2 py-0.5 text-center text-[12px] font-medium">{k}</kbd><span className="text-muted-foreground">{v}</span></div>)}
@@ -36,7 +40,6 @@ export default function Settings() {
         <Panel className="flex-row flex-wrap gap-2">
           <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "settings")}><Wrench /> Bot settings & diagnostics</Button>
           <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "live")}><ExternalLink /> Live view</Button>
-          <Button variant="outline" disabled={!app} onClick={() => call("open_workbench", "simulation")}><ExternalLink /> CRForge & FirstLight lab</Button>
         </Panel>
       </Section>
       <Section title="Card pictures" description="Shown in the interface only. The pictures vision and training use are separate and unchanged.">

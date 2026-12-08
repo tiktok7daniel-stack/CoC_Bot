@@ -47,10 +47,10 @@ test("command palette and keyboard navigation", async ({ page }) => {
   await page.goto("/#/dashboard")
   await expect(page.locator("main h1")).toHaveText("Home")
   await page.keyboard.press("Control+k")
-  await page.getByPlaceholder("Go to a page…").fill("perf")
+  await page.getByPlaceholder("Go to a page…").fill("crfor")
   await page.keyboard.press("Enter")
-  await expect(page).toHaveURL(/#\/performance/)
-  await expect(page.locator("main h1")).toHaveText("Performance")
+  await expect(page).toHaveURL(/#\/crforge/)
+  await expect(page.locator("main h1")).toHaveText("CRForge")
 })
 
 test("theme switch is kept", async ({ page }) => {
@@ -63,7 +63,7 @@ test("theme switch is kept", async ({ page }) => {
 
 test("live actions say they need the app (no fake success)", async ({ page }) => {
   await page.goto("/#/play")
-  await expect(page.getByText("Play runs inside Clash Farmer Ultimate")).toBeVisible()
+  await expect(page.getByText("Play runs inside Crownlab")).toBeVisible()
   await page.goto("/#/dashboard")
   await expect(page.getByText("Open the app to play")).toBeVisible()
 })
@@ -92,4 +92,34 @@ test("home shows the real totals from the match history", async ({ page, request
   await expect(page.getByText(String(r.data.history.sessions), { exact: true })).toBeVisible()
   await expect(page.getByText(`${r.data.history.with_result} with a read result`)).toBeVisible()
   await expect(page.getByText(`of ${r.data.decks} in the library`)).toBeVisible()
+})
+
+test("Crownlab shell: title bar with four window buttons, no logo, moved pages", async ({ page }) => {
+  await page.goto("/#/dashboard")
+  const bar = page.getByTestId("titlebar")
+  await expect(bar).toContainText("Crownlab")
+  await expect(bar.getByRole("group", { name: "Window" }).getByRole("button")).toHaveCount(4)
+  await expect(page.locator("svg[viewBox='0 0 32 32']")).toHaveCount(0)          // the old crest
+  await expect(page.getByRole("button", { name: "Training Lab" })).toHaveCount(0)
+  await page.goto("/#/training")
+  await expect(page.locator("main h1")).toHaveText("FirstLight")
+  await page.goto("/#/simulation")
+  await expect(page.locator("main h1")).toHaveText("CRForge")
+})
+
+test("FirstLight and CRForge sections show real models and sources", async ({ page }) => {
+  await page.goto("/#/firstlight")
+  await expect(page.getByText("FirstLight V4 General (step 460)")).toBeVisible({ timeout: 30_000 })
+  await page.getByRole("radio", { name: "Training" }).click()
+  await expect(page.getByRole("button", { name: "Start training" })).toBeDisabled()        // ready, not started
+  await page.goto("/#/crforge")
+  await page.getByRole("radio", { name: "Game state" }).click()
+  await expect(page.getByText("Game Observer (CRForge)")).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByText("Memory Reading")).toBeVisible()
+  await expect(page.getByText("Not supported", { exact: true })).toBeVisible()
+  // CRForge's own window is the battle view: the page leaves its place and draws no arena of its own
+  await page.getByRole("radio", { name: "Visualizer" }).click()
+  await expect(page.getByTestId("crforge-slot")).toBeVisible({ timeout: 30_000 })
+  await expect(page.locator("main canvas")).toHaveCount(0)
+  await expect(page.getByText("Opens in the app")).toBeVisible()
 })

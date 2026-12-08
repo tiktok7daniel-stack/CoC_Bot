@@ -9,7 +9,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "src"))
 os.chdir(os.path.join(ROOT, "src"))
 
-from qt_ui.web.window import WebWindow, PAGES  # noqa: E402  (before the QApplication)
+import tempfile  # noqa: E402
+from pathlib import Path  # noqa: E402
+from qt_ui.web import window as web_window  # noqa: E402  (before the QApplication)
+from qt_ui.web.window import WebWindow, PAGES  # noqa: E402
+web_window.GEOMETRY = Path(tempfile.mkdtemp()) / "crownlab_window.json"   # never the user's saved window place
 from qt_ui.ultimate import style  # noqa: E402
 from qt_ui.app import create_app  # noqa: E402
 from qt_ui.i18n import set_lang  # noqa: E402
@@ -61,7 +65,8 @@ out["unknown_answer"] = probe.get("nope")
 
 pushed = []
 w.bridge.pushed.connect(pushed.append)
-pump(lambda: len(pushed) >= 1, 5)
+w.bridge._last_push = None          # the page may have had the first push already: an unchanged state is not re-sent
+pump(lambda: len(pushed) >= 1, 12)
 state = json.loads(pushed[0]) if pushed else {}
 out["push_keys"] = sorted(k for k in ("model", "decks", "running", "can_start", "models") if k in state)
 
@@ -71,10 +76,26 @@ w.bridge.request("e", "emergency_stop", "[]")
 
 out["switch_ms"] = {p: w.go_and_wait(p, 15) for p in [*PAGES[1:], PAGES[0]]}  # starts on the first page
 out["h1_decks"] = (w.go_and_wait("decks", 15), js("document.querySelector('main h1')?.textContent"))[1]
-w.show_workbench("training")
+w.show_workbench("crforge")
 out["workbench"] = w.faces.currentIndex()
 w.show_web()
 out["web_again"] = w.faces.currentIndex()
+# Crownlab 8.0: our own frameless title bar, its window actions, the startup stages and the new data calls
+from PySide6.QtCore import Qt  # noqa: E402
+out["frameless"] = bool(w.windowFlags() & Qt.FramelessWindowHint)
+out["window_title"] = w.windowTitle()
+out["titlebar"] = js("document.querySelector('[data-testid=titlebar]')?.innerText")
+out["win_buttons"] = json.loads(js("JSON.stringify([...document.querySelectorAll('[aria-label=Window] button')].map(b => b.getAttribute('aria-label')))") or "[]")
+answers.clear()
+for rid, name, args in (("probe-ws", "win_state", "[]"), ("probe-max", "win_max", "[]"), ("probe-comp", "components", "[]"),
+                        ("probe-gs", "game_state", "[]")):
+    w.bridge.request(rid, name, args)
+pump(lambda: len(answers) == 4, 60)
+probe = {k[6:]: v for k, v in answers.items()}
+out["win_state"] = probe.get("ws", {}).get("data")
+out["after_max"] = (probe.get("max", {}).get("data") or {}).get("maximized")
+out["components"] = len((probe.get("comp", {}).get("data") or {}).get("components") or [])
+out["sources"] = [s["key"] for s in (probe.get("gs", {}).get("data") or {}).get("sources") or []]
 print("PROBE " + json.dumps(out, default=str), flush=True)
 w.close()
 os._exit(0)

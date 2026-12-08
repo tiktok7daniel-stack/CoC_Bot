@@ -14,17 +14,19 @@ import type { Deck, DecksAnswer } from "@/lib/types"
 import type { PageKey } from "@/lib/nav"
 
 const TABS = [
-  { key: "supported", name: "Playable now" },
-  { key: "all", name: "All" },
-  { key: "meta", name: "Meta" },
+  { key: "all", name: "Active" },
+  { key: "Trained", name: "Trained" },
+  { key: "Simulation", name: "Simulation" },
   { key: "custom", name: "My decks" },
   { key: "favorites", name: "Favourites" },
+  { key: "archived", name: "Archived" },
 ] as const
+const LABEL_TONE: Record<string, "good" | "info" | "idle" | "warn"> = { Trained: "good", Compatible: "info", Simulation: "info", Custom: "idle", Untested: "warn" }
 const PAGE = 24
-const SOURCE: Record<string, string> = { model: "Model deck", meta: "Meta", archive: "Pro replays", featured: "Featured", custom: "My deck" }
+const SOURCE: Record<string, string> = { model: "Model deck", meta: "Archived meta", archive: "Archived pro replays", featured: "Archived featured", custom: "My deck", simulation: "CRForge / FirstLight" }
 
 export default function Decks({ go }: { go: (p: PageKey) => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("supported")
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all")
   const [q, setQ] = useState("")
   const [query, setQuery] = useState("")
   const [shown, setShown] = useState(PAGE)
@@ -35,7 +37,7 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Decks" description="Every deck the app knows, with how well a model plays it. A deck being here does not mean a model plays it."
+      <PageHeader title="Decks" description="Decks the models were trained on, decks the simulators play, and your own. Old prebuilt decks are archived (kept, not shown here). A deck being here does not mean a model plays it; no win rate is shown that was not measured."
         actions={<>
           <Button variant="outline" onClick={() => setImporting(true)}><Link2 /> Import link</Button>
           <Button onClick={() => setBuilding(true)}><Plus /> Build deck</Button>
@@ -59,7 +61,7 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
         data.decks.length === 0 ? (
           <Empty icon={<Layers />} title={tab === "favorites" ? "No favourites yet" : tab === "custom" ? "No decks of your own yet" : "No deck matches"}
             action={tab === "custom" ? <Button onClick={() => setBuilding(true)}><Plus /> Build deck</Button> : undefined}>
-            {tab === "favorites" ? "Mark a deck with the heart to keep it here." : tab === "supported" ? "Train a model for a deck in the Training Lab to make it playable." : "Try another search."}
+            {tab === "favorites" ? "Mark a deck with the heart to keep it here." : tab === "Trained" ? "Train a model for a deck in FirstLight to make it playable." : "Try another search."}
           </Empty>
         ) : (
           <>
@@ -102,6 +104,7 @@ function DeckCard({ d, reload, go }: { d: Deck; reload: () => void; go: (p: Page
       <DeckStrip pictures={d.pictures} size={72} />
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <div className="mr-auto flex flex-wrap gap-1.5">
+          {d.label && <Pill tone={LABEL_TONE[d.label] ?? "idle"}>{d.label}</Pill>}
           {sources.map((s) => <Pill key={s}>{s}</Pill>)}
           {d.check.notes.length > 0 && <Pill tone="warn" title={d.check.notes.join("\n")}>Form not verified</Pill>}
         </div>
@@ -114,10 +117,7 @@ function DeckCard({ d, reload, go }: { d: Deck; reload: () => void; go: (p: Page
             go("play")
           }}><PlayIcon className="fill-current" /> Use</Button>
         ) : (
-          <Button size="sm" variant="outline" disabled={!app} onClick={async () => {
-            const r = await run("train_deck", d.id)
-            if (r?.error) toast.error(r.error); else { toast.success(`Training Lab: ${d.name} chosen`); go("training") }
-          }}><GraduationCap /> Train</Button>
+          <Button size="sm" variant="outline" onClick={() => { toast.message("No live model plays this deck: train or test it in FirstLight / CRForge."); go("firstlight") }}><GraduationCap /> Train in FirstLight</Button>
         )}
       </div>
     </Panel>

@@ -45,7 +45,7 @@ export default function Dashboard({ go }: { go: (p: PageKey) => void }) {
                 </Panel>
               )}
             </Section>
-            <Section title="What is proven" actions={<Button variant="ghost" size="sm" onClick={() => go("knowledge")}>Knowledge <ArrowRight /></Button>}>
+            <Section title="What is proven" actions={<Button variant="ghost" size="sm" onClick={() => go("history")}>Evidence <ArrowRight /></Button>}>
               <Panel className="space-y-2.5">
                 {Object.entries(data.evidence).map(([label, n]) => (
                   <div key={label} className="flex items-center justify-between"><EvidenceLabel label={label} /><span className="tabular text-[13px] font-medium">{n}</span></div>
@@ -76,7 +76,7 @@ function Readiness({ go }: { go: (p: PageKey) => void }) {
       <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
         <div>
           <div className="text-[15px] font-semibold">{!app ? "Open the app to play" : ready ? "Ready to play" : "Finish setting up"}</div>
-          <div className="text-[12.5px] text-muted-foreground">{!app ? "This preview shows the real data; play needs Clash Farmer Ultimate running." : state?.start_reason || state?.status || "Start opens Play with these choices."}</div>
+          <div className="text-[12.5px] text-muted-foreground">{!app ? "This preview shows the real data; play needs Crownlab running." : state?.start_reason || state?.status || "Start opens Play with these choices."}</div>
         </div>
         <Button size="lg" className="h-10 px-5" disabled={!app} onClick={() => go("play")}>
           <PlayIcon className="fill-current" /> {ready ? "Go to Play" : "Set up"}

@@ -169,6 +169,8 @@ class Session:
     def __init__(self, control, send, replays=None):
         self.control, self.send, self.replays = control, send, replays
         self._shown, self.open = None, []
+        self.observe = False                              # --observe: the Game Observer's states beside the frames
+        self.observer = None
 
     def close(self):
         lock = getattr(self, "locked", None)
@@ -187,6 +189,13 @@ class Session:
             self.control.pace(seconds - self._shown)
         self._shown = seconds
         self.send({"event": "frame", **state})
+        if self.observe:
+            if self.observer is None:
+                from royale import game_state
+                self.observer = game_state.Observer()
+            event = self.observer.observe(fight)
+            if event is not None:
+                self.send(event)
 
     def decision(self, actions):
         def on_play(fight, seat, act, card, confidence):
@@ -197,7 +206,7 @@ class Session:
         return on_play
 
     def battle(self, engine, players, names, decks, seed, *, show=True, keep=True):
-        self._shown, actions = None, []
+        self._shown, actions, self.observer = None, [], None
         self.send({"event": "battle", "engine": engine, "policies": names, "decks": decks, "seed": seed})
         fight = S.play(players, decks, seed, engine=engine, stop=self.control.stopped,
                        on_frame=self.frame if show else None, on_play=self.decision(actions))
@@ -235,7 +244,7 @@ class Session:
         def bind(fight):
             for p in players:
                 p.fight = fight
-        self._shown = None
+        self._shown, self.observer = None, None
         self.send({"event": "battle", "engine": row["engine"], "policies": row["policies"], "decks": row["decks"],
                    "seed": row["seed"], "replay": str(path)})
         fight = S.play(players, row["decks"], row["seed"], engine=row["engine"], stop=self.control.stopped,
@@ -477,6 +486,9 @@ def parse(argv=None):
     t.add_argument("--evaluate-seeds", type=int, default=10)
     t.add_argument("--home")
     r.add_argument("--file", type=Path, required=True)
+    for p in (w, r):
+        p.add_argument("--observe", action="store_true",
+                       help="also send the Game Observer's full state and the seat view's fidelity (simulator only)")
     for p in (w, t, r, c):
         p.add_argument("--speed", type=float, default=1.0)
     args = parser.parse_args(argv)
@@ -492,6 +504,7 @@ def parse(argv=None):
 def run(args, control, send, replays=None):
     """-> the exit code. Always ends with one "end" event."""
     session = Session(control, send, replays)
+    session.observe = bool(getattr(args, "observe", False))
     try:
         if args.job == "replay":
             session.replay(args.file)

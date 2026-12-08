@@ -258,6 +258,28 @@ def composition(cards):
     return tuple(sorted(key(c) + (":" + form_of(c) if form_of(c) else "") for c in cards))
 
 
+# Crownlab 8.0: the old prebuilt decks (meta set, featured links, pro-replay catalogue) are ARCHIVED: kept unchanged
+# and still read (source="archived" lists them, the forms registry and evidence still use them), but not in the active
+# list. Active sources: decks the models were trained on, simulation decks (CRForge / FirstLight), the user's own.
+ARCHIVED = ("meta", "featured", "archive")
+LABELS = ("Trained", "Compatible", "Simulation", "Custom", "Untested")
+
+
+def label(d):
+    """One honest word for a deck: Trained (a model was trained on it), Custom, Compatible (a model can play it),
+    Simulation (a CRForge / FirstLight deck), else Untested. No win rate is implied by any of them."""
+    from royale.deck_support import EXPERIMENTAL, FULL
+    if d.get("models"):
+        return "Trained"
+    if d["source"] == "custom":
+        return "Custom"
+    if (d.get("support") or {}).get("level") in (FULL, EXPERIMENTAL) or d.get("sim_models"):
+        return "Compatible"
+    if d["source"] == "simulation":
+        return "Simulation"
+    return "Untested"
+
+
 def all_decks(query="", source=None, max_age=300):
     """Every deck: the models' decks first, custom decks, then the catalogue. -> (decks, notes).
 
@@ -275,11 +297,13 @@ def all_decks(query="", source=None, max_age=300):
     model_ids = {frozenset(key(c) for c in d["cards"]): d["models"] for d in base if d.get("models")}
     # one row per composition (8 cards with their forms): a model's deck, then custom, meta, featured, archive.
     # A different evolution / hero arrangement of the same cards is a different deck and stays.
-    order = {"model": 0, "custom": 1, "meta": 2, "featured": 3, "archive": 4}
+    order = {"model": 0, "custom": 1, "simulation": 2, "meta": 3, "featured": 4, "archive": 5}
     seen, out, first = set(), [], {}
     for d in sorted([x for x in base if x["source"] == "model"] + custom + [x for x in base if x["source"] != "model"],
                     key=lambda x: order.get(x["source"], 5)):
-        comp = composition(d["cards"])
+        # the active list and the archive each keep their own row: an archived meta deck with the cards of an active
+        # simulation deck is not lost from the archive
+        comp = (composition(d["cards"]), d["source"] in ARCHIVED)
         if d["id"] in seen or (comp in first and d["source"] != "custom"):
             if comp in first and d["source"] not in first[comp]["also_in"] and d["source"] != first[comp]["source"]:
                 first[comp]["also_in"].append(d["source"])
@@ -289,6 +313,12 @@ def all_decks(query="", source=None, max_age=300):
         first.setdefault(comp, d)
         d["models"] = d.get("models") or model_ids.get(frozenset(key(c) for c in d["cards"]), [])
         out.append(d)
+    for d in out:
+        d["label"] = label(d)
+    if source == "archived":
+        out = [d for d in out if d["source"] in ARCHIVED]
+    elif source not in ("everything", *ARCHIVED):         # an archived source asked for by name is still read
+        out = [d for d in out if d["source"] not in ARCHIVED]
     q = (query or "").casefold().strip()
     if q:
         out = [d for d in out if q in d["name"].casefold() or q in d["archetype"].casefold()
@@ -298,7 +328,9 @@ def all_decks(query="", source=None, max_age=300):
     elif source == "supported":
         from royale.deck_support import EXPERIMENTAL, FULL
         out = [d for d in out if d["support"]["level"] in (FULL, EXPERIMENTAL)]
-    elif source:
+    elif source in LABELS:
+        out = [d for d in out if d["label"] == source]
+    elif source and source not in ("archived", "everything"):
         out = [d for d in out if d["source"] == source]
     return out, notes
 
@@ -316,6 +348,19 @@ def _read_all():
                                   deck_id=row["id"], games=row.get("games"), win_rate=row.get("win_rate")))
     except Exception as e:
         notes.append(f"catalogue unavailable: {type(e).__name__}: {e}")
+    try:                                          # the decks CRForge / FirstLight play here
+        from royale import bridge
+        hog = None
+        for name, cards in bridge.decks().items():
+            entry = describe(list(cards), name=bridge.deck_title(name), source="simulation", sim_key=name)
+            if name == "hog":
+                hog = entry
+            decks.append(entry)
+        if hog is not None:                       # the FirstLight Hog 2.6 specialists play this one deck
+            hog["sim_models"] = ["FirstLight V4 Hog 2.6 Specialist 1", "FirstLight V4 Hog 2.6 Specialist 2",
+                                 "RoyaleFish Hog 2.6 v1881"]
+    except Exception as e:
+        notes.append(f"simulation decks unavailable: {type(e).__name__}: {e}")
     meta = ROOT / "assets" / "royale" / "decks" / "meta_decks.json"
     try:
         data = json.loads(meta.read_text(encoding="utf-8"))

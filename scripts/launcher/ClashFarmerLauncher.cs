@@ -1,4 +1,5 @@
-// Clash Farmer Ultimate launcher: starts the packaged app with its own Python, no console window.
+// Crownlab launcher: shows the loading screen at once, starts the packaged app with its own Python (no console window)
+// and closes the loading screen when the app says its first page is drawn.
 // Built by scripts/build_ultimate_package.py with the .NET Framework compiler (csc.exe, part of Windows).
 //
 // Folder layout it expects (next to this .exe):
@@ -7,13 +8,23 @@
 //   external\<name>\            packaged copies of the engines/models the app uses (optional, each one)
 // Each external folder that exists is given to the app through its CLASH_FARMER_* variable; a missing one leaves
 // the app's default location. The web face is the default (CF_UI=ultimate); "--qt" opens the Qt face.
+//
+// Loading screen: the app writes each real start stage to the file named in CF_STARTUP_STATUS (src/startup_status.py):
+// {"stage": ...} while starting, {"ready": true} when the first page is drawn, {"error": ..., "log": ...} on failure.
+// No timer invents progress: the text is the stage the app reached. If the app ends before "ready", the screen shows
+// why and where the log is, instead of loading forever.
 using System;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 
 static class Launcher
 {
+    const string Name = "Crownlab";
+
     // variable -> folder inside external\ (relative)
     static readonly string[,] External = {
         { "CLASH_FARMER_CLASH_AI", @"clash-ai" },
@@ -35,14 +46,22 @@ static class Launcher
     [STAThread]
     static int Main(string[] args)
     {
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
         string root = AppDomain.CurrentDomain.BaseDirectory;
         string app = Path.Combine(root, "app");
         string python = Path.Combine(root, @"runtime\python\pythonw.exe");
         string main = Path.Combine(app, @"src\main.py");
         foreach (string need in new[] { python, main })
             if (!File.Exists(need))
-                return Fail("A file of Clash Farmer Ultimate is missing:\n\n" + need +
+                return Fail("A file of " + Name + " is missing:\n\n" + need +
                             "\n\nThe folder is incomplete. Copy the whole folder again or rebuild the package.");
+
+        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".CoC_Bot");
+        string log = Path.Combine(data, "ultimate-start.log");      // errors of pythonw (no console) go here
+        string status = Path.Combine(data, "crownlab-start-" + Process.GetCurrentProcess().Id + ".json");
+        bool dark = SavedThemeIsDark(Path.Combine(data, "app_settings.json"));
+        string version = ReadVersion(Path.Combine(app, @"src\version.py"));
 
         var info = new ProcessStartInfo(python, "\"" + main + "\" --gui")
         {
@@ -54,13 +73,13 @@ static class Launcher
         foreach (string k in new[] { "QT_QPA_PLATFORM", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "PYTHONHOME", "PYTHONPATH" })
             env.Remove(k);                                  // a developer's settings must not reach the app
         env["CF_UI"] = "ultimate";
-        string data = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".CoC_Bot");
-        string log = Path.Combine(data, "ultimate-start.log");      // errors of pythonw (no console) go here
         try
         {
             Directory.CreateDirectory(data);
             File.AppendAllText(log, "\r\n== " + DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + " start " + root + "\r\n");
             env["CF_START_LOG"] = log;
+            if (File.Exists(status)) File.Delete(status);
+            env["CF_STARTUP_STATUS"] = status;
         }
         catch (Exception) { }                               // no log is not a reason to stop
         if (Array.IndexOf(args, "--qt") >= 0) env["CF_WEB"] = "0";
@@ -70,22 +89,170 @@ static class Launcher
             if (File.Exists(path) || Directory.Exists(path)) env[External[i, 0]] = path;
         }
 
-        Process p;
-        try { p = Process.Start(info); }
-        catch (Exception e) { return Fail("Clash Farmer Ultimate could not start:\n\n" + e.Message); }
-
-        // The window takes a few seconds; an exit within 20 s with an error code means it did not open.
-        if (p.WaitForExit(20000) && p.ExitCode != 0)
+        var splash = new Splash(dark, version);
+        Process p = null;
+        splash.Shown += (s, e) =>
         {
-            return Fail("Clash Farmer Ultimate closed while starting (code " + p.ExitCode + ").\n\n" +
-                        "What happened is written in:\n" + log);
+            try { p = Process.Start(info); }
+            catch (Exception ex) { splash.ShowError(Name + " could not start:\n" + ex.Message, log); return; }
+            splash.Follow(p, status, log);
+        };
+        Application.Run(splash);
+        try { if (File.Exists(status)) File.Delete(status); } catch (Exception) { }
+        return splash.Failed ? 1 : 0;
+    }
+
+    static bool SavedThemeIsDark(string settings)
+    {
+        try { return Regex.IsMatch(File.ReadAllText(settings), "\"ultimate_theme\"\\s*:\\s*\"dark\""); }
+        catch (Exception) { return false; }
+    }
+
+    static string ReadVersion(string file)
+    {
+        try
+        {
+            var m = Regex.Match(File.ReadAllText(file), "VERSION\\s*=\\s*\"([^\"]+)\"");
+            return m.Success ? m.Groups[1].Value : "";
         }
-        return 0;
+        catch (Exception) { return ""; }
     }
 
     static int Fail(string text)
     {
-        MessageBox.Show(text, "Clash Farmer Ultimate", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show(text, Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
         return 1;
+    }
+
+    sealed class Splash : Form
+    {
+        readonly Color bg, fg, muted, green, track, line;
+        readonly string version;
+        string stage = "Starting application…";
+        string error, logPath;
+        float angle;
+        readonly Timer spin = new Timer { Interval = 16 };
+        readonly Timer watch = new Timer { Interval = 120 };
+        Process proc;
+        string statusFile, startLog;
+        public bool Failed;
+        readonly Button close = new Button();
+
+        public Splash(bool dark, string version)
+        {
+            this.version = version;
+            bg = dark ? Color.FromArgb(11, 15, 22) : Color.White;
+            fg = dark ? Color.FromArgb(231, 235, 242) : Color.FromArgb(14, 21, 34);
+            muted = dark ? Color.FromArgb(149, 160, 178) : Color.FromArgb(85, 96, 114);
+            green = dark ? Color.FromArgb(52, 196, 119) : Color.FromArgb(19, 128, 63);
+            track = dark ? Color.FromArgb(27, 35, 49) : Color.FromArgb(232, 236, 241);
+            line = dark ? Color.FromArgb(34, 43, 58) : Color.FromArgb(226, 230, 236);
+            Text = Name;
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.CenterScreen;
+            ShowInTaskbar = true;
+            TopMost = false;
+            AutoScaleMode = AutoScaleMode.Dpi;
+            ClientSize = new Size(520, 320);
+            BackColor = bg;
+            DoubleBuffered = true;
+            close.Text = "Close";
+            close.FlatStyle = FlatStyle.Flat;
+            close.FlatAppearance.BorderColor = line;
+            close.ForeColor = fg;
+            close.BackColor = bg;
+            close.Size = new Size(96, 32);
+            close.Location = new Point(ClientSize.Width - 96 - 20, ClientSize.Height - 32 - 16);
+            close.Visible = false;
+            close.Click += (s, e) => Close();
+            Controls.Add(close);
+            spin.Tick += (s, e) => { angle = (angle + 6) % 360; Invalidate(new Rectangle(ClientSize.Width / 2 - 24, 150, 48, 48)); };
+            watch.Tick += (s, e) => Poll();
+            spin.Start();
+        }
+
+        public void Follow(Process p, string status, string log)
+        {
+            proc = p; statusFile = status; startLog = log;
+            watch.Start();
+        }
+
+        void Poll()
+        {
+            string text = null;
+            try { if (File.Exists(statusFile)) text = File.ReadAllText(statusFile); }
+            catch (IOException) { }                     // being replaced right now: next tick
+            if (text != null)
+            {
+                if (Regex.IsMatch(text, "\"ready\"\\s*:\\s*true")) { watch.Stop(); spin.Stop(); Close(); return; }
+                var err = Regex.Match(text, "\"error\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+                if (err.Success)
+                {
+                    var lg = Regex.Match(text, "\"log\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+                    ShowError(Unescape(err.Groups[1].Value), lg.Success ? Unescape(lg.Groups[1].Value) : startLog);
+                    return;
+                }
+                var st = Regex.Match(text, "\"stage\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"");
+                if (st.Success && Unescape(st.Groups[1].Value) != stage) { stage = Unescape(st.Groups[1].Value); Invalidate(); }
+            }
+            if (proc != null && proc.HasExited)
+                ShowError(Name + " closed while starting (code " + proc.ExitCode + ").", startLog);
+        }
+
+        static string Unescape(string s)
+        {
+            try { return Regex.Unescape(s); } catch (ArgumentException) { return s; }
+        }
+
+        public void ShowError(string text, string log)
+        {
+            watch.Stop(); spin.Stop();
+            error = text; logPath = log; Failed = true;
+            close.Visible = true;
+            Invalidate();
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
+            using (var pen = new Pen(line)) g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
+            var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+            using (var title = new Font("Segoe UI Semibold", 26f, FontStyle.Regular, GraphicsUnit.Point))
+            using (var b = new SolidBrush(fg))
+                g.DrawString(Name, title, b, new RectangleF(0, 70, ClientSize.Width, 56), center);
+            using (var small = new Font("Segoe UI", 9.5f, FontStyle.Regular, GraphicsUnit.Point))
+            using (var m = new SolidBrush(muted))
+            {
+                if (error == null)
+                {
+                    var r = new Rectangle(ClientSize.Width / 2 - 18, 156, 36, 36);
+                    using (var t = new Pen(track, 4f)) g.DrawEllipse(t, r);
+                    using (var p = new Pen(green, 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, r, angle, 90);
+                    using (var s = new SolidBrush(fg)) g.DrawString(stage, small, s, new RectangleF(0, 206, ClientSize.Width, 24), center);
+                }
+                else
+                {
+                    using (var red = new SolidBrush(Color.FromArgb(196, 43, 28)))
+                        g.DrawString(error, small, red, new RectangleF(28, 140, ClientSize.Width - 56, 90),
+                                     new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter });
+                    if (!string.IsNullOrEmpty(logPath))
+                        g.DrawString("Details: " + logPath, small, m, new RectangleF(28, 232, ClientSize.Width - 56, 36),
+                                     new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath });
+                }
+                g.DrawString(string.IsNullOrEmpty(version) ? "" : "Version " + version, small, m,
+                             new RectangleF(0, ClientSize.Height - 40, ClientSize.Width, 24), center);
+            }
+        }
+
+        // drag the borderless window
+        protected override void OnMouseDown(MouseEventArgs e)
+        {
+            base.OnMouseDown(e);
+            if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }
+        }
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
+        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
     }
 }

@@ -30,7 +30,7 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   if (!app) return (
     <div className="space-y-6">
       <PageHeader title="Play" description="Choose a model and a deck, check the emulator, then start." />
-      <Empty icon={<PlayIcon />} title="Play runs inside Clash Farmer Ultimate">This preview has the real library and data, but no model or device. Start the app to play.</Empty>
+      <Empty icon={<PlayIcon />} title="Play runs inside Crownlab">This preview has the real library and data, but no model or device. Start the app to play.</Empty>
     </div>
   )
   if (!state) return <Loading rows={5} />

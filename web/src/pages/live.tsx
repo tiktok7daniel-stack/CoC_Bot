@@ -10,7 +10,7 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
   if (!app) return (
     <div className="space-y-6">
       <PageHeader title="Live" description="What the model sees and decides, while it plays or watches." />
-      <Empty icon={<Radar />} title="Live data comes from the running app">Start Clash Farmer Ultimate and press Watch or Start in Play.</Empty>
+      <Empty icon={<Radar />} title="Live data comes from the running app">Start Crownlab and press Watch or Start in Play.</Empty>
     </div>
   )
   const busy = Boolean(state?.running || state?.analyzing)
