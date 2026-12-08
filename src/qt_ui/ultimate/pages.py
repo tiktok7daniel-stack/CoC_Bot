@@ -55,7 +55,10 @@ def in_background(work, then):
             result = work()
         except Exception as e:                    # shown by the caller, never swallowed silently
             result = e
-        holder["bridge"].done.emit(result)
+        try:
+            holder["bridge"].done.emit(result)
+        except RuntimeError:                      # the page (and its bridge) was closed while this ran
+            pass
     threading.Thread(target=run, daemon=True).start()
     return bridge
 
@@ -281,16 +284,38 @@ class DeckCard(Card):
                              "mute"))
         if deck.get("average_elixir"):
             facts.addWidget(pill(f"{deck['average_elixir']} elixir", "mute"))
-        src = {"model": "AI model deck", "custom": "Custom", "featured": "Featured", "archive": "Replay archive"}
+        src = {"model": "AI model deck", "custom": "Custom", "featured": "Featured", "archive": "Replay archive",
+               "meta": "Meta set"}
         facts.addWidget(pill(src.get(deck["source"], deck["source"]), "mute"))
-        if deck.get("games") and deck.get("win_rate") is not None:
-            facts.addWidget(pill(f"{deck['win_rate'] * 100:.0f}% of {deck['games']} recorded games", "mute"))
-        if deck.get("models"):
-            facts.addWidget(pill(f"{len(deck['models'])} model(s)", "ok"))
-        else:
-            facts.addWidget(pill("no local model", "warn"))
+        if deck.get("variants", 1) > 1:
+            facts.addWidget(pill(f"{deck['variants']} variants", "mute"))
         facts.addStretch(1)
         self.v.addLayout(facts)
+        sup = deck.get("support") or {}
+        level = sup.get("level", "Not Tested")
+        kind = {"Fully Supported": "ok", "Experimentally Supported": "warn", "Requires Training": "mute",
+                "Unsupported": "bad"}.get(level, "mute")
+        status = QHBoxLayout()
+        status.setSpacing(6)
+        lv = pill(level, kind)
+        lv.setToolTip(sup.get("why", "") + (f" · game data {deck['game_version']}" if deck.get("game_version") else ""))
+        status.addWidget(lv)
+        ev = sup.get("evidence", "not tested")
+        if ev.startswith("CRForge"):
+            short = f"CRForge: {ev.count('CRForge')} model run(s)"
+        elif ev == "simulates":
+            short = "Runs in CRForge"
+        else:
+            short = ev.capitalize()
+        evp = pill(short, "ok" if ev.startswith("CRForge") else "mute")
+        evp.setToolTip("Simulation evidence (not real matches): " + ev)
+        status.addWidget(evp)
+        if deck.get("games") and deck.get("win_rate") is not None:
+            rec = pill(f"Recorded {deck['win_rate'] * 100:.0f}%", "mute")
+            rec.setToolTip(f"{deck['win_rate'] * 100:.1f}% of {deck['games']} games recorded in the replay archive")
+            status.addWidget(rec)
+        status.addStretch(1)
+        self.v.addLayout(status)
         row = DeckRow(56, 67, caption=False, spacing=5)
         row.set_cards(deck["cards"])
         self.v.addWidget(row)
@@ -304,6 +329,10 @@ class DeckCard(Card):
             copy = button("Copy link", "uGhost", "copy")
             copy.clicked.connect(lambda: page.copy_link(deck))
             actions.addWidget(copy)
+        if (deck.get("support") or {}).get("level") == "Requires Training":
+            tr_ = button("Train", "uGhost", "school", "Open the Training Lab to train a model on this deck")
+            tr_.clicked.connect(lambda: page.train(deck))
+            actions.addWidget(tr_)
         if deck["source"] == "custom":
             rm = button("Delete", "uGhost", "trash")
             rm.clicked.connect(lambda: page.delete(deck))
@@ -313,6 +342,10 @@ class DeckCard(Card):
             who = text("Played by: " + ", ".join(deck["models"]), "uDim", wrap=True)
             who.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
             self.v.addWidget(who)
+        if deck.get("notes"):
+            n = text("Not verified: " + "; ".join(deck["notes"]), "uDim", wrap=True)
+            n.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+            self.v.addWidget(n)
         self.v.addLayout(actions)
 
 
@@ -326,19 +359,24 @@ class DecksPage(Page):
         self.v.addWidget(sa)
         bar = QHBoxLayout()
         bar.setSpacing(10)
-        self.tabs = Tabs(["Supported", "All decks", "Custom", "Favourites"])
+        self.tabs = Tabs(["Supported", "All decks", "Meta set", "Custom", "Favourites"])
         self.tabs.changed.connect(lambda _: self.refresh(reset=True))
         bar.addWidget(self.tabs)
+        bar.addStretch(1)
+        v.addLayout(bar)
+        bar2 = QHBoxLayout()
+        bar2.setSpacing(10)
         self.query = search("Search decks, cards or archetypes")
+        self.query.setMinimumWidth(160)
         self.query.textChanged.connect(lambda _: self._debounce.start())
-        bar.addWidget(self.query, 1)
+        bar2.addWidget(self.query, 1)
         new = button("Build deck", "uGhost", "plus")
         new.clicked.connect(self.build)
         imp = button("Import link", "uGhost", "link")
         imp.clicked.connect(self.import_link)
-        bar.addWidget(new)
-        bar.addWidget(imp)
-        v.addLayout(bar)
+        bar2.addWidget(new)
+        bar2.addWidget(imp)
+        v.addLayout(bar2)
         self.summary = text("", "uDim")
         v.addWidget(self.summary)
         self.grid_host = QWidget()
@@ -369,7 +407,7 @@ class DecksPage(Page):
 
     def refresh(self, reset=True):
         from royale import deck_library as L
-        source = {0: "supported", 1: None, 2: "custom", 3: "favorites"}[self.tabs.index]
+        source = {0: "supported", 1: None, 2: "meta", 3: "custom", 4: "favorites"}[self.tabs.index]
         if reset:
             self.decks, notes = L.all_decks(self.query.text(), source)
             self.shown = 0
@@ -405,6 +443,27 @@ class DecksPage(Page):
                 break
         self.window_.go("play")
 
+    def train(self, deck):
+        """Put this deck (its base cards: the trainer plays base cards) in the Training Lab's deck list, chosen."""
+        from royale import card_intel
+        names = [(card_intel.get(c) or {}).get("vision_name") for c in deck["cards"]]
+        if None in names:
+            QMessageBox.warning(self, "Train", "This deck has a card the training engine does not know.")
+            return
+        lab = self.window_.screens.get("royale_training")
+        box = getattr(lab, "training_deck", None)
+        if box is None:
+            QMessageBox.warning(self, "Train", "The Training Lab is not available in this build.")
+            return
+        value = tuple(names)
+        i = box.findData(value)
+        if i < 0:
+            box.addItem(deck["name"], value)
+            i = box.count() - 1
+        box.setCurrentIndex(i)
+        self.window_.go("training")
+        self.window_.toast.show_msg(f"Training Lab: '{deck['name']}' chosen - press Train to start", "ok")
+
     def copy_link(self, deck):
         QApplication.clipboard().setText(deck["copy_url"])
         self.window_.toast.show_msg("Deck link copied", "ok")
@@ -427,7 +486,7 @@ class DecksPage(Page):
         name, ok = QInputDialog.getText(self, "Import deck", "Deck name:", text=" · ".join(cards[:2]))
         if ok:
             L.save_custom(name, cards)
-            self.tabs.select(2)
+            self.tabs.select(3)
 
     def build(self):
         from royale import deck_library as L
@@ -438,7 +497,7 @@ class DecksPage(Page):
             except ValueError as e:
                 QMessageBox.warning(self, "Build deck", str(e))
                 return
-            self.tabs.select(2)
+            self.tabs.select(3)
 
 
 class DeckBuilder(QDialog):

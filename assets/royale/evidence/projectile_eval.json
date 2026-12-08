@@ -1,0 +1,92 @@
+{
+ "what": "Projectile and spell landing prediction (royale.abi.projectiles), CRForge 17.456, 29 throws",
+ "script": "scripts/projectile_eval.py",
+ "engine": "crforge",
+ "label": "VERIFIED",
+ "scope": "CRForge only; not measured on live vision",
+ "summary": {
+  "throws": 29,
+  "tracked": 29,
+  "classified_matches_case": 1.0,
+  "normal": {
+   "n": 10,
+   "top1": 1.0,
+   "top2": 1.0,
+   "nearest_tiles(mean,max,n)": [
+    0.313,
+    0.97,
+    10
+   ],
+   "eta_error_s(mean,max,n)": [
+    0.133,
+    0.215,
+    10
+   ],
+   "landing_error_tiles(mean,max,n)": [
+    0.45,
+    0.78,
+    10
+   ]
+  },
+  "deep": {
+   "n": 5,
+   "top1": 0.0,
+   "top2": 0.8,
+   "nearest_tiles(mean,max,n)": [
+    0.44,
+    0.92,
+    5
+   ],
+   "eta_error_s(mean,max,n)": [
+    0.201,
+    0.251,
+    5
+   ],
+   "landing_error_tiles(mean,max,n)": [
+    0.578,
+    0.95,
+    5
+   ]
+  },
+  "side": {
+   "n": 8,
+   "top1": 0.375,
+   "top2": 0.375,
+   "nearest_tiles(mean,max,n)": [
+    2.348,
+    3.51,
+    8
+   ],
+   "eta_error_s(mean,max,n)": [
+    0.21,
+    0.267,
+    3
+   ],
+   "landing_error_tiles(mean,max,n)": [
+    0.535,
+    1.66,
+    8
+   ]
+  },
+  "short": {
+   "n": 6,
+   "top1": 0.0,
+   "top2": 0.5,
+   "nearest_tiles(mean,max,n)": [
+    0.91,
+    1.54,
+    6
+   ],
+   "eta_error_s(mean,max,n)": [
+    0.093,
+    0.173,
+    6
+   ],
+   "landing_error_tiles(mean,max,n)": [
+    0.565,
+    1.73,
+    6
+   ]
+  }
+ }
+}

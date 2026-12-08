@@ -17,15 +17,23 @@ from ..theme import TOKENS
 from ..window import MainWindow
 from . import style
 from .pages import DecksPage, DevicePage, HistoryPage, HostPage, ModelsPage, PlayPage
+from .pages2 import CardsPage, DashboardPage, KnowledgePage, PerformancePage, ReplayPage
 from .widgets import StatusRow, text
 
-NAV = (("play", "Play", "play"), ("decks", "Decks", "layers"), ("models", "AI Models", "bot"),
-       ("training", "Training Lab", "school"), ("simulation", "Simulation", "swords"),
-       ("live", "Live Intelligence", "eye"), ("history", "Match History", "chart"),
+NAV = (("dashboard", "Dashboard", "home"), ("play", "Play", "play"), ("decks", "Deck Library", "layers"),
+       ("cards", "Card Database", "image"), ("models", "AI Models", "bot"), ("training", "Training Lab", "school"),
+       ("simulation", "CRForge && Simulation", "swords"), ("live", "Live Intelligence", "eye"),
+       ("history", "Match History", "chart"), ("replays", "Replay Analysis", "film"),
+       ("knowledge", "Knowledge Center", "lightbulb"), ("performance", "Performance Monitor", "pulse"),
        ("device", "Device && Settings", "sliders"))
 SUBTITLES = {
+    "dashboard": "Where everything stands: the model, the decks, the cards, the sessions and what is verified.",
+    "cards": "Every card the game shows, with its forms, numbers and where each number comes from.",
+    "replays": "Problems that repeat across sessions, turned into test cases for review.",
+    "knowledge": "Every measured result with its label: verified, recorded, experimental, not run or rejected.",
+    "performance": "Inference, decisions, CPU, RAM and GPU of this app, live and per recorded session.",
     "play": "Choose a model and a deck, then Start. Nothing starts by itself.",
-    "decks": "Every deck the app knows, the models that play it, and your own decks.",
+    "decks": "Every deck the app knows, how well it is supported, the evidence, and your own decks.",
     "models": "The local AI models, their weights and the decks they play.",
     "training": "Train and resume models; checkpoints and metrics.",
     "simulation": "CRForge and FirstLight: model against model, deck against deck.",
@@ -55,7 +63,7 @@ class UltimateWindow(MainWindow):
         self.manager = self.screens["royale_ai"].model_manager
         self._build_shell()
         self._u_ready = True
-        self.go("play")
+        self.go("dashboard")
         self.build_seconds = time.perf_counter() - self.started_at
 
     # ----------------------------------------------------------------- the classic window's hooks, kept on Royale
@@ -137,7 +145,7 @@ class UltimateWindow(MainWindow):
         names.addWidget(text("Ultimate · local AI", "uBrandSub"))
         brand.addLayout(names, 1)
         sv.addLayout(brand)
-        sv.addSpacing(18)
+        sv.addSpacing(10)
         self.nav = QButtonGroup(self)
         self.nav.setExclusive(True)
         self.nav_buttons = {}
@@ -151,7 +159,8 @@ class UltimateWindow(MainWindow):
             self.nav.addButton(b)
             self.nav_buttons[key] = b
             sv.addWidget(b)
-            QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda k=key: self.go(k))
+            if i < 9:
+                QShortcut(QKeySequence(f"Ctrl+{i + 1}"), self, activated=lambda k=key: self.go(k))
         QShortcut(QKeySequence("Ctrl+T"), self, activated=lambda: self.set_theme(
             "dark" if self.theme == "light" else "light"))
         sv.addStretch(1)
@@ -197,6 +206,11 @@ class UltimateWindow(MainWindow):
 
         live = self._take("royale_ai")
         self.pages = {
+            "dashboard": DashboardPage(self),
+            "cards": CardsPage(self),
+            "replays": ReplayPage(self),
+            "knowledge": KnowledgePage(self),
+            "performance": PerformancePage(self),
             "play": PlayPage(self),
             "decks": DecksPage(self),
             "models": ModelsPage(self),

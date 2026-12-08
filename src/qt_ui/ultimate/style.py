@@ -57,7 +57,7 @@ def shell_qss(p):
     QLabel#uBrand {{ color: {p['text']}; font-size: 16pt; font-weight: 700; }}
     QLabel#uBrandSub {{ color: {p['muted']}; font-size: 9pt; }}
     QLabel#uSection {{ color: {p['dim']}; font-size: 8pt; font-weight: 700; letter-spacing: 1px; }}
-    QPushButton#uNav {{ text-align: left; padding: 9px 12px; border: none; border-radius: 9px;
+    QPushButton#uNav {{ text-align: left; padding: 6px 12px; border: none; border-radius: 9px;
                         color: {p['muted']}; background: transparent; font-size: 10.5pt; }}
     QPushButton#uNav:hover {{ background: {p['glass2']}; color: {p['text']}; }}
     QPushButton#uNav:checked {{ background: {p['accent_bg']}; color: {p['text']}; font-weight: 600; }}
@@ -102,7 +102,8 @@ def shell_qss(p):
     QComboBox#uCombo QAbstractItemView {{ background: {p['glass_solid']}; color: {p['text']};
         selection-background-color: {p['accent_bg']}; selection-color: {p['text']}; }}
     QTableWidget#uTable {{ background: {p['glass_solid']}; color: {p['text']}; border: 1px solid {p['border_solid']};
-        border-radius: 12px; gridline-color: {p['border_solid']}; alternate-background-color: {p['glass2']}; }}
+        border-radius: 12px; gridline-color: {p['border_solid']}; alternate-background-color: {p['glass2']};
+        selection-background-color: {p['accent_bg']}; selection-color: {p['text']}; }}
     QHeaderView::section {{ background: {p['glass2']}; color: {p['muted']}; border: none; padding: 7px;
                             font-weight: 600; }}
     QScrollArea#uScroll {{ background: transparent; border: none; }}

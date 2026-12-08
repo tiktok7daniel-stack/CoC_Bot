@@ -155,6 +155,7 @@ class RoyaleModelManager(GlassCard):
         self.phone_tracker = BoxTracker(**self.PHONE_TRACKING)
         self._phone_times = {}
         self.inference_times = deque(maxlen=32)
+        self.inference_ms = deque(maxlen=600)             # the worker's own per-answer inference times (Performance)
         self.active_engine = label("", "sub", wrap=True)
         self.active_engine.setTextFormat(Qt.PlainText)
         self.deck_status = label("", "sub", wrap=True)
@@ -825,6 +826,7 @@ class RoyaleModelManager(GlassCard):
                 latency = event.get("inference_ms")
                 if isinstance(latency, (int, float)):
                     self.inference_times.append(fine_clock.now())
+                    self.inference_ms.append(float(latency))
                 if isinstance(latency, (int, float)) or self.engine.value().mode == "simulator" and outcome == "proposal":
                     self.active_engine.setText(tr("rm_engine_active").format(
                         name=self.engine.value().name, device=self.device.currentText()))

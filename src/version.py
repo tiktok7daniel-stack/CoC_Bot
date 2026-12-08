@@ -1,4 +1,4 @@
-VERSION = "6.12.0"
+VERSION = "7.0.0-dev"
 
 # Where "check for updates" / "update now" in the GUI pull new versions from
 UPDATE_REPO = "tiktok7daniel-stack/CoC_Bot"

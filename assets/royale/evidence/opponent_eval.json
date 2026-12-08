@@ -1,0 +1,44 @@
+{
+ "what": "Opponent deck prediction (royale.abi.deck_guess + pro.json) leave-one-out on the 172 meta decks",
+ "script": "scripts/opponent_eval.py",
+ "engine": "offline",
+ "label": "VERIFIED",
+ "scope": "offline replay of deck compositions; not measured in live matches",
+ "summary": {
+  "decks": 172,
+  "orders": 3,
+  "library": 625,
+  "seen_2": {
+   "precision_deck_guess": 0.39,
+   "precision_pro_json": 0.377,
+   "precision_combined": 0.412,
+   "archetype_top1": 0.585,
+   "library_fit_share": 0.921,
+   "n": 516
+  },
+  "seen_3": {
+   "precision_deck_guess": 0.447,
+   "precision_pro_json": 0.38,
+   "precision_combined": 0.448,
+   "archetype_top1": 0.688,
+   "library_fit_share": 0.754,
+   "n": 516
+  },
+  "seen_4": {
+   "precision_deck_guess": 0.485,
+   "precision_pro_json": 0.365,
+   "precision_combined": 0.497,
+   "archetype_top1": 0.676,
+   "library_fit_share": 0.585,
+   "n": 516
+  },
+  "seen_5": {
+   "precision_deck_guess": 0.453,
+   "precision_pro_json": 0.349,
+   "precision_combined": 0.492,
+   "archetype_top1": 0.667,
+   "library_fit_share": 0.407,
+   "n": 516
+  }
+ }
+}
