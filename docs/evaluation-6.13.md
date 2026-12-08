@@ -88,3 +88,11 @@ seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 
   after it, as if ours had played nothing: 10.7 of 13.2 card verdicts a game were unaffordable when their moment came
   (the projection itself is exact: 120 of 120 checks of elixir and hand equal the real battle). `async3` judges a
   snapshot only for the NEXT decision, at least 0.5 s away. Same games, same criteria A1-A3.
+- Added before `async4` ran (after `async3` results: identical to `async2` within noise, still 10.6 unaffordable card
+  verdicts a game): two HARNESS defects, found by running the deep job synchronously at known ticks. (1) A snapshot
+  taken AT a decision tick is copied before that tick's own play is applied, so its projection spends elixir we no
+  longer have (each captured case: a card recommended at 1.3-3.3 elixir with nothing ready). (2) A battle copy is a new
+  battle object whose unit-age table is empty, so every unit looks just arrived and the board net (which reads ages)
+  proposes otherwise: 117 of 149 proposals matched, 149 of 149 with the ages copied. `async4` = async3 without both.
+  Same games, same criteria. Noted for later, not changed here: the look-ahead's own forks have the same empty age
+  table (sync and async alike); changing it would change the 6.12.0 arbiter and needs its own evaluation.

@@ -56,18 +56,20 @@ class Snap:
 LEAD_TICKS = 10                  # async2: judge the decision at least 0.5 s of game ahead of the snapshot
 
 
-def target_tick(tick, decision=20, strict=False):
+def target_tick(tick, decision=20, strict=False, after_play=False):
     """async2: the first decision tick at least LEAD_TICKS after `tick`.
     async3 (strict): the NEXT decision tick only, and only when it is at least LEAD_TICKS away; else None. async2's
     rule let a snapshot taken before one of our decisions be judged for the decision after it, as if that one had
     played nothing (10.7 of 13.2 card verdicts a game were then unaffordable)."""
+    if after_play and tick % decision == 0:
+        return None                  # async4: copied before this tick's own play is applied: never projected
     if strict:
         nxt = (tick // decision + 1) * decision
         return nxt if nxt - tick >= LEAD_TICKS else None
     return -(-(tick + LEAD_TICKS) // decision) * decision
 
 
-def deep_job(deck, seed, projected=False, strict=False):
+def deep_job(deck, seed, projected=False, strict=False, after_play=False):
     lookahead = Lookahead(24, rollout_factory=lambda: sim.policy("board"))
     arb = Arbiter(sim.policy("board"), deck, CONFIG, lookahead, seed=seed)
 
@@ -75,7 +77,7 @@ def deep_job(deck, seed, projected=False, strict=False):
         token.check()
         target = None
         if projected:                    # play the copy forward to the decision it is for, nobody playing a card
-            target = target_tick(snap.copy.tick, snap.copy.DECISION, strict)
+            target = target_tick(snap.copy.tick, snap.copy.DECISION, strict, after_play)
             if target is None:
                 return None
             if target - snap.copy.tick > 0 and not snap.copy.done:
@@ -102,12 +104,14 @@ class AsyncRobust:
 
     projected = False
     strict = False
+    after_play = False               # async4: no snapshot at a decision tick
+    ages = False                     # async4: the copy keeps the units' ages (the board net reads them)
 
     def __init__(self, deck, seed, budget_ms):
         self.deck, self.seed, self.budget_ms = deck, seed, budget_ms
         self.base = sim.policy("board")
         self.holders = Holders()
-        self.deep = dp.DeepPath(deep_job(deck, seed, self.projected, self.strict), model="board+robust-np",
+        self.deep = dp.DeepPath(deep_job(deck, seed, self.projected, self.strict, self.after_play), model="board+robust-np",
                                 budget=dp.Budget(start_ms=budget_ms, min_ms=80, max_ms=600, fast_limit_ms=20),
                                 max_lag=self.max_lag, max_age_s=self.max_age_s)
         self.stats = Counter()
@@ -161,6 +165,8 @@ class AsyncRobust:
             avoid = {getattr(x, "holder", None) for x in
                      ([self.deep._running[0]] if self.deep._running else []) + ([self.deep._slot] if self.deep._slot else [])}
         k, copy = self.holders.copy(self.fight, avoid)
+        if self.ages:                # a fresh battle object starts every unit at age 0: the board net then proposes
+            copy.first = tuple(dict(f) for f in self.fight.first)       # differently (117 -> 149 of 149 matched)
         self.deep.submit(Snap(state, copy, k, self.seat))
         self.copy_ms.append((time.perf_counter() - c0) * 1000)
 
@@ -214,18 +220,21 @@ class AsyncProjected(AsyncRobust):
                         self.stats["override"] += 1
                     else:
                         self.stats["override_invalid_now"] += 1
+                        if len(self.invalid) < 8:
+                            self.invalid.append({"tick": tick, "verdict": value, "hand": [list(h) for h in state.hand],
+                                                 "elixir": round(state.elixir, 2)})
             for old in [k for k in self.verdicts if k <= tick]:
                 del self.verdicts[old]
         fast = (time.perf_counter() - t0) * 1000
         self.deep.budget.fast(fast)
-        target = target_tick(tick, self.fight.DECISION, self.strict)
+        target = target_tick(tick, self.fight.DECISION, self.strict, self.after_play)
         if target is not None and target not in self.verdicts:
             self._submit(state)
         self.fast_ms.append(fast)
         return play
 
     def begin(self, fight, seat):
-        self.verdicts = {}
+        self.verdicts, self.invalid = {}, []
         return super().begin(fight, seat)
 
 
@@ -233,6 +242,14 @@ class AsyncNext(AsyncProjected):
     """async3: as async2, but a snapshot is judged only for the next decision (none of ours in between)."""
     name = "async3:robust-np"
     strict = True
+
+
+class AsyncFixed(AsyncNext):
+    """async4: async3 without its two harness defects: a snapshot at a decision tick (copied before that tick's own
+    play) is never projected, and the copy keeps the units' ages."""
+    name = "async4:robust-np"
+    after_play = True
+    ages = True
 
 
 class Timed:
@@ -264,6 +281,8 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
         policy = AsyncProjected(ours, seed, budget_ms)
     elif mode == "async3":
         policy = AsyncNext(ours, seed, budget_ms)
+    elif mode == "async4":
+        policy = AsyncFixed(ours, seed, budget_ms)
     else:
         policy = AsyncRobust(ours, seed, budget_ms)
     opponent = sim.policy("board")
@@ -305,7 +324,7 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--mode", choices=("base", "sync", "async", "async2", "async3"), required=True)
+    ap.add_argument("--mode", choices=("base", "sync", "async", "async2", "async3", "async4"), required=True)
     ap.add_argument("--seeds", nargs="+", type=int, default=[3300, 3301, 3302])
     ap.add_argument("--matchups", nargs="+", default=["hog:native", "hog:giant_double_dragon"])
     ap.add_argument("--speed", type=float, default=1.0)
