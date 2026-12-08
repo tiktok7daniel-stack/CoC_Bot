@@ -48,3 +48,33 @@ CRForge battle on the fast path therefore fails the "no p99 regression" gate and
 
 NOT RUN: the deep path inside the live app (no ABI path is wired live); process isolation (the thread shares the
 GIL; the measurement shows it is not the bottleneck here, the copy is).
+
+## 6.13 integration round: the deep path deciding in whole matches (`scripts/async_arena.py`, CRForge only)
+
+The robust arbiter (without two-step plans) runs ONLY on the deep path; the fast path never waits. Every picture
+(0.25 s of game) the fast path submits a snapshot; the worker plays a copy of it forward to the NEXT decision (at least
+0.5 s ahead, no card from either side, so no future enemy play is used) and judges the board net's proposal there.
+At the decision the fast path uses that verdict only if it is for this tick, at most 1 s old, and for the same
+proposal (card and tile); the alternative is re-checked against hand, elixir and placement now. Otherwise the model's
+play goes out. Paced at real time, 12 games a mode, paired by game, pre-registered (docs/evaluation-6.13.md):
+
+| tower margin vs the model alone | dev games (seeds 3300-3302) | fresh games (seeds 3400-3402, other matchups) |
+|---|---|---|
+| sync robust (blocking: p95 146-602 ms) | +1.219 [0.874, 1.554] 12/12 | +0.870 [0.289, 1.390] 9/12 |
+| async v1 (verdict for the previous picture) | +0.120 [-0.338, 0.600] | - |
+| async2 / async3 (defective harness, see below) | -0.041 [-0.524, 0.497] | - |
+| **async4** | **+0.755 [0.450, 1.072] 11/12** | **+0.645 [0.009, 1.255] 8/12** |
+
+async4 keeps 62% / 74% of the blocking arbiter's gain with ~16-17 alternatives a game (sync: ~17-20). Fast path:
+p95 2.55-2.73 ms, p99 4.2-4.3 ms vs the model's own 1.91 / 2.40-2.72 ms (A3 met); one 181 ms maximum in 10,454
+fast-path calls. Battle copy (harness only) p99 up to 48 ms, reported apart: live has no CRForge battle to copy.
+
+Harness defects found on the way (each by running the job synchronously at known ticks, not by tuning to results):
+a snapshot taken AT a decision tick is copied before that tick's own play is applied (its verdicts recommended cards
+the elixir no longer paid for); a battle copy starts with an empty unit-age table, so the board net proposes
+differently on it (117 -> 149 of 149 proposals matched once ages are copied). The look-ahead's own forks have the
+same empty age table, in sync and async alike; not changed here (it would change the 6.12.0 arbiter).
+
+What this does NOT show: live play. Live there is no CRForge battle, so the deep path would have to build the
+digital twin from the screen, which fails its fidelity gates (docs/digital-twin.md). The async design is VERIFIED in
+the simulator and stays OFF live.
