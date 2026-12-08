@@ -77,3 +77,9 @@ seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 
   model's own decision p95 in `base` + 5 ms, and p99 <= 1.10 x the model's p99 + 5 ms.
 - A1 not met: the async deep path stays off (shadow); with 12 games a positive mean with an interval crossing 0 is
   INCONCLUSIVE, not a pass.
+- Added before `async2` ran (after seeing only `async`'s override counts, no tower result): `async` played about 3
+  alternatives a game where `sync` plays about 24 (Phase H robust): the verdict is computed for the proposal 0.25 s
+  earlier, and the model's play moments are exactly where its proposal changes. Variant `async2`: each snapshot is
+  judged for the decision tick at least 0.5 s after it, on the copy played forward to that tick with no card from
+  either side (no future enemy play is used); verdicts are kept by target tick for at most 1 s and used only for the
+  same proposal. Same games, same criteria A1-A3. Both variants are reported.

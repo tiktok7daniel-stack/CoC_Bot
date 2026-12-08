@@ -53,12 +53,28 @@ class Snap:
         self.battle_id, self.revision = state.battle_id, state.revision
 
 
-def deep_job(deck, seed):
+LEAD_TICKS = 10                  # async2: judge the decision at least 0.5 s of game ahead of the snapshot
+
+
+def target_tick(tick, decision=20):
+    """async2: the first decision tick at least LEAD_TICKS after `tick`."""
+    return -(-(tick + LEAD_TICKS) // decision) * decision
+
+
+def deep_job(deck, seed, projected=False):
     lookahead = Lookahead(24, rollout_factory=lambda: sim.policy("board"))
     arb = Arbiter(sim.policy("board"), deck, CONFIG, lookahead, seed=seed)
 
     def job(snap, token):
         token.check()
+        target = None
+        if projected:                    # play the copy forward to the decision it is for, nobody playing a card
+            target = target_tick(snap.copy.tick, snap.copy.DECISION)
+            if target - snap.copy.tick > 0 and not snap.copy.done:
+                snap.copy.step([None, None], target - snap.copy.tick)
+            token.check()
+            if snap.copy.done:
+                return None
         arb.config = dataclasses.replace(CONFIG, budget_ms=max(1.0, token.left() * 1000))
         arb.begin(snap.copy, snap.seat)
         state = arb.tracker.from_crforge(snap.copy)
@@ -68,20 +84,23 @@ def deep_job(deck, seed):
         play, outcome, why = arb._decide(state, view, base, {}, record)
         token.check()
         return {"base": _describe(state, base), "play": None if play is None else (play.slot, play.x, play.y),
-                "outcome": outcome, "gain": record.get("gain")}
+                "outcome": outcome, "gain": record.get("gain"), "target": target}
     return job
 
 
 class AsyncRobust:
     name = "async:robust-np"
+    max_lag, max_age_s = MAX_LAG, MAX_AGE_S
+
+    projected = False
 
     def __init__(self, deck, seed, budget_ms):
         self.deck, self.seed, self.budget_ms = deck, seed, budget_ms
         self.base = sim.policy("board")
         self.holders = Holders()
-        self.deep = dp.DeepPath(deep_job(deck, seed), model="board+robust-np",
+        self.deep = dp.DeepPath(deep_job(deck, seed, self.projected), model="board+robust-np",
                                 budget=dp.Budget(start_ms=budget_ms, min_ms=80, max_ms=600, fast_limit_ms=20),
-                                max_lag=MAX_LAG, max_age_s=MAX_AGE_S)
+                                max_lag=self.max_lag, max_age_s=self.max_age_s)
         self.stats = Counter()
         self.fast_ms, self.copy_ms = [], []
         self.period = None
@@ -127,6 +146,15 @@ class AsyncRobust:
         self.fast_ms.append(fast)
         return play
 
+    def _submit(self, state):
+        c0 = time.perf_counter()
+        with self.deep._lock:
+            avoid = {getattr(x, "holder", None) for x in
+                     ([self.deep._running[0]] if self.deep._running else []) + ([self.deep._slot] if self.deep._slot else [])}
+        k, copy = self.holders.copy(self.fight, avoid)
+        self.deep.submit(Snap(state, copy, k, self.seat))
+        self.copy_ms.append((time.perf_counter() - c0) * 1000)
+
     @staticmethod
     def _valid(state, play):
         if play is None:
@@ -138,6 +166,57 @@ class AsyncRobust:
         if not ready or cost > state.elixir + 1e-6:
             return False
         return state.legal is None or state.legal(play.slot, play.x, play.y)
+
+
+class AsyncProjected(AsyncRobust):
+    """async2: each snapshot is judged for the decision it comes before (the copy played forward to that tick with
+    no card from either side); the fast path keeps fresh verdicts by target tick and uses the one for NOW."""
+    name = "async2:robust-np"
+    projected = True
+    max_lag, max_age_s = 4, 1.0
+
+    def __call__(self, view, rng):
+        t0 = time.perf_counter()
+        state = self.tracker.from_crforge(self.fight)
+        value, why = self.deep.result_for(state)
+        if value is not None and value.get("target") is not None:
+            self.verdicts[value["target"]] = (value, time.perf_counter())
+        play = None
+        tick = self.fight.tick
+        if tick % self.fight.DECISION == 0:
+            b = self.base(view, rng)
+            play = b
+            self.stats["decisions"] += 1
+            got = self.verdicts.pop(tick, None)
+            if got is None:
+                self.stats["fallback_no_verdict"] += 1
+            elif time.perf_counter() - got[1] > self.max_age_s:
+                self.stats["fallback_expired"] += 1
+            elif got[0]["base"] != _describe(state, b):
+                self.stats["fallback_other_proposal"] += 1
+            else:
+                value = got[0]
+                self.stats["matched"] += 1
+                self.stats[f"verdict_{value['outcome']}"] += 1
+                if value["outcome"] != "accept":
+                    alt = None if value["play"] is None else sim.Play(*value["play"])
+                    if self._valid(state, alt):
+                        play = alt
+                        self.stats["override"] += 1
+                    else:
+                        self.stats["override_invalid_now"] += 1
+            for old in [k for k in self.verdicts if k <= tick]:
+                del self.verdicts[old]
+        fast = (time.perf_counter() - t0) * 1000
+        self.deep.budget.fast(fast)
+        if target_tick(tick, self.fight.DECISION) not in self.verdicts:
+            self._submit(state)
+        self.fast_ms.append(fast)
+        return play
+
+    def begin(self, fight, seat):
+        self.verdicts = {}
+        return super().begin(fight, seat)
 
 
 class Timed:
@@ -165,6 +244,8 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
     elif mode == "sync":
         lookahead = Lookahead(24, rollout_factory=lambda: sim.policy("board"))
         policy = Arbiter(sim.policy("board"), ours, CONFIG, lookahead, seed=seed)
+    elif mode == "async2":
+        policy = AsyncProjected(ours, seed, budget_ms)
     else:
         policy = AsyncRobust(ours, seed, budget_ms)
     opponent = sim.policy("board")
@@ -173,7 +254,7 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
     clock = {"start": time.perf_counter(), "ticks": 0}
 
     def pace(fight):
-        if mode != "async":
+        if not mode.startswith("async"):
             return
         due = clock["start"] + fight.tick / 20 / speed
         rest = due - time.perf_counter()
@@ -190,7 +271,7 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
     out = {"seed": seed, "seat": seat, "result": "draw" if winner is None else "win" if winner == seat else "loss",
            "taken": round(taken, 4), "lost": round(lost, 4), "seconds": round(time.perf_counter() - started, 1),
            "behind_max_s": round(clock.get("behind_max_s", 0.0), 3)}
-    if mode == "async":
+    if mode.startswith("async"):
         out.update(stats=dict(policy.stats), fast_ms=[round(x, 3) for x in policy.fast_ms],
                    copy_ms={"p50": q(policy.copy_ms, .5), "p95": q(policy.copy_ms, .95), "p99": q(policy.copy_ms, .99)},
                    deep=policy.deep.report())
@@ -206,7 +287,7 @@ def match(mode, ours, theirs, seed, seat, speed, budget_ms):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("out")
-    ap.add_argument("--mode", choices=("base", "sync", "async"), required=True)
+    ap.add_argument("--mode", choices=("base", "sync", "async", "async2"), required=True)
     ap.add_argument("--seeds", nargs="+", type=int, default=[3300, 3301, 3302])
     ap.add_argument("--matchups", nargs="+", default=["hog:native", "hog:giant_double_dragon"])
     ap.add_argument("--speed", type=float, default=1.0)
