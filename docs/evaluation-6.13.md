@@ -96,3 +96,7 @@ seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 
   proposes otherwise: 117 of 149 proposals matched, 149 of 149 with the ages copied. `async4` = async3 without both.
   Same games, same criteria. Noted for later, not changed here: the look-ahead's own forks have the same empty age
   table (sync and async alike); changing it would change the 6.12.0 arbiter and needs its own evaluation.
+- Confirmation (written after `async4`'s result, before these games): the async variants reused seeds 3300-3302, so
+  `async4` is confirmed on games no variant has seen: seeds 3400-3402, both seats, matchups hog:mortar_cycle and
+  native:hog (our other deck), opponent the board net; modes base, sync, async4. C1: async4 - base interval lower
+  bound > 0. C2 (fast path) as A3. If C1 fails, async4 is INCONCLUSIVE and stays off.
