@@ -36,3 +36,30 @@ below "Results", and are never used to change this plan.
   measured in Phase E (deep path) and Phase A (frame pipeline), not here.
 - Whatever the result, the live default stays: model plays, ABI shadow. A recommendation to activate anything live
   needs DANIEL's approval and a Training Camp shadow session first.
+
+## Results (2026-12-08; `intel-results/eval/phase_h_report.json`, `scripts/phase_h_report.py`)
+
+Complete: 28 games per configuration (24 vs the board net, 4 vs FirstLight), 0 faults. A power cut stopped the run
+once; the missing games were finished later with the same seeds and matchups (`intel-results/eval/resume.sh`), no
+game played twice (the report refuses duplicates).
+
+| paired tower margin | games | mean | 95% interval (games) | better / worse | wins |
+|---|---|---|---|---|---|
+| robust - base | 28 | +0.734 | [0.520, 0.946] | 25 / 3 | 20 vs 11 |
+| calibrated - robust | 28 | -0.217 | [-0.506, 0.068] | 12 / 16 | 16 vs 20 |
+| calibrated - base | 28 | +0.516 | [0.295, 0.746] | 21 / 5 | 16 vs 11 |
+
+Per matchup, robust - base: giant_double_dragon +0.85 [0.64, 1.06]; mortar_cycle +0.86 [0.36, 1.35]; native +0.98
+[0.41, 1.57]; native:hog (our Native deck) +0.41 [0.06, 0.75]; vs FirstLight +0.48 [0.18, 0.95]. Calibrated - robust
+was below 0 in four of five groups (FirstLight -0.56 [-0.88, -0.39], 0 of 4 better).
+
+Decision latency (CRForge, the three configurations running at once): base p95 2.9 ms; robust p95 296 / p99 410 ms;
+calibrated p95 301 / p99 409 ms (within 1.10 x robust). Abstain rate 0.2%.
+
+Verdict:
+- H1 VERIFIED: the robust arbiter's gain over the model replicates on new seeds, decks (both our decks) and both
+  opponents.
+- H2 REJECTED: calibration stays OFF. More accurate values did not make better decisions: scaling the gain by 0.56
+  acts like a higher margin (0.107) and drops interventions that were worth making. Calibration is kept for
+  reporting expected values honestly, not for the decision.
+- All of this is CRForge only. Live play is unchanged (model plays, ABI shadow).
