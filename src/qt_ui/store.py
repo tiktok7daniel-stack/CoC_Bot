@@ -164,6 +164,7 @@ class Store(QObject):
 
         def got_app(app):
             if not isinstance(app, dict) or app.get("error") == "offline":
+                self.save_error = f"app settings: {app!r}"[:400]
                 self.saved.emit(False, "save_err")
                 if done: done(False)
                 return
@@ -178,6 +179,7 @@ class Store(QObject):
 
         def got_s(s):
             if not isinstance(s, dict) or s.get("error"):
+                self.save_error = f"settings of {acc}: {s!r}"[:400]
                 self.saved.emit(False, "save_err")
                 if done: done(False)
                 return

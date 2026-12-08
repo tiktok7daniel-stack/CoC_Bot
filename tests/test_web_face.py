@@ -36,6 +36,9 @@ class WebFace(unittest.TestCase):
     def test_page_loads_from_disk(self):
         self.assertIsNotNone(self.p["ready_s"], "the page never said it was ready")
         self.assertEqual(self.p["title"], "Clash Farmer Ultimate")
+        # the page must get the window's size; with Direct3D next to the Live view's OpenGL widget it got 0x0 (black)
+        self.assertEqual(self.p["graphics_api"], "OpenGL")  # (OpenGLRhi is its alias)
+        self.assertGreater(min(self.p["viewport"]), 100, f"page viewport {self.p['viewport']}")
 
     def test_data_through_real_channel(self):
         self.assertTrue(self.p["info_version"])

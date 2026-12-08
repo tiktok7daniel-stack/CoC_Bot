@@ -12,10 +12,17 @@ from PySide6.QtCore import QFile, QIODevice, Qt, QUrl, QUrlQuery
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
+from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
 from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QStackedWidget, QVBoxLayout, QWidget
 
 from ..ultimate.window import UltimateWindow
 from .bridge import Bridge
+
+# The workbench's Live view is a QOpenGLWidget, and Qt draws all GPU widgets of one window with one graphics API.
+# The web view's default on Windows is Direct3D 11: next to OpenGL its page got a 0x0 viewport (a black window on
+# the desktop; offscreen hid it). One API for both: OpenGL, set before any window exists (this module is imported
+# before the QApplication).
+QQuickWindow.setGraphicsApi(QSGRendererInterface.GraphicsApi.OpenGLRhi)
 
 DIST = Path(__file__).resolve().parents[3] / "web" / "dist" / "index.html"
 PAGES = ("dashboard", "play", "decks", "cards", "models", "training", "simulation", "live", "history", "replays",

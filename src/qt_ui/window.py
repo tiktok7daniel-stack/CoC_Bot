@@ -481,7 +481,10 @@ class MainWindow(QMainWindow):
         else: go()
 
     def on_saved(self, ok, msg):
-        if not ok: self.toast.show_msg(tr("save_err"), "bad")
+        if not ok:
+            self.toast.show_msg(tr("save_err"), "bad")
+            from gui import start_log                   # the toast says that it failed, the log says why
+            start_log(f"save failed: {getattr(self.store, 'save_error', '') or msg}")
         elif msg: self.toast.show_msg(tr(msg) if msg in ("saved", "follow_note") else msg, "ok" if msg == "saved" else "warn")
 
     # ---------------------------------------------------------------- live data

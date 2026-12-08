@@ -41,6 +41,9 @@ def js(code, timeout=10):
 
 
 out["title"] = js("document.title")
+out["viewport"] = json.loads(js("JSON.stringify([innerWidth, innerHeight])") or "[0, 0]")
+from PySide6.QtQuick import QQuickWindow  # noqa: E402
+out["graphics_api"] = QQuickWindow.graphicsApi().name
 # data calls through the bridge slot the page calls. Never Start/Watch/pick_device here: they open the real
 # emulator chooser (a modal dialog that scans MuMu/LDPlayer).
 answers = {}
