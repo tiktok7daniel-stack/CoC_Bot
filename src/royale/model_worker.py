@@ -12,6 +12,26 @@ from model_stop import StopSignal
 from observation_contract import screen_evidence, proposal_target
 
 
+def battle_state_shadow(out):
+    """6.13: royale.abi BattleState in SHADOW on every battle frame, after the answer is sent (never in its way).
+    Off with CF_BATTLE_STATE_SHADOW=0. Any failure to start leaves the worker exactly as before."""
+    if os.environ.get("CF_BATTLE_STATE_SHADOW", "1") == "0":
+        return None
+    src = str(Path(__file__).resolve().parents[1])
+    added = src not in sys.path
+    if added:
+        sys.path.append(src)                     # last: the worker's own modules keep their precedence
+    try:
+        from royale.abi.live_shadow import LiveShadow
+        return LiveShadow(out)                   # loads what a frame needs now; later imports go via the package
+    except Exception as error:                   # noqa: BLE001  the shadow must never stop the worker
+        print(f"battle state shadow off: {type(error).__name__}: {error}", file=sys.stderr)
+        return None
+    finally:
+        if added:
+            sys.path.remove(src)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
@@ -88,7 +108,18 @@ def main():
                     preview["frame_pixel"] = portrait_point(message["width"], message["height"], target)
                 event["execution_preview"] = preview
         print(json.dumps(event, ensure_ascii=True, allow_nan=False), file=protocol, flush=True)
+        if shadow is not None and isinstance(message, dict):
+            shadow.observe(message)              # after the answer went out: the decision never waits for it
 
+    shadow = battle_state_shadow(args.out)
+    try:
+        work(args, stop, send)
+    finally:
+        if shadow is not None:
+            shadow.close()
+
+
+def work(args, stop, send):
     with redirect_stdout(sys.stderr):
         if stop.is_set():
             return

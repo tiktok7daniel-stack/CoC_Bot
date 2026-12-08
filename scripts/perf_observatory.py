@@ -75,7 +75,7 @@ def main():
     ap.add_argument("--label", default="baseline")
     ap.add_argument("--profile", action="store_true", help="run the worker under cProfile (slower; for where, not how long)")
     a = ap.parse_args()
-    out = a.out / a.label
+    out = a.out.resolve() / a.label             # absolute: the worker runs in the tree's src/royale
     out.mkdir(parents=True, exist_ok=True)
     work = out / "worker"
     idle = gpu()

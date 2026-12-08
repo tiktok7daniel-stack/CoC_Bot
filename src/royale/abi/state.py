@@ -18,6 +18,7 @@ Two detections of one card on top of each other in one frame are one unit. A gap
 recorded (`gap_s`) and every estimate made across it is less sure.
 """
 import itertools
+from collections import Counter
 import math
 import time
 import uuid
@@ -211,6 +212,7 @@ class StateTracker:
         self._tower_max = {}
         self._life = {}                  # uid -> last life seen (vision: none; CRForge: hp fraction)
         self._departed = []
+        self._names = {}                 # vision: uid -> Counter of the detector's class names (flicker vote)
         from royale.perception.board_space import Board                # one-time loads here, not inside a frame
         from royale.spatial.shadow import TOWERS  # noqa: F401
         cardinfo.card("knight")
@@ -325,6 +327,8 @@ class StateTracker:
             col, top_row = board.to_board((box[0] + box[2]) / 2 / width, box[3] / height)
             v = {"name": tactics.norm(name), "x": col, "y": tactics.ROWS - top_row, "enemy": bool(u.get("enemy")),
                  "track": u.get("track_id"), "conf": u.get("conf")}
+            if not (0 <= v["x"] <= tactics.COLS and 0 <= v["y"] <= tactics.ROWS):
+                continue                                         # off the arena: not a unit on the board
             if any(o["name"] == v["name"] and o["enemy"] == v["enemy"]
                    and math.dist((o["x"], o["y"]), (v["x"], v["y"])) < DUPLICATE_TILES for o in out):
                 continue                                         # a double detection of one unit
@@ -355,16 +359,20 @@ class StateTracker:
         for u in self._vision_units(row):
             uid = self._resync(u, t)
             self.memory.see_unit(uid, u["name"], u["enemy"], t, (u["x"], u["y"]))
+            self._names.setdefault(uid, Counter())[u["name"]] += 1
         units = []
         for uid, belief in list(self.memory.units.items()):
             if t - belief.seen_at > MISS_S:
                 self._leave(uid, belief, t)
                 del self.memory.units[uid]
+                self._names.pop(uid, None)
                 continue
             fact = belief.where(t)
             x, y = fact.value
             conf = fact.confidence * (0.5 if gap and fact.kind == ESTIMATED else 1.0)
-            units.append(Unit(uid, belief.name, "enemy" if belief.enemy else "own", x, y, belief.x.v, belief.y.v,
+            votes = self._names.get(uid)            # the detector's class can flicker on one track (bat / bat_evolution)
+            name = votes.most_common(1)[0][0] if votes else belief.name
+            units.append(Unit(uid, name, "enemy" if belief.enemy else "own", x, y, belief.x.v, belief.y.v,
                               confidence=conf, known=fact.kind, last_seen=belief.seen_at))
         facts = {"clock": Fact(t, "recording clock" if row.get("offline") else "capture clock", t)}
         # elixir: a reading, checked against what the clock allows since the last trusted one

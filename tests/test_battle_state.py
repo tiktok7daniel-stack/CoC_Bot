@@ -140,5 +140,39 @@ class TemporalTest(unittest.TestCase):
         self.assertEqual(len(s.units), 1)
 
 
+class VisionIdentityTest(unittest.TestCase):
+    def test_class_flicker_on_one_track_keeps_the_majority_name(self):
+        tr = st.StateTracker()
+        for i, name in enumerate(["bat", "bat", "bat-evolution", "bat"]):
+            s = tr.from_vision(row(10.0 + i * 0.2, i + 1, [unit(5, name)]))
+            self.assertEqual([u.card for u in s.units], ["bat"])
+
+    def test_detection_off_the_arena_is_not_a_unit(self):
+        tr = st.StateTracker()
+        s = tr.from_vision(row(10.0, 1, [unit(5, bottom=4), unit(6)]))   # bottom edge above the board's top
+        self.assertEqual([u.uid for u in s.units], [6])
+
+
+class LiveShadowTest(unittest.TestCase):
+    def test_writes_one_line_a_battle_frame_and_never_raises(self):
+        import json
+        import tempfile
+        from royale.abi.live_shadow import LiveShadow
+        with tempfile.TemporaryDirectory() as d:
+            sh = LiveShadow(d)
+            self.assertIsNotNone(sh.observe({**row(10.0, 1, [unit(5)]), "battle": True}))
+            self.assertIsNone(sh.observe({**row(10.2, 2), "battle": False}))           # menus: nothing
+            for i in range(10):                                                        # broken rows
+                self.assertIsNone(sh.observe({"battle": True, "frame": 3 + i, "elapsed_s": "x"}))
+            self.assertFalse(sh.enabled)                                               # turned itself off
+            self.assertIsNone(sh.observe({**row(12.0, 20, [unit(5)]), "battle": True}))
+            sh.close()
+            lines = (Path(d) / "battle_state.jsonl").read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 1)
+            summary = json.loads((Path(d) / "battle_state_summary.json").read_text(encoding="utf-8"))
+            self.assertEqual(summary["frames"], 1)
+            self.assertEqual(len(summary["errors"]), 5)
+
+
 if __name__ == "__main__":
     unittest.main()
