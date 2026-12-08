@@ -78,7 +78,7 @@
     --secondary: #eef1f5;
     --secondary-foreground: #1b2433;
     --muted: #eef1f5;
-    --muted-foreground: #556072;
+    --muted-foreground: #48566b;
     --accent: #e9eef4;
     --accent-foreground: #0e1522;
     --destructive: #b42318;
@@ -128,7 +128,7 @@
     --secondary: #1b2331;
     --secondary-foreground: #e7ebf2;
     --muted: #1b2331;
-    --muted-foreground: #95a0b2;
+    --muted-foreground: #a8b4c6;
     --accent: #1c2533;
     --accent-foreground: #e7ebf2;
     --destructive: #f2665e;
@@ -168,7 +168,7 @@
   html {
     @apply font-sans;
     font-feature-settings: "cv11", "ss01";   /* Inter: straight-sided 1 and open digits read better in tables */
-    -webkit-font-smoothing: antialiased;
+    font-optical-sizing: auto;
     text-rendering: optimizeLegibility;
   }
   body {
@@ -191,4 +191,209 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.crown-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem .6rem;
+}
+
+.crown-slot {
+  display: flex;
+  width: 100%;
+  min-width: 0;
+  min-height: 4rem;
+  aspect-ratio: 5 / 7;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: .75rem;
+  padding: .3rem;
+  background: var(--muted);
+}
+
+button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.crown-elixir {
+  position: absolute;
+  top: -.25rem;
+  left: -.25rem;
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border: 1px solid #fff9;
+  border-radius: 50%;
+  color: white;
+  font-size: .75rem;
+  font-weight: 800;
+  line-height: 1;
+  background: radial-gradient(circle at 30% 23%, #f8b8ff 0%, #bd49d8 40%, #7722a5 78%);
+  text-shadow: 0 1px 2px #4c116d;
+}
+
+.crown-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .55rem;
+}
+
+.crown-mode {
+  display: flex;
+  gap: .6rem;
+  align-items: center;
+  text-align: start;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  padding: .7rem;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.crown-mode:disabled { opacity: .46; }
+.crown-mode[aria-pressed="true"] { border-color: #3075e4; background: color-mix(in srgb, #3075e4 15%, var(--card)); }
+.crown-mode[aria-pressed="true"] svg { color: #3075e4; }
+
+.crown-deck-workspace { container: crown-deck-area / inline-size; }
+
+/* Slot labels: a small ribbon on top of the first three slots. Evo is purple, Hero gold, the third slot (either) is
+   split purple / gold. Same colours in both themes (they are the game's form colours); the ring follows the card. */
+.crown-slot-label {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -55%);
+  display: inline-flex;
+  align-items: center;
+  gap: .3rem;
+  width: max-content;
+  max-width: 92%;
+  border: 1px solid rgb(255 255 255 / .35);
+  border-radius: 999px;
+  padding: .28rem .62rem .28rem .5rem;
+  font-size: .68rem;
+  font-weight: 800;
+  letter-spacing: .07em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 0 0 3px var(--card), 0 6px 14px -6px rgb(30 10 60 / .55), inset 0 1px 0 rgb(255 255 255 / .35);
+}
+.crown-slot-label svg { width: .8rem; height: .8rem; flex: none; }
+.crown-slot-label[data-slot-kind="evo"] {
+  background: linear-gradient(135deg, #a874ff 0%, #7a3fe0 48%, #5520ab 100%);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(40 8 90 / .6);
+}
+.crown-slot-label[data-slot-kind="hero"] {
+  background: linear-gradient(135deg, #ffe7a1 0%, #f6be45 50%, #d58f12 100%);
+  color: #3b2400;
+  border-color: rgb(255 255 255 / .55);
+}
+.crown-slot-label[data-slot-kind="flex"] {
+  background: linear-gradient(110deg, #7a3fe0 0%, #8e55ee 46%, #f0b33a 54%, #d58f12 100%);
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(40 8 60 / .55);
+}
+
+/* A filled Evo / Hero slot gets the form's frame: a 2px edge, a soft tint and a glow under it. */
+.crown-slot[data-form="evo"] {
+  border: 2px solid #8b54ee;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #8b54ee 22%, var(--card)) 0%, var(--card) 70%);
+  box-shadow: 0 10px 22px -12px rgb(110 50 220 / .7);
+}
+.crown-slot[data-form="hero"] {
+  border: 2px solid #e6a827;
+  background: radial-gradient(120% 90% at 50% 0%, color-mix(in srgb, #f6be45 26%, var(--card)) 0%, var(--card) 70%);
+  box-shadow: 0 10px 22px -12px rgb(214 143 18 / .75);
+}
+.crown-slot[data-empty="true"] {
+  border: 1.5px dashed color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+  background: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+.crown-slot-empty {
+  display: grid;
+  place-items: center;
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 999px;
+  background: var(--card);
+  box-shadow: 0 1px 3px rgb(0 0 0 / .12);
+}
+
+/* The card picker: the picture fills its tile; the name sits under it. */
+.crown-card-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  gap: .3rem;
+  border-radius: .8rem;
+  padding: .25rem .25rem .45rem;
+  text-align: center;
+  transition: background-color .12s, transform .12s;
+}
+.crown-card-tile:hover { background: color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); }
+.crown-card-tile:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.crown-card-tile[data-in-deck="true"] img { filter: saturate(.55) brightness(.82); }
+.crown-form-dot { width: .6rem; height: .6rem; border-radius: 999px; box-shadow: 0 0 0 2px var(--card); }
+.crown-form-dot[data-form="evo"] { background: linear-gradient(135deg, #a874ff, #5520ab); }
+.crown-form-dot[data-form="hero"] { background: linear-gradient(135deg, #ffe7a1, #d58f12); }
+.crown-draft-notice { background: color-mix(in srgb, var(--evo) 9%, var(--card)); }
+.crown-player-cards { background: color-mix(in srgb, var(--info) 4%, var(--card)); }
+
+@container crown-deck-area (min-width: 880px) {
+  .crown-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
+
+@media (max-width: 630px) {
+  .crown-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crown-mode { padding: .5rem; gap: .35rem; }
+}
+
+/* Best decks list (Decks page, under the card picker) */
+.crown-best-deck {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  padding: .85rem 1rem;
+  background: color-mix(in srgb, var(--muted) 45%, var(--card));
+  transition: border-color .12s, background-color .12s, box-shadow .12s;
+}
+.crown-best-deck:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+.crown-best-deck:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.crown-best-deck-selected {
+  border-color: color-mix(in srgb, var(--info) 55%, var(--border));
+  background: color-mix(in srgb, var(--info) 9%, var(--card));
+  box-shadow: 0 6px 18px -12px color-mix(in srgb, var(--info) 70%, transparent);
+}
+.crown-best-rank { min-width: 2.4rem; padding-top: .05rem; font-size: 1.05rem; font-weight: 700; color: var(--muted-foreground); }
+.crown-best-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  border: 1px solid var(--border);
+  border-radius: .5rem;
+  padding: .15rem .5rem;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: .78rem;
+}
+.crown-best-chip b { color: var(--foreground); font-weight: 600; }
+.crown-best-card { border-radius: .7rem; padding: .18rem; }
+.crown-best-card[data-form="evo"] {
+  border: 2px solid #8b54ee;
+  background: color-mix(in srgb, #8b54ee 16%, var(--card));
+  box-shadow: 0 6px 14px -10px rgb(110 50 220 / .8);
+}
+.crown-best-card[data-form="hero"] {
+  border: 2px solid #e6a827;
+  background: color-mix(in srgb, #f6be45 20%, var(--card));
+  box-shadow: 0 6px 14px -10px rgb(214 143 18 / .8);
 }

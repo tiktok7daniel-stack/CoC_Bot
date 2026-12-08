@@ -11,7 +11,7 @@ type Assets = { manifest: { source: string; source_commit: string; licence: stri
 const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
 
 export default function Settings() {
-  const { app } = useApp()
+  const { app, state, refresh } = useApp()
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
@@ -20,6 +20,13 @@ export default function Settings() {
     <div className="max-w-5xl space-y-8">
       <PageHeader title="Settings" description="Appearance, shortcuts, the full classic tools and where every picture comes from." />
       <Section title="Appearance">
+        <Panel className="flex-row items-center justify-between">
+          <label htmlFor="play-language">Play &amp; Decks language / اللغة</label>
+          <select id="play-language" className="rounded border bg-background p-2" value={state?.language ?? "en"} disabled={!app}
+            onChange={(event) => { void call("set_language", event.target.value).then(refresh) }}>
+            <option value="ar">العربية</option><option value="en">English</option>
+          </select>
+        </Panel>
         <Panel className="flex-row items-center gap-4">
           <div className="flex-1"><div className="text-[13.5px] font-medium">Theme</div><div className="text-[12.5px] text-muted-foreground">Kept for the next start. Animations follow Windows' "reduce motion" setting.</div></div>
           <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Theme">

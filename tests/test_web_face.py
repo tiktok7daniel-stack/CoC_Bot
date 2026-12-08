@@ -60,8 +60,8 @@ class WebFace(unittest.TestCase):
         self.assertEqual(self.p["h1_decks"], "Decks")
 
     def test_crownlab_window(self):
-        """No Windows frame: the page's own title bar with four window buttons; the name in text only."""
-        self.assertTrue(self.p["frameless"])
+        """Windows retains the Snap frame styles beneath the Crownlab controls."""
+        self.assertFalse(self.p["frameless"])
         self.assertEqual(self.p["window_title"], "Crownlab")
         self.assertIn("Crownlab", self.p["titlebar"])
         self.assertEqual(self.p["win_buttons"], ["Full screen (F11)", "Minimize", "Maximize", "Close"])
@@ -70,8 +70,37 @@ class WebFace(unittest.TestCase):
         self.assertGreater(self.p["components"], 8)
         self.assertEqual(self.p["sources"], ["screen_vision", "crforge_seat", "crforge_observer", "memory_reading"])
 
+    def test_decks_language_and_web_notifications(self):
+        self.assertTrue(self.p["rtl_decks"])
+        self.assertTrue(self.p["web_notices"])
+        self.assertTrue(self.p["legacy_notices_hidden"])
+
     def test_workbench_and_back(self):
         self.assertEqual((self.p["workbench"], self.p["web_again"]), (1, 0))
+
+
+class PlayerScan(unittest.TestCase):
+    def test_collection_unlocks_do_not_change_deck_forms(self):
+        from unittest.mock import patch
+        from qt_ui.web.api import player_scan
+        profile = {"tag": "#C0G20PR2", "name": "Example",
+                   "cards": [{"id": 26000000, "level": 12, "maxLevel": 16, "evolutionLevel": 3}],
+                   "currentDeck": [{"id": 27000000, "evolutionLevel": 1},
+                                   {"id": 26000000, "evolutionLevel": 2}]}
+        with patch("royale.cr_api._get", return_value=profile) as read:
+            result = player_scan("cOg2Opr2", "test-token")
+        read.assert_called_once_with("/players/#C0G20PR2", "test-token")
+        self.assertEqual(result["deck"], ["cannon:evo", "knight:hero"])
+        self.assertEqual(result["levels"], {"knight": 12})
+        self.assertFalse(result["ambiguous"])
+
+    def test_invalid_tag_and_ambiguous_deck_slot(self):
+        from unittest.mock import patch
+        from qt_ui.web.api import player_scan
+        with patch("royale.cr_api._get", return_value={"currentDeck": [{"id": 26000000, "evolutionLevel": 3}]}) as read:
+            self.assertEqual(player_scan("https://example.com", "test-token")["code"], "bad_tag")
+            read.assert_not_called()
+            self.assertTrue(player_scan("#C0G20PR2", "test-token")["ambiguous"])
 
 
 if __name__ == "__main__":

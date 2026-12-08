@@ -1,89 +1,156 @@
 import { useMemo, useState } from "react"
 import { toast } from "sonner"
-import { Copy, Heart, Link2, Plus, Search, Trash2, GraduationCap, Play as PlayIcon, Layers } from "lucide-react"
+import { Copy, Heart, Link2, Plus, Search, Trash2, GraduationCap, Play as PlayIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Panel, PageHeader, DeckStrip, Seg, Pill, SupportPill, ErrorState, Loading, Empty } from "@/components/cf/kit"
+import { Panel, PageHeader, Pill, SupportPill, ErrorState } from "@/components/cf/kit"
 import { DeckBuilder } from "@/components/cf/deck-builder"
+import { BestDecks } from "@/components/cf/best-decks"
+import { PlayerCardsPanel, type PlayerCards } from "@/components/cf/player-cards"
 import { useApp } from "@/lib/app-state"
+import { ACTIVE, DRAFT, editDeck, readDeckValue, type DeckDraft } from "@/lib/deck-workspace"
+import { usePlayLanguage } from "@/lib/play-language"
 import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
-import type { Deck, DecksAnswer } from "@/lib/types"
+import type { Deck } from "@/lib/types"
 import type { PageKey } from "@/lib/nav"
 
-const TABS = [
-  { key: "all", name: "Active" },
-  { key: "Trained", name: "Trained" },
-  { key: "Simulation", name: "Simulation" },
-  { key: "custom", name: "My decks" },
-  { key: "favorites", name: "Favourites" },
-  { key: "archived", name: "Archived" },
-] as const
 const LABEL_TONE: Record<string, "good" | "info" | "idle" | "warn"> = { Trained: "good", Compatible: "info", Simulation: "info", Custom: "idle", Untested: "warn" }
-const PAGE = 24
 const SOURCE: Record<string, string> = { model: "Model deck", meta: "Archived meta", archive: "Archived pro replays", featured: "Archived featured", custom: "My deck", simulation: "CRForge / FirstLight" }
+type Choice = Pick<Deck, "id" | "name" | "cards">
 
 export default function Decks({ go }: { go: (p: PageKey) => void }) {
-  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all")
-  const [q, setQ] = useState("")
+  const { rtl, t } = usePlayLanguage()
+  const { app } = useApp()
   const [query, setQuery] = useState("")
-  const [shown, setShown] = useState(PAGE)
-  const [building, setBuilding] = useState(false)
+  const [filter, setFilter] = useState("everything")
+  const [presetId, setPresetId] = useState(() => readDeckValue<DeckDraft>(DRAFT)?.presetId ?? "")
+  const [editorKey, setEditorKey] = useState(0)
+  const [bestPicked, setBestPicked] = useState("")
   const [importing, setImporting] = useState(false)
-  const { data, error, loading, reload } = useCall<DecksAnswer>("decks", query, tab === "all" ? null : tab)
-  const counts = data?.matrix
+  const [profile, setProfile] = useState<PlayerCards | null>(null)
+  const [rankOwnedDecks, setRankOwnedDecks] = useState(false)
+  const [restored, setRestored] = useState(() => {
+    const draft = readDeckValue<DeckDraft>(DRAFT)
+    return Boolean(draft && draft.dirty !== false)
+  })
+  const { data: choices, error, loading, reload } = useCall<Choice[]>("deck_choices", query, filter)
+  const shownChoices = useMemo(() => {
+    if (!rankOwnedDecks || !profile || !choices) return choices
+    return choices.map((choice) => {
+      const known = choice.cards.flatMap((card) => {
+        const name = card.replace(/[-_:](hero|ev[12]|evo|evolution)$/i, "").toLowerCase().replace(/[^a-z0-9]/g, "")
+        const level = profile.levels[name]
+        return level == null ? [] : [level]
+      })
+      return { choice, coverage: known.length, total: known.reduce((sum, level) => sum + level, 0) }
+    }).sort((a, b) => b.coverage - a.coverage || b.total - a.total).map(({ choice }) => choice)
+  }, [choices, profile, rankOwnedDecks])
+  const { data: preset, reload: reloadPreset } = useCall<Deck | null>("deck_details", presetId)
+  const pick = (choice?: Choice) => {
+    const draft = readDeckValue<DeckDraft>(DRAFT)
+    if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
+    loadEditor(choice?.name, choice?.cards, choice?.id)
+  }
+  const loadEditor = (name?: string, cards?: string[], id?: string) => {
+    if (name && cards) editDeck(name, cards, id)
+    else localStorage.removeItem(DRAFT)
+    setPresetId(id ?? "")
+    setRestored(false)
+    setEditorKey((key) => key + 1)
+  }
+  const editProfileDeck = (scanned: PlayerCards) =>
+    loadEditor(t("Current deck", "الديك الحالي") + " · " + (scanned.name || scanned.tag), scanned.deck)
+  const loadProfileDeck = () => {
+    const draft = readDeckValue<DeckDraft>(DRAFT)
+    if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
+    if (profile) editProfileDeck(profile)
+  }
+  const scanned = (result: PlayerCards) => {
+    setProfile(result)
+    const draft = readDeckValue<DeckDraft>(DRAFT)
+    if ((!draft || draft.dirty === false) && result.deck.length === 8 && !result.ambiguous) editProfileDeck(result)
+  }
 
   return (
-    <div className="space-y-5">
-      <PageHeader title="Decks" description="Decks the models were trained on, decks the simulators play, and your own. Old prebuilt decks are archived (kept, not shown here). A deck being here does not mean a model plays it; no win rate is shown that was not measured."
-        actions={<>
-          <Button variant="outline" onClick={() => setImporting(true)}><Link2 /> Import link</Button>
-          <Button onClick={() => setBuilding(true)}><Plus /> Build deck</Button>
-        </>} />
-      {counts && (
-        <div className="flex flex-wrap gap-2 text-[12.5px]">
-          <SupportPill level="Fully Supported" /><span className="mr-3 self-center tabular text-muted-foreground">{counts["Fully Supported"] ?? 0}</span>
-          <SupportPill level="Experimentally Supported" /><span className="mr-3 self-center tabular text-muted-foreground">{counts["Experimentally Supported"] ?? 0}</span>
-          <SupportPill level="Requires Training" /><span className="mr-3 self-center tabular text-muted-foreground">{counts["Requires Training"] ?? 0}</span>
-          <SupportPill level="Unsupported" /><span className="self-center tabular text-muted-foreground">{counts["Unsupported"] ?? 0}</span>
+    <div className="crown-deck-workspace space-y-4" dir={rtl ? "rtl" : "ltr"}>
+      <PageHeader title={t("Decks", "الديكات")} />
+      {restored && <div role="status" className="crown-draft-notice rounded-xl border p-4">
+        <p className="font-semibold">{t("Your unsaved changes are back", "رجّعنا تعديلاتك اللي لسه ما اتحفظتش")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("Save your draft or discard it to return to the saved deck.", "احفظ المسودة أو الغيها عشان ترجع للديك المحفوظ.")}</p>
+      </div>}
+      <Panel className="gap-3">
+        <h2 className="font-semibold">{t("Deck library", "مكتبة الديكات")} <span className="text-sm text-muted-foreground">{choices?.length ?? ""}</span></h2>
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
+            {t("Choose a deck", "اختار ديك")}
+            <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" disabled={!choices?.length}
+              value={choices?.some((choice) => choice.id === presetId) ? presetId : ""}
+              onChange={(event) => {
+                const choice = choices?.find((row) => row.id === event.target.value)
+                if (choice) pick(choice)
+              }}>
+              <option value="" disabled>{loading ? t("Loading decks…", "جاري تحميل الديكات…") : t("Select a deck to edit", "اختار ديك للتعديل")}</option>
+              {shownChoices?.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+            </select>
+          </label>
+          <label className="relative flex min-w-0 flex-col gap-1 text-xs font-medium">
+            {t("Search decks", "دوّر على ديك")}
+            <Search className="pointer-events-none absolute bottom-2.5 start-2.5 size-4" aria-hidden />
+            <Input className="ps-8" value={query} onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
+            {t("Deck source", "مصدر الديك")}
+            <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
+              <option value="everything">{t("All decks", "كل الديكات")}</option>
+              <option value="custom">{t("My decks", "ديكاتي")}</option>
+              <option value="Trained">{t("Trained", "متدرّب")}</option>
+              <option value="Simulation">{t("Simulation", "محاكاة")}</option>
+              <option value="favorites">{t("Favourites", "المفضلة")}</option>
+              <option value="archived">{t("Archived", "الأرشيف")}</option>
+            </select>
+          </label>
         </div>
-      )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Seg label="Deck filter" value={tab} set={(v) => { setTab(v as typeof tab); setShown(PAGE) }} items={TABS.map((t) => ({ k: t.key, n: t.name }))} />
-        <form className="relative ml-auto w-full max-w-xs" onSubmit={(e) => { e.preventDefault(); setQuery(q); setShown(PAGE) }} role="search">
-          <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} onBlur={() => setQuery(q)} placeholder="Card, archetype or name" className="h-9 pl-8" aria-label="Search decks" />
-        </form>
-      </div>
-      {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={6} /> : data && (
-        data.decks.length === 0 ? (
-          <Empty icon={<Layers />} title={tab === "favorites" ? "No favourites yet" : tab === "custom" ? "No decks of your own yet" : "No deck matches"}
-            action={tab === "custom" ? <Button onClick={() => setBuilding(true)}><Plus /> Build deck</Button> : undefined}>
-            {tab === "favorites" ? "Mark a deck with the heart to keep it here." : tab === "Trained" ? "Train a model for a deck in FirstLight to make it playable." : "Try another search."}
-          </Empty>
-        ) : (
-          <>
-            <div className="text-[12.5px] text-muted-foreground">{data.total} deck{data.total === 1 ? "" : "s"}{data.notes.length ? ` · ${data.notes.join("; ")}` : ""}</div>
-            <div className="grid gap-4 xl:grid-cols-2">
-              {data.decks.slice(0, shown).map((d) => <DeckCard key={d.id} d={d} reload={reload} go={go} />)}
-            </div>
-            {shown < data.decks.length && <div className="flex justify-center"><Button variant="outline" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, data.decks.length - shown)} more</Button></div>}
-          </>
-        )
-      )}
-      <DeckBuilder open={building} onOpenChange={setBuilding} onSaved={() => { setTab("custom"); reload() }} />
-      <ImportDialog open={importing} onOpenChange={setImporting} onSaved={() => { setTab("custom"); reload() }} />
+        {error && <ErrorState error={error} retry={reload} />}
+        {!loading && choices?.length === 0 && <p className="text-sm text-muted-foreground">{t("No decks match.", "مفيش ديكات مطابقة.")}</p>}
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => pick()}><Plus />{t("New preset", "ديك جديد")}</Button>
+          <Button size="sm" variant="outline" onClick={() => setImporting(true)}><Link2 />{t("Import link", "استورد رابط")}</Button>
+        </div>
+        <PlayerCardsPanel app={app} profile={profile} onScanned={scanned} onEdit={loadProfileDeck} />
+        {profile && <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={rankOwnedDecks} onChange={(event) => setRankOwnedDecks(event.target.checked)} />
+          {t("Rank decks by my card levels", "رتّب الديكات حسب مستويات كروتي")}
+        </label>}
+        {preset?.id === presetId && <details>
+          <summary className="cursor-pointer text-sm text-muted-foreground">{t("Selected deck details", "تفاصيل الديك المختار")}</summary>
+          <DeckActions d={preset} reload={() => { reload(); reloadPreset() }} go={go} />
+        </details>}
+      </Panel>
+      <DeckBuilder key={editorKey} levels={profile?.levels}
+        onDiscard={() => loadEditor(preset?.name, preset?.cards, preset?.id)}
+        onSaved={(id) => { setPresetId(id); setRestored(false); reload() }} onUse={() => go("play")} />
+      <BestDecks selected={bestPicked} onPick={(d) => {
+        const draft = readDeckValue<DeckDraft>(DRAFT)
+        if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
+        setBestPicked(d.id)
+        loadEditor(d.title, d.cards)
+        document.getElementById("main")?.scrollTo({ top: 0, behavior: "smooth" })
+      }} />
+      <Button variant="link" onClick={() => go("cards")}>{t("Open card stats and provenance", "افتح إحصائيات ومصادر الكروت")}</Button>
+      <ImportDialog open={importing} onOpenChange={setImporting} onSaved={reload} />
     </div>
   )
 }
 
-function DeckCard({ d, reload, go }: { d: Deck; reload: () => void; go: (p: PageKey) => void }) {
-  const { app } = useApp()
+function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: PageKey) => void }) {
+  const { app, refresh } = useApp()
+  const { t } = usePlayLanguage()
   const playable = d.support.level === "Fully Supported" || d.support.level === "Experimentally Supported"
   const run = async (name: string, ...args: unknown[]) => {
-    try { return await call<{ error?: string; note?: string; deck?: string }>(name, ...args) } catch (e) { toast.error((e as Error).message) }
+    try { return await call<{ error?: string; note?: string; deck?: string; deck_set?: boolean }>(name, ...args) } catch (e) { toast.error((e as Error).message) }
   }
   const sources = [d.source, ...(d.also_in ?? [])].map((s) => SOURCE[s] ?? s)
   return (
@@ -101,7 +168,6 @@ function DeckCard({ d, reload, go }: { d: Deck; reload: () => void; go: (p: Page
           <Heart className={d.favorite ? "fill-[var(--gold)] text-[var(--gold)]" : ""} />
         </IconAction>
       </div>
-      <DeckStrip pictures={d.pictures} size={72} />
       <div className="flex flex-wrap items-center gap-2 border-t pt-3">
         <div className="mr-auto flex flex-wrap gap-1.5">
           {d.label && <Pill tone={LABEL_TONE[d.label] ?? "idle"}>{d.label}</Pill>}
@@ -110,13 +176,13 @@ function DeckCard({ d, reload, go }: { d: Deck; reload: () => void; go: (p: Page
         </div>
         <IconAction label="Copy deck link" onClick={async () => { await (app ? run("copy", d.copy_url) : navigator.clipboard?.writeText(d.copy_url)); toast.success("Deck link copied") }}><Copy /></IconAction>
         {d.source === "custom" && <IconAction label="Delete this deck" onClick={async () => { await run("deck_delete", d.id); reload() }}><Trash2 /></IconAction>}
-        {playable ? (
-          <Button size="sm" disabled={!app} onClick={async () => {
-            const r = await run("use_deck", d.id)
-            if (r?.note) toast.message(r.note); else toast.success(`${d.name} chosen in Play`)
-            go("play")
-          }}><PlayIcon className="fill-current" /> Use</Button>
-        ) : (
+        <Button size="sm" onClick={async () => {
+          const result = app && playable ? await run("use_deck", d.id) : null
+          localStorage.setItem(ACTIVE, JSON.stringify({ name: d.name, cards: d.cards, playable: Boolean(result?.deck_set) }))
+          refresh()
+          go("play")
+        }}><PlayIcon />{t("Use", "استخدم")}</Button>
+        {!playable && (
           <Button size="sm" variant="outline" onClick={() => { toast.message("No live model plays this deck: train or test it in FirstLight / CRForge."); go("firstlight") }}><GraduationCap /> Train in FirstLight</Button>
         )}
       </div>
@@ -133,6 +199,7 @@ function IconAction({ label, onClick, children }: { label: string; onClick: () =
 }
 
 function ImportDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenChange: (v: boolean) => void; onSaved: () => void }) {
+  const { t } = usePlayLanguage()
   const [link, setLink] = useState("")
   const [name, setName] = useState("")
   const [err, setErr] = useState("")
@@ -142,7 +209,7 @@ function ImportDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenCh
     try {
       const r = await call<{ error?: string }>("deck_import", link, name)
       if (r.error) { setErr(r.error); return }
-      toast.success("Deck saved in My decks")
+      toast.success(t("Deck saved in My decks", "الديك اتحفظ في ديكاتي"))
       onOpenChange(false); setLink(""); setName(""); onSaved()
     } catch (e) { setErr((e as Error).message) }
   }
@@ -150,8 +217,8 @@ function ImportDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenCh
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Import a deck</DialogTitle>
-          <DialogDescription>Paste a Clash Royale deck link (Copy Deck in the game) or 8 card ids.</DialogDescription>
+          <DialogTitle>{t("Import a deck", "استورد ديك")}</DialogTitle>
+          <DialogDescription>{t("Paste a Clash Royale deck link or 8 card IDs.", "الصق رابط ديك من اللعبة أو أرقام ٨ كروت.")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://link.clashroyale.com/…" aria-label="Deck link" aria-invalid={Boolean(err)} />
@@ -159,8 +226,8 @@ function ImportDialog({ open, onOpenChange, onSaved }: { open: boolean; onOpenCh
           {err && <p className="text-[12.5px] text-destructive" role="alert">{err}</p>}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button disabled={!valid} onClick={save}>Save deck</Button>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>{t("Cancel", "إلغاء")}</Button>
+          <Button disabled={!valid} onClick={save}>{t("Save deck", "احفظ الديك")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

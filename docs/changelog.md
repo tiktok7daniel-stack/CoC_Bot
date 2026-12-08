@@ -2,6 +2,17 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 8.0.0-dev Crownlab decks update (2026-12-09, `local/ultimate-7.1-ui`, local only)
+
+- Deck page (with DANIEL's ChatGPT edits: player cards, deck workspace, Arabic/English play language): Evo / Hero /
+  Evo-or-Hero slot ribbons with icons and framed slots; card grid tiles where the card art fills the tile.
+- Official pictures verified by SHA-256 in `~/.CoC_Bot/official_art` are used for display (read locally, not
+  bundled); Minion Giant now shows its own portrait picture.
+- Best decks by game mode (`royale/best_decks.py`, `best_decks` call, `best-decks.tsx`): the 184 meta decks in
+  RoyaleMind's order with title, archetype, average elixir and "Tests: X% won" READ from RoyaleMind's install on
+  this PC (hash-checked, never copied); only the 1v1 mode exists in that data. Simulator results, not live results.
+- Tests 720 passed, 14 skipped; real-window 23 passed, 1 skipped; Playwright 37 passed.
+
 ## 8.0.0-dev Crownlab (2026-12-08, `local/ultimate-7.1-ui`, local only)
 
 Full report: `docs/crownlab-8.0.md`. Restore point: tag `backup/pre-crownlab-13f6c84`.

@@ -27,11 +27,13 @@ class Bridge(QObject):
         self.w = window
         self.ready_at = None
         self._last_push = None
+        self.notices = []
         self.shown = {}                                # page -> perf_counter when the page said it is drawn
         self._done.connect(self.answered)
         self.actions = {f.__name__: f for f in (
             self.state, self.set_model, self.set_deck, self.set_mode, self.set_matches, self.start_play,
             self.watch, self.stop, self.emergency_stop, self.pick_device, self.open_library, self.use_deck,
+            self.record_screen, self.open_game_deck, self.scan_collection, self.set_language,
             self.train_deck, self.train_eyes, self.stop_eyes, self.train_self, self.stop_self, self.run_health,
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
             self.toast, self.win_state, self.win_min, self.win_max, self.win_fullscreen, self.win_close,
@@ -105,7 +107,12 @@ class Bridge(QObject):
             "decks": [{"index": i, "name": m.deck.itemText(i), "cards": list(m.deck.itemData(i) or ())}
                       for i in range(m.deck.count())],
             "deck_index": m.deck.currentIndex(),
-            "modes": [{"index": i, "name": m.auto_mode.itemText(i)} for i in range(m.auto_mode.count())],
+            "modes": [{"index": i, "name": m.auto_mode.itemText(i), "key": m.auto_mode.itemData(i)}
+                      for i in range(m.auto_mode.count())],
+            "account": m.store.account, "language": m.store.APP.get("crownlab_language", "en"),
+            "notices": self.notices,
+            "can_record": bool(device and model and m.preferred_input(model) == "live"
+                               and not running and not m.analyzing),
             "mode_index": m.auto_mode.currentIndex(), "matches": m.auto_matches.value(),
             "running": running, "analyzing": bool(m.analyzing),
             "can_start": bool(m.auto_button.isEnabled()) and not running,
@@ -182,7 +189,14 @@ class Bridge(QObject):
         self.m.auto_matches.setValue(int(n))
         return self.state()
 
-    def start_play(self):
+    def start_play(self, cards=None, mode=None):
+        if cards is not None and self.deck_signature(cards) != self.deck_signature(self.m.deck.currentData() or ()):
+            return {"error": "Select a model that supports the exact forms in this deck."}
+        if mode is not None:
+            index = self.m.auto_mode.findData(mode)
+            if index < 0:
+                return {"error": "This mode is unavailable."}
+            self.m.auto_mode.setCurrentIndex(index)
         if not self.m.auto_button.isEnabled():
             return {"error": self.m.start_reason.text() or "Start is not possible now"}
         self.m.auto_button.click()
@@ -208,13 +222,55 @@ class Bridge(QObject):
         self.m.pick_device()
         return self.state()
 
+    def record_screen(self):
+        """Use the existing read-only live session, which saves observation logs under Royale sessions."""
+        m = self.m
+        model = m.engine.value()
+        if not self.state()["can_record"] or not m.start_selected_live(model.key):
+            return {"error": m.status.text() or "Live observation is unavailable."}
+        return {"ok": True}
+
+    def open_game_deck(self, cards):
+        from royale import deck_library, deck_pick
+        from royale.crbot_play import AdbTaps, emulator_device
+        status = self.state()
+        if status["running"] or status["analyzing"]:
+            return {"error": "Stop the current session first."}
+        deck = deck_library.describe(cards)
+        if not deck["copy_url"]:
+            return {"error": "Choose a complete deck first."}
+        adb, serial, _ = emulator_device(self.m.store.APP, self.m.store.account)
+        AdbTaps(adb, serial).open_link(deck_pick.deck_link(deck["card_ids"]))
+        return {"ok": True}
+
+    def scan_collection(self):
+        self.w.screens["royale"].scan_cards_now()
+        return {"ok": True}
+
+    def set_language(self, language):
+        if language not in ("en", "ar"):
+            return {"error": "Unknown language."}
+        self.m.store.set("crownlab_language", language, "app")
+        self.m.store.save(silent=True)
+        return self.state()
+
+    @staticmethod
+    def deck_signature(cards):
+        from royale import deck_library
+        return sorted((deck_library.key(card), deck_library.form_of(card)) for card in cards)
+
+    def notify(self, text, kind, persistent=False):
+        notice_id = self.notices[-1]["id"] + 1 if self.notices else 1
+        self.notices = [*self.notices[-15:], {"id": notice_id, "text": text, "kind": kind, "persistent": persistent}]
+        self.push()
+
     def open_library(self):
         self.m.open_library()
         return {"ok": True}
 
     def _deck(self, deck_id):
         from royale import deck_library as L
-        rows, _ = L.all_decks()
+        rows, _ = L.all_decks(source="everything")
         for d in rows:
             if d["id"] == deck_id:
                 return d
@@ -222,10 +278,9 @@ class Bridge(QObject):
 
     def use_deck(self, deck_id):
         """The deck's first model and the deck itself in Play (same rule as the Qt Deck Library)."""
-        from royale import deck_library as L
         d = self._deck(deck_id)
         m = self.m
-        wanted = sorted(L.key(c) for c in d["cards"])
+        wanted = self.deck_signature(d["cards"])
         model_set = deck_set = False
         for i in range(m.engine.count()):
             if m.engine.itemData(i).name in d["models"]:
@@ -233,7 +288,7 @@ class Bridge(QObject):
                 model_set = True
                 break
         for i in range(m.deck.count()):
-            if sorted(L.key(c) for c in (m.deck.itemData(i) or ())) == wanted:
+            if self.deck_signature(m.deck.itemData(i) or ()) == wanted:
                 m.deck.setCurrentIndex(i)
                 deck_set = True
                 break

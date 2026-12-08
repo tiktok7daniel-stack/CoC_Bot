@@ -28,6 +28,7 @@ export class BridgeError extends Error {
 
 let qt: QtBridge | null = null
 let root = ""
+let officialRoot = ""
 const waiting = new Map<string, { ok: (v: unknown) => void; bad: (e: Error) => void }>()
 const listeners = new Set<(state: AppState) => void>()
 const windowListeners = new Set<(w: WindowState) => void>()
@@ -85,13 +86,16 @@ export async function call<T = unknown>(name: string, ...args: unknown[]): Promi
 /** A picture path relative to the app folder -> a URL the page can load. */
 export function fileUrl(rel?: string | null): string | undefined {
   if (!rel) return undefined
-  if (inApp()) return `file:///${root}/${rel}`.replace(/\/{4,}/, "///")
-  return `/files/${rel}`
+  // official pictures verified on this PC live in ~/.CoC_Bot/official_art, outside the app (never bundled)
+  const official = rel.startsWith("official_art/") ? rel.slice("official_art/".length) : null
+  if (inApp()) return (official != null ? `file:///${officialRoot}/${official}` : `file:///${root}/${rel}`).replace(/\/{4,}/, "///")
+  return official != null ? `/official/${official}` : `/files/${rel}`
 }
 
 export async function init(): Promise<{ version: string; app: boolean }> {
-  const info = await call<{ version: string; root: string }>("info")
+  const info = await call<{ version: string; root: string; official_root?: string }>("info")
   root = info.root
+  officialRoot = info.official_root ?? ""
   return { version: info.version, app: Boolean(qt) }
 }
 
@@ -117,7 +121,11 @@ export type AppState = {
   model_problem: string
   decks: { index: number; name: string; cards: string[] }[]
   deck_index: number
-  modes: { index: number; name: string }[]
+  modes: { index: number; name: string; key: string }[]
+  account: string | null
+  language: "en" | "ar"
+  can_record: boolean
+  notices: { id: number; text: string; kind: string; persistent: boolean }[]
   mode_index: number
   matches: number
   running: boolean

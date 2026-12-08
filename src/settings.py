@@ -198,6 +198,7 @@ def default_settings():
 def default_app_settings():
     return {
         "language": "ar",
+        "crownlab_language": "en",
         "roboflow_api_key": "",      # the user's own free Roboflow key (Clash Royale training data); stays on this PC
         "ui_game": "",               # the program's face: "coc" | "royale" ("" = ask when it opens)
         "ui_game_remember": False,   # open straight into the last game, without asking

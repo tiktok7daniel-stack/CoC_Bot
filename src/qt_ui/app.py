@@ -125,8 +125,7 @@ def run_qt(port, pipe=None, debug=False):
         web_window = web_face()
     app = create_app()
     if ultimate:
-        from PySide6.QtGui import QIcon
-        app.setWindowIcon(QIcon())                 # Crownlab: name in text only, no logo
+        app.setWindowIcon(QIcon(str(Path(__file__).with_name("assets") / "crownlab.ico")))
         set_lang("en")
         app.setLayoutDirection(Qt.LeftToRight)
         from .ultimate.window import UltimateWindow

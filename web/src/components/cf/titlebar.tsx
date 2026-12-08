@@ -3,7 +3,7 @@
 // with light buttons in dark mode. Thin edges around the page resize the window. Outside the app (tests, Storybook)
 // the bar is drawn but the buttons are off: there is no window to move.
 import { useEffect, useState, type ReactNode } from "react"
-import { Maximize2, Minimize2, Minus, Square, Copy, X } from "lucide-react"
+import { Crown, Maximize2, Minimize2, Minus, Square, Copy, X } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { call, inApp, onWindow, type WindowState } from "@/lib/bridge"
 import { cn } from "@/lib/utils"
@@ -48,6 +48,7 @@ export function TitleBar({ children }: { children?: ReactNode }) {
       <div className="flex min-w-0 flex-1 items-center gap-3 pl-4"
         onMouseDown={(e) => { if (e.button === 0 && app && e.detail === 1) call("win_move").catch(() => {}) }}
         onDoubleClick={() => { if (app) call("win_max").catch(() => {}) }}>
+        <Crown aria-hidden className="size-4 text-primary" />
         <span className="text-[13px] font-semibold tracking-[0.01em]">{NAME}</span>
         {children}
       </div>

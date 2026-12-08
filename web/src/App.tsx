@@ -2,19 +2,21 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type Compone
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Cpu, History, Layers, LayoutDashboard, Library, MonitorSmartphone, Moon, Play, Radar, Search, Settings, Sparkles,
+  Bot, Cpu, History, Layers, LayoutDashboard, MonitorSmartphone, Moon, Play, Radar, Search, Settings, Sparkles,
   Sun,
 } from "lucide-react"
 import { Toaster } from "@/components/ui/sonner"
+import { toast } from "sonner"
+import { usePlayLanguage } from "@/lib/play-language"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { Button } from "@/components/ui/button"
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader,
-  SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider,
+  SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
 } from "@/components/ui/sidebar"
 import { Command, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command"
 import { Dot, type Tone } from "@/components/cf/kit"
-import { ResizeEdges, TitleBar } from "@/components/cf/titlebar"
+import { TitleBar } from "@/components/cf/titlebar"
 import { AppStateProvider, useApp } from "@/lib/app-state"
 import { call, init } from "@/lib/bridge"
 import { Loading } from "@/components/cf/kit"
@@ -42,13 +44,10 @@ export type { PageKey }
 type NavItem = { key: PageKey; name: string; icon: ComponentType<{ className?: string }> }
 export const NAV: { group: string; items: NavItem[] }[] = [
   { group: "Play", items: [
-    { key: "dashboard", name: "Home", icon: LayoutDashboard },
     { key: "play", name: "Play", icon: Play },
-    { key: "live", name: "Live", icon: Radar },
-  ] },
-  { group: "Library", items: [
     { key: "decks", name: "Decks", icon: Layers },
-    { key: "cards", name: "Cards", icon: Library },
+    { key: "dashboard", name: "Home", icon: LayoutDashboard },
+    { key: "live", name: "Live", icon: Radar },
     { key: "models", name: "AI Models", icon: Bot },
   ] },
   { group: "Engines", items: [
@@ -70,7 +69,7 @@ const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "cr
 function readPage(): PageKey {
   const h = window.location.hash.replace(/^#\/?/, "")
   if (h in pages) return h as PageKey
-  return MOVED[h] ?? "dashboard"
+  return MOVED[h] ?? "play"
 }
 
 function initialTheme(): "light" | "dark" {
@@ -92,19 +91,33 @@ export default function App() {
   )
 }
 
+let lastNotice = 0
+
 function Shell() {
   const [page, setPage] = useState<PageKey>(readPage)
   const [theme, setTheme] = useState(initialTheme)
   const [version, setVersion] = useState("")
   const [palette, setPalette] = useState(false)
   const { state, app } = useApp()
+  const { rtl } = usePlayLanguage()
+  useEffect(() => {
+    document.documentElement.lang = rtl ? "ar" : "en"
+  }, [rtl])
+  useEffect(() => {
+    for (const notice of state?.notices ?? []) {
+      if (notice.id <= lastNotice) continue
+      lastNotice = notice.id
+      const show = notice.kind === "bad" ? toast.error : notice.kind === "warn" ? toast.warning : toast.message
+      const text = rtl && notice.text === "Save failed" ? "الحفظ فشل" : notice.text
+      show(text, notice.persistent ? { duration: Infinity, closeButton: true } : undefined)
+    }
+  }, [state?.notices, rtl])
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
   useEffect(() => {
     init().then((i) => setVersion(i.version)).catch(() => setVersion(""))
     call("page_ready").catch(() => {})
-    const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 300))
-    idle(() => { for (const f of Object.values(load)) f().catch(() => {}) })
+
   }, [])
   useEffect(() => {
     const onHash = () => setPage(readPage())
@@ -145,9 +158,8 @@ function Shell() {
 
   return (
     <div className="flex h-svh flex-col overflow-hidden">
-    <ResizeEdges />
     <TitleBar />
-    <SidebarProvider className="min-h-0 flex-1 [&_[data-slot=sidebar-container]]:top-9 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.25rem)]" style={{ "--sidebar-width": "15.5rem" } as React.CSSProperties}>
+    <SidebarProvider className="min-h-0 flex-1 [&_[data-slot=sidebar-container]]:top-9 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.25rem)]" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)" } as React.CSSProperties}>
       <Sidebar collapsible="icon" className="border-r border-sidebar-border">
         <SidebarHeader className="px-3 pt-3 pb-1">
           <div className="px-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground group-data-[collapsible=icon]:hidden">Clash Royale AI</div>
@@ -176,20 +188,21 @@ function Shell() {
       </Sidebar>
 
       <SidebarInset className="min-h-0 min-w-0 overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-3 border-b px-5">
+        <header className="flex h-14 shrink-0 items-center gap-2 border-b px-2 sm:px-4">
+          <SidebarTrigger aria-label="Toggle navigation" />
           <div className="flex min-w-0 items-center gap-2 text-[13px]">
             {current && <current.icon className="size-4 text-muted-foreground" />}
             <span className="font-medium">{current?.name}</span>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <button type="button" onClick={() => go("play")}
-              className="hidden h-8 items-center gap-2 rounded-full border px-3 text-[12.5px] text-foreground hover:bg-accent sm:inline-flex"
+              className="hidden h-8 items-center gap-2 rounded-full border px-3 text-[12.5px] text-foreground hover:bg-accent lg:inline-flex"
               aria-label={`Status: ${status.text}`}>
               <Dot tone={status.tone} pulse={status.pulse} />
               <span>{status.text}</span>
               {state?.model && <span className="max-w-48 truncate text-muted-foreground">· {state.model}</span>}
             </button>
-            <Button variant="outline" size="sm" className="h-8 gap-2 text-muted-foreground" onClick={() => setPalette(true)}>
+            <Button variant="outline" size="sm" aria-label="Search navigation" className="h-8 gap-2 text-muted-foreground" onClick={() => setPalette(true)}>
               <Search /> <span className="hidden md:inline">Search</span>
               <kbd className="hidden rounded border bg-muted px-1.5 text-[10.5px] font-medium md:inline">Ctrl K</kbd>
             </Button>
@@ -202,7 +215,7 @@ function Shell() {
           {/* enter-only: the new page never waits for the old one to fade out */}
             <motion.div key={page} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className="mx-auto w-full max-w-[1400px] px-6 py-6 lg:px-8">
+              className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
                 <Shown page={page}><Page go={go} /></Shown>
               </Suspense>
@@ -233,9 +246,10 @@ function Shell() {
 }
 
 function NavButton({ it, active, go }: { it: NavItem; active: boolean; go: (p: PageKey) => void }) {
+  const { setOpenMobile } = useSidebar()
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => go(it.key)}
+      <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => { go(it.key); setOpenMobile(false) }}
         className="h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
         <span>{it.name}</span>

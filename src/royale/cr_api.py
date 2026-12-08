@@ -14,7 +14,7 @@ paste it in the Clash Royale screen with your player tag. Or the developer-site 
 makes a key for the IP it has right now by itself (like the Clash of Clans one).
 Answers are cached; the API is limited per key.
 """
-import base64, json, time
+import base64, json, os, re, time
 from pathlib import Path
 
 API = "https://api.clashroyale.com/v1"
@@ -149,6 +149,29 @@ def fetch(path, max_age=0):
 
 
 # ------------------------------------------------------------------ what the bot uses
+def player_by_tag(value, key=""):
+    """Read one public profile. Reuse an existing token without provisioning a key."""
+    value = str(value or "").strip().upper().replace("O", "0").removeprefix("#")
+    if not re.fullmatch(r"[0289PYLQGRJCUV]{3,15}", value):
+        raise ApiError("bad_tag", "Enter a Clash Royale player tag, for example #C0G20PR2.")
+    supplied = str(key or "").strip()
+    configured = os.environ.get("CLASH_ROYALE_API_KEY") or _app().get("royale_api_key") or ""
+    if supplied:
+        keys = [supplied]
+    else:
+        keys = list(dict.fromkeys(k.strip() for k in (configured, *_saved_keys().values()) if isinstance(k, str) and k.strip()))
+    if not keys:
+        raise ApiError("no_key", "An official Clash Royale developer API key is required.")
+    for candidate in keys:
+        try:
+            return _get(f"/players/#{value}", candidate)
+        except ApiError as error:
+            if error.code not in ("key", "ip"):
+                raise
+            last = error
+    raise last
+
+
 def player(account):
     t = tag(account)
     if not t: raise ApiError("no_tag", "no player tag")

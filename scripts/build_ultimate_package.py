@@ -84,11 +84,12 @@ def copy_external(src, dst, skip, rel=""):
 
 
 def build_launcher(dest):
-    """Compile the launcher (.NET Framework csc.exe, part of Windows). Crownlab has no logo: no custom icon."""
+    """Compile the launcher with Crownlab's crown icon (.NET Framework csc.exe)."""
     csc = Path(os.environ.get("WINDIR", "C:/Windows")) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
     out = dest / "Crownlab.exe"
     r = subprocess.run([str(csc), "/nologo", "/target:winexe", "/optimize+", f"/out:{out}",
                         "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
+                        f"/win32icon:{ROOT / 'src/qt_ui/assets/crownlab.ico'}",
                         str(ROOT / "scripts/launcher/ClashFarmerLauncher.cs")],
                        capture_output=True, text=True)
     if r.returncode or not out.is_file():

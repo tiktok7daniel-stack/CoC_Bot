@@ -23,6 +23,7 @@ ap.add_argument("--battle", action="store_true")
 ap.add_argument("--window", action="store_true")
 ap.add_argument("--crforge", action="store_true", help="CRForge's own window inside the CRForge section")
 ap.add_argument("--only", action="store_true", help="skip the page-by-page screenshots")
+ap.add_argument("--decks", action="store_true", help="the Decks page: editor, card picker, best decks")
 ap.add_argument("--size", default="1440x900")
 a = ap.parse_args()
 a.out = os.path.abspath(a.out)
@@ -189,6 +190,27 @@ def screen_shot(name, settle=0.8):
     QImage(buf.raw, W_, H_, W_ * 4, QImage.Format_RGB32).copy().save(path)
     return path
 
+
+if a.decks:
+    # the Decks page: a meta deck loaded from Best decks, the slots with their Evo / Hero labels, the card picker and
+    # the Best decks list (nothing is saved: the draft lives in the page's storage only)
+    for _ in range(3):
+        js("[...document.querySelectorAll('[data-sidebar=menu-button]')].find(b => b.innerText.trim() === 'Decks')?.click()")
+        if pump(10, lambda: js("document.querySelector('main h1')?.innerText", 2) == "Decks"):
+            break
+    busy_gone()
+    pump(60, lambda: bool(js("!!document.querySelector('.crown-best-deck')", 2)))
+    out["best_decks"] = js("document.querySelectorAll('.crown-best-deck').length")
+    out["best_first"] = js("document.querySelector('.crown-best-deck')?.innerText.replace(/\\n+/g, ' | ')")
+    js("window.confirm = () => true; document.querySelector('.crown-best-deck')?.click()")
+    pump(3)
+    shot("decks-editor", 1.5)
+    js("document.getElementById('main').scrollTop = document.querySelector('[aria-label=\"Card filters\"]').getBoundingClientRect().top + document.getElementById('main').scrollTop - 160")
+    shot("decks-cards", 1.5)
+    js("document.getElementById('main').scrollTop = document.querySelector('.crown-best-deck').getBoundingClientRect().top + document.getElementById('main').scrollTop - 140")
+    shot("decks-best", 2.0)
+    out["broken_pictures"] = js("[...document.querySelectorAll('main img')].filter(i => i.complete && i.naturalWidth === 0).map(i => i.alt).slice(0, 10)")
+    out["minion_giant_picture"] = js("[...document.querySelectorAll('main img')].find(i => i.alt.startsWith('Minion Giant'))?.src.split('/').pop()")
 
 if a.crforge:
     emb = w.crforge

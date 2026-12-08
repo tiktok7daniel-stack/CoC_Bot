@@ -46,6 +46,8 @@ static class Launcher
     [STAThread]
     static int Main(string[] args)
     {
+        try { SetProcessDpiAwarenessContext(new IntPtr(-4)); }
+        catch (EntryPointNotFoundException) { }
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -73,6 +75,7 @@ static class Launcher
         foreach (string k in new[] { "QT_QPA_PLATFORM", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "PYTHONHOME", "PYTHONPATH" })
             env.Remove(k);                                  // a developer's settings must not reach the app
         env["CF_UI"] = "ultimate";
+        env["CF_START_MAXIMIZED"] = "1";
         try
         {
             Directory.CreateDirectory(data);
@@ -89,18 +92,21 @@ static class Launcher
             if (File.Exists(path) || Directory.Exists(path)) env[External[i, 0]] = path;
         }
 
-        var splash = new Splash(dark, version);
-        Process p = null;
-        splash.Shown += (s, e) =>
+        using (var splash = new Splash(dark, version, Path.Combine(app, @"src\qt_ui\assets\crownlab.png")))
         {
-            try { p = Process.Start(info); }
-            catch (Exception ex) { splash.ShowError(Name + " could not start:\n" + ex.Message, log); return; }
-            splash.Follow(p, status, log);
-        };
-        Application.Run(splash);
-        try { if (File.Exists(status)) File.Delete(status); } catch (Exception) { }
-        return splash.Failed ? 1 : 0;
+            splash.Shown += (s, e) =>
+            {
+                try { splash.Follow(Process.Start(info), status, log); }
+                catch (Exception ex) { splash.ShowError(Name + " could not start:\n" + ex.Message, log); }
+            };
+            Application.Run(splash);
+            try { if (File.Exists(status)) File.Delete(status); } catch (Exception) { }
+            return splash.Failed ? 1 : 0;
+        }
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    static extern bool SetProcessDpiAwarenessContext(IntPtr context);
 
     static bool SavedThemeIsDark(string settings)
     {
@@ -126,7 +132,9 @@ static class Launcher
 
     sealed class Splash : Form
     {
-        readonly Color bg, fg, muted, green, track, line;
+        readonly Color bg, backdrop, fg, muted, accent, track, line;
+        readonly Icon logo;
+        readonly Bitmap logoImage;
         readonly string version;
         string stage = "Starting application…";
         string error, logPath;
@@ -138,22 +146,32 @@ static class Launcher
         public bool Failed;
         readonly Button close = new Button();
 
-        public Splash(bool dark, string version)
+        public Splash(bool dark, string version, string logoPath)
         {
             this.version = version;
-            bg = dark ? Color.FromArgb(11, 15, 22) : Color.White;
+            bg = dark ? Color.FromArgb(11, 15, 24) : Color.FromArgb(249, 251, 255);
+            backdrop = dark ? Color.FromArgb(25, 37, 61) : Color.FromArgb(226, 237, 250);
+            logo = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Icon = logo;
+            try
+            {
+                using (var source = Image.FromFile(logoPath)) logoImage = new Bitmap(source);
+            }
+            catch (IOException) { }
+            catch (ArgumentException) { }
+            catch (OutOfMemoryException) { } // GDI+ uses this for an unreadable image.
             fg = dark ? Color.FromArgb(231, 235, 242) : Color.FromArgb(14, 21, 34);
             muted = dark ? Color.FromArgb(149, 160, 178) : Color.FromArgb(85, 96, 114);
-            green = dark ? Color.FromArgb(52, 196, 119) : Color.FromArgb(19, 128, 63);
+            accent = dark ? Color.FromArgb(120, 221, 255) : Color.FromArgb(21, 86, 175);
             track = dark ? Color.FromArgb(27, 35, 49) : Color.FromArgb(232, 236, 241);
             line = dark ? Color.FromArgb(34, 43, 58) : Color.FromArgb(226, 230, 236);
             Text = Launcher.Name;           // inside a Form, "Name" alone is the control's own (empty) name
             FormBorderStyle = FormBorderStyle.None;
-            StartPosition = FormStartPosition.CenterScreen;
+            StartPosition = FormStartPosition.Manual;
             ShowInTaskbar = true;
-            TopMost = false;
-            AutoScaleMode = AutoScaleMode.Dpi;
-            ClientSize = new Size(520, 320);
+            TopMost = true;
+            AutoScaleMode = AutoScaleMode.None;
+            Bounds = Screen.FromPoint(Cursor.Position).WorkingArea;
             BackColor = bg;
             DoubleBuffered = true;
             close.Text = "Close";
@@ -162,11 +180,12 @@ static class Launcher
             close.ForeColor = fg;
             close.BackColor = bg;
             close.Size = new Size(96, 32);
-            close.Location = new Point(ClientSize.Width - 96 - 20, ClientSize.Height - 32 - 16);
+            close.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+            close.Location = new Point(ClientSize.Width - 96 - 24, ClientSize.Height - 32 - 24);
             close.Visible = false;
             close.Click += (s, e) => Close();
             Controls.Add(close);
-            spin.Tick += (s, e) => { angle = (angle + 6) % 360; Invalidate(new Rectangle(ClientSize.Width / 2 - 24, 150, 48, 48)); };
+            spin.Tick += (s, e) => { angle = (angle + 7) % 360; Invalidate(SpinnerBounds); };
             watch.Tick += (s, e) => Poll();
             spin.Start();
         }
@@ -212,47 +231,70 @@ static class Launcher
             Invalidate();
         }
 
+        float Scale { get { return Math.Max(1f, Math.Min(2.2f, Math.Min(ClientSize.Width / 900f, ClientSize.Height / 600f))); } }
+        int MidY { get { return ClientSize.Height / 2; } }
+        Rectangle SpinnerBounds
+        {
+            get
+            {
+                return new Rectangle(ClientSize.Width / 2 - (int)(24 * Scale),
+                    MidY + (int)(44 * Scale), (int)(48 * Scale), (int)(48 * Scale));
+            }
+        }
+
         protected override void OnPaint(PaintEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-            using (var pen = new Pen(line)) g.DrawRectangle(pen, 0, 0, ClientSize.Width - 1, ClientSize.Height - 1);
-            var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
-            using (var title = new Font("Segoe UI Semibold", 26f, FontStyle.Regular, GraphicsUnit.Point))
-            using (var b = new SolidBrush(fg))
-                g.DrawString(Launcher.Name, title, b, new RectangleF(0, 70, ClientSize.Width, 56), center);
-            using (var small = new Font("Segoe UI", 9.5f, FontStyle.Regular, GraphicsUnit.Point))
-            using (var m = new SolidBrush(muted))
+            var size = ClientSize;
+            if (size.Width <= 0 || size.Height <= 0) return;
+            float s = Scale;
+            using (var fill = new LinearGradientBrush(ClientRectangle, bg, backdrop, 65f))
+                g.FillRectangle(fill, ClientRectangle);
+            using (var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+            using (var title = new Font("Segoe UI Semibold", 39 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var body = new Font("Segoe UI", 16 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var small = new Font("Segoe UI", 13 * s, FontStyle.Regular, GraphicsUnit.Pixel))
+            using (var primary = new SolidBrush(fg))
+            using (var secondary = new SolidBrush(muted))
             {
+                int mark = (int)(100 * s);
+                if (logoImage != null)
+                    g.DrawImage(logoImage, (size.Width - mark) / 2, MidY - (int)(142 * s), mark, mark);
+                g.DrawString(Launcher.Name, title, primary, new RectangleF(0, MidY - 38 * s, size.Width, 62 * s), center);
+
                 if (error == null)
                 {
-                    var r = new Rectangle(ClientSize.Width / 2 - 18, 156, 36, 36);
-                    using (var t = new Pen(track, 4f)) g.DrawEllipse(t, r);
-                    using (var p = new Pen(green, 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round }) g.DrawArc(p, r, angle, 90);
-                    using (var s = new SolidBrush(fg)) g.DrawString(stage, small, s, new RectangleF(0, 206, ClientSize.Width, 24), center);
+                    var r = Rectangle.Inflate(SpinnerBounds, -(int)(8 * s), -(int)(8 * s));
+                    using (var t = new Pen(track, 3 * s)) g.DrawEllipse(t, r);
+                    using (var p = new Pen(accent, 3 * s) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        g.DrawArc(p, r, angle, 100);
+                    g.DrawString(stage, body, primary, new RectangleF(0, MidY + 105 * s, size.Width, 36 * s), center);
                 }
                 else
                 {
-                    using (var red = new SolidBrush(Color.FromArgb(196, 43, 28)))
-                        g.DrawString(error, small, red, new RectangleF(28, 140, ClientSize.Width - 56, 90),
-                                     new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter });
+                    using (var red = new SolidBrush(Color.FromArgb(188, 50, 45)))
+                        g.DrawString(error, body, red, new RectangleF(28, MidY + 30 * s, size.Width - 56, 76 * s), center);
                     if (!string.IsNullOrEmpty(logPath))
-                        g.DrawString("Details: " + logPath, small, m, new RectangleF(28, 232, ClientSize.Width - 56, 36),
-                                     new StringFormat { Alignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisPath });
+                        g.DrawString(logPath, small, secondary, new RectangleF(28, MidY + 110 * s, size.Width - 56, 40 * s), center);
                 }
-                g.DrawString(string.IsNullOrEmpty(version) ? "" : "Version " + version, small, m,
-                             new RectangleF(0, ClientSize.Height - 40, ClientSize.Width, 24), center);
+                g.DrawString(version, small, secondary, new RectangleF(0, size.Height - 58 * s, size.Width, 24 * s), center);
             }
         }
 
-        // drag the borderless window
-        protected override void OnMouseDown(MouseEventArgs e)
+        protected override void Dispose(bool disposing)
         {
-            base.OnMouseDown(e);
-            if (e.Button == MouseButtons.Left) { ReleaseCapture(); SendMessage(Handle, 0xA1, (IntPtr)2, IntPtr.Zero); }
+            if (disposing)
+            {
+                spin.Dispose();
+                watch.Dispose();
+                if (logoImage != null) logoImage.Dispose();
+                if (logo != null) logo.Dispose();
+            }
+            base.Dispose(disposing);
         }
-        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool ReleaseCapture();
-        [System.Runtime.InteropServices.DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+
     }
 }

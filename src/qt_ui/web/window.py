@@ -5,12 +5,16 @@ trains is built exactly as before. The web page becomes the face; the Qt Ultimat
 the "workbench" for the full tools (Training Lab, CRForge / FirstLight, Live view, Settings and logs) and comes back
 with one click. The page is loaded from disk (no server, no network): ``web/dist/index.html``.
 """
+import ctypes
 import json
+import os
+import sys
 import time
+from ctypes import wintypes
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QFile, QIODevice, QRect, Qt, QUrl, QUrlQuery
-from PySide6.QtGui import QGuiApplication, QKeySequence, QShortcut
+from PySide6.QtGui import QCursor, QGuiApplication, QIcon, QKeySequence, QShortcut
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
@@ -30,7 +34,20 @@ DIST = Path(__file__).resolve().parents[3] / "web" / "dist" / "index.html"
 NAME = "Crownlab"
 GEOMETRY = Path.home() / ".CoC_Bot" / "crownlab_window.json"     # size, place, maximized / full screen (kept data folder)
 EDGES = {"left": Qt.LeftEdge, "right": Qt.RightEdge, "top": Qt.TopEdge, "bottom": Qt.BottomEdge}
-PAGES = ("dashboard", "play", "live", "decks", "cards", "models", "firstlight", "crforge", "history", "device",
+
+
+class MonitorInfo(ctypes.Structure):
+    _fields_ = (("size", wintypes.DWORD), ("monitor", wintypes.RECT),
+                ("work", wintypes.RECT), ("flags", wintypes.DWORD))
+
+
+if sys.platform == "win32":
+    user32 = ctypes.windll.user32
+    user32.MonitorFromWindow.argtypes = (wintypes.HWND, wintypes.DWORD)
+    user32.MonitorFromWindow.restype = wintypes.HMONITOR
+    user32.GetMonitorInfoW.argtypes = (wintypes.HMONITOR, ctypes.POINTER(MonitorInfo))
+    user32.GetWindowRect.argtypes = (wintypes.HWND, ctypes.POINTER(wintypes.RECT))
+PAGES = ("play", "dashboard", "live", "decks", "cards", "models", "firstlight", "crforge", "history", "device",
          "settings")
 WORKBENCH = {"firstlight": "simulation", "crforge": "simulation", "live": "live", "device": "device",
              "settings": "device", "play": "play"}
@@ -45,11 +62,13 @@ class WebWindow(UltimateWindow):
     def __init__(self, api, pipe=None, theme="light"):
         super().__init__(api, pipe, theme)
         self.setWindowTitle(NAME)
-        # Our own title bar (drawn by the page, light or dark with the theme): no Windows frame. Moving, resizing,
-        # snapping and double-click maximize go through Qt's system move / resize, so Windows still does them.
-        self.setWindowFlags(Qt.Window | Qt.FramelessWindowHint | Qt.WindowMinMaxButtonsHint)
+        self.setWindowIcon(QIcon(str(Path(__file__).resolve().parents[1] / "assets" / "crownlab.ico")))
+        # Retain the native resize and maximize styles for Snap. On Windows,
+        # nativeEvent extends the client area across the caption.
+        self.setWindowFlags(Qt.Window)
         self._normal = None                         # the size before full screen, to come back to
         self._build_web()
+        self.setMinimumSize(380, 360)
         for key, fn in (("F11", self.toggle_fullscreen), ("Escape", self.leave_fullscreen)):
             sc = QShortcut(QKeySequence(key), self)
             sc.setContext(Qt.ApplicationShortcut)
@@ -103,6 +122,21 @@ class WebWindow(UltimateWindow):
         for w in (self.toast, self.banner):
             w.setParent(self.faces)
             w.hide()
+        native_toast, native_banner = self.toast.show_msg, self.banner.show_msg
+
+        def show_toast(text, kind="info"):
+            if self.faces.currentWidget() is self.view:
+                self.bridge.notify(text, kind)
+            else:
+                native_toast(text, kind)
+
+        def show_banner(text, kind="ok", icon_name="check"):
+            if self.faces.currentWidget() is self.view:
+                self.bridge.notify(text, kind, persistent=True)
+            else:
+                native_banner(text, kind, icon_name)
+
+        self.toast.show_msg, self.banner.show_msg = show_toast, show_banner
 
         url = QUrl.fromLocalFile(str(DIST))
         q = QUrlQuery()
@@ -111,6 +145,31 @@ class WebWindow(UltimateWindow):
         self.view.load(url)
 
     # ------------------------------------------------------------------ the window (our title bar's buttons)
+    def nativeEvent(self, event_type, message):
+        if sys.platform != "win32" or event_type != b"windows_generic_MSG":
+            return super().nativeEvent(event_type, message)
+        msg = wintypes.MSG.from_address(int(message))
+        if msg.message == 0x0083:  # WM_NCCALCSIZE: no system caption or visible border.
+            if msg.wParam and self.isMaximized() and not self.isFullScreen():
+                monitor = MonitorInfo(size=ctypes.sizeof(MonitorInfo))
+                if user32.GetMonitorInfoW(user32.MonitorFromWindow(msg.hWnd, 2), ctypes.byref(monitor)):
+                    ctypes.memmove(msg.lParam, ctypes.byref(monitor.work), ctypes.sizeof(wintypes.RECT))
+            return True, 0
+        if msg.message == 0x0084 and not (self.isMaximized() or self.isFullScreen()):  # WM_NCHITTEST
+            rect = wintypes.RECT()
+            user32.GetWindowRect(msg.hWnd, ctypes.byref(rect))
+            x = ctypes.c_short(msg.lParam & 0xFFFF).value
+            y = ctypes.c_short((msg.lParam >> 16) & 0xFFFF).value
+            border = max(5, round(self.devicePixelRatio() * 6))
+            col = -1 if x < rect.left + border else 1 if x >= rect.right - border else 0
+            row = -1 if y < rect.top + border else 1 if y >= rect.bottom - border else 0
+            hit = {(0, -1): 12, (0, 1): 15, (-1, 0): 10, (1, 0): 11,
+                   (-1, -1): 13, (1, -1): 14, (-1, 1): 16, (1, 1): 17}.get((col, row))
+            return True, hit if hit is not None else 1  # HTCLIENT, including the HTML title bar.
+        if msg.message == 0x0084:
+            return True, 1
+        return super().nativeEvent(event_type, message)
+
     def window_state(self):
         return {"maximized": self.isMaximized(), "fullscreen": self.isFullScreen(), "minimized": self.isMinimized(),
                 "active": self.isActiveWindow(), "title": NAME}
@@ -176,7 +235,12 @@ class WebWindow(UltimateWindow):
 
     def show(self):
         state = getattr(self, "_start_state", "normal")
-        if state == "fullscreen":
+        if os.environ.get("CF_START_MAXIMIZED") == "1":
+            screen = QGuiApplication.screenAt(QCursor.pos())
+            if screen:
+                self.setGeometry(screen.availableGeometry())
+            self.showMaximized()
+        elif state == "fullscreen":
             self.showFullScreen()
         elif state == "maximized":
             self.showMaximized()

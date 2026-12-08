@@ -4,6 +4,7 @@
 
 GET  /                 web/dist (the built page)
 GET  /files/<path>     a picture under assets/ (read-only; nothing else of the disk is served)
+GET  /official/<name>  a verified official picture in ~/.CoC_Bot/official_art (file name only)
 POST /bridge           {"name": ..., "args": [...]} -> {"data": ...} | {"error": ...}
 Calls that need the running app (Start, Stop, model choice...) answer {"error": "needs the app", "app": false}: the
 page shows them as unavailable here instead of pretending. Listens on 127.0.0.1 only.
@@ -26,7 +27,8 @@ DIST = ROOT / "web" / "dist"
 ASSETS = (ROOT / "assets").resolve()
 APP_ONLY = {"state", "set_model", "set_deck", "set_mode", "set_matches", "start_play", "watch", "stop",
             "emergency_stop", "pick_device", "open_library", "use_deck", "train_deck", "train_eyes", "stop_eyes",
-            "train_self", "stop_self", "run_health", "open_workbench", "copy", "set_theme", "toast"}
+            "train_self", "stop_self", "run_health", "open_workbench", "copy", "set_theme", "toast",
+            "record_screen", "open_game_deck", "scan_collection", "set_language", "player_scan"}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -56,6 +58,13 @@ class Handler(BaseHTTPRequestHandler):
             if ASSETS not in f.parents or not f.is_file():
                 return self._send(404, b"not found", "text/plain")
             return self._send(200, f.read_bytes(), mimetypes.guess_type(f.name)[0] or "application/octet-stream")
+        if path.startswith("/official/"):                  # verified official pictures on this PC, by file name only
+            from royale.display_assets import OFFICIAL_DIR
+            name = path[len("/official/"):]
+            f = OFFICIAL_DIR / name
+            if "/" in name or "\\" in name or ".." in name or not f.is_file():
+                return self._send(404, b"not found", "text/plain")
+            return self._send(200, f.read_bytes(), "image/png")
         f = (DIST / (path.lstrip("/") or "index.html")).resolve()
         if DIST.resolve() not in f.parents and f != DIST.resolve() or not f.is_file():
             f = DIST / "index.html"

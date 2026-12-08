@@ -70,8 +70,14 @@ class FormStatesTest(unittest.TestCase):
         f = form("Giant", "evo")
         self.assertEqual((f["release"], f["art"]), ("confirmed", "unavailable"))
         out = next(x for x in api._forms("Giant") if x["variant"] == "evo")
-        self.assertEqual(out["art"], "unavailable")
-        self.assertFalse(out["exact"])
+        from royale import display_assets
+        if ("giant", "evo") in display_assets._load_official():
+            # the official Evo picture, verified by hash on this PC, is the form's own picture
+            self.assertEqual((out["art"], out["exact"]), ("original", True))
+            self.assertIn("official_art/", out["picture"])
+        else:
+            self.assertEqual(out["art"], "unavailable")
+            self.assertFalse(out["exact"])
 
     def test_unverified_form_is_kept_out_of_automatic_play(self):
         """No form is unverified in today's data; the rule is checked on a copy where Mirror Evo has only the files."""

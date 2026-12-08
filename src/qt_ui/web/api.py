@@ -43,7 +43,9 @@ def _read(path):
 # ------------------------------------------------------------------------------------------------ about the app
 def info():
     import version
+    from royale import display_assets
     return {"version": getattr(version, "VERSION", ""), "root": ROOT.as_posix(),
+            "official_root": display_assets.OFFICIAL_DIR.as_posix(),
             "screen_only": True, "notes": "Screen and ADB taps only: no game memory, no injection, APK untouched."}
 
 
@@ -68,7 +70,8 @@ def _forms(card):
     for f in card_intel.forms(card):
         pic = _pic(card, f["variant"])
         out.append(dict(f, picture=pic["file"] if pic else None, exact=bool(pic and pic["exact"]),
-                        art=f.get("art") or ("capture" if pic and pic["kind"] == "vision" else
+                        art=("original" if pic and pic["kind"] == "official" and pic["exact"] else None) or
+                        f.get("art") or ("capture" if pic and pic["kind"] == "vision" else
                                              "original" if pic and pic["exact"] else "unavailable"),
                         models=_models_for(card, f["variant"])))
     return out
@@ -115,7 +118,7 @@ def _deck_out(d):
                      "cost": row.get("crforge_cost", row.get("cost")), "variant": form,
                      "variant_id": f"{row.get('id')}:{form}" if row else None,
                      "file": pic["file"] if pic else None, "exact": bool(pic and pic["exact"]),
-                     "art": f.get("art") or ("capture" if pic and pic["kind"] == "vision" else None),
+                     "art": ("original" if pic and pic["kind"] == "official" and pic["exact"] else None) or f.get("art") or ("capture" if pic and pic["kind"] == "vision" else None),
                      "verified": f.get("verified", True)})
     out = dict(d)
     out["pictures"] = pics
@@ -130,6 +133,54 @@ def decks(query="", source=None, limit=None):
     shown = rows[:limit] if limit else rows
     return {"decks": [_deck_out(d) for d in shown], "total": len(rows), "notes": notes,
             "matrix": S.matrix(all_rows)}
+
+
+def deck_choices(query="", source="everything"):
+    from royale import deck_library
+    rows, _ = deck_library.all_decks(query, source)
+    return [{"id": row["id"], "name": row["name"], "cards": row["cards"]} for row in rows]
+
+
+def deck_details(deck_id):
+    from royale import deck_library
+    if not deck_id:
+        return None
+    rows, _ = deck_library.all_decks(source="everything")
+    return next((_deck_out(row) for row in rows if row["id"] == deck_id), None)
+
+
+def player_scan(tag, key=""):
+    from royale import card_intel, cr_api
+    from requests import RequestException
+    try:
+        profile = cr_api.player_by_tag(tag, key)
+    except cr_api.ApiError as error:
+        return {"error": str(error), "code": error.code}
+    except (RequestException, ValueError):
+        return {"error": "Could not read the Clash Royale API. Try again.", "code": "network"}
+
+    def card_key(row):
+        game_card = card_intel.by_id(row["id"]) if isinstance(row.get("id"), int) else None
+        return game_card["key"] if game_card else cr_api.key_of(row.get("name"))
+
+    owned = profile.get("cards") or []
+    levels = {}
+    for card in owned:
+        name = card_key(card)
+        level, cap = card.get("level"), card.get("maxLevel")
+        if name and type(level) is int and type(cap) is int and 0 < level <= cap <= 16:
+            levels[name] = level + 16 - cap
+    deck, ambiguous = [], False
+    for card in profile.get("currentDeck") or []:
+        name = card_key(card)
+        mode = card.get("evolutionLevel", 0)
+        if mode not in (0, None, 1, 2):
+            ambiguous = True
+        form = {1: ":evo", 2: ":hero"}.get(mode, "")
+        if name:
+            deck.append(name + form)
+    return {"name": profile.get("name", ""), "tag": profile.get("tag", ""),
+            "card_count": len(owned), "levels": levels, "deck": deck, "ambiguous": ambiguous}
 
 
 def deck_favorite(deck_id, on):
@@ -157,10 +208,15 @@ def deck_import(link, name=""):
 def deck_save(name, cards_):
     from royale import deck_library as L
     try:
-        L.save_custom(name, list(cards_))
+        from royale import card_intel
+        cards_ = list(cards_)
+        problems = card_intel.check_deck(cards_)["problems"]
+        if problems:
+            return {"error": " · ".join(problems)}
+        deck = L.save_custom(name, cards_)
     except ValueError as e:
         return {"error": str(e)}
-    return {"ok": True}
+    return {"ok": True, "id": deck["id"]}
 
 
 def builder_cards():
@@ -193,7 +249,7 @@ def deck_pictures(cards_):
     from royale import deck_library as L
     d = _deck_out({"cards": list(cards_)})
     return {"pictures": d["pictures"], "check": d["check"], "average_elixir": L.average_elixir(cards_),
-            "cycle": L.cycle_cost(cards_)}
+            "cycle": L.cycle_cost(cards_), "copy_url": L.describe(cards_)["copy_url"]}
 
 
 def assets():
@@ -447,6 +503,16 @@ def sim_options():
             "replays": [{"path": str(p), "name": p.stem} for p in replays]}
 
 
+def best_decks(mode="1v1", limit=None):
+    """The 184 meta decks in RoyaleMind's ranking order, with their pictures and RoyaleMind's test results."""
+    from royale import best_decks as B
+    data = B.best_decks()
+    rows = [d for d in data["decks"] if d["mode"] == mode]
+    rows = rows[:int(limit)] if limit else rows
+    return {"modes": data["modes"], "source": data["source"], "total": len(rows),
+            "decks": [_deck_out(d) for d in rows]}
+
+
 def crforge_replays():
     """Replay files CRForge's own replay viewer opens: its examples and the replays it saved for Crownlab."""
     from royale import simulation as S, sim_session
@@ -510,9 +576,9 @@ def job_list():
 
 
 # what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
-CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_favorite, deck_delete, deck_import, deck_save,
+CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_details, player_scan, deck_favorite, deck_delete, deck_import, deck_save,
                                   builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
-                                  sim_options, sim_checkpoints, crforge_replays, crforge_engine, job_start, job_poll, job_command,
+                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, job_start, job_poll, job_command,
                                   job_stop, job_list)}

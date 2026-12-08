@@ -24,6 +24,7 @@ style.apply("light")
 app = create_app()
 set_lang("en")
 w = WebWindow(Api(59999), theme="light")
+w.store.APP["crownlab_language"] = "en"
 w.resize(1280, 800)
 w.show()
 out["ready_s"] = w.wait_ready(60)
@@ -80,6 +81,15 @@ w.show_workbench("crforge")
 out["workbench"] = w.faces.currentIndex()
 w.show_web()
 out["web_again"] = w.faces.currentIndex()
+w.toast.show_msg("Save failed", "bad")
+w.banner.show_msg("Found NVIDIA test GPU", "ok", "bolt")
+out["web_notices"] = pump(lambda: bool(js("document.querySelector('[data-sonner-toaster]')?.innerText.includes('Found NVIDIA test GPU')", 1)), 4)
+out["legacy_notices_hidden"] = not w.toast.isVisible() and not w.banner.isVisible()
+w.store.APP["crownlab_language"] = "ar"
+w.bridge.push()
+out["rtl_decks"] = pump(lambda: js("document.querySelector('main [dir=rtl] h1')?.textContent", 1) == "الديكات", 5)
+w.store.APP["crownlab_language"] = "en"
+w.bridge.push()
 # Crownlab 8.0: our own frameless title bar, its window actions, the startup stages and the new data calls
 from PySide6.QtCore import Qt  # noqa: E402
 out["frameless"] = bool(w.windowFlags() & Qt.FramelessWindowHint)
