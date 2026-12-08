@@ -101,3 +101,45 @@ class Flights(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpponentDecks(unittest.TestCase):
+    def setUp(self):
+        from royale.abi import deck_guess
+        self.g = deck_guess
+        self.saved = list(deck_guess.library())
+        deck_guess.set_library([
+            ({"hogrider", "cannon", "musketeer", "skeletons", "icegolem", "icespirit", "fireball", "thelog"}, 3.0,
+             "Cycle", "Hog", "Hog 2.6"),
+            ({"hogrider", "valkyrie", "musketeer", "skeletons", "icegolem", "icespirit", "fireball", "thelog"}, 1.0,
+             "Cycle", "Hog", "Hog Valk"),
+            ({"golem", "nightwitch", "babydragon", "lumberjack", "tornado", "zap", "barbarianbarrel", "megaminion"},
+             1.0, "Beatdown", "Golem", "Golem"),
+        ])
+
+    def tearDown(self):
+        self.g.set_library(self.saved)
+
+    def test_hypotheses_follow_the_cards_seen(self):
+        h = self.g.hypotheses(["hog_rider", "the_log"])
+        self.assertEqual([d["name"] for d in h][:2], ["Hog 2.6", "Hog Valk"])
+        self.assertAlmostEqual(sum(d["probability"] for d in h), 1.0, places=2)
+        self.assertEqual(self.g.archetypes(["golem"]), {"Beatdown": 1.0})
+
+    def test_a_card_held_by_every_fitting_deck_is_certain(self):
+        odds = self.g.card_odds(["hog_rider", "cannon"])
+        self.assertEqual(odds["musketeer"], 1.0)
+        self.assertNotIn("golem", odds)
+
+    def test_nothing_fits_says_so(self):
+        self.assertEqual(self.g.fit(["xbow", "tesla"]), 0)
+        self.assertEqual(self.g.hypotheses(["xbow", "tesla"]), [])
+
+    def test_the_opponent_model_offers_them(self):
+        from royale.abi.opponent import OpponentModel
+        m = OpponentModel()
+        m.saw("hog_rider", 3.0)
+        m.saw("cannon", 6.0)
+        self.assertEqual(m.deck_hypotheses()[0]["name"], "Hog 2.6")
+        self.assertEqual(len(m.predicted_cards()), 6)
+        self.assertIn("musketeer", m.predicted_cards())

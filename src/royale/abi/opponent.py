@@ -5,6 +5,11 @@ Nothing here is certain unless it was seen. The elixir is the clock's income min
 time since the last play). The cycle uses the game's rule that a played card goes to the back of an 8-card queue,
 so with four or more plays seen, a seen card that is not among the last four plays is in the hand. Unseen cards are
 guessed from pro.json's deck statistics as probabilities.
+
+7.0: `deck_hypotheses`, `predicted_cards` and `archetypes` read the decks the app knows (abi.deck_guess). Measured
+leave-one-out on the 172 meta decks (scripts/opponent_eval.py): naming the hidden cards, precision 0.412 / 0.448 /
+0.497 / 0.492 after 2 / 3 / 4 / 5 cards seen, against 0.377 / 0.380 / 0.365 / 0.349 for pro.json alone. They are
+offered beside `unseen_guess`, which still feeds `in_hand` (its probabilities were calibrated in 6.13).
 """
 from dataclasses import dataclass, field
 
@@ -84,6 +89,27 @@ class OpponentModel:
         guess = [(names[c], p) for c, p in pro.predict_deck(seen, k=24)
                  if c in names and names[c] not in seen and p < 1.0]
         return guess[: (k if k is not None else self.deck_size - len(seen))]
+
+    def deck_hypotheses(self, k=5):
+        """[{probability, cards, unseen, archetype, win_condition, name, off_by}] the known decks that fit best."""
+        from royale.abi import deck_guess
+        return deck_guess.hypotheses(self.seen, k) if self.seen else []
+
+    def predicted_cards(self):
+        """The hidden cards, most likely first: the known decks that fit, then pro.json for the rest."""
+        from royale import pro
+        from royale.abi import deck_guess
+        seen = self.seen
+        if not seen:
+            return []
+        hidden = self.deck_size - len(seen)
+        names = list(deck_guess.card_odds(seen))
+        names += [c for c, _ in pro.predict_deck(seen, k=24) if c not in names and c not in {pro.key(x) for x in seen}]
+        return names[:hidden]
+
+    def archetypes(self):
+        from royale.abi import deck_guess
+        return deck_guess.archetypes(self.seen) if self.seen else {}
 
     def threat_odds(self):
         """-> {role: probability one card of that role is in their hand now}, for the roles that matter to defence."""
