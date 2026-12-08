@@ -108,6 +108,22 @@ def tile_units(seat, x, y):
     return (gx, gy) if seat == 0 else (WIDTH_UNITS - 1 - gx, HEIGHT_UNITS - 1 - gy)
 
 
+def legal_spot(side, card, x, y):
+    """A play that RAN was placed legally, so a troop read on the river rows (15-16 of the placing side's frame, no
+    deploy zone in any game state) is a reading error: -> moved to the nearest legal row (14.5 own half, 17.5
+    pocket), and whether it moved. Only the river is corrected: tower footprints differ between the screen's zones and
+    CRForge (the board net plays behind its King Tower and CRForge runs it), so they are left as read. Spells and
+    cards that go anywhere are never moved. Tiles in our seat's frame."""
+    from royale.spatial import tactics
+    if tactics.facts(card).anywhere:
+        return x, y, False
+    row = y if side == "own" else 32.0 - y              # the placing side's own frame
+    if not 15.0 <= row < 17.0:
+        return x, y, False
+    row = 14.5 if row < 16.0 else 17.5
+    return x, (row if side == "own" else 32.0 - row), True
+
+
 def cycle_order(plays, deck, hand=None):
     """-> one initial cycle (hand slots 0-3, then the queue) of `deck` under which every play in `plays` (card names,
     in order) was in the hand when played, or None when none is. `hand` fixes the first four when they were read.
@@ -294,7 +310,7 @@ class DigitalTwin:
             if cid not in index[who]:
                 raise TwinError(f"{p.side} play of {p.card!r} is not in the hypothesis deck")
             i, level = index[who][cid]
-            px, py = tile_units(seat, p.x, p.y)
+            px, py = tile_units(seat, *legal_spot(p.side, p.card, p.x, p.y)[:2])
             cmds.append({"ct": 153, "c": {"t": given, "t2": given + COMMAND_DELAY, "idHi": who, "idLo": 0,
                                            "px": px, "py": py, "sid": -1,
                                            "sel": {"os": cid, "pd": self.item(cid, i, level)}}})

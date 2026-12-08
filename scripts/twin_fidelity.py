@@ -52,6 +52,9 @@ from royale.abi.state import elixir_rate  # noqa: E402
 
 COMMON = ("knight", "archers", "musketeer", "valkyrie", "minions", "fireball", "zap", "skeletons", "arrows", "goblins")
 SHIFTS = (0, -2, -4)
+# noise parts (diagnosis): late = enemy seen 0-4 ticks late, own 0-2; tile = N(0, 0.35) tiles; miss = 5% enemy plays
+NOISES = {"exact": (), "vision": ("late", "tile", "miss"), "late": ("late",), "tile": ("tile",), "miss": ("miss",),
+          "late+tile": ("late", "tile")}
 
 
 def pct(values, q):
@@ -98,15 +101,19 @@ def seen_plays(doc, seat, tick, noise, rng):
         x, y = x / 1000, y / 1000
         own = c["idHi"] == seat
         t2 = c["t2"]
-        if noise == "vision":
+        parts = NOISES[noise]
+        if parts:
             if own:
-                t2 += rng.randint(0, 2)
+                if "late" in parts:
+                    t2 += rng.randint(0, 2)
             else:
-                if rng.random() < 0.05:
+                if "miss" in parts and rng.random() < 0.05:
                     continue
-                t2 += rng.randint(0, 4)
-                x = min(17.99, max(0.0, x + rng.gauss(0, 0.35)))
-                y = min(31.99, max(0.0, y + rng.gauss(0, 0.35)))
+                if "late" in parts:
+                    t2 += rng.randint(0, 4)
+                if "tile" in parts:
+                    x = min(17.99, max(0.0, x + rng.gauss(0, 0.35)))
+                    y = min(31.99, max(0.0, y + rng.gauss(0, 0.35)))
         out.append(tw.SeenPlay("own" if own else "enemy", cardinfo.name_of(c["sel"]["os"]), x, y, min(t2, tick) / 20))
     return out
 
@@ -159,7 +166,7 @@ def battle(pair, seed, a, twin, Search, truth_vector, out):
         if tick in moments:
             doc = json.loads(real.replay_json())
             for seat in (0, 1):
-                for noise in ("exact", "vision"):
+                for noise in a.noises:
                     plays = seen_plays(doc, seat, tick, noise, noise_rng)
                     enemy_seen = list(dict.fromkeys(p.card for p in plays if p.side == "enemy"))
                     guess = tuple((enemy_seen + [c for c in COMMON if c not in enemy_seen])[:8])
@@ -223,6 +230,7 @@ def main():
     ap.add_argument("--matchups", nargs="+", default=["hog:native", "hog:pekka_bridge_spam"])
     ap.add_argument("--moments", nargs="+", type=float, default=[30, 70, 110])
     ap.add_argument("--horizons", nargs="+", type=float, default=[2, 4, 8])
+    ap.add_argument("--noises", nargs="+", default=["exact", "vision"], choices=sorted(NOISES))
     a = ap.parse_args()
     decks = sim.decks()
     twin = tw.DigitalTwin(width=len(SHIFTS))
@@ -238,7 +246,7 @@ def main():
             print(m, seed, "moments", len(out["moments"]), round(time.perf_counter() - started, 1), "s", flush=True)
     report = {"criteria": "C1-C4, see the docstring", "seeds": a.seeds, "matchups": a.matchups, "moments": a.moments,
               "horizons": a.horizons, "wall_s": round(time.perf_counter() - started, 1), "errors": out["errors"][:20]}
-    for noise in ("exact", "vision"):
+    for noise in a.noises:
         rows = [r for r in out["moments"] if r["noise"] == noise]
         ok = [r for r in rows if r["chosen"]]
         part = {"moments": len(rows), "refused": len(rows) - len(ok),
@@ -252,6 +260,12 @@ def main():
                              "tower_life_error": summary([x[2] for x in have]),
                              "own_elixir_error": summary([x[3] for x in have])}
         report[noise] = part
+        why = {}
+        for r in rows:
+            if not r["chosen"]:
+                for w in set(r["why"]):
+                    why[w[:90]] = why.get(w[:90], 0) + 1
+        part["refused_why"] = dict(sorted(why.items(), key=lambda kv: -kv[1]))
     rows = out["in_hand"]
     brier = round(sum((p - y) ** 2 for p, y in rows) / max(1, len(rows)), 4)
     e, table = ece(rows)
@@ -263,8 +277,8 @@ def main():
     report["opponent_elixir"] = {"n": len(el), "coverage": round(sum(abs(v - t) <= s for v, s, t in el) / max(1, len(el)), 3),
                                  "mean_abs_error": round(sum(abs(v - t) for v, s, t in el) / max(1, len(el)), 3),
                                  "mean_spread": round(sum(s for _, s, _ in el) / max(1, len(el)), 3)}
-    v = report["vision"]
-    report["verdict"] = {
+    v = report.get("vision")
+    report["verdict"] = None if v is None else {
         "C1": v["h0"]["position_tiles"]["p95"] is not None and v["h0"]["position_tiles"]["p95"] <= 1.0,
         "C2": (v.get("h4", {}).get("position_tiles", {}).get("p95") or 99) <= 1.5
         and (v.get("h4", {}).get("tower_life_error", {}).get("p95") or 99) <= 0.05,

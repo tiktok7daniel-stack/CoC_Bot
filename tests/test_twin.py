@@ -71,6 +71,21 @@ class CycleTest(unittest.TestCase):
         self.assertEqual(tw.tile_units(1, 8.5, 0.5), (9499, 31499))
 
 
+class LegalSpotTest(unittest.TestCase):
+    """A troop read on the river cannot have run there: it moves to the nearest legal row, nothing else moves."""
+
+    def test_river_rows_move_to_the_nearest_legal_row(self):
+        self.assertEqual(tw.legal_spot("own", "hog-rider", 4.2, 15.3), (4.2, 14.5, True))
+        self.assertEqual(tw.legal_spot("own", "hog-rider", 4.2, 16.6), (4.2, 17.5, True))
+        self.assertEqual(tw.legal_spot("enemy", "hog-rider", 4.2, 16.7), (4.2, 17.5, True))   # their row 15.3
+        self.assertEqual(tw.legal_spot("enemy", "hog-rider", 4.2, 15.2), (4.2, 14.5, True))   # their row 16.8
+
+    def test_legal_reads_spells_and_tower_rows_are_kept(self):
+        self.assertEqual(tw.legal_spot("own", "hog-rider", 9.3, 14.2), (9.3, 14.2, False))
+        self.assertEqual(tw.legal_spot("own", "fireball", 9.0, 15.5), (9.0, 15.5, False))
+        self.assertEqual(tw.legal_spot("own", "musketeer", 9.0, 0.5), (9.0, 0.5, False))     # CRForge runs it
+
+
 @unittest.skipUnless(crforge_here(), "CRForge is not available on this PC")
 class RoundTripTest(unittest.TestCase):
     """A CRForge battle is played; the twin is built from what one seat saw (plays, its hand, its elixir) and the
