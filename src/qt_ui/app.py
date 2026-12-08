@@ -85,6 +85,21 @@ def ultimate_shell():
     return (Path(__file__).resolve().parents[2] / "ULTIMATE").exists()
 
 
+def web_face():
+    """The Ultimate window shows the web face (web/dist in Qt WebEngine) unless CF_WEB=0, the page is not built or
+    Qt WebEngine cannot load; then the Qt Ultimate face opens as before. Returns the WebWindow class or None.
+    Must run before the QApplication exists: Qt WebEngine has to be imported first."""
+    if os.environ.get("CF_WEB", "").strip() == "0":
+        return None
+    try:
+        from .web.window import WebWindow, available
+    except ImportError as e:                       # QtWebEngine missing from this PySide6: keep the Qt face
+        from gui import start_log
+        start_log(f"web face off: {e}")
+        return None
+    return WebWindow if available() else None
+
+
 def run_qt(port, pipe=None, debug=False):
     import traceback
     from gui import start_log
@@ -103,13 +118,14 @@ def run_qt(port, pipe=None, debug=False):
         except Exception:
             mode = "light"
         ultimate_style.apply(mode)
+        web_window = web_face()
     app = create_app()
     if ultimate:
         set_lang("en")
         app.setLayoutDirection(Qt.LeftToRight)
         from .ultimate.window import UltimateWindow
         from functools import partial
-        MainWindow = partial(UltimateWindow, theme=mode)
+        MainWindow = partial(web_window or UltimateWindow, theme=mode)
     else:
         from .window import MainWindow
     api = Api(port)

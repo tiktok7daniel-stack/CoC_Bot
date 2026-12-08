@@ -25,6 +25,7 @@ class Bridge(QObject):
         super().__init__(window)
         self.w = window
         self.ready_at = None
+        self._last_push = None
         self.shown = {}                                # page -> perf_counter when the page said it is drawn
         self._done.connect(self.answered)
         self.actions = {f.__name__: f for f in (
@@ -65,9 +66,12 @@ class Bridge(QObject):
         if self.ready_at is None:
             return
         try:
-            self.pushed.emit(json.dumps(self.state(), default=str))
+            body = json.dumps(self.state(), default=str)
         except Exception as e:                          # a status line never takes the window down
-            self.pushed.emit(json.dumps({"error": str(e)}))
+            body = json.dumps({"error": str(e)})
+        if body != self._last_push:                     # unchanged state: nothing sent, the page does not redraw
+            self._last_push = body
+            self.pushed.emit(body)
 
     # ------------------------------------------------------------------ status
     @property
@@ -89,7 +93,7 @@ class Bridge(QObject):
         online = getattr(self.w.api, "online", None)
         inf = list(getattr(m, "inference_ms", ()) or ())
         return {
-            "app": True, "t": time.time(),
+            "app": True,
             "models": [{"index": i, "name": m.engine.itemData(i).name, "key": m.engine.itemData(i).key}
                        for i in range(m.engine.count()) if m.engine.itemData(i) is not None],
             "model_index": m.engine.currentIndex(), "model": model.name if model else None,

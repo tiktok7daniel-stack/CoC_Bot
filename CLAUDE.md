@@ -24,6 +24,20 @@
   `scripts/build_card_intel.py`); meta decks `assets/royale/decks/meta_decks.json` + `royale/deck_support.py`
   (compatibility levels); shadow `abi/projectiles.py`, `abi/deck_guess.py`; `royale/replay_center.py`, `royale/evidence.py`;
   UI pages `qt_ui/ultimate/pages2.py`; package `scripts/build_ultimate_package.py`. Report: `docs/ultimate-7.0.md`.
+- **7.1.0-dev web face (branch `local/ultimate-7.1-ui`)**: React app `web/` (built `web/dist`, committed) in
+  `qt_ui/web/window.py:WebWindow`; bridge `qt_ui/web/bridge.py`, data `qt_ui/web/api.py`; display pictures
+  `royale/display_assets.py` + `assets/royale/display/`; test server `scripts/web_bridge_server.py`. Report: `docs/ui-7.1.md`.
+
+## UI rules (web face)
+- One design system: tokens only in `web/src/index.css` (light + dark); shadcn/ui components in
+  `web/src/components/ui`, product components in `web/src/components/cf/kit.tsx`. No second component library.
+- Icons: Lucide only (SVG, no emoji). Type: Inter (bundled). Motion: short enter fades only, `reducedMotion="user"`.
+- No made-up data: every number comes from `qt_ui/web/api.py` or the pushed state; unmeasured values show "–".
+  Actions that need the app say so on the test server, never a fake success.
+- Every data view has loading, empty and error states. Display pictures never replace vision/training assets.
+- Before committing UI work: `npm run build`, `npx playwright test` (pages x2 themes + axe + flows + sizes, needs
+  `scripts/web_bridge_server.py`), `tests/test_web_face.py`. Screenshots go to `../intel-results/v710/screens`.
+- Never press Start / Watch / pick_device in automated tests: they open the real emulator chooser.
 
 ## Run Commands
 ```bash

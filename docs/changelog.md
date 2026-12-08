@@ -2,6 +2,17 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 7.1.0-dev Ultimate web interface (2026-12-08, `local/ultimate-7.1-ui`, not released, not installed)
+
+Full report: `docs/ui-7.1.md`.
+- Web face (React/TS/Vite in `web/`, loaded from disk in Qt WebEngine, QWebChannel bridge); Qt face kept as the
+  workbench and as the fallback (`CF_WEB=0`, or no `web/dist`, or no WebEngine).
+- Card forms (Normal / Evolution / Hero) from the card data, champions without hero; deck builder with one tile per
+  card and a form chooser; inferred slot limits labelled; deck library deduplicated by cards+forms (686 -> 681).
+- Display pictures `assets/royale/display/` (cr-api-assets, Fan Content Policy), separate from vision pictures.
+- Emulator tools started without our Qt variables (MuMuManager "no Qt platform plugin" dialog).
+- Tests 686 passed, 11 skipped; Playwright 39/39 (+axe); Storybook 12/12.
+
 ## 7.0.0-dev Ultimate (2026-12-08, `local/ultimate-7.0`, not released, not installed)
 
 Full report: `docs/ultimate-7.0.md`.

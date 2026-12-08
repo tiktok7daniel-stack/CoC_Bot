@@ -34,6 +34,19 @@ def cpu_seconds(proc):
     return s
 
 
+def cpu_parts(proc):
+    """CPU seconds per process: this one (Python + Qt) and each child (QtWebEngineProcess: renderer, GPU, ...)."""
+    out = {}
+    for p in [proc, *proc.children(recursive=True)]:
+        try:
+            t = p.cpu_times()
+            name = "python (Qt, bridge)" if p.pid == proc.pid else f"{p.name()} {p.pid}"
+            out[name] = t.user + t.system
+        except Exception:
+            pass
+    return out
+
+
 def pump(app, seconds):
     end = time.perf_counter() + seconds
     while time.perf_counter() < end:
@@ -47,6 +60,8 @@ def main():
     import psutil
     proc = psutil.Process()
     os.chdir(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+    if face == "web":                            # Qt WebEngine must be imported before the QApplication exists
+        import qt_ui.web.window  # noqa: F401
     from qt_ui.ultimate import style
     style.apply("dark")
     from qt_ui.app import create_app
@@ -58,7 +73,7 @@ def main():
     t = time.perf_counter()
     if face == "web":
         from qt_ui.web.window import WebWindow as W, PAGES
-        keys = [p for p in PAGES]
+        keys = [*PAGES[1:], PAGES[0]]           # the page opens on the first one
     else:
         from qt_ui.ultimate.window import UltimateWindow as W, NAV
         keys = [k for k, _, _ in NAV]
@@ -79,13 +94,16 @@ def main():
             w.go(k)
             app.processEvents()
             switch[k] = round((time.perf_counter() - t) * 1000, 1)
-    pump(app, 1)
+    pump(app, 8)                                 # settle: page code prefetch, picture decoding, first data
     rss_after = rss_mb(proc)
     c0 = cpu_seconds(proc)
+    parts0 = cpu_parts(proc)
     pump(app, idle)
     cpu_pct = round((cpu_seconds(proc) - c0) / idle * 100, 1)
+    parts1 = cpu_parts(proc)
+    cpu_by_process = {k: round((parts1[k] - parts0.get(k, 0)) / idle * 100, 1) for k in parts1}
     res = {"face": face, "build_s": round(build, 2), "first_paint_s": ready, "rss_before_mb": rss0,
-           "rss_mb": rss_after, "idle_cpu_pct_one_core": cpu_pct, "idle_s": idle, "switch_ms": switch,
+           "rss_mb": rss_after, "idle_cpu_pct_one_core": cpu_pct, "idle_cpu_by_process": cpu_by_process, "idle_s": idle, "settle_s": 8, "switch_ms": switch,
            "switch_ms_max": max(v for v in switch.values() if v is not None) if switch else None,
            "platform": os.environ.get("QT_QPA_PLATFORM", "windows")}
     w.close()

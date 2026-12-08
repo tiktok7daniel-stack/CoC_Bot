@@ -1805,7 +1805,8 @@ class LDPlayer_Manager(_Emulator_Manager):
     @classmethod
     def _run(cls, *args):
         import subprocess
-        res = subprocess.run([cls.console, *args], capture_output=True, text=True, timeout=60, **_no_window())
+        from mumu_runtime import external_env
+        res = subprocess.run([cls.console, *args], capture_output=True, text=True, timeout=60, env=external_env(), **_no_window())
         return res.stdout or ""
 
     @classmethod

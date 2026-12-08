@@ -48,16 +48,29 @@ def info():
 
 
 # ------------------------------------------------------------------------------------------------ cards
+def _pic(card, variant="base"):
+    from royale import display_assets
+    return display_assets.picture(card, variant)
+
+
+def _forms(card):
+    from royale import card_intel
+    out = []
+    for f in card_intel.forms(card):
+        pic = _pic(card, f["variant"])
+        out.append(dict(f, picture=pic["file"] if pic else None, exact=bool(pic and pic["exact"])))
+    return out
+
+
 def _card_row(c):
-    from royale import deck_library as L
-    path, form = L.picture(c["key"]) if c.get("key") else (None, "")
+    pic = _pic(c["key"])
     return {"key": c["key"], "id": c.get("id"), "name": c.get("name"), "kind": c.get("kind"), "rarity": c.get("rarity"),
             "cost": c.get("crforge_cost", c.get("cost")), "hitpoints": c.get("hitpoints"), "damage": c.get("damage"),
             "hit_ms": c.get("hit_ms"), "range_tiles": c.get("range_tiles"), "speed": c.get("speed"),
             "count": c.get("count"), "air": c.get("attacks_air"), "ground": c.get("attacks_ground"),
-            "tags": c.get("tags") or [], "evolution": bool(c.get("evolution")), "hero": bool(c.get("hero")),
+            "tags": c.get("tags") or [], "forms": _forms(c["key"]),
             "playable": bool(c.get("playable")), "version": c.get("version"), "source": c.get("source"),
-            "cost_by_version": c.get("cost_by_version"), "file": rel(path)}
+            "cost_by_version": c.get("cost_by_version"), "file": pic["file"] if pic else None}
 
 
 def cards(playable=True):
@@ -79,15 +92,19 @@ def card(key):
 
 # ------------------------------------------------------------------------------------------------ decks
 def _deck_out(d):
-    from royale import deck_library as L
+    from royale import card_intel, deck_library as L
     pics = []
     for name in d["cards"]:
-        path, form = L.picture(name)
-        meta = L.card(name) or {}
-        pics.append({"card": name, "name": meta.get("name") or name, "cost": meta.get("cost"), "form": form,
-                     "file": rel(path)})
+        form = L.form_of(name) or "base"
+        row = card_intel.get(name) or {}
+        pic = _pic(name, form)
+        pics.append({"card": name, "key": row.get("key"), "id": row.get("id"), "name": row.get("name") or name,
+                     "cost": row.get("crforge_cost", row.get("cost")), "variant": form,
+                     "variant_id": f"{row.get('id')}:{form}" if row else None,
+                     "file": pic["file"] if pic else None, "exact": bool(pic and pic["exact"])})
     out = dict(d)
     out["pictures"] = pics
+    out["check"] = card_intel.check_deck(d["cards"])
     return out
 
 
@@ -132,17 +149,41 @@ def deck_save(name, cards_):
 
 
 def builder_cards():
-    """Every card form a custom deck can hold (base, and evo / hero where a picture exists)."""
-    from royale import deck_library as L
-    from royale.brain import cards_db
+    """Every playable card ONCE, with the forms the game data gives it (the picker chooses the form)."""
+    from royale import card_intel
     out = []
-    for n in sorted(cards_db() or {}):
-        for f in [n] + [f"{n}:{x}" for x in ("evo", "hero") if L.picture(f"{n}:{x}")[1] == x]:
-            meta = L.card(f) or {}
-            path, form = L.picture(f)
-            out.append({"card": f, "name": meta.get("name") or n, "cost": meta.get("cost"), "form": form,
-                        "file": rel(path)})
-    return out
+    for c in card_intel.cards(playable=True):
+        pic = _pic(c["key"])
+        out.append({"key": c["key"], "id": c["id"], "name": c["name"], "cost": c.get("crforge_cost", c.get("cost")),
+                    "rarity": c.get("rarity"), "kind": c.get("kind"), "file": pic["file"] if pic else None,
+                    "forms": _forms(c["key"])})
+    return {"cards": sorted(out, key=lambda r: (r["cost"] or 0, r["name"])), "rules": card_intel.DECK_RULES}
+
+
+def deck_check(cards_):
+    from royale import card_intel, deck_library as L
+    res = card_intel.check_deck(list(cards_))
+    res["average_elixir"] = L.average_elixir(cards_)
+    res["cycle"] = L.cycle_cost(cards_)
+    if len(cards_) == 8:
+        from royale import deck_support
+        res["support"] = deck_support.support(list(cards_), "custom:check")
+        kind, win = L.archetype(cards_)
+        res["archetype"], res["win_condition"] = kind, win
+    return res
+
+
+def deck_pictures(cards_):
+    """Pictures, forms and the rule check of any 8 card names (the deck chosen in Play, a custom deck)."""
+    from royale import deck_library as L
+    d = _deck_out({"cards": list(cards_)})
+    return {"pictures": d["pictures"], "check": d["check"], "average_elixir": L.average_elixir(cards_),
+            "cycle": L.cycle_cost(cards_)}
+
+
+def assets():
+    from royale import display_assets
+    return {"manifest": display_assets.manifest(), "verify": display_assets.verify()}
 
 
 # ------------------------------------------------------------------------------------------------ models
@@ -337,5 +378,5 @@ def dashboard():
 
 # what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
 CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_favorite, deck_delete, deck_import, deck_save,
-                                  builder_cards, models, training, simulation, knowledge, history, replays,
+                                  builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
                                   make_case, history_export, performance, device_scan, dashboard)}

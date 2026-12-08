@@ -10,6 +10,13 @@ import sys
 import time
 
 _NO_WINDOW = {"creationflags": subprocess.CREATE_NO_WINDOW} if sys.platform == "win32" else {}
+_QT_VARS = ("QT_QPA_PLATFORM", "QT_PLUGIN_PATH", "QT_QPA_PLATFORM_PLUGIN_PATH", "QTWEBENGINE_CHROMIUM_FLAGS")
+
+
+def external_env():
+    """Environment for MuMuManager and other emulator tools, which are Qt programs themselves: without our Qt
+    settings (e.g. QT_QPA_PLATFORM=offscreen in tests), else they stop with "no Qt platform plugin" dialogs."""
+    return {k: v for k, v in os.environ.items() if k not in _QT_VARS}
 
 
 def find_manager(configured=""):
@@ -101,7 +108,7 @@ class MuMuRuntime:
 
     def command(self, *args):
         process = subprocess.run([str(self.manager), *map(str, args)], capture_output=True,
-                                 encoding="utf-8-sig", errors="replace", timeout=15, **_NO_WINDOW)
+                                 encoding="utf-8-sig", errors="replace", timeout=15, env=external_env(), **_NO_WINDOW)
         if process.returncode:
             raise RuntimeError(f"MuMuManager {' '.join(map(str, args))} failed: {process.stderr.strip() or process.stdout.strip()}")
         try:
