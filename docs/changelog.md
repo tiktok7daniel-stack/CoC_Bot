@@ -2,6 +2,17 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 7.0.0-dev Ultimate (2026-12-08, `local/ultimate-7.0`, not released, not installed)
+
+Full report: `docs/ultimate-7.0.md`.
+- One card table for all systems (`royale/card_intel.py`, 153 rows, 123 playable, checked 16.635.1 vs 17.456);
+  fixes: Dart Goblin / Dark Prince ids+stats swapped, Goblin Hut 4, Barbarian Hut 6, Void / Rune Giant /
+  Spirit Empress ids.
+- 184 meta deck compositions; CRForge plays 184/184, 0 faults; compatibility levels per deck (`royale/deck_support.py`).
+- Projectile landing hypotheses and opponent deck hypotheses: SHADOW only, measured in CRForge / offline.
+- Replay centre (repeated problems -> test cases), evidence labels, 5 new UI pages (13 total), package builder.
+- Tests 677 passed, 11 skipped.
+
 ## 6.13.0-rc (2026-12-08, `local/intelligence-6.13`, not released, version string still 6.12.0)
 
 Integration round on 6.13.0-dev (`docs/release-6.13.0-dev.md` section 8):

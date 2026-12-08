@@ -20,6 +20,10 @@
   matrix, performance and regression report: `docs/release-6.13.0-dev.md`; evaluation: `docs/evaluation-6.13.md`.
   Live worker runs BattleState in SHADOW (`abi/live_shadow.py`, hooked in `model_worker.py` after the answer is sent).
   Async deep path in matches: `scripts/async_arena.py` (mode async4; CRForge only, off live).
+- **7.0.0-dev Ultimate (branch `local/ultimate-7.0`)**: one card table `royale/card_intel.py` (+`assets/royale/card_intel.json`,
+  `scripts/build_card_intel.py`); meta decks `assets/royale/decks/meta_decks.json` + `royale/deck_support.py`
+  (compatibility levels); shadow `abi/projectiles.py`, `abi/deck_guess.py`; `royale/replay_center.py`, `royale/evidence.py`;
+  UI pages `qt_ui/ultimate/pages2.py`; package `scripts/build_ultimate_package.py`. Report: `docs/ultimate-7.0.md`.
 
 ## Run Commands
 ```bash
