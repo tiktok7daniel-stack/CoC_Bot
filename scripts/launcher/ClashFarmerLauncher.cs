@@ -147,7 +147,7 @@ static class Launcher
             green = dark ? Color.FromArgb(52, 196, 119) : Color.FromArgb(19, 128, 63);
             track = dark ? Color.FromArgb(27, 35, 49) : Color.FromArgb(232, 236, 241);
             line = dark ? Color.FromArgb(34, 43, 58) : Color.FromArgb(226, 230, 236);
-            Text = Name;
+            Text = Launcher.Name;           // inside a Form, "Name" alone is the control's own (empty) name
             FormBorderStyle = FormBorderStyle.None;
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
@@ -196,7 +196,7 @@ static class Launcher
                 if (st.Success && Unescape(st.Groups[1].Value) != stage) { stage = Unescape(st.Groups[1].Value); Invalidate(); }
             }
             if (proc != null && proc.HasExited)
-                ShowError(Name + " closed while starting (code " + proc.ExitCode + ").", startLog);
+                ShowError(Launcher.Name + " closed while starting (code " + proc.ExitCode + ").", startLog);
         }
 
         static string Unescape(string s)
@@ -221,7 +221,7 @@ static class Launcher
             var center = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
             using (var title = new Font("Segoe UI Semibold", 26f, FontStyle.Regular, GraphicsUnit.Point))
             using (var b = new SolidBrush(fg))
-                g.DrawString(Name, title, b, new RectangleF(0, 70, ClientSize.Width, 56), center);
+                g.DrawString(Launcher.Name, title, b, new RectangleF(0, 70, ClientSize.Width, 56), center);
             using (var small = new Font("Segoe UI", 9.5f, FontStyle.Regular, GraphicsUnit.Point))
             using (var m = new SolidBrush(muted))
             {

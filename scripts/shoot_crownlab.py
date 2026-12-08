@@ -192,9 +192,19 @@ def screen_shot(name, settle=0.8):
 
 if a.crforge:
     emb = w.crforge
-    w.go_and_wait("crforge", 10)
-    click_tab("Visualizer")
-    busy_gone()
+
+    def to_visualizer():
+        """As a user does it: the sidebar's CRForge, then its Visualizer tab (checked by the page's own heading)."""
+        for _ in range(3):
+            js("[...document.querySelectorAll('[data-sidebar=menu-button]')].find(b => b.innerText.trim() === 'CRForge')?.click()")
+            if pump(10, lambda: js("document.querySelector('main h1')?.innerText", 2) == "CRForge"):
+                break
+        click_tab("Visualizer")
+        busy_gone()
+        return js("document.querySelector('main h1')?.innerText", 2) == "CRForge" and             bool(js("!!document.querySelector('[data-testid=crforge-slot]')", 2))
+
+    pump(3)                                             # the page settles on its start page first
+    out["visualizer_reached"] = to_visualizer()
     for mode, opts in (("battle", {"mode": "battle", "seat0": "board", "seat1": "random",
                                    "deck0": None, "deck1": None}), ("plain", {"mode": "plain"})):
         if mode == "battle":
@@ -218,7 +228,7 @@ if a.crforge:
                 pump(1.5)
                 row["hidden_on_other_tab"] = not emb.dock.isVisible()
                 screen_shot("crforge-other-tab", 0.5)
-                click_tab("Visualizer")
+                to_visualizer()
                 pump(4.0, lambda: emb.dock.isVisible())
                 row["back_visible"] = emb.dock.isVisible()
                 row["back_state"] = {"shown": emb.shown, "slot": emb.slot and [emb.slot.x(), emb.slot.y(), emb.slot.width(), emb.slot.height()], "hwnd": bool(emb.dock.hwnd)}
