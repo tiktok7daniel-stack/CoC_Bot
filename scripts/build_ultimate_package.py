@@ -60,7 +60,7 @@ EXTERNAL = [
     ("C:/FirstLight_CR-main", "FirstLight_CR-main", {".git"}),
     ("C:/AI/scrcpy-4.1", "scrcpy", set()),
 ]
-NEVER = (".env", ".env.*", "*.key", "*.pem", "credentials*.json")
+NEVER = (".env", ".env.*", "*.key", "*key*.pem", "credentials*.json")  # CA bundles (cacert.pem) are public and needed
 
 
 def copy_external(src, dst, skip, rel=""):
