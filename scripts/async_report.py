@@ -35,7 +35,8 @@ def main(folder, out):
     modes = sorted({k[0] for k in games})
     res = {"games": {m: sum(k[0] == m for k in games) for m in modes}, "pairs": {}, "latency": {}, "async": {}}
     margin = {k: r["taken"] - r["lost"] for k, r in games.items()}
-    for a, b in (("sync", "base"), ("async", "base"), ("async2", "base"), ("async2", "async"), ("sync", "async2")):
+    for a, b in (("sync", "base"), ("async", "base"), ("async2", "base"), ("async2", "async"), ("sync", "async2"),
+                 ("async3", "base"), ("sync", "async3")):
         keys = [k[1:] for k in games if k[0] == a and (b,) + k[1:] in games]
         if not keys:
             continue
@@ -64,7 +65,7 @@ def main(folder, out):
         res["sync_outcomes_per_game"] = {k: round(v / n, 1) for k, v in sync_outcomes.most_common()}
     base = res["latency"].get("base")
     verdict = {}
-    for m in ("async", "async2"):
+    for m in ("async", "async2", "async3"):
         p = res["pairs"].get(f"{m}-base")
         if not p or not base:
             continue

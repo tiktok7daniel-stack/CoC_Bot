@@ -83,3 +83,8 @@ seats, matchups hog:native and hog:giant_double_dragon, opponent the board net: 
   judged for the decision tick at least 0.5 s after it, on the copy played forward to that tick with no card from
   either side (no future enemy play is used); verdicts are kept by target tick for at most 1 s and used only for the
   same proposal. Same games, same criteria A1-A3. Both variants are reported.
+- Added before `async3` ran (after `async` and `async2` results, which stand as reported below): `async2` had a defect,
+  not a design result. Its target rule let a snapshot taken before one of our own decisions be judged for the decision
+  after it, as if ours had played nothing: 10.7 of 13.2 card verdicts a game were unaffordable when their moment came
+  (the projection itself is exact: 120 of 120 checks of elixir and hand equal the real battle). `async3` judges a
+  snapshot only for the NEXT decision, at least 0.5 s away. Same games, same criteria A1-A3.
