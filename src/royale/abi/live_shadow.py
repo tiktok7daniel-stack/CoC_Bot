@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 MAX_ERRORS = 5
+MAX_LINES = 20000                 # ~1.5 h of battle frames (~4 MB); after it only the summary counts
 
 
 class LiveShadow:
@@ -82,7 +83,7 @@ class LiveShadow:
         oldest = max((state.t - u.last_seen for u in state.units), default=0.0)
         self.oldest = max(self.oldest, oldest)
         bad_towers = [k for k, v in state.towers.items() if not 0 <= v <= 1]
-        if self._file:
+        if self._file and self.frames <= MAX_LINES:
             self._file.write(json.dumps({
                 "frame": row.get("frame"), "t": round(state.t, 2), "battle": state.battle_id, "rev": state.revision,
                 "ms": round(ms, 3), "units": len(state.units), "estimated": sum(u.known != "observed" for u in state.units),
