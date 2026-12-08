@@ -7,7 +7,8 @@ documents, licences, evidence and test reports. The installed (stable) Clash Far
 DEST/
   app/                the repository at HEAD (git archive: tracked files only) + src/configs.py + ULTIMATE marker
   runtime/python/     a copy of the base Python (3.11) with the venv's site-packages inside: no absolute paths
-  Clash Farmer Ultimate.bat / Clash Farmer Classic.bat / Run Tests.bat / Check Package.bat
+  Clash Farmer Ultimate.bat (web face) / Clash Farmer Ultimate (Qt face).bat / Clash Farmer Classic.bat / Run Tests.bat /
+  Check Package.bat
   docs/               README (Arabic and English), RECOVERY, PROVENANCE, the release notes and evaluation documents
   LICENSES/           this app's licence and the licences of the open data and code it carries
   reports/            the evidence JSON files and the test logs given with --reports
@@ -79,6 +80,8 @@ def main(argv=None):
         run("git", "archive", "--format=tar", "-o", str(tar), "HEAD", cwd=ROOT)
         with tarfile.open(tar) as t:
             t.extractall(dest / "app", filter="data")
+    if not (dest / "app" / "web" / "dist" / "index.html").is_file():
+        sys.exit("refused: web/dist is not in HEAD (npm run build in web/, then commit)")
     for extra in ("src/configs.py",):                    # ignored by git, needed to start (no secrets in it)
         if (ROOT / extra).is_file():
             shutil.copy2(ROOT / extra, dest / "app" / extra)
@@ -95,7 +98,7 @@ def main(argv=None):
         copy_tree(base, runtime)
         copy_tree(venv / "Lib" / "site-packages", runtime / "Lib" / "site-packages")
         out = subprocess.run([str(runtime / "python.exe"), "-I", "-c",
-                              "import sys, PySide6, numpy, onnxruntime, cv2; print(sys.prefix)"],
+                              "import sys, PySide6, numpy, onnxruntime, cv2, PySide6.QtWebEngineWidgets; print(sys.prefix)"],
                              capture_output=True, text=True)
         if out.returncode:
             sys.exit(f"the packaged Python does not start its packages: {out.stderr[-800:]}")
@@ -105,6 +108,12 @@ def main(argv=None):
     common = "@echo off\r\nchcp 65001 >nul\r\ncd /d \"%~dp0app\"\r\n"
     (dest / "Clash Farmer Ultimate.bat").write_text(
         common + f"set CF_UI=ultimate\r\n\"{py}\" src\\main.py --gui\r\nif errorlevel 1 pause\r\n", encoding="utf-8")
+    (dest / "Clash Farmer Ultimate (Qt face).bat").write_text(
+        common + f"set CF_UI=ultimate
+set CF_WEB=0
+\"{py}\" src\main.py --gui
+if errorlevel 1 pause
+", encoding="utf-8")
     (dest / "Clash Farmer Classic.bat").write_text(
         common + f"set CF_UI=classic\r\n\"{py}\" src\\main.py --gui\r\nif errorlevel 1 pause\r\n", encoding="utf-8")
     (dest / "Run Tests.bat").write_text(
@@ -118,7 +127,7 @@ def main(argv=None):
     # 4. documents, licences, reports
     docs = dest / "docs"
     docs.mkdir(exist_ok=True)
-    for name in ("ultimate-7.0.md", "royalemind-audit.md", "changelog.md", "release-6.13.0-dev.md",
+    for name in ("ui-7.1.md", "ultimate-7.0.md", "royalemind-audit.md", "changelog.md", "release-6.13.0-dev.md",
                  "evaluation-6.13.md", "integration-6.12.0.md"):
         if (ROOT / "docs" / name).is_file():
             shutil.copy2(ROOT / "docs" / name, docs / name)
