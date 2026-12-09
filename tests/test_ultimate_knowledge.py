@@ -75,9 +75,12 @@ class MetaDecks(unittest.TestCase):
         self.assertEqual(self.data["with_evolution"], 126)
         self.assertEqual(self.data["with_hero"], 95)
 
-    def test_only_compositions_were_taken(self):
+    def test_compositions_and_imported_ranking_fields(self):
         for d in self.data["decks"]:
-            self.assertEqual(set(d), {"id", "cards", "card_ids", "slots", "base", "problems", "notes"})
+            required = {"id", "cards", "card_ids", "slots", "base", "problems", "notes"}
+            imported = {"win_rate", "wins", "ranking_name", "ci95_hi", "ci95_lo", "score", "losses", "rank", "games"}
+            self.assertTrue(required <= set(d))
+            self.assertFalse(set(d) - required - imported)
             self.assertEqual(len(d["card_ids"]), 8)
 
     def test_forms_follow_the_slots(self):

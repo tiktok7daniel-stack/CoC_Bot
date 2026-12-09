@@ -18,7 +18,7 @@ import math
 
 from .barrel_landing import BarrelLandings
 from .early_plays import visible_variant
-from .enemy_view import EnemyView, EnemyPlay, PLAY_LAUNCHED, PLAY_TROOP, PLAY_TUNNEL
+from .enemy_view import EnemyView, EnemyPlay, FORM_EVOLVED, PLAY_LAUNCHED, PLAY_TROOP, PLAY_TUNNEL
 from .game_build import layout
 from .tower_types import ARENA_TOWERS, KING_TOWERS
 
@@ -26,6 +26,14 @@ RUN_DELAY = 20      # training's PLAY_DELAY_TICKS
 GIVE_UP = 32        # a troop play whose unit was never matched is reported anyway after this
 MIRROR_LINE = 700   # game units: a projectile flying at a Mirror's point passes this close to it
 NEAR = 2500         # game units between the placed point and a unit of the play
+
+# G-813: an evolved area spell the deployment queue cannot tell from its base form (both carry the base card's id).
+# The screen tells them apart by the evolved cast's own area objects, placed at the played point when the play runs
+# (crforge: Zap_EV1 at the run, DummyZap_EV1_Visual 1 tick later, the second pulse Zap_EV1_SpawnAOE_medium 29 ticks
+# later). Card -> (evolved cast row, its area objects). Training writes such a play as cast Zap_EV1, form 1.
+EVOLVED_AREAS = {'Zap': ('Zap_EV1', frozenset(('Zap_EV1', 'DummyZap_EV1_Visual', 'Zap_EV1_SpawnAOE_medium')))}
+AREA_NEAR = 1000    # game units between the placed point and an area object of the same play
+AREA_FOLLOW = 40    # ticks after the run in which a matched cast's later area objects still appear (+29 in the tables)
 
 # Vision-mode reverse map from YOLO entity/projectile names to EnemyView card rows.
 # Entries may be 'CardName' or ('CardName', 'CastName', form).
@@ -71,6 +79,7 @@ VISION_UNIT_TO_CARD = {
     'ThreeMusketeer_Rework_Character_2': 'ThreeMusketeers',
     'ThreeMusketeer_Rework_Character_3': 'ThreeMusketeers',
     'Vines_AeO': 'Vines',
+    'Zap_EV1': ('Zap', 'Zap_EV1', 1),
     'goblinstein': 'Goblinstein',
     'goblinstein_doctor': 'Goblinstein',
 }
@@ -84,6 +93,7 @@ VISION_SKIP_NAMES = frozenset({
     'SpearGoblin_Dummy', 'GoblinDummy', 'Goblin_dummy', 'VoodooHog', 'BarbarianRage',
     'RageBarbarianEvoGhost', 'Graveyard_rework_Skeleton', 'GoblinHero_Flag_Building',
     'IceWizardHeroFloatingCube', 'IceWizardHero_IceCube', 'PhoenixEgg', 'SkeletonArmy_EV1_Spectral',
+    'DummyZap_EV1_Visual', 'Zap_EV1_SpawnAOE_medium',
 })
 
 # Child unit card -> parent enemy cards that spawn it continuously/on death (avoid double-billing).
@@ -123,6 +133,9 @@ class EnemyFeed:
         self._barrel_goblins = set()     # BarrelGoblins already passed to barrels (once visible, never while hidden)
         self.played = []                # (lo, hi, card name or None if unreadable): the enemy's commands but Mirrors,
                                         # command tick in [lo, hi]
+        self._area_seen = {}            # enemy evolved-area object id -> tick first read (EVOLVED_AREAS)
+        self._area_claimed = set()      # those already matched to a play: never a second play's
+        self._area_casts = []           # (x, y, run, names) of the evolved area plays matched: their later objects
         # Vision-mode enemy play inference state (unused in Memory mode).
         self._vis_unit_seen = {}        # oid -> dict(name, first_tick, count, x, y, billed)
         self._vis_recent_plays = []     # list of (tick, card, x, y)
@@ -148,6 +161,8 @@ class EnemyFeed:
         self._vis_recent_plays = [
             (min(pt, tick), pc, px, py) for pt, pc, px, py in self._vis_recent_plays
         ]
+        self._area_seen = {oid: min(t, tick) for oid, t in self._area_seen.items()}
+        self._area_casts = [(x, y, min(run, tick), n) for x, y, run, n in self._area_casts]
 
     def _resolve_vision_card(self, name):
         """Map a detected enemy entity or spell name to (card, cast, form) in EnemyView.cards."""
@@ -383,6 +398,39 @@ class EnemyFeed:
             del self.flights[index]
 
 
+    def _evolved_areas(self, projectiles, tick):
+        """The enemy's evolved-area objects read now (EVOLVED_AREAS), each with the tick it was first read. A new one
+        near an evolved play already matched, and appearing as that play's own later objects do, is claimed by it."""
+        names = frozenset().union(*(n for _, n in EVOLVED_AREAS.values()))
+        out = []
+        for p in projectiles:
+            if p.get('owner') != self.enemy or p.get('kind') != 4 or p.get('name') not in names:
+                continue
+            oid = p['object_id']
+            if oid not in self._area_seen:
+                self._area_seen[oid] = tick
+                if any(p['name'] in n and run <= tick <= run + AREA_FOLLOW
+                       and abs(p['x'] - x) <= AREA_NEAR and abs(p['y'] - y) <= AREA_NEAR
+                       for x, y, run, n in self._area_casts):
+                    self._area_claimed.add(oid)
+            out.append(p)
+        self._area_casts = [a for a in self._area_casts if tick <= a[2] + AREA_FOLLOW]
+        return out
+
+    def _match_evolved_area(self, c, run, evolved, areas):
+        """(cast, form) of an area play whose card has an evolved form told by its own area objects: the evolved
+        row when an unclaimed object of that form, first read after the command, stands at the placed point; the
+        card itself otherwise (the base form's area lasts one tick and is no evidence)."""
+        cast_row, names = evolved
+        found = [p for p in areas if p['name'] in names and p['object_id'] not in self._area_claimed
+                 and self._area_seen.get(p['object_id'], -1) > c['ct']
+                 and abs(p['x'] - c['x']) <= AREA_NEAR and abs(p['y'] - c['y']) <= AREA_NEAR]
+        if not found:
+            return None, 0
+        self._area_claimed.update(p['object_id'] for p in found)
+        self._area_casts.append((c['x'], c['y'], run, names))
+        return cast_row, FORM_EVOLVED
+
     def update(self, s):
         """One snapshot. Returns the plays reported now (for the recording)."""
         if s.get('deployment_queue') is None and s.get('vision_hud') is not None:
@@ -416,14 +464,22 @@ class EnemyFeed:
         enemy_units = [u for u in s['entities'] if u['owner'] == self.enemy]
         new = [u for u in enemy_units if u['object_id'] not in self.seen_units]
         self.seen_units.update(u['object_id'] for u in enemy_units)
+        areas = self._evolved_areas(s.get('projectiles') or (), tick)
         reported = []
         for ident, c in sorted(self.commands.items(), key=lambda kv: kv[1]['ct']):
             run = c['ct'] + RUN_DELAY
             if tick < run:
                 continue                    # not run: the screen shows nothing of it yet
+            evolved = EVOLVED_AREAS.get(c['name']) if not c['mirror'] else None
+            if evolved is not None and tick <= run:
+                # Its area objects show from the run's step on (header tick run + 1). The play is dated run + 1,
+                # so EnemyView places it no earlier: waiting for that read changes nothing the observation shows.
+                continue
             if c['mirror']:
                 self._resolve_mirror(c)
             units, cast, form = (), None, 0
+            if evolved is not None:
+                cast, form = self._match_evolved_area(c, run, evolved, areas)
             if c['repeats'] is not None:
                 # Shown only on public evidence of the repeated card: a projectile carrying that card's own id
                 # (a Mirror's id says nothing) launched at the Mirror's run, that no known play of the card can
@@ -467,7 +523,10 @@ class EnemyFeed:
                                          x=c['x'],y=c['y'],tracks={})
             del self.commands[ident]
             self.reported.add(ident)
-            reported.append(dict(card=c['name'], command_tick=c['ct'], shown_tick=tick, kind=c['kind'], form=form))
+            event = dict(card=c['name'], command_tick=c['ct'], shown_tick=tick, kind=c['kind'], form=form)
+            if evolved is not None and form == FORM_EVOLVED:
+                event['cast'] = cast
+            reported.append(event)
         # Do not reveal the command's private destination on a flight-time estimate.
         # A Goblin Barrel's landing is its goblins appearing; barrel_landing matches them to the play from
         # public observations only and shows their observed centroid.

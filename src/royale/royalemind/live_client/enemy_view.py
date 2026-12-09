@@ -116,6 +116,9 @@ PLAY_TROOP, PLAY_AREA, PLAY_LAUNCHED, PLAY_THROWN, PLAY_TUNNEL = 1, 2, 3, 4, 5
 PLAY_CARD_SHOWN, PLAY_POINT_SHOWN, PLAY_MIRROR, PLAY_EVOLUTION_DIAMOND = 1, 2, 4, 8
 FORM_PLAIN, FORM_EVOLVED, FORM_HERO = 0, 1, 2
 F_ALIVE, F_HIDDEN, F_UNDERGROUND = 1, 2, 8
+# Rows with ShieldHitpoints > 0 whose OnStartingAction clears the shield to 0 at spawn
+# (KnightHero: Knight_hero_SetShieldZero). Starting at shield=0 is undamaged for them.
+SHIELD_STARTS_ZERO = frozenset(("KnightHero",))
 SPAWN_PATHFIND, INGAME_PATHFIND, WAITING_TO_DEPLOY = 6, 7, 11
 FALLBACKS = ("landing", "diamond", "gains", "abilities")
 CASTING = 10
@@ -694,9 +697,9 @@ class EnemyView:
     def watch(self, units: Iterable[Mapping[str, Any]]) -> None:
         """SeatView.Bars.watch over the board's units read at one tick: a unit of a row shown from
         its first damage on is marked damaged, for its life, once its hit points are below its
-        maximum or its shield changed while it has a shield. The first watch only keeps its shield.
-        Exact when called every tick; at a coarser cadence a unit hurt and healed back to full
-        between two reads is missed."""
+        maximum or its shield changed while it has a shield (or its shield is already below
+        ``shield_max`` on first observation). Exact when called every tick; at a coarser cadence
+        a unit hurt and healed back to full between two reads is missed."""
         for u in units:
             if self.is_tower(u) or self._rule(u["name"]) != "damaged":
                 continue
@@ -706,10 +709,13 @@ class EnemyView:
             shield = int(u.get("shield", 0))
             last = self.shields.get(uid)
             changed = False
+            shield_max = u.get("shield_max")
             if last is None:
                 self.shields[uid] = shield
+                if (u["name"] not in SHIELD_STARTS_ZERO
+                        and shield_max is not None and int(shield_max) >= 1 and shield < int(shield_max)):
+                    changed = True
             else:
-                shield_max = u.get("shield_max")
                 has_shield = (int(shield_max) >= 1) if shield_max is not None else (
                     bool(self.units.get(u["name"], {}).get("has_shield")) or shield > 0 or last > 0)
                 if has_shield and last != shield:

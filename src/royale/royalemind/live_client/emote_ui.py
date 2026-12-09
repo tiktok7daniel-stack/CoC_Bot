@@ -13,6 +13,7 @@ from .data_files import data_path
 from .install_config import ROOT
 from .friendly_gestures import FriendlyGestures
 from .drag_preview import DragPreview
+from .game_strings import QUICK_CHAT,letters
 
 ASSETS=ROOT/'runtime/gesture-reference'
 
@@ -120,8 +121,9 @@ class OpponentBubbles:
             if self.ocr is None:
                 from rapidocr_onnxruntime import RapidOCR
                 self.ocr=RapidOCR(intra_op_num_threads=1,inter_op_num_threads=1,use_cls=False)
+            # English, plus the same five quick-chat phrases in Spanish, French, German and Portuguese.
             allowed={'wow':'wow','thanks':'thanks','wellplayed':'well_played',
-                     'goodluck':'good_luck','goodgame':'good_game'}
+                     'goodluck':'good_luck','goodgame':'good_game',**QUICK_CHAT}
             for x,y,w,h in sorted(candidates,key=lambda box:box[1])[:2]:
                 # Remove the rounded outline before reading stylized quick-chat
                 # lettering, then require exact phrase agreement at two scales.
@@ -135,7 +137,7 @@ class OpponentBubbles:
                     reading=cv2.resize(crop,None,fx=scale,fy=scale)
                     rows,_=self.ocr(cv2.cvtColor(reading,cv2.COLOR_RGB2BGR),use_det=False,use_cls=False)
                     if not rows or len(rows)!=1:break
-                    phrase,confidence=rows[0];key=''.join(c for c in phrase.lower() if c.isalpha())
+                    phrase,confidence=rows[0];key=letters(phrase)     # accents folded: "Bien joué!" -> bienjoue
                     if key not in allowed or confidence<.85:break
                     answers.append((key,float(confidence)))
                 if len(answers)==2 and answers[0][0]==answers[1][0]:

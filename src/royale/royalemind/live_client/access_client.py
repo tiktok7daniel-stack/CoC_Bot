@@ -43,10 +43,12 @@ def edge_region():
 
 def free_region(service_url=None):
     """The region free turns name: the player's choice (access tiers, only against a key server that has them), else
-    the edge region inference was served from (queue v2's fallback, as in 0.5.129), else None. Never raises."""
+    the edge region inference was served from (queue v2's fallback, as in 0.5.129), else None. North America East
+    (iad) is sent as na: it waits in the key server's North America line (the key server has no iad region). Never
+    raises."""
     try:
-        from .access_tiers import effective_region
-        chosen = effective_region(service_url)
+        from .access_tiers import effective_region, queue_region
+        chosen = queue_region(effective_region(service_url))
     except Exception:
         chosen = None
     return chosen or edge_region()
@@ -230,6 +232,11 @@ def _format_offline_error(route: str, error: Exception, status: int | None = Non
     if route == '/v1/activate':
         return (
             f'Cannot reach the AI access server while activating your key ({reason}). '
+            'Check your connection, VPN, or antivirus/firewall and try again.'
+        )
+    if route == '/v1/activate/free':
+        return (
+            f'Cannot reach the AI access server while activating the free tier ({reason}). '
             'Check your connection, VPN, or antivirus/firewall and try again.'
         )
     return f'Cannot reach the AI access server ({reason}). Autoplay stopped; check your connection.'
@@ -442,7 +449,8 @@ class AccessClient:
     SERVER_UPDATE_CODES = ('draining', 'model_release_mismatch')
     # Access tiers: on these routes a 404 means "an older server", even without a JSON body ...
     NOT_FOUND_ROUTES = ('/v1/free/estimate', '/v1/supporter', '/v1/supporter/checkout', '/v1/link/code',
-                        '/v1/streamer', '/v1/streamer/settings', '/v1/streamer/request', '/v1/streamer/cancel')
+                        '/v1/streamer', '/v1/streamer/settings', '/v1/streamer/request', '/v1/streamer/cancel',
+                        '/v1/activate/free')
     # ... and on these a non-JSON 429 means "busy". Every other route treats a non-JSON answer as offline.
     BUSY_ROUTES = NOT_FOUND_ROUTES + ('/v1/free/turn',)
 
@@ -531,9 +539,31 @@ class AccessClient:
         started = time.monotonic()
         result = self.request('POST', '/v1/activate', dict(key=key.strip(), product=self.config['product'],
                               device=data['device'], credential=data['credential'], features=FEATURES), authenticated=False)
+        return self._activated(data, result, started, key.strip()[-4:])
+
+    def activate_free(self):
+        """One-click free tier: the server makes this installation's free license; the app holds no free key."""
+        data = self.credentials(create=True)
+        started = time.monotonic()
+        try:
+            result = self.request('POST', '/v1/activate/free', dict(product=self.config['product'],
+                                  device=data['device'], credential=data['credential'], features=FEATURES),
+                                  authenticated=False)
+        except AccessError as error:
+            if error.code == 'not_found':       # a server from before the one-click free tier
+                raise AccessError('The free tier button is not available on this server yet. '
+                                  'Use a different key instead.', 'not_found', status=404) from None
+            raise
+        return self._activated(data, result, started, None)
+
+    def _activated(self, data, result, started, key_hint):
+        """Save an activation answer (pasted key or free tier) and start its session."""
         data['license_id'] = result['license_id']
         data['free'] = result.get('free') is True
-        data['key_hint']=key.strip()[-4:]
+        if key_hint:
+            data['key_hint'] = key_hint
+        else:
+            data.pop('key_hint', None)     # free tier: no key, never show the previous key's ending
         data['access_summary']={k:result.get(k) for k in ('activated_at','duration_seconds','lifetime','expires_at','server_time')}
         user_id = clean_user_id(result.get('user_id'))
         if user_id:

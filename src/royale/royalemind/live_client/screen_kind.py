@@ -15,6 +15,10 @@ The pixel recognisers come from the modules that already tap these screens (cele
 between_matches, challenge_control). OCR words, when given, decide the spend guard first and add the word-based kinds.
 Without OCR words nothing is ever classified as safe to tap by words.
 
+Words are read in every supported game language (English, Spanish, French, German, Portuguese): each English pattern
+below keeps its English words exactly and adds the other languages' words from live_client.game_strings. OCR text is
+folded first (lower case, accents removed, 'ß' as 'ss'), so "Récupérer" and "Recuperer" read the same.
+
 Every frame is a 1080x1920 capture (a path or a PIL image). Unreadable frames are unknown, never safe."""
 from __future__ import annotations
 
@@ -24,6 +28,8 @@ import unicodedata
 
 import numpy as np
 from PIL import Image
+
+from . import game_strings as gs
 
 LOBBY_READY = 'lobby_ready'
 KNOWN_REWARD_CLAIM = 'known_reward_claim'
@@ -45,13 +51,14 @@ SPEND_WORD_MIN_SCORE = .50          # a blocking check: faint reads count
 STRONG_SPEND = re.compile(
     r'\b(buy|buying|purchase|purchased|shop|store|top ?up|refill|open now|offer|offers|deal|deals|bundle|subscribe|'
     r'subscription|pass|pass royale|royale pass|speed ?up|skip|unlock now|unlock|get more|not enough|insufficient|'
-    r'special|sale|value|spend|pay now|payment|checkout)\b|[$€£¥₹]|\b(usd|eur|gbp)\b')
+    r'special|sale|value|spend|pay now|payment|checkout)\b|[$€£¥₹]|\b(usd|eur|gbp)\b|' + gs.bounded(gs.SPEND_WORDS))
 # Other currencies: any currency symbol (Unicode Sc: ₩ ₽ ₺ ₫ ...) above, plus money codes that are letters.
 OTHER_MONEY = re.compile(r'\b(rp|r\$|krw|rub|idr|brl|inr|jpy|cny|try|mxn|cad|aud|php|thb|vnd|pln|sar|aed|zar)\s?\d|'
                          r'\d\s?(krw|rub|idr|brl|inr|jpy|cny|mxn|cad|aud|php|thb|vnd|pln|sar|aed|zar|zł|kr|tl)\b')
 PRICE_TOKEN = re.compile(r'\d{1,4}[.,]\d{2}')        # 4.99 / 4,99 (a money price: gem and gold amounts have no cents)
-UPGRADE_WORD = re.compile(r'upgrade!?')              # the gold-spending Upgrade button; "Upgrade Available!" is a banner
-ENTRY_WORD = re.compile(r'(join|restart|enter|re-?enter|rejoin|retry|confirm|play)!?')
+UPGRADE_WORD = re.compile(r'upgrade!?|(?:' + gs.alternation(gs.UPGRADE_WORDS) + r')!?')   # "Upgrade Available!": a banner
+ENTRY_WORD = re.compile(r'(join|restart|enter|re-?enter|rejoin|retry|confirm|play)!?|(?:'
+                        + gs.alternation(gs.ENTRY_WORDS) + r')!?')
 NUMBER_TOKEN = re.compile(r'[\d][\d ,.]*')
 # ---- spend guard (price on a coloured button) ----
 PRICE_BUTTON_BOX = (0, 300, 1080, 1800)              # below the resource bar (its balances and top-up '+' are not prices)
@@ -62,17 +69,18 @@ PRICE_BUTTON_FILL = .55
 WORD_MIN_SCORE = .85
 WORD_BOX = (60, 600, 1020, 1780)                     # dialog buttons; never the tab bar, never the resource bar
 DISMISS_WORD = re.compile(r'(ok|okay|ok!|continue|tap to continue|tap anywhere to continue|tap to close|close|got it|'
-                          r'next|done|great!?|awesome!?|nice!?|cool!?)')
-CLAIM_WORD = re.compile(r'(collect|claim)( ?now| rewards?)?!?')
+                          r'next|done|great!?|awesome!?|nice!?|cool!?)|(?:' + gs.alternation(gs.DISMISS_WORDS) + r')!?')
+CLAIM_WORD = re.compile(r'(collect|claim)( ?now| rewards?)?!?|' + gs.CLAIM_PATTERN)
 CLAIM_BOX = (150, 600, 930, 1650)                    # a centred dialog (challenge_control.POPUP_BOX)
 BATTLE_SLOT = (330, 1380, 750, 1620)                 # the Battle / Join slot: left to the mode's own controller
 # A confirmation or a choice: OK there may agree to something, so no word is pressed on such a frame.
 CHOICE_WORD = re.compile(r'\b(cancel|no|yes|leave|quit|exit|delete|remove|decline|sell|accept|change|reset|sure|'
-                         r'confirm|report|block|kick|logout|log out|disconnect)\b')
+                         r'confirm|report|block|kick|logout|log out|disconnect)\b|' + gs.bounded(gs.CHOICE_WORDS))
 # The game's own system screens (loading, connection, update, maintenance): never dismissed by a tap or a Back key
 # (Back on these can close the game).
 SYSTEM_WORD = re.compile(r'\b(loading|connecting|connection|reconnect|reconnecting|network|internet|offline|error|'
-                         r'update|updating|download|downloading|maintenance|server|servers|supercell|retry)\b')
+                         r'update|updating|download|downloading|maintenance|server|servers|supercell|retry|'
+                         r'out of sync)\b|' + gs.bounded(gs.SYSTEM_WORDS))
 NEAR_DX = 110
 NEAR_DY = (-40, 150)
 
@@ -87,7 +95,7 @@ HUE_TOLERANCE = 18.
 REWARD_WORD = re.compile(r'\b(common|rare|epic|legendary|champion|card|cards|level|lvl|gold|gems?|wild|chest|badge|'
                          r'badges|mastery|reward|rewards|unlocked|new|banner|emote|tower|troop|star|points|xp|medal|'
                          r'medals|league|arena|trophy|trophies|wins|challenge|complete|completed|tier|evolution|'
-                         r'shards?)\b|^[x+]\d+$')
+                         r'shards?)\b|^[x+]\d+$|' + gs.bounded(gs.REWARD_WORDS))
 
 # ---- neutral tap ----
 NEUTRAL_POINTS = ((540, 300), (60, 960))             # below the resource bar, top centre; the left margin mid-height
@@ -124,7 +132,13 @@ def _inside(x, y, box):
 
 
 def _word(text):
-    return re.sub(r'\s+', ' ', str(text).strip().lower())
+    # Folded (game_strings.fold): lower case, accents removed, 'ß' as 'ss', apostrophes and Spanish opening marks
+    # dropped, single spaces. English words read as before.
+    return gs.fold(text)
+
+
+def _mastery(word):
+    return any(stem in word for stem in gs.MASTERY_STEMS)
 
 
 def _items(tokens):
@@ -194,7 +208,8 @@ def spend_reason(tokens, image=None, entry_allowed=False):
         if PRICE_TOKEN.fullmatch(re.sub(r'[^\d.,]', '', word) or '-') and re.search(r'[.,]\d{2}$', word.strip()):
             return 'price'
         if UPGRADE_WORD.fullmatch(word):
-            banner = any('availab' in other['w'] and abs(other['y'] - item['y']) < 40 for other in items)
+            banner = any(any(stem in other['w'] for stem in gs.AVAILABLE_STEMS) and abs(other['y'] - item['y']) < 40
+                         for other in items)
             if not banner:
                 return 'upgrade'
         if ENTRY_WORD.fullmatch(word) and not entry_allowed:
@@ -401,10 +416,11 @@ def classify(frame, mode, *, lobby=None, tokens=None, nav=None, entry_allowed=Fa
                 return ScreenKind(KNOWN_DISMISS, 'result', (int(ok[0]), int(ok[1])), 'result_ok')
     if mode in ('classic_challenge', 'grand_challenge'):
         try:
-            from .challenge_control import TOOLTIP_DISMISS_POINT
+            from .challenge_control import tooltip_dismiss_point
             if challenge_tooltip(image):
-                return ScreenKind(KNOWN_DISMISS, 'tooltip', (int(TOOLTIP_DISMISS_POINT[0]), int(TOOLTIP_DISMISS_POINT[1])),
-                                  'tooltip')
+                point = tooltip_dismiss_point(image)
+                if point is not None:
+                    return ScreenKind(KNOWN_DISMISS, 'tooltip', (int(point[0]), int(point[1])), 'tooltip')
         except Exception:
             pass
     if tokens is not None:
@@ -419,8 +435,8 @@ def classify(frame, mode, *, lobby=None, tokens=None, nav=None, entry_allowed=Fa
             return ScreenKind(KNOWN_DISMISS, 'ok_word', point, 'dismiss_word')
         if uniform_backdrop(image) and any(REWARD_WORD.search(i['w']) for i in items if i['s'] >= .6):
             point = neutral_point(image, tokens) or CENTRE
-            sub = 'mastery' if any('master' in i['w'] for i in items) else 'celebration_like'
+            sub = 'mastery' if any(_mastery(i['w']) for i in items) else 'celebration_like'
             return ScreenKind(KNOWN_DISMISS, sub, point, 'backdrop_and_reward_word')
-        if any('master' in i['w'] for i in items if i['s'] >= .6):
+        if any(_mastery(i['w']) for i in items if i['s'] >= .6):
             return ScreenKind(UNKNOWN_OVERLAY, 'mastery', None, 'mastery_word')
     return ScreenKind(UNKNOWN_OVERLAY, 'unknown')

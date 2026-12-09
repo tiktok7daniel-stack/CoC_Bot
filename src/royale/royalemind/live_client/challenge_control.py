@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image,ImageOps
 from .device import PACKAGE
 from .install_config import ROOT
+from . import game_strings as gs
 FEES={'classic_challenge':10,'grand_challenge':100}
 
 def _zero_overlap(actual,reference,pad=10):
@@ -65,7 +66,10 @@ def wins_numeric(image,ocr,zero_reference=None):
 LOOKALIKE=str.maketrans({'S':'5','s':'5','O':'0','o':'0','I':'1','l':'1','|':'1','Z':'2','z':'2','B':'8','G':'6'})
 TRACK_REGION=(190,1035,900,1110)    # the reward track under the wins badge: one green check per win
 BADGE_REGION=(360,560,720,960)      # wins shield + losses boxes inside the challenge wheel
-TOOLTIP_DISMISS_POINT=('85','1180') # empty blue background left of the Event box on 1080x1920
+# Empty blue lobby background spots on 1080x1920, clear of the left/right promo icon columns (which can
+# stack 3+ offers down to y~1210), the Event box, the reward track, and the Battle bar.
+TOOLTIP_DISMISS_POINT=('250','1280')
+TOOLTIP_DISMISS_CANDIDATES=(('250','1280'),('830','1280'),('540','1690'))
 # The "Wins" label, the wreath tops and the shield's gold top edge above the numeral: the same at every win count.
 # Used only to word the stop message when the counters cannot be read (a field report, 2026-12-05: a reward covered the Grand
 # Challenge badge at Start and the player saw "Challenge win numeral is absent or clipped"). It never changes a
@@ -111,6 +115,24 @@ def reward_tooltip_covering_badge(image):
     return float((pixels.min(axis=2)>=230).mean())>=.10
 
 
+def _is_empty_lobby_blue(image,x,y,half=20):
+    """True when the patch around (x, y) is plain Clash Royale blue lobby background, not an offer icon or text."""
+    if image.size!=(1080,1920):return False
+    patch=np.asarray(image.crop((x-half,y-half,x+half,y+half)).convert('RGB'),dtype=np.int16)
+    r,g,b=patch[...,0],patch[...,1],patch[...,2]
+    mr,mg,mb=float(r.mean()),float(g.mean()),float(b.mean())
+    if not (mb>mg>mr and mb-mr>=20 and mr<70):return False
+    if float(patch.std(axis=(0,1)).max())>=35.:return False
+    return float(((b>g)&(g>r)&(b-r>=15)&(r<90)).mean())>=.90
+
+
+def tooltip_dismiss_point(image):
+    """Return a verified empty blue background ('x', 'y') to dismiss a challenge reward tooltip, or None if none is clear."""
+    for sx,sy in TOOLTIP_DISMISS_CANDIDATES:
+        if _is_empty_lobby_blue(image,int(sx),int(sy)):return (sx,sy)
+    return None
+
+
 # The white 'Collect now!' card points at its reward on the track, so it moves along with it: at a run's end it can sit
 # left of the badge (a field report, 2026-12-05, 11 wins 3 losses: the card at x 80-405, the Grand Challenge button "Restart 100"
 # below), where the badge check above does not see it. It is looked for anywhere above the reward track.
@@ -145,7 +167,7 @@ def reward_tooltip_box(image):
 # window: the 0.5.225-0.5.227 run-end stops "Challenge rewards or entry could not be verified", where the word was read
 # but no card was found, so nothing was pressed while the word kept the fee blocked). The card is drawn around its
 # header: on the reviewed player frame the header sits at (248,626) in the card (67,545,410,1040).
-CARD_HEADER=re.compile(r'collect ?now!?')
+CARD_HEADER=re.compile(r'collect ?now!?|'+gs.CARD_HEADER_PATTERN)
 CARD_FROM_HEADER=(-171,-81,171,414)   # card box relative to the header's centre
 # The header's own background (outside the dark letters) is the light card: cream on a game frame, warm beige
 # (about 195,169,136) on a phone photo, 156,135,109 dimmed. The game's background around the card is blue, so light and not bluish.
@@ -230,15 +252,20 @@ BUTTON_BOX=(330,1380,750,1620)    # the Battle / Join slot
 POPUP_BOX=(150,600,930,1650)      # a centred dialog: only accepted straight after this code's own tap
 SAFETY_BOX=(0,560,1080,1800)      # everything below the player banner (names and clans live above it)
 REWARD_WORD_BOX=(0,480,1080,1800) # where a Collect/Claim word blocks any fee: the reward card can start at y 480
-CLAIM_WORD=re.compile(r'(collect|claim)( ?now| rewards?)?!?')    # OCR often joins it: "Collectnow!"
+# Every word pattern keeps its English words exactly and adds Spanish, French, German and Portuguese ones
+# (live_client.game_strings); OCR text is folded first (lower case, accents removed, 'ß' as 'ss').
+CLAIM_WORD=re.compile(r'(collect|claim)( ?now| rewards?)?!?|'+gs.CLAIM_PATTERN)    # OCR often joins it: "Collectnow!"
 # A reward still waiting: "Collect", "Collectnow!", "Claim", but not the done labels "Collected" / "Claimed" or a
 # "Collection" (they say nothing is waiting, yet blocked the fee for good once a reward was in).
-# "Unclaimed" / "Uncollected" still mean waiting.
-PENDING_WORD=re.compile(r'uncollected|unclaimed|collect(?!ed|ion)|claim(?!ed)')
+# "Unclaimed" / "Uncollected" still mean waiting. The other languages' claim verbs differ from their done forms
+# (recoger / recogido, einsammeln / eingesammelt, coletar / coletado), so the verbs alone are matched.
+PENDING_WORD=re.compile(r'uncollected|unclaimed|collect(?!ed|ion)|claim(?!ed)|'+gs.alternation(gs.PENDING_WORDS))
 # A finished run's button reads "Restart" with the fee under it (a field report, 2026-12-05), a new one's "Join".
-ENTRY_WORD=re.compile(r'(join|restart|enter|re-?enter|confirm)!?')
+# Free claim words and paid entry words never share a word, in any language (test_multilang_ocr).
+ENTRY_WORD=re.compile(r'(join|restart|enter|re-?enter|confirm)!?|(?:'+gs.alternation(gs.FEE_ENTRY_WORDS)+r')!?')
 # Any of these words on the play area means a shop, top-up or upgrade offer is up: nothing is tapped at all.
-SPEND_WORD=re.compile(r'buy|shop|purchase|upgrade|offer|top.?up|gem|unlock|speed|skip|open now|pass|[$€£¥₹]|usd|eur')
+SPEND_WORD=re.compile(r'buy|shop|purchase|upgrade|offer|top.?up|gem|unlock|speed|skip|open now|pass|[$€£¥₹]|usd|eur|'
+                      +gs.bounded(gs.SPEND_WORDS+gs.UPGRADE_WORDS+gs.GEMS))
 WORD_SCORE=.80                    # the stylised button font reads "JoiN" at .86 on a real frame
 FEE_SCORE=.97                     # the fee digits themselves must be read with certainty
 CLAIM_LIMIT=16                    # Collect presses per run end (a 12-win run pays every milestone it reached)
@@ -262,7 +289,7 @@ REWARD_WAITING=('A challenge reward is still showing but could not be collected 
 
 def _centre(box):return sum(p[0] for p in box)/4,sum(p[1] for p in box)/4
 def _inside(x,y,box):return box[0]<=x<=box[2] and box[1]<=y<=box[3]
-def _word(text):return re.sub(r'\s+',' ',str(text).strip().lower())
+def _word(text):return gs.fold(text)     # lower case, accents removed, single spaces (English reads as before)
 
 
 def find_action(tokens,mode,tooltip=False,popup=False,rewards_first=True):
@@ -377,10 +404,12 @@ class ChallengeBoard:
                 try:covered=badge_covered(image,anchor)
                 except Exception:covered=None
                 if dismissed<2 and reward_tooltip_covering_badge(image):
-                    self.nav.tap(*TOOLTIP_DISMISS_POINT)
-                    dismissed+=1
-                    time.sleep(.45)
-                    continue
+                    dismiss_at=tooltip_dismiss_point(image)
+                    if dismiss_at is not None:
+                        self.nav.tap(*dismiss_at)
+                        dismissed+=1
+                        time.sleep(.45)
+                        continue
             else:
                 covered=None
                 if current==previous and current!=(12,3):return dict(wins=current[0],losses=current[1])

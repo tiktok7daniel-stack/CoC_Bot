@@ -31,7 +31,7 @@ def _load():
         if _data is None:
             if not PATH.exists():
                 raise FileNotFoundError(f"card knowledge base missing: {PATH} (run scripts/build_card_intel.py)")
-            raw = json.loads(PATH.read_text(encoding="utf-8"))
+            raw = json.loads(PATH.read_text(encoding="utf-8-sig"))
             index, by_id = {}, {}
             for row in raw["cards"].values():
                 by_id[int(row["id"])] = row

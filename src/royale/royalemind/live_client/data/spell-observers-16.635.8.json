@@ -233,6 +233,27 @@
       "public_name": "Zap",
       "radius": 2500
     },
+    "Zap_EV1": {
+      "card_id": 13000085,
+      "card": "Zap",
+      "label": "Zap",
+      "public_name": "Zap_EV1",
+      "radius": 2500
+    },
+    "DummyZap_EV1_Visual": {
+      "card_id": 13000085,
+      "card": "Zap",
+      "label": "Zap",
+      "public_name": "DummyZap_EV1_Visual",
+      "radius": 0
+    },
+    "Zap_EV1_SpawnAOE_medium": {
+      "card_id": 13000085,
+      "card": "Zap",
+      "label": "Zap",
+      "public_name": "Zap_EV1_SpawnAOE_medium",
+      "radius": 3000
+    },
     "Poison": {
       "card_id": 28000009,
       "card": "Poison",

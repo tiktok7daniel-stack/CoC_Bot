@@ -1875,7 +1875,7 @@ class PCMemoryReader:
             return []
         ptrs = struct.unpack(f'<{n}Q', ptrs_raw)
         out: list[dict] = []
-        sizes = {0: 0x90, 2: 0x30, 3: 0x60}
+        sizes = {0: 0x90, 2: self._offsets()['hp_read_bytes'], 3: 0x60}
         for i in range(n):
             sz = sizes.get(i, 0)
             if not sz:
@@ -1905,8 +1905,9 @@ class PCMemoryReader:
                      entity_bytes: int | None = None,
                      data_cache: dict[int, tuple[list[int], str | None] | None] | None = None,
                      require_member: bool = False) -> bool:
+        offs = self._offsets()
         if entity_bytes is None:
-            entity_bytes = self._offsets()['entity_read_bytes']
+            entity_bytes = offs['entity_read_bytes']
         b = self.proc.read_va(addr, entity_bytes)
         if b is None or not self.proc.is_game_ptr(_u64(b, 0)):
             return False
@@ -1949,15 +1950,16 @@ class PCMemoryReader:
             cp_raw = self.proc.read_va(cp_ptr, cc * 8) if cp_ptr else None
             if cp_raw is not None:
                 cp = struct.unpack(f'<{cc}Q', cp_raw)
-                hp = self.proc.read_va(cp[2], 48) if cp[2] else None
+                hp_bytes = offs['hp_read_bytes']
+                hp = self.proc.read_va(cp[2], hp_bytes) if cp[2] else None
                 if hp is not None and _u64(hp, 8) == addr:
                     row['hp'] = _i32(hp, 16)
                     row['max_hp'] = _i32(hp, 20)
-                    row['shield'] = _i32(hp, 40)
-                    row['max_shield'] = _i32(hp, 44)
+                    row['shield'] = _i32(hp, offs['hp_shield_off'])
+                    row['max_shield'] = _i32(hp, offs['hp_max_shield_off'])
                     if self.combat_fields:
                         row['combat_components'] = self._read_combat_components(
-                            addr, b, prefetched={(cp_ptr, cc * 8): cp_raw, (cp[2], 48): hp})
+                            addr, b, prefetched={(cp_ptr, cc * 8): cp_raw, (cp[2], hp_bytes): hp})
 
         data_addr = _u64(b, 0x48)
         if data_addr:

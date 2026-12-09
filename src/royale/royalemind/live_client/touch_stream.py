@@ -78,6 +78,26 @@ class TouchStream:
             if kind in ('UP','CANCEL'):self.active=False
             return 'continuous-touch'
 
+    def tap(self, point, hold_ms=25, *, sleep=time.sleep):
+        """One acknowledged press with no movement: DOWN, hold, UP on this already-running helper, so a tap pays no
+        `app_process` start. On any failure a still-held touch is CANCELled (it returns to the hand and lifts off the
+        arena, so nothing is placed) and the error is raised: the caller decides whether to send the tap another way.
+        TouchCancelled means the helper positively cancelled it (no tap happened)."""
+        hold=max(0.0,float(hold_ms))/1000
+        try:
+            self.motion('DOWN',point)
+            if hold>0:sleep(hold)
+            self.motion('UP',point)
+        except BaseException:
+            try:self.cancel()
+            except Exception:pass  # the original error says what happened; the caller stops using this stream
+            raise
+        return 'touch-tap'
+
+    def usable(self):
+        """True while the helper is running and no touch is held (a tap can start now)."""
+        return not self.closed and not self.active and self.proc.poll() is None
+
     def cancel(self):
         if self.active:return self.motion('CANCEL',(0,0))
 

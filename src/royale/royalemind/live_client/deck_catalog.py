@@ -114,9 +114,20 @@ def has_hero(row):
 
 @functools.lru_cache(maxsize=1)
 def _cards():
-    """The 16.635.8 card table and name -> id, read once (match_deck runs on every snapshot). Do not mutate."""
+    """The 16.635.8 card table plus the cards Season 90 added (Barbarian King, from the bundled 16.635.8-s90-bk
+    overlay), and name -> id, read once (match_deck runs on every snapshot). Do not mutate.
+
+    Only new ids are added: every 16.635.8 card keeps its row. The live reader still checks a deck against the
+    active model's own tables (memory_policy.parse_snapshot), so a Season 90 card plays only with a model trained
+    on them; the deck builder and the deck links know it either way."""
     from .data_files import data_path
     cards = json.loads(Path(data_path("cards-16.635.8.json")).read_text(encoding="utf-8"))["cards"]
+    try:
+        from .schema_tables import S90_BK_SCHEMA, overlay
+        added = {k: v for k, v in (overlay(S90_BK_SCHEMA) or {}).get("cards", {}).items() if k not in cards}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        added = {}   # a missing or corrupt overlay leaves the 16.635.8 cards (the live reader fails closed on it anyway)
+    cards = {**cards, **added}
     ids = {}
     for cid in sorted(cards, key=int):
         ids.setdefault(cards[cid]["name"], int(cid))
@@ -547,11 +558,15 @@ def masked_cards(ids):
     """Player names of the cards here the live policy never plays: memory_policy keeps their slot closed (the Mirror
     repeats the own last play and the Spirit Empress is picked by elixir; the live port tracks neither)."""
     from . import crforge_mask   # lazily: it reads the crforge tables
+    from .schema_tables import S90_BK_SCHEMA
     cards, _ = _cards()
     out = []
     for cid in ids:
         row = cards.get(str(cid), {}).get("name")
-        entry = crforge_mask.card_entry(row) if row else {}
+        try:
+            entry = crforge_mask.card_entry(row) if row else {}
+        except KeyError:   # a Season 90 card (Barbarian King) is only in the s90-bk tables
+            entry = crforge_mask.card_entry(row, schema=S90_BK_SCHEMA)
         if entry.get("mirror") or entry.get("variant"):
             out.append(player_name(row))
     return out

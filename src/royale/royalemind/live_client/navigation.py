@@ -18,6 +18,7 @@ from .image_match import correlation,forget_image,open_image,remember_image,roi
 from .install_config import ROOT
 from .lucky_chest import chest_backdrop,lucky_chest_scene,reward_backdrop,same_backdrop
 from .celebration import TAP_POINT as CELEBRATION_TAP_POINT,celebration_scene,reward_reveal_scene
+from . import game_strings as gs
 
 VISION_PYTHON=ROOT/'.vision-venv/Scripts/python.exe'
 if (ROOT/'runtime/vision-python.json').exists():
@@ -205,6 +206,50 @@ def _matched_ok_target(reference,path,box,face_box,where,*,pad=(24,24),search_bo
         return None
 
 
+# The result screen's OK in another supported language (a game not in English): the reviewed OK images hold the
+# English word, so when none of them matches, the OCR may find the button's own word instead. Only on a verified
+# result screen (the red and blue battle banners), only a whole-token OK word of another supported language
+# (game_strings.RESULT_OK; never English, which stays image-only, and never a Play Again word), only in the OK
+# button's places (centre or right of the bottom band), only on Clash Royale's bright white-on-blue OK face, and only
+# when exactly one such word is read.
+RESULT_OK_OCR_BOX=(300,1600,960,1870)
+RESULT_OK_OCR_X=(380,860)
+RESULT_OK_OCR_SCORE=.80
+RESULT_OK_FACE_PAD=(34,16)
+_RESULT_OK_LETTERS=frozenset(gs.letters(w) for w in gs.RESULT_OK_WORDS)
+_PLAY_AGAIN_LETTERS=frozenset(gs.letters(w) for w in gs.PLAY_AGAIN_WORDS)
+
+
+def localized_result_ok(path,get_reader):
+    """(x, y) strings of the result screen's OK button read in another supported language, or None. get_reader: a
+    callable returning the RapidOCR reader, called only once the battle banners are seen. Sends no input."""
+    try:
+        import numpy as np
+        with open_image(path) as image:
+            if image.size!=(1080,1920):return None
+            im_rgb=image.convert('RGB')
+        if not _result_screen_banners(im_rgb):return None
+        ocr=get_reader()
+        if ocr is None:return None
+        x0,y0,_,_=RESULT_OK_OCR_BOX
+        found,_=ocr(np.asarray(im_rgb.crop(RESULT_OK_OCR_BOX)),use_cls=False)
+        hits=[]
+        for box,text,score in (found or []):
+            if float(score)<RESULT_OK_OCR_SCORE:continue
+            plain=gs.letters(text)
+            if plain in _PLAY_AGAIN_LETTERS or plain not in _RESULT_OK_LETTERS:continue
+            xs=[float(p[0])+x0 for p in box];ys=[float(p[1])+y0 for p in box]
+            cx,cy=sum(xs)/len(xs),sum(ys)/len(ys)
+            if not RESULT_OK_OCR_X[0]<=cx<=RESULT_OK_OCR_X[1]:continue
+            face=(int(min(xs))-RESULT_OK_FACE_PAD[0],int(min(ys))-RESULT_OK_FACE_PAD[1],
+                  int(max(xs))+RESULT_OK_FACE_PAD[0],int(max(ys))+RESULT_OK_FACE_PAD[1])
+            if not _ok_patch_bright_blue(im_rgb,face):continue
+            hits.append((str(max(0,min(1079,int(round(cx))))),str(max(0,min(1919,int(round(cy)))))))
+        return hits[0] if len(hits)==1 else None
+    except Exception:
+        return None
+
+
 def classic_lobby(path):
     return region_score(ROOT/'runtime/memory-next/classic-lobby-verified.png',path,(785,1440,925,1570),(100,90))
 
@@ -292,7 +337,15 @@ def best_of_modes(score,path):
 
 
 def battle_button_score(mode,path):
-    if mode=='current':return best_of_modes(battle_button_score,path)
+    """The free Battle button: the reviewed English images, or (only when they fail) the same free button showing the
+    Battle word of another supported game language (localized_free_battle_button), which scores exactly LOBBY_MIN."""
+    score=english_battle_button_score(mode,path)
+    if score<LOBBY_MIN and localized_free_battle_button(mode,path):return LOBBY_MIN
+    return score
+
+
+def english_battle_button_score(mode,path):
+    if mode=='current':return best_of_modes(english_battle_button_score,path)
     reference=ROOT/(f'runtime/mode-reference/{mode}.png' if mode in ('classic_challenge','grand_challenge')
                     else 'runtime/memory-next/classic-lobby-verified.png' if mode=='classic'
                     else 'runtime/mode-reference/ranked.png')
@@ -326,11 +379,14 @@ def lobby_score(mode,path):
     raise ValueError('Unsupported lobby mode: '+mode)
 
 
-# A field report (2026-12-04): the Battle button is matched against English reference images, word "Battle" included, so a
-# game set to another language ("Kämpfen") never passes. Autoplay needs English; say so instead of "not ready".
-# This only changes the stop message: nothing here ever lets a screen pass the lobby check.
-LANGUAGE_MESSAGE=("Clash Royale's language must be English for autoplay. Set it in Clash Royale: Settings > Language > "
-    'English, then check again.')
+# Game languages (a field report, 2026-12-04, then multi-language support): the Battle button is matched against the
+# reviewed English images, word "Battle" included. A game in Spanish, French, German or Portuguese passes through
+# localized_free_battle_button instead: the same free-looking yellow button (no gem, no green), the selected mode's
+# tile, an unobstructed lobby, AND the OCR positively reading that language's Battle word (game_strings.BATTLE). A
+# game in any other language still never passes; when its button word is positively another language's (or non-Latin
+# text), autoplay names the language problem instead of "not ready".
+LANGUAGE_MESSAGE=("Clash Royale's language is not supported for autoplay. Set it to English, Spanish, French, German or "
+    'Portuguese in Clash Royale (Settings > Language), then check again.')
 BUTTON_BODY_BOX=(385,1420,705,1585)
 BUTTON_TEXT_BOX=(395,1440,695,1535)
 
@@ -372,15 +428,22 @@ def free_button_colours(path):
 # even misread ("bottle" for Battle, "battieii" with icon noise), means the game is in English: never blame the language.
 ENGLISH_BUTTON_WORDS=('battle','restart','retry','rejoin','join','rematch','continue','collect','claim','play','fight',
     'start','next','done','okay','ok','rewards','reward')
-# The language is blamed only on a POSITIVE match: the button's word in one of the game's other languages (accents
-# removed, as the OCR often drops them), or text in a non-Latin script. Anything else keeps the ordinary message.
-LOCALIZED_BATTLE_WORDS=('kampfen','kampf','combat','combattre','batalla','batalha','battaglia','bitwa','savas',
-    'strijd','gevecht','strid','kamp','taistelu','bertarung','pertempuran','bertempur','chiendau','lupta','csata',
-    'bitka','bitva','tagesbonus','bonusdiario','bonusquotidien','bonusgiornaliero')
+# The same buttons' words in the other supported languages (letters only): never blamed either.
+SUPPORTED_BUTTON_WORDS=tuple(dict.fromkeys(gs.letters(w) for w in (gs.BATTLE_WORDS+gs.DAILY_BONUS_WORDS+gs.DISMISS_WORDS
+    +gs.CLAIM_WORDS+gs.ENTRY_WORDS+gs.RESULT_OK_WORDS+gs.PLAY_AGAIN_WORDS)))
+# The language is blamed only on a POSITIVE match: the Battle button's word in a language autoplay does not support
+# (accents removed, as the OCR often drops them), or text in a non-Latin script. Anything else keeps the ordinary message.
+LOCALIZED_BATTLE_WORDS=gs.UNSUPPORTED_BATTLE
+# Paid or reward words a free Battle button never carries, in any supported language (letters only): any of these on
+# the button means it is not the free Battle button.
+NOT_BATTLE_WORDS=tuple(dict.fromkeys(('join','rejoin','restart','retry','enter','reenter','confirm','collect','claim')
+    +tuple(gs.letters(w) for w in gs.ENTRY_WORDS+gs.CLAIM_WORDS+gs.UPGRADE_WORDS+gs.SPEND_WORDS+gs.GEMS)))
 
 
 _BUTTON_OCR=None
 _BUTTON_OCR_LOCK=threading.Lock()
+_BUTTON_TOKENS_CACHE={}       # crop digest -> tokens: one lobby check can read the same frame's button twice
+_BUTTON_TOKENS_CACHE_SIZE=8
 
 
 def button_tokens(path):
@@ -388,23 +451,30 @@ def button_tokens(path):
     None when it cannot be read."""
     global _BUTTON_OCR
     try:
+        import hashlib
         import numpy as np
+        with open_image(path) as image:
+            crop=np.ascontiguousarray(np.asarray(image.convert('RGB').crop(BUTTON_TEXT_BOX)))
+        key=hashlib.blake2b(crop.tobytes(),digest_size=16).hexdigest()
         with _BUTTON_OCR_LOCK:
+            cached=_BUTTON_TOKENS_CACHE.get(key)
+            if cached is not None:return list(cached)
             if _BUTTON_OCR is None:
                 from rapidocr_onnxruntime import RapidOCR
                 _BUTTON_OCR=RapidOCR(intra_op_num_threads=1,inter_op_num_threads=1,use_cls=False)
-            with open_image(path) as image:
-                crop=np.asarray(image.convert('RGB').crop(BUTTON_TEXT_BOX))
             found,_=_BUTTON_OCR(crop,use_cls=False)
+            tokens=[t for t in (normalize_button_word(str(item[1])) for item in (found or [])) if t]
+            if len(_BUTTON_TOKENS_CACHE)>=_BUTTON_TOKENS_CACHE_SIZE:
+                _BUTTON_TOKENS_CACHE.pop(next(iter(_BUTTON_TOKENS_CACHE)))
+            _BUTTON_TOKENS_CACHE[key]=tuple(tokens)
     except Exception:
         return None
-    return [t for t in (normalize_button_word(str(item[1])) for item in (found or [])) if t]
+    return tokens
 
 
 def normalize_button_word(text):
-    import unicodedata
-    plain=''.join(ch for ch in unicodedata.normalize('NFKD',text.lower()) if not unicodedata.combining(ch))
-    return ''.join(ch for ch in plain if ch.isalpha())
+    """Letters only, lower case, accents removed ('Kämpfen' -> 'kampfen', 'ß' -> 'ss')."""
+    return gs.letters(text)
 
 
 def _partial_ratio(token,word):
@@ -416,8 +486,9 @@ def _partial_ratio(token,word):
 
 
 def _non_latin(token):
-    # CJK, kana, Hangul, Cyrillic, Greek, Arabic, Thai, ...: letters a Latin-only English game never shows. The OCR also
-    # turns icons into stray CJK letters ("口", "一"), so it takes at least two such letters, and most of the token.
+    # CJK, kana, Hangul, Cyrillic, Greek, Arabic, Thai, ...: letters a Latin-only game (every supported language) never
+    # shows. The OCR also turns icons into stray CJK letters ("口", "一"), so it takes at least two such letters, and
+    # most of the token.
     other=sum(ord(ch)>=0x370 for ch in token)
     return other>=2 and other*2>len(token)
 
@@ -434,35 +505,96 @@ def english_button_word(token):
                                for word in ENGLISH_BUTTON_WORDS)
 
 
+def supported_button_word(token):
+    """A button word of a supported language other than English (never blamed). Short words only as the whole token."""
+    latin=_latin(token)
+    return bool(latin) and any(latin==word or (len(word)>=7 and _partial_ratio(latin,word)>=.85)
+                               for word in SUPPORTED_BUTTON_WORDS)
+
+
 def localized_button_word(token):
+    """A Battle word of a language autoplay does not support, or non-Latin text."""
     if _non_latin(token):return True
     if len(token)<4:return False
-    # Short words (kamp, strid, bitwa, combat, ...) only as the exact whole token, so they are never found in, or
-    # misread from, English words such as "stride", "strip" or "combatant". A misread short word keeps the old message.
+    # Short words (kamp, strid, bitwa, ...) only as the exact whole token, so they are never found in, or misread from,
+    # English or supported words such as "stride", "strip" or "kampf". A misread short word keeps the old message.
     return any(token==word if len(word)<=6 else _partial_ratio(token,word)>=.85 for word in LOCALIZED_BATTLE_WORDS)
 
 
-
-def button_language_is_not_english(tokens):
-    """True only when no token reads as English and at least one is a known other-language Battle word or non-Latin
-    text. None (unreadable), no tokens, or anything doubtful gives False."""
+def button_language_is_unsupported(tokens):
+    """True only when no token reads as an English or other supported-language button word and at least one is a known
+    unsupported-language Battle word or non-Latin text. None (unreadable), no tokens, or anything doubtful gives False."""
     tokens=[t for t in (tokens or []) if len(t)>=2]       # one-letter tokens are OCR noise or split-off letters
     if not tokens:return False
-    if any(english_button_word(t) for t in tokens):return False
+    if any(english_button_word(t) or supported_button_word(t) for t in tokens):return False
     return any(localized_button_word(t) for t in tokens)
 
 
-def non_english_battle_button(mode,path):
+button_language_is_not_english=button_language_is_unsupported      # the earlier name
+
+
+def _same_word(token,word):
+    """The whole token is the word; a long word (7+ letters) may carry one OCR slip ('kampfcn', 'batalia')."""
+    if token==word:return True
+    if len(word)<7 or abs(len(token)-len(word))>1:return False
+    import difflib
+    return difflib.SequenceMatcher(None,token,word).ratio()>=.85
+
+
+def localized_battle_word(tokens,mode='current'):
+    """The supported language ('es', 'fr', 'de', 'pt') whose free Battle word the button's tokens show, or None. English
+    is never answered here (its button is the reviewed images). A Join / Restart / Collect / Upgrade word of any
+    supported language anywhere on the button, an English word, or nothing readable gives None. The Daily Bonus
+    variant counts only in the challenge modes (and 'current', which plays them too), as for the English references."""
+    tokens=[t for t in (tokens or []) if len(t)>=2]
+    if not tokens:return None
+    if any(t==word or (len(word)>=6 and word in t) for t in tokens for word in NOT_BATTLE_WORDS):return None
+    def battle_language(token):
+        # An exact word first ("batalha" is Portuguese, though one slip from the Spanish "batalla"), then one slip.
+        for same in (lambda t,w:t==w,_same_word):
+            found=next((language for language,words in gs.BATTLE.items() if any(same(token,w) for w in words)),None)
+            if found is not None:return found
+        return None
+    # English goes through the reviewed images only ("combattre" reads close to "battle", so a supported Battle word
+    # itself is not counted as English).
+    if any(english_button_word(t) and battle_language(t) is None for t in tokens):return None
+    for t in tokens:
+        language=battle_language(t)
+        if language is not None:return language
+    if mode in ('classic_challenge','grand_challenge','current'):
+        joined=''.join(tokens)
+        for language,words in gs.DAILY_BONUS.items():
+            if any(_same_word(joined,word) for word in words):return language
+    return None
+
+
+def localized_free_battle_button(mode,path):
+    """True only when the selected mode's lobby is showing, unobstructed, with the free Battle button's look (yellow,
+    light text, no gem, not green) and the OCR positively reads a supported language's Battle word on it. Any doubt
+    (an unreadable or unknown word, a paid or reward word, an error) gives False: the lobby is not ready."""
+    try:
+        if not free_button_colours(path):return False
+        if lobby_tile_score(mode,path)<LOBBY_MIN or not lobby_unobstructed(path):return False
+        return localized_battle_word(button_tokens(path),mode) is not None
+    except Exception:
+        return False
+
+
+def unsupported_language_battle_button(mode,path):
     """True only when the selected mode's lobby is showing, unobstructed, with a free-looking Battle button that fails
-    the English references and whose word is positively another language's. Any doubt (an unreadable or unknown word,
-    an English word, an error) gives False, which keeps the ordinary message."""
+    both the English references and the supported languages' words, and whose word is positively an unsupported
+    language's. Any doubt (an unreadable or unknown word, an English or supported word, an error) gives False, which
+    keeps the ordinary message."""
     try:
         if not (free_button_colours(path) and battle_button_score(mode,path)<LOBBY_MIN
                 and lobby_tile_score(mode,path)>=LOBBY_MIN and lobby_unobstructed(path)):
             return False
-        return button_language_is_not_english(button_tokens(path))
+        return button_language_is_unsupported(button_tokens(path))
     except Exception:
         return False
+
+
+non_english_battle_button=unsupported_language_battle_button        # the earlier name (setup_check, tests)
 
 
 # Post-match trophy digits roll for about 2-4 s; a weak (lower-confidence) reading must hold this long.
@@ -736,11 +868,11 @@ class Navigator:
         from .navigation import lobby_score
         if lobby_score(self.mode,path)<LOBBY_MIN:
             self._clear_lobby()
-            if non_english_battle_button(self.mode,path):raise ValueError(LANGUAGE_MESSAGE)
+            if unsupported_language_battle_button(self.mode,path):raise ValueError(LANGUAGE_MESSAGE)
             raise ValueError('Selected mode lobby is not visible. Autoplay stopped.')
         if battle_button_score(self.mode,path)<LOBBY_MIN:
             self._clear_lobby()
-            if non_english_battle_button(self.mode,path):raise ValueError(LANGUAGE_MESSAGE)
+            if unsupported_language_battle_button(self.mode,path):raise ValueError(LANGUAGE_MESSAGE)
             raise ValueError('Battle button is not ready. No entry fee or reward button will be pressed.')
         if not lobby_unobstructed(path):
             self._clear_lobby()
@@ -855,18 +987,20 @@ class Navigator:
     def queue_tap(self,x,y):
         self.before_match()
         self._match_tap(x,y,record_attempt=True)
-    def _dismiss_result_emote_panel(self,p):
-        """Close a verified open quick-chat emote drawer ONLY on a verified battle result screen."""
-        from .emote_ui import POST_MATCH_DISMISS_POINT,result_emote_panel_open
+    def _result_emote_panel_visible(self,p):
+        """True when p is a verified battle result screen with the post-match emote drawer open."""
+        from .emote_ui import result_emote_panel_open
         import numpy as np
         try:
             with open_image(p) as im:
                 im_rgb=im.convert('RGB')
         except (OSError,ValueError):
             return False
-        if not _result_screen_banners(im_rgb):
-            return False
-        if not result_emote_panel_open(np.asarray(im_rgb)):
+        return bool(_result_screen_banners(im_rgb) and result_emote_panel_open(np.asarray(im_rgb)))
+    def _dismiss_result_emote_panel(self,p):
+        """Close a verified open quick-chat emote drawer ONLY on a verified battle result screen."""
+        from .emote_ui import POST_MATCH_DISMISS_POINT
+        if not self._result_emote_panel_visible(p):
             return False
         self.tap(str(POST_MATCH_DISMISS_POINT[0]),str(POST_MATCH_DISMISS_POINT[1]))
         return True
@@ -980,12 +1114,28 @@ class Navigator:
             hit=_matched_ok_target(reference,p,box,face_box,where,search_box=sbox)
             if hit is not None:
                 return hit
-        return None
-    def result_visible(self):
-        """One look: is a battle's result screen (with its OK button) showing?"""
-        visible=self._result_ok(self.capture('result-check')) is not None
-        if visible:self._clear_lobby()
-        return visible
+        # A game in another supported language: the OK button's own word, read by OCR (English stays image-only).
+        return localized_result_ok(p,self._get_ocr_reader)
+    def result_visible(self,wait_seconds=2.5):
+        """Is a verified battle result screen showing (OK visible or covered by the post-match emote drawer)?"""
+        deadline=time.monotonic()+max(0.,float(wait_seconds))
+        attempt=0
+        while True:
+            if self.stop():
+                return False
+            p=self.capture('result-check' if attempt==0 else f'result-check-{attempt}')
+            attempt+=1
+            if self._result_ok(p) is not None or self._result_emote_panel_visible(p):
+                self._clear_lobby()
+                return True
+            remaining=deadline-time.monotonic()
+            if remaining<=0:
+                return False
+            end=time.monotonic()+min(.25,remaining)
+            while time.monotonic()<end:
+                if self.stop():
+                    return False
+                time.sleep(min(.1,max(0.,end-time.monotonic())))
     def return_home(self,require_lobby=True):
         deadline=time.monotonic()+25
         already_home=0
@@ -1121,15 +1271,16 @@ class Navigator:
                 continue
             if self.mode in ('classic_challenge','grand_challenge') and tooltip_taps<2:
                 try:
-                    from .challenge_control import TOOLTIP_DISMISS_POINT
+                    from .challenge_control import tooltip_dismiss_point
                     from .screen_kind import challenge_tooltip
                     with open_image(p) as img:
-                        has_tooltip=challenge_tooltip(img.convert('RGB'))   # on the challenge page only (not a loading screen)
+                        rgb_img=img.convert('RGB')
+                        dismiss_at=tooltip_dismiss_point(rgb_img) if challenge_tooltip(rgb_img) else None
                 except Exception:
-                    has_tooltip=False
-                if has_tooltip:
+                    dismiss_at=None
+                if dismiss_at is not None:
                     if previous_scene=='tooltip':
-                        self.tap(*TOOLTIP_DISMISS_POINT)
+                        self.tap(*dismiss_at)
                         tooltip_taps+=1
                         previous_scene=None
                         time.sleep(.45)
@@ -1303,9 +1454,9 @@ class Navigator:
                 if frames:raise ValueError(self._no_free_battle_message(frames)) from stop
             raise
     def _no_free_battle_message(self,frames):
-        # Both settled frames must positively show another language's Battle word; anything else (an ended event's
-        # Restart, an English OK or Next, an unreadable word) keeps the no-free-Battle message.
-        if frames and all(non_english_battle_button(self.mode,f) for f in frames):return LANGUAGE_MESSAGE
+        # Both settled frames must positively show an unsupported language's Battle word; anything else (an ended event's
+        # Restart, an English or supported-language word, an unreadable word) keeps the no-free-Battle message.
+        if frames and all(unsupported_language_battle_button(self.mode,f) for f in frames):return LANGUAGE_MESSAGE
         return NO_FREE_BATTLE_MESSAGE
     def _lobby_without_free_battle(self,last_frame):
         """The two settled frames (truthy) when the wait ran out on the game's own Battle screen (unobstructed, menu bars at full brightness)

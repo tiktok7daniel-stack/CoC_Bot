@@ -140,6 +140,18 @@ DRAG_PLAY_SPEED_RANGE = (7500.0, 11000.0)      # logical px/s for active combat 
 # stays at 70-105 ms. The finer clock already removes the old stretch on top of it.
 DRAG_PLAY_MIN_SECONDS = 0.070
 DRAG_PLAY_MAX_SECONDS = 0.105
+IPC_DRAG_FRAME_SECONDS = 1 / 60
+# Official PC battle taps (2026-12-08): a normal tap-select/tap-place took 175 ms p50 (two 20-65 ms glides) while the
+# urgent path (no glide, 16-22 ms between the taps) took 68 ms in live games. A battle tap on the PC game now glides a
+# fixed 16 ms: still a visible move, and with the 4-9 ms settle it keeps at least one 60 fps frame between the card's
+# release and the arena press, so the game renders the selection first. Press dwell is unchanged (10-18 ms).
+PC_BATTLE_GLIDE_SECONDS = 0.016
+# MuMu cursor-free (IPC) battle taps: a move with the button up is never sent to Android (only stored), so the old
+# 4-9 ms "settle" waited for nothing. The press is still held 10-14 ms (Android delivers DOWN and UP as separate
+# events, never coalesced) and memory_play keeps a 16-20 ms gap between the card tap and the arena tap.
+IPC_TAP_SETTLE_RANGE = (0.001, 0.002)
+IPC_TAP_HOLD_RANGE = (0.010, 0.014)
+IPC_DRAG_PRE_RANGE = (0.001, 0.002)            # IPC drag: nothing to settle before the press either
 DRAG_SPEED_RANGE = (950.0, 1450.0)            # logical px/s for unhurried wait-time drag previews
 DRAG_MIN_SECONDS = 0.16
 DRAG_MAX_SECONDS = 0.36
@@ -1098,6 +1110,8 @@ class MouseController:
         self._fidget_stop = threading.Event()
         self._fidget_thread: threading.Thread | None = None
         self.urgent = False
+        # Official PC: battle taps glide a short fixed time (PC_BATTLE_GLIDE_SECONDS) instead of up to 65 ms.
+        self.fast_battle_taps = getattr(device, 'kind', 'mumu') == 'pc'
         self.motion = None
         # Packaged or local configuration enables the new planner. Background/ADB
         # input retains its existing behaviour regardless of the motion setting.
@@ -1159,6 +1173,25 @@ class MouseController:
     def _move_checked(self, x, y, rect):
         # Hit-test gesture endpoints only; an overlay crossed in transit must not abort play.
         self.driver.move_abs(x, y)
+
+    def _ipc_drag(self, start, end, send):
+        """Send a single forward path at display cadence without replaying overdue points in a burst."""
+        distance = math.dist(start, end)
+        if not distance:
+            return
+        duration = (3 * IPC_DRAG_FRAME_SECONDS if self.urgent else
+                    min(DRAG_PLAY_MAX_SECONDS, max(DRAG_PLAY_MIN_SECONDS, distance / GLIDE_PIXELS_PER_SECOND)))
+        steps = max(1, round(duration / IPC_DRAG_FRAME_SECONDS))
+        interval = duration / steps
+        previous = start
+        for step in range(1, steps + 1):
+            fraction = ease_in_out(step / steps)
+            point = tuple(round(origin + (target - origin) * fraction) for origin, target in zip(start, end))
+            if point != previous:
+                # Relative waits let IPC and scheduler delays stretch travel instead of bunching updates.
+                self.sleep(interval)
+                send(*point)
+                previous = point
 
     def verify_ready(self) -> dict:
         with self.lock:
@@ -1359,11 +1392,16 @@ class MouseController:
             ):
                 # Button-up hover updates only MuMuIpcDriver's private coordinates; skip 20-65 ms unsent glide.
                 self.driver.move_abs(sx, sy)
+            elif not relaxed and self.fast_battle_taps:
+                self.glide_to(sx, sy, rect=rect, relaxed=False, landing=landing, max_cap=PC_BATTLE_GLIDE_SECONDS)
             else:
                 self.glide_to(sx, sy, rect=rect, relaxed=relaxed, landing=landing)
             if self.motion and self.glide_seconds > 0 and relaxed:
                 settle = self.motion.dwell('settle', urgent or self.urgent)
                 hold = self.motion.dwell('hold', urgent or self.urgent)
+            elif self.glide_seconds > 0 and not relaxed and isinstance(self.driver, MuMuIpcDriver):
+                settle = self.rng.uniform(*IPC_TAP_SETTLE_RANGE)
+                hold = self.rng.uniform(*IPC_TAP_HOLD_RANGE)
             elif self.glide_seconds > 0:
                 settle = self.rng.uniform(0.024, 0.052) if relaxed else self.rng.uniform(0.004, 0.009)
                 hold = self.rng.uniform(0.036, 0.075) if relaxed else self.rng.uniform(0.010, 0.018)
@@ -1397,22 +1435,30 @@ class MouseController:
             if self._ensure_window_focused():
                 self.sleep(0.08)
             scale = rect.height / LOGICAL_HEIGHT if rect is not None else 1.0
-            if (
+            ipc_ready = (
                 isinstance(self.driver, MuMuIpcDriver)
                 and not self.driver.button_down
                 and not self.driver.release_owed
-            ):
+            )
+            if ipc_ready:
                 self.driver.move_abs(sx1, sy1)
             else:
                 self.glide_to(sx1, sy1, rect=rect, relaxed=False, max_cap=DRAG_PLAY_APPROACH_MAX)
-            self.sleep(self.rng.uniform(0.004, 0.008) if self.glide_seconds > 0 else 0.005)
+            self.sleep(self.rng.uniform(*IPC_DRAG_PRE_RANGE) if ipc_ready and self.glide_seconds > 0 else
+                       self.rng.uniform(0.004, 0.008) if self.glide_seconds > 0 else 0.005)
             self.driver.left_down(sx1, sy1)
             self.held = True
             last_x, last_y = sx1, sy1
             try:
                 # About one 60 fps frame over the hand slot before dragging so the pickup registers.
                 self.sleep(self.rng.uniform(0.014, 0.020) if self.glide_seconds > 0 else 0.016)
-                if self.glide_seconds > 0:
+                if ipc_ready and self.glide_seconds > 0:
+                    def move(mx, my):
+                        nonlocal last_x, last_y
+                        self._move_checked(mx, my, rect)
+                        last_x, last_y = mx, my
+                    self._ipc_drag(start_pt, end_pt, move)
+                elif self.glide_seconds > 0:
                     speed = self.rng.uniform(*DRAG_PLAY_SPEED_RANGE) * max(0.2, scale)
                     cap = min(DRAG_PLAY_MAX_SECONDS, max(DRAG_PLAY_MIN_SECONDS, self.glide_seconds))
                     began = self.clock()
@@ -1586,7 +1632,7 @@ class MouseTouchStream:
 
     def _move_interpolated_locked(
         self, target_logical: tuple[int, int], steps: int = 4, smooth: bool = False,
-        landing=None, cancel=False,
+        landing=None, cancel=False, ipc_release=False,
     ) -> tuple[int, int]:
         rect, target_screen = self.window.verify(target_logical)
         tx, ty = target_screen
@@ -1594,7 +1640,18 @@ class MouseTouchStream:
             self.driver.move_abs(tx, ty)
         else:
             sx, sy = self.current_screen
-            if smooth and self.mouse.glide_seconds > 0:
+            ipc = isinstance(self.driver, MuMuIpcDriver)
+            if ipc and (sx, sy) == (tx, ty):
+                pass  # A stationary contact needs no repeated IPC touch event.
+            elif ipc and ipc_release and self.mouse.glide_seconds > 0:
+                def move(mx, my):
+                    self.driver.move_abs(mx, my)
+                    self.current_screen = (mx, my)
+                    self.heartbeat = self.clock()
+                self.mouse._ipc_drag((sx, sy), (tx, ty), move)
+                if self.window.verify(target_logical)[1] != target_screen:
+                    raise ValueError('Game viewport changed during card drag')
+            elif smooth and self.mouse.glide_seconds > 0:
                 # A held card travels smoothly along a gently curved arc at human drag speed
                 # while refreshing the heartbeat so the 750 ms watchdog stays calm.
                 scale = rect.height / LOGICAL_HEIGHT if rect is not None else 1.0
@@ -1764,9 +1821,8 @@ class MouseTouchStream:
             with self.mouse.lock:
                 try:
                     try:
-                        # Three steps and a settle of about one frame: a release 13-21 ms after the jump straddled a
-                        # single 60 fps frame and was lost more often than a full drag.
-                        tx, ty = self._move_interpolated_locked(self._tile_spot((x, y)), steps=3)
+                        # Cursor-free IPC follows the same paced path as a direct drag. Other transports use three steps.
+                        tx, ty = self._move_interpolated_locked(self._tile_spot((x, y)), steps=3, ipc_release=True)
                     except Exception:
                         with suppress(Exception):
                             self._move_interpolated_locked(self.hand_point, steps=1)

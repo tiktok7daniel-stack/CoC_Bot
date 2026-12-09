@@ -13,9 +13,11 @@ HAND_X=(335,540,740,945)
 
 
 class DragPreview:
-    def __init__(self, touch, guard, event, *, continuous: bool = False, hand_preview_point=None):
+    def __init__(self, touch, guard, event, *, continuous: bool = False, hand_preview_point=None,
+                 stationary_hand: bool = False):
         self.touch,self.guard,self.event=touch,guard,event
         self.hand_preview_point=hand_preview_point
+        self.stationary_hand=stationary_hand and hand_preview_point is not None
         self.continuous=bool(continuous)
         # Keep previews selective on Windows mouse so we rarely drag out a card only to cancel it;
         # real plays use direct drag-and-drop (mouse.drag_play) or move_and_release when held.
@@ -23,8 +25,11 @@ class DragPreview:
         self.max_previews=24 if self.continuous else 2
         self.max_tick=None if self.continuous else 600
         self.max_row=14 if self.continuous else 7
-        self.cooldown_ticks=40 if self.continuous else 20
-        self.min_confirmations=4 if self.continuous else 2
+        # Mouse/IPC previews (2026-12-08): a held-preview play (move-release) reaches the game about 30 ms after the
+        # decision against 113 ms for a drag, with 0.87% unconfirmed. Start one after 3 consistent WAITs (was 4) and
+        # allow the next one a second after a release or cancel (was two). Every cancel check below is unchanged.
+        self.cooldown_ticks=20
+        self.min_confirmations=3 if self.continuous else 2
         self.allowed_kinds=('troop','building') if self.continuous else ('troop',)
         # A card held back at the hand (never over the arena) may also wait there while enemy troops approach, as
         # long as the model keeps leaning on it. Cancelling it only releases it over the hand, which plays nothing.
@@ -143,7 +148,8 @@ class DragPreview:
                     key=(self.signature(s),slot,row,col)
         if self.held:
             if key==self.held['key']:
-                if self.hand_preview_point is not None and s['tick']-self.held['move_tick']>=20:
+                if (self.hand_preview_point is not None and not self.stationary_hand
+                        and s['tick']-self.held['move_tick']>=20):
                     self.guard()
                     try:
                         if not self._preview_input('MOVE',self.hand_preview_point(HAND_X[slot],1700)):return False
@@ -170,7 +176,13 @@ class DragPreview:
         if self.candidate_hits<self.min_confirmations:
             return False  # Require consistent WAIT leaning before dragging a preview out.
         from .memory_play import screen_xy
-        target=self.hand_preview_point(HAND_X[slot],1700) if self.hand_preview_point is not None else screen_xy(row,col)
+        hand=(HAND_X[slot],1700)
+        if self.stationary_hand:
+            target=hand
+        elif self.hand_preview_point is not None:
+            target=self.hand_preview_point(*hand)
+        else:
+            target=screen_xy(row,col)
         self.guard()
         try:self.touch.motion('STATUS',(0,0))
         except Exception as error:
@@ -179,12 +191,12 @@ class DragPreview:
             try:self.touch.close()
             except Exception:pass  # STATUS cannot begin a gesture.
             return False
-        if not self._preview_input('DOWN',(HAND_X[slot],1700)):return False
+        if not self._preview_input('DOWN',hand):return False
         try:self.guard()
         except Exception:
             with suppress(Exception):self.close()
             raise
-        if not self._preview_input('MOVE',target):return False
+        if not self.stationary_hand and not self._preview_input('MOVE',target):return False
         now=time.monotonic();self.count+=1
         self.held=dict(key=key,signature=key[0],slot=slot,row=row,col=col,target=target,tick=s['tick'],
                        last_tick=s['tick'],move_tick=s['tick'],started=now,heartbeat=now)

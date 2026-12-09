@@ -489,13 +489,14 @@ RESULT_SHOWING="The last battle's result is showing: LarryZero presses OK first,
 GAME_LANGUAGE_LABEL='Game language'
 
 def game_language(nav):
-    """Setup's battle-button test (ticket 155): when the game's lobby is showing with a Battle button in another
-    language, warn with the same message a ranked/lobby Play start stops with. Only a warning: friendly battles work in
-    any language, so it never makes Setup not ready. Read-only: one capture, no input."""
-    from .navigation import LANGUAGE_MESSAGE,non_english_battle_button
+    """Setup's battle-button test (ticket 155): when the game's lobby is showing with a Battle button in a language
+    autoplay does not support (anything but English, Spanish, French, German or Portuguese), warn with the same message
+    a ranked/lobby Play start stops with. Only a warning: friendly battles work in any language, so it never makes
+    Setup not ready. Read-only: one capture, no input."""
+    from .navigation import LANGUAGE_MESSAGE,unsupported_language_battle_button
     try:path=nav.capture('language-check')
     except Exception:return 'Not checked: the game screen could not be read just now.'
-    if non_english_battle_button('current',path):return SetupWarning(LANGUAGE_MESSAGE)
+    if unsupported_language_battle_button('current',path):return SetupWarning(LANGUAGE_MESSAGE)
     return 'No language problem seen.'
 
 class SetupWarning(str):

@@ -45,7 +45,7 @@ class SetupCheckTest(unittest.TestCase):
         out = self._run(rows, {"main": "2"})
         self.assertEqual({s["key"]: s["state"] for s in out["steps"]},
                          {"emulator": "pass", "device": "pass", "android": "pass", "display": "pass", "game": "pass",
-                          "screen": "pass"})
+                          "observer": "pass"})
         self.assertEqual(out["chosen"]["title"], "LDPlayer-2")
         self.assertTrue(out["devices"][0]["chosen"])
         self.assertEqual(out["devices"][0]["game_version"], "10.4.3")
@@ -82,7 +82,7 @@ class SetupCheckTest(unittest.TestCase):
         out = self._run(rows, {})
         steps = {s["key"]: s["state"] for s in out["steps"]}
         self.assertEqual(steps["device"], "todo")
-        self.assertEqual({steps[k] for k in ("android", "display", "game", "screen")}, {"wait"})
+        self.assertEqual({steps[k] for k in ("android", "display", "game", "observer")}, {"wait"})
         self.assertIsNone(out["chosen"])
 
 

@@ -17,6 +17,7 @@ A failure inside the shadow is counted and logged; after MAX_ERRORS the shadow t
 the worker.
 """
 import json
+from dataclasses import replace
 import time
 from pathlib import Path
 
@@ -59,9 +60,9 @@ class LiveShadow:
         started = time.perf_counter()
         try:
             state = self.tracker.from_vision(row)
-            state.provenance['capture'] = {"source": "visible", "frame_id": row.get('frame'),
+            state = replace(state, provenance={**state.provenance, 'capture': {"source": "visible", "frame_id": row.get('frame'),
                                            "device": row.get('device'), "timestamp": row.get('timestamp'),
-                                           "elapsed_s": row.get('elapsed_s')}
+                                           "elapsed_s": row.get('elapsed_s')}})
             ms = (time.perf_counter() - started) * 1000
             self._check(row, state, ms)
             self.last = state
@@ -103,6 +104,7 @@ class LiveShadow:
         if self._file and self.frames <= MAX_LINES:
             self._file.write(json.dumps({
                 "frame": row.get("frame"), "t": round(state.t, 2), "battle": state.battle_id, "rev": state.revision,
+                "provenance": dict(state.provenance),
                 "ms": round(ms, 3), "units": len(state.units), "estimated": sum(u.known != "observed" for u in state.units),
                 "outside": outside, "switches": switches, "elixir": [kind, None if el is None else el.value],
                 "towers_read": len(state.towers), "bad_towers": bad_towers, "stale": stale,

@@ -73,6 +73,8 @@ class MoveContractTest(unittest.TestCase):
         from royale.crbot_play import CrBotPlayer
         player = CrBotPlayer.__new__(CrBotPlayer)
         player.contract = self.c
+        player._decision_context = {}
+        player.action_sink = None
         m = move()
         player._state(m, "doing")
         player._state(m, "done")

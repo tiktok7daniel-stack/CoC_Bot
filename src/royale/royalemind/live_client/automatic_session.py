@@ -2,6 +2,7 @@
 from datetime import datetime,timezone
 import gc
 import json
+import math
 import shutil
 import time
 from .install_config import ROOT
@@ -102,6 +103,70 @@ class LiveLimits:
         self._mtime_ns=mtime_ns
         return self.current
 
+# Scheduled AFK breaks (opt-in, request.afk_play_minutes / afk_break_minutes). The wait is cut into slices of at most
+# AFK_BREAK_SLICE_SECONDS, each re-checking Stop, finish-after-match and the stop limits, and the note is published again
+# at least every AFK_BREAK_NOTE_SECONDS (and whenever the minutes left change). Nothing is sent to the game meanwhile.
+AFK_BREAK_SLICE_SECONDS=1.
+AFK_BREAK_NOTE_SECONDS=30.
+AFK_BREAK_DONE='AFK break finished; resuming session.'
+
+
+def afk_break_note(minutes):
+    """The status line during a break (session log and status.json). The app shows its own translated words from
+    afk_break_seconds_left (desktop-ui/src/screens/Play.tsx)."""
+    return f'Taking an AFK break. Resuming in about {minutes} min.'
+
+
+def _afk_sleep(seconds):
+    time.sleep(seconds)
+
+
+class AfkBreaks:
+    """When the next break is due and the break itself. Only ever runs between matches, after the session's own stop
+    checks; a battle in progress is never interrupted. The play clock starts with the session and restarts when a break
+    ends."""
+    def __init__(self,play_minutes,break_minutes,started,clock=None,sleep=None):
+        on=type(play_minutes) is int and type(break_minutes) is int and play_minutes>0 and break_minutes>0
+        self.play_seconds=play_minutes*60 if on else None
+        self.break_seconds=break_minutes*60 if on else None
+        self.last_break_end=started
+        self._clock=clock;self._sleep=sleep
+        self.taken=0
+
+    @property
+    def enabled(self):
+        return self.play_seconds is not None
+
+    def now(self):
+        return self._clock() if self._clock is not None else time.monotonic()
+
+    def played_seconds(self):
+        return max(0.,self.now()-self.last_break_end)
+
+    def due(self):
+        return self.enabled and self.played_seconds()>=self.play_seconds
+
+    def take(self,stop_reason,on_note):
+        """Waits the break out. Returns None when it ran to the end (the play clock restarts then), or the stop reason
+        that ended it early. on_note(minutes_left, seconds_left) publishes the status; no game input is ever sent here."""
+        sleep=self._sleep or _afk_sleep
+        end=self.now()+self.break_seconds
+        shown=None;shown_at=None
+        while True:
+            stop=stop_reason()
+            if stop:return stop
+            now=self.now();left=end-now
+            if left<=0:break
+            minutes=max(1,math.ceil(left/60))
+            if shown is None or minutes!=shown or now-shown_at>=AFK_BREAK_NOTE_SECONDS:
+                on_note(minutes,int(math.ceil(left)));shown=minutes;shown_at=now
+            sleep(min(AFK_BREAK_SLICE_SECONDS,left))
+        stop=stop_reason()
+        if stop:return stop
+        self.last_break_end=self.now();self.taken+=1
+        return None
+
+
 def screen_log_fields(fields):
     """A between-match screen step for the session log: its own fields without the keys the log line sets itself
     (kind, game, mode, at), which would otherwise collide and drop the line."""
@@ -111,6 +176,7 @@ def screen_log_fields(fields):
 def run_automatic(session):
     request=session.request
     live_limits=LiveLimits(request,session.folder.with_suffix('.limits.json'))
+    afk=AfkBreaks(getattr(request,'afk_play_minutes',None),getattr(request,'afk_break_minutes',None),session.started)
     def reason():
         if session.stopped():return 'Stop now requested'
         if session.folder.with_suffix('.finish').exists():return 'Finished current match as requested'
@@ -360,6 +426,7 @@ def run_automatic(session):
                 boundary_event('challenge_entry_at_start',finished=progress);start_entry[0]=True
         while True:
             in_match[0]=False
+            afk_due=False
             stop=reason()
             if stop:session.publish('Stopped',stop);return
             check_free_disk_space(ROOT)
@@ -694,10 +761,14 @@ def run_automatic(session):
                     start_entry[0]=folder
                 else:
                     cur_limits=live_limits.refresh()
-                    action='lobby' if stop else planner.choose(request,session.stats['games'])
+                    # A scheduled AFK break is decided here, after the stop checks above (a stop always wins): the
+                    # game goes back to the lobby (never Play Again, which would leave a result screen to time out),
+                    # with no menu visit, and the break itself is waited out below once this match is wrapped up.
+                    afk_due=not stop and afk.due()
+                    action='lobby' if stop or afk_due else planner.choose(request,session.stats['games'])
                     if action=='again' and (not repeat_allowed(request) or cur_limits.uses_medals or cur_limits.uses_trophies):action='lobby'
                     next_again=action=='again'
-                    boundary_event('between_match_route_selected',route=action)
+                    boundary_event('between_match_route_selected',route=action,**({'afk_break':True} if afk_due else {}))
                     if not next_again:
                         session.publish('Returning to lobby');nav.return_home()
                     else:
@@ -754,6 +825,26 @@ def run_automatic(session):
                 controller=None;gc.collect()
             stop=reason()
             if stop:session.publish('Stopped',stop);return
+            if afk_due:
+                # Scheduled AFK break: in the verified lobby, with this match's controller released and the server's
+                # match heartbeats off. No input at all until it ends; Stop, finish-after-match and every stop limit
+                # (the .limits.json sidecar too) are checked each slice and end it at once.
+                played=round(afk.played_seconds())
+                boundary_event('afk_break_started',play_minutes=request.afk_play_minutes,break_minutes=request.afk_break_minutes,played_seconds=played)
+                def afk_note(minutes,seconds):
+                    session.state['afk_break_seconds_left']=seconds
+                    session.publish('Between matches',afk_break_note(minutes))
+                try:ended_by=afk.take(reason,afk_note)
+                finally:session.state['afk_break_seconds_left']=None
+                if ended_by:
+                    boundary_event('afk_break_ended',completed=False,reason=_short(ended_by))
+                    session.publish('Stopped',ended_by);return
+                boundary_event('afk_break_ended',completed=True)
+                session.publish('Between matches',AFK_BREAK_DONE)
+                # The game sat untouched for the whole break: check it is still on the Battle lobby before anything
+                # else. This check sends no input; a timed-out, disconnected or unknown screen stops the session here
+                # with the usual lobby error, and nothing is pressed.
+                nav.lobby('afk-break-end')
     except Exception as error:session.publish('Stopped',str(error))
     finally:
         try:

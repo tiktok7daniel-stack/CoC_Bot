@@ -20,6 +20,7 @@ class LiveSession:
         self.clock = clock
         self.lock = threading.RLock()
         self.generation = 0
+        self.session_id = None
         self.device = None
         self.model = None
         self.mode = None
@@ -35,6 +36,7 @@ class LiveSession:
     def begin(self, device, model, mode, deck, record_only=True):
         with self.lock:
             self.generation += 1
+            self.session_id = uuid.uuid4().hex
             self.device = str(device)
             self.model, self.mode, self.deck = model, mode, list(deck)
             self.active, self.record_only = True, record_only
@@ -81,7 +83,8 @@ class LiveSession:
                 self.reject("Invalid play area bounds")
                 return False
             self.frame = dict(id=frame_id, received=received, timestamp=time.time(), device=self.device,
-                              source=source, bounds=box, width=w, height=h, generation=self.generation)
+                              source=source, bounds=box, width=w, height=h, generation=self.generation,
+                              session_id=self.session_id)
             self.reason = ""
             return True
 
@@ -105,6 +108,7 @@ class LiveSession:
             event["model"] = self.model
             event["device"] = self.device
             event["generation"] = self.generation
+            event["session_id"] = self.session_id
             event["timestamp"] = time.time()
             event["command"] = ("ABILITY" if (event.get("decision") or {}).get("ability") else
                                 "PLAY" if event.get("outcome") == "proposal" else "WAIT")
@@ -121,7 +125,7 @@ class LiveSession:
             frame = deepcopy(self.frame)
             if frame:
                 frame["age_ms"] = round((self.clock() - frame["received"]) * 1000, 1)
-            return dict(generation=self.generation, active=self.active, device=self.device, model=self.model,
+            return dict(session_id=self.session_id, generation=self.generation, active=self.active, device=self.device, model=self.model,
                         mode=self.mode, deck=list(self.deck), record_only=self.record_only,
                         frame=frame, reason=self.input_reason() if self.active else self.reason,
                         memory=deepcopy(self.memory), decision=deepcopy(self.decision), actions=list(self.actions))

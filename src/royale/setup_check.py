@@ -200,7 +200,7 @@ def run(account="", *, preview=False):
         obs_sum = f"{screen_part} · {mem_part}."
         if shot.get("ok") and not same:
             obs_sum += " Size mismatch."
-        obs_detail = ("Screenshot capture and memory modules are both checked. "
+        obs_detail = ("Screenshot capture and bundled module files are checked; a live memory attachment is not verified here. "
                       "Portrait 9:16 display required for screenshot. "
                       "Memory modules run on this PC and are needed for memory observer mode.")
     steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail))

@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image
 from .install_config import ROOT
 from .image_match import open_image
+from . import game_strings as gs
 
 ASSETS=ROOT/'runtime/boundary-reference'
 BATTLE_TAB_BOX=(365,1750,535,1915)
@@ -198,7 +199,10 @@ def profile_shows_no_clan(path,ocr):
             found,_=ocr(np.asarray(frame.convert('RGB').crop(CLAN_BOX)),use_cls=False)
     except Exception:return False
     text=re.sub(r'[^a-z]','',''.join(t for _,t,score in (found or []) if float(score)>=.6).lower())
-    return 'join' in text and ('reward' in text or 'fun' in text)
+    if 'join' in text and ('reward' in text or 'fun' in text):return True
+    # Spanish, French, German, Portuguese: "Sin clan", "Pas de clan", "Kein Clan", "Sem clã" (accents folded).
+    folded=gs.letters(''.join(str(t) for _,t,score in (found or []) if float(score)>=.6))
+    return any(phrase in folded for phrase in gs.NO_CLAN_PROFILE)
 
 SOCIAL_CLAN_BOX = (100, 230, 980, 480)    # the clan banner at the top of the Social tab
 
@@ -215,7 +219,11 @@ def social_shows_no_clan(path, ocr):
     except Exception:
         return False
     text = re.sub(r'[^a-z]', '', ''.join(t for _, t, score in (found or []) if float(score) >= .6).lower())
-    return 'createorjoin' in text or 'joinaclan' in text or 'createanewclan' in text
+    if 'createorjoin' in text or 'joinaclan' in text or 'createanewclan' in text:
+        return True
+    # Spanish, French, German, Portuguese banners (accents folded).
+    folded = gs.letters(''.join(str(t) for _, t, score in (found or []) if float(score) >= .6))
+    return any(phrase in folded for phrase in gs.NO_CLAN_SOCIAL)
 
 
 # Full-screen event / news / promo pop-ups (ticket support-usrnity-179, 2026-12-05: a "Wreck The Halls" card covered the
@@ -326,8 +334,8 @@ def popup_title(path,target,ocr):
         try:
             if float(score)<.6:continue
             clean=re.sub(r'[^A-Za-z0-9 !?\'-]','',str(text)).strip()
-            plain=re.sub(r'[^a-z]','',clean.lower())
-            if len(plain)<3 or any(plain==word for word in POPUP_TITLE_WORDS):continue
+            plain=gs.letters(text)
+            if len(plain)<3 or not clean or any(plain==word for word in POPUP_TITLE_WORDS+gs.POPUP_BUTTON_WORDS):continue
             height=max(float(pt[1]) for pt in box)-min(float(pt[1]) for pt in box)
         except Exception:
             continue

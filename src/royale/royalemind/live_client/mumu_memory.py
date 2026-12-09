@@ -272,13 +272,15 @@ class MuMuPhysicalMemory(PhysicalMemoryBackend):
                 failures.append(f'PID {candidate}: no guest RAM block')
                 continue
             self._handle, self.host_pid = handle, candidate
-            for layout, block_starts in _candidate_layouts_with_starts(blocks):
+            fallback_candidate = None
+            for layout_idx, (layout, block_starts) in enumerate(_candidate_layouts_with_starts(blocks)):
                 if any(layout[k - 1][1] > layout[k][0] for k in range(1, len(layout))):
                     continue
                 self._map = (layout, [region[0] for region in layout])
                 try:
                     discovery = discover_process_cr3s(self)
-                    if layout_is_plausible(discovery[0]):
+                    sig, cr3s = discovery
+                    if layout_is_plausible(sig):
                         self._block_starts = block_starts
                         tracked = {alloc for alloc, _ in block_starts}
                         self._fully_committed = bool(tracked) and all(
@@ -288,8 +290,27 @@ class MuMuPhysicalMemory(PhysicalMemoryBackend):
                         )
                         self._attach_discovery = (tuple(self.regions()), discovery)
                         return
+                    failures.append(
+                        f'PID {candidate} layout#{layout_idx}: implausible '
+                        f'(pml4_count={sig.pml4_count}, check_val=0x{sig.check_val:x}, cr3s={len(cr3s)})'
+                    )
+                    if sig.pml4_count >= 4 and len(cr3s) >= 4 and sig.check_val not in (0, 0xFFFFFFFFFFFFFFFF):
+                        if fallback_candidate is None or sig.pml4_count > fallback_candidate[0]:
+                            fallback_candidate = (sig.pml4_count, layout, block_starts, discovery)
                 except Exception as error:
-                    failures.append(f'PID {candidate}: {error}')
+                    failures.append(f'PID {candidate} layout#{layout_idx}: {error}')
+            if fallback_candidate is not None:
+                _, layout, block_starts, discovery = fallback_candidate
+                self._map = (layout, [region[0] for region in layout])
+                self._block_starts = block_starts
+                tracked = {alloc for alloc, _ in block_starts}
+                self._fully_committed = bool(tracked) and all(
+                    state == MEM_COMMIT and kind == MEM_PRIVATE and (protect & WRITABLE)
+                    for _, alloc, _, state, protect, kind in raw_regions
+                    if alloc in tracked
+                )
+                self._attach_discovery = (tuple(self.regions()), discovery)
+                return
             self._k32.CloseHandle(handle)
             self._handle = None
         if any('no guest RAM block' in f for f in failures):

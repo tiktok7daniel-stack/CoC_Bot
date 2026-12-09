@@ -20,6 +20,7 @@ import ssl
 import threading
 import time
 from urllib.parse import urlsplit
+import urllib.request
 import zlib
 import numpy as np
 from .access_client import (
@@ -31,7 +32,7 @@ from .access_client import (
     _NoDelayHTTPSConnection,
     _default_port,
 )
-from .access_tiers import EDGE_REGIONS,effective_region
+from .access_tiers import EDGE_REGIONS,NA,NA_EAST,effective_region
 from .model_source import choose,check_model
 from .install_config import ROOT
 
@@ -545,7 +546,7 @@ class RemotePolicy:
         self._edge_token=None
         self._edge_expires_at=0.0
         self._edge_url=None
-        self._edge_allowed_url=None
+        self._edge_allowed_urls=frozenset()
         self._edge_generation=0
         self._edge_region=None
         self._edge_lock=threading.Lock()
@@ -584,6 +585,9 @@ class RemotePolicy:
             self._entity_count_index=fields.index('entity_count') if 'entity_count' in fields else None
             edge=data.get('edge')
             self.advertised_edge_url=(str(edge['url']).rstrip('/') if isinstance(edge,dict) and isinstance(edge.get('url'),str) and edge['url'].strip() and edge.get('token') else None)
+            # Every edge url the server advertised with a token (the sidebar's AI model ping picks the Ashburn one for
+            # North America East); empty without a token.
+            self.advertised_edge_urls=self._advertised_edge_urls(edge) if self.advertised_edge_url else frozenset()
             if probe_edge and self._licence_free and not (isinstance(edge,dict) and edge.get('token')):
                 # Free licences only (a paid key behaves exactly as 0.5.129): no token at start (queued, or a place in
                 # na), so a later answer with a token for the server's edge (its url when the answer names one, else
@@ -594,7 +598,7 @@ class RemotePolicy:
                 self._edge_off_reason='no_token'
             if probe_edge and isinstance(edge,dict) and edge.get('url') and edge.get('token'):
                 with self._edge_lock:
-                    self._edge_allowed_url=str(edge['url']).rstrip('/')
+                    self._edge_allowed_urls=self._advertised_edge_urls(edge)
                     probe_gen=self._edge_generation
                 if async_edge_probe:
                     access_copy=copy.deepcopy(data.get('access'))
@@ -651,53 +655,119 @@ class RemotePolicy:
             return self._probe_fn(url,headers=headers) if headers else self._probe_fn(url)
         return _probe_health(url,stop=self._hb_stop,ip_override=ip_override,headers=headers)
 
+    @staticmethod
+    def _advertised_edge_urls(edge):
+        urls=[]
+        if isinstance(edge,dict):
+            raw=edge.get('urls')
+            if isinstance(raw,(list,tuple)):
+                for u in raw:
+                    if isinstance(u,str) and u.strip():
+                        nu=u.strip().rstrip('/')
+                        if nu not in urls:
+                            urls.append(nu)
+            u0=edge.get('url')
+            if isinstance(u0,str) and u0.strip():
+                nu0=u0.strip().rstrip('/')
+                if nu0 not in urls:
+                    urls.insert(0,nu0)
+        return frozenset(urls)
+
+    def _report_anonymous_ping(self,primary_url,samples):
+        """Send strictly anonymous server-latency samples (region + ms only; no user/device/license/IP)
+        to help choose where to add new game servers. Best-effort, non-blocking, never affects gameplay."""
+        if not primary_url or not samples or self._probe_fn is not None:
+            return
+        payload=json.dumps({'ms':samples},separators=(',',':')).encode('utf-8')
+        url=primary_url.rstrip('/')+'/v1/telemetry/ping'
+        def _send():
+            try:
+                req=urllib.request.Request(
+                    url,
+                    data=payload,
+                    headers={'Content-Type':'application/json'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req,timeout=3.0) as resp:
+                    resp.read(64)
+            except Exception:
+                pass
+        threading.Thread(target=_send,name='royalemind-anon-ping',daemon=True).start()
+
     def _maybe_enable_edge(self,edge,access=None,started=None,*,probe_gen=None):
         if self._hb_stop.is_set():
             return
-        edge_url=str(edge['url']).rstrip('/')
+        edge_urls=list(self._advertised_edge_urls(edge))
+        if not edge_urls:
+            return
         primary_url=(self.client.config or {}).get('service_url') if isinstance(getattr(self.client,'config',None),dict) else None
         if not primary_url:
             return
-        # Access tiers: the player's region. North America plays on the key server itself (no edge); a chosen Fly region
+        # Access tiers: the player's region. North America West (na) plays on the key server itself (no edge). North
+        # America East (iad) uses only an advertised edge whose /health answers region iad (the Ashburn edge, its own
+        # address, so no fly-prefer-region) and keeps it even when the key server answers faster. A chosen Fly region
         # is asked for with fly-prefer-region and kept even when the key server answers faster.
         # Only for a free licence (the server's access answer says free=True; unknown means paid) and only against a key
         # server with access tiers: otherwise exactly 0.5.129 (no header, the speed check decides). A region saved while
         # the key was free is ignored after an upgrade to a paid key.
         free=(access.get('free') is True) if isinstance(access,dict) else self._licence_free
         chosen=effective_region(primary_url) if free else None
-        if chosen=='na':
+        if chosen==NA:
             return
+        east=(chosen==NA_EAST)
         prefer=chosen if chosen in EDGE_REGIONS else None
         prefer_headers={'fly-prefer-region':prefer} if prefer else None
+        edge_results=[]
         if self._edge_probe_thread is not None:
             mac_ms,_=self._background_probe(primary_url,ip_override=self._connected_peer_ip(primary_url))
-            edge_ms,edge_health=self._background_probe(edge_url,headers=prefer_headers)
+            for eu in edge_urls:
+                if self._hb_stop.is_set():
+                    return
+                edge_results.append((eu,*self._background_probe(eu,headers=prefer_headers)))
         else:
-            with ThreadPoolExecutor(max_workers=2) as pool:
+            with ThreadPoolExecutor(max_workers=1+len(edge_urls)) as pool:
                 f_mac=pool.submit(self._probe_fn,primary_url)
-                f_edge=(pool.submit(self._probe_fn,edge_url,headers=prefer_headers) if prefer_headers
-                        else pool.submit(self._probe_fn,edge_url))
+                f_edges=[(eu,pool.submit(self._probe_fn,eu,headers=prefer_headers) if prefer_headers else pool.submit(self._probe_fn,eu)) for eu in edge_urls]
                 mac_ms,_=f_mac.result()
-                edge_ms,edge_health=f_edge.result()
+                for eu,fut in f_edges:
+                    edge_results.append((eu,*fut.result()))
         if self._hb_stop.is_set():
             return
-        if edge_ms is None or not isinstance(edge_health,dict):
+        # Collect strictly anonymous region -> ms telemetry (no user/device/license info)
+        anon_samples={}
+        if mac_ms is not None:
+            anon_samples['main']=round(float(mac_ms),1)
+        best=None
+        for eu,ems,ehealth in edge_results:
+            if ems is None or not isinstance(ehealth,dict):
+                continue
+            region=str(ehealth.get('region') or 'edge')
+            if region not in anon_samples or ems<anon_samples[region]:
+                anon_samples[region]=round(float(ems),1)
+            if east and region!=NA_EAST:
+                continue
+            rel=ehealth.get('model_release') or {}
+            if (rel.get('checkpoint_sha256')!=self.manifest['checkpoint_sha256']
+                    or rel.get('onnx_sha256')!=self.manifest['onnx_sha256']):
+                continue
+            if best is None or ems<best[1]:
+                best=(eu,ems,ehealth)
+        if anon_samples:
+            self._report_anonymous_ping(primary_url,anon_samples)
+        if best is None:
             return
-        rel=edge_health.get('model_release') or {}
-        if (rel.get('checkpoint_sha256')!=self.manifest['checkpoint_sha256']
-                or rel.get('onnx_sha256')!=self.manifest['onnx_sha256']):
-            return
-        if not prefer and mac_ms is not None and edge_ms>=mac_ms-EDGE_WIN_MARGIN_MS:
+        edge_url,edge_ms,edge_health=best
+        if not prefer and not east and mac_ms is not None and edge_ms>=mac_ms-EDGE_WIN_MARGIN_MS:
             return
         device=self.client.credentials()['device']
         region=str(edge_health.get('region') or 'edge')
         # With a chosen region, a machine in any other region is never kept as the sticky preference.
-        client=_EdgeClient(edge_url,device,home_region=prefer or edge_health.get('region'),prefer_region=prefer)
+        client=_EdgeClient(edge_url,device,home_region=prefer or (NA_EAST if east else edge_health.get('region')),prefer_region=prefer)
         exp=self._edge_deadline(edge,access,self.clock() if started is None else started)
         packed='packed-v1' in (edge_health.get('infer_encoding') or ())
         with self._edge_lock:
             if (self._hb_stop.is_set()
-                    or (probe_gen is not None and (self._edge_generation!=probe_gen or self._edge_allowed_url!=edge_url))):
+                    or (probe_gen is not None and (self._edge_generation!=probe_gen or edge_url not in self._edge_allowed_urls))):
                 client.close()
                 return
             self._edge_client=client
@@ -737,7 +807,7 @@ class RemotePolicy:
         with self._edge_lock:
             if not isinstance(edge,dict) or not edge.get('token'):
                 self._edge_generation+=1
-                self._edge_allowed_url=None
+                self._edge_allowed_urls=frozenset()
                 if self._edge_client is not None:
                     # Free: only the token is missing, it may come back. Paid: withdrawn, as in 0.5.129.
                     old=self._disable_edge_locked('no_token' if free else 'withdrawn')
@@ -746,12 +816,12 @@ class RemotePolicy:
                 elif not free:
                     self._edge_off_reason='withdrawn'
             else:
-                adv_url=str(edge.get('url') or '').rstrip('/')
-                if (not adv_url
-                        or (self._edge_allowed_url is not None and adv_url!=self._edge_allowed_url)
-                        or (self._edge_url is not None and adv_url!=self._edge_url)):
+                adv_urls=self._advertised_edge_urls(edge)
+                if (not adv_urls
+                        or (self._edge_allowed_urls and adv_urls!=self._edge_allowed_urls)
+                        or (self._edge_url is not None and self._edge_url not in adv_urls)):
                     self._edge_generation+=1
-                    self._edge_allowed_url=adv_url or None
+                    self._edge_allowed_urls=adv_urls
                     if self._edge_client is not None:
                         old=self._disable_edge_locked()
                 elif self._edge_client is not None:
@@ -760,11 +830,11 @@ class RemotePolicy:
                 elif not free:
                     self._edge_off_reason='withdrawn'              # paid: 0.5.129 never brings an edge back
                 elif (self._edge_off_reason=='no_token' and self._probe_edge and not self._hb_stop.is_set()
-                        and adv_url==self._last_edge_url and self.clock()>=self._edge_retry_at):
+                        and self._last_edge_url in adv_urls and self.clock()>=self._edge_retry_at):
                     # The token is back (a place in fra/gru/sin again): probe the same edge once, in the background so
                     # the matchmaking tap is never held up; later decisions use it once the start checks pass.
                     self._edge_off_reason=None
-                    self._edge_allowed_url=adv_url
+                    self._edge_allowed_urls=adv_urls
                     reprobe=(copy.deepcopy(edge),copy.deepcopy(access),started,self._edge_generation)
         if reprobe is not None:
             self._start_edge_reprobe(*reprobe)

@@ -4,6 +4,11 @@ from .session_limits import Limits,ALL_FIELDS
 from .emote_weights import clean_emote_slot_weights
 
 
+# Scheduled AFK breaks: allowed minutes (inclusive). Same ranges in desktop-ui/src/lib/prefs.ts.
+AFK_PLAY_MINUTES=(15,720)
+AFK_BREAK_MINUTES=(5,180)
+
+
 def customer_bundle():
     """True in a customer copy (its bundle needs the access service); the owner's local copy and source runs are not."""
     import json
@@ -39,6 +44,10 @@ class SessionRequest(Limits):
     record_only: bool=False
     # The exact Evo/Hero setup the battle must hold ([card id, slot] x 8; the J-105 showcase). None: any slots.
     deck_slots: list|None=None
+    # Scheduled AFK breaks (opt-in; automatic sessions only): after this many minutes of play, wait this many minutes
+    # between two matches, sending no input. Both None: no breaks (as before).
+    afk_play_minutes: int|None=None
+    afk_break_minutes: int|None=None
 
     def validate(self):
         if type(self.record_only) is not bool:raise ValueError('Record-only mode must be on or off.')
@@ -66,6 +75,7 @@ class SessionRequest(Limits):
                 raise ValueError('Friendly battles require a new manual invitation and confirmation for each battle.')
         else:
             super().validate()
+        self.validate_afk_break()
         if self.deck_id=='any':
             # Auto-detect deck, Mirror and other given-deck modes: LarryZero plays the eight cards (and Evo/Hero slots)
             # that game memory shows when the battle starts. Game memory only, never screen vision; Windows MuMu only.
@@ -83,3 +93,15 @@ class SessionRequest(Limits):
                     or {p[0] for p in pairs}!=set(DECK_CATALOG[self.deck_id][2]) or playability([p[0] for p in pairs],[p[1] for p in pairs])):
                 raise ValueError('The deck setup to check is invalid. Choose the deck again in Setup.')
         return self
+
+    def validate_afk_break(self):
+        """Scheduled AFK breaks: both whole minutes in range, or both None. Friendly battles and record-only sessions
+        never take breaks, so their values are dropped (they play one battle, or the person plays)."""
+        play,rest=self.afk_play_minutes,self.afk_break_minutes
+        if play is None and rest is None:return
+        if self.record_only or self.mode=='friendly':
+            self.afk_play_minutes=self.afk_break_minutes=None;return
+        if type(play) is not int or not AFK_PLAY_MINUTES[0]<=play<=AFK_PLAY_MINUTES[1]:
+            raise ValueError(f'AFK play time must be a whole number of minutes from {AFK_PLAY_MINUTES[0]} to {AFK_PLAY_MINUTES[1]}.')
+        if type(rest) is not int or not AFK_BREAK_MINUTES[0]<=rest<=AFK_BREAK_MINUTES[1]:
+            raise ValueError(f'AFK break time must be a whole number of minutes from {AFK_BREAK_MINUTES[0]} to {AFK_BREAK_MINUTES[1]}.')

@@ -31,10 +31,12 @@ class ScreenRecorder:
 
     def stop(self):
         self.stop_event.set()
-        SESSION.stop("Recording stopped")
+        if self.running:
+            SESSION.stop("Recording stopped")
 
     def _run(self, app, account, context):
         log = None
+        frames = None
         try:
             from PIL import Image
             import numpy as np
@@ -63,27 +65,57 @@ class ScreenRecorder:
             from royale.memory_runtime import RUNTIME
             RUNTIME.start(context)
             seq = 0
-            while not self.stop_event.is_set():
+            source = "ADB screenshot"
+            def adb_frames():
+                while not self.stop_event.is_set():
+                    received = fine_clock.now()
+                    data = command('exec-out', 'screencap', '-p')
+                    yield np.asarray(Image.open(io.BytesIO(data)).convert('RGB')), received, data
+                    self.stop_event.wait(.2)
+            if context[1] == 'mumu':
+                from functools import partial
+                from royale.mumu_capture import capture_mumu, scrcpy_executable, scrcpy_frames
+                executable = scrcpy_executable()
+                def status(message):
+                    nonlocal source
+                    source = message
+                    self.reason = message
+                def mumu_frames():
+                    stream = partial(scrcpy_frames, executable, adb) if executable else None
+                    for bgr, _, _, received in capture_mumu(
+                            context[2], context[3], self.stop_event, status, None, .2,
+                            scrcpy=bool(executable), stream=stream):
+                        yield bgr[:, :, ::-1], received, None
+                frames = mumu_frames()
+            else:
+                frames = adb_frames()
+            for rgb, received, data in frames:
                 if shell('pidof ' + GAME).strip() != pid or not game_focused(shell):
                     raise ValueError("Selected game stopped, restarted, or lost focus")
-                received = fine_clock.now()
-                data = command('exec-out', 'screencap', '-p')
-                rgb = np.asarray(Image.open(io.BytesIO(data)).convert('RGB'))
                 if self.stop_event.is_set():
                     break
                 seq += 1
-                if SESSION.capture(seq, received, rgb, context, 'ADB screenshot'):
+                with SESSION.lock:
+                    accepted = SESSION.capture(seq, received, rgb, context, source)
+                    metadata = SESSION.snapshot()['frame'] if accepted else None
+                if metadata is not None:
                     name = f'frame-{seq:06}.png'
-                    (log.folder / name).write_bytes(data)
-                    log._append('capture.jsonl', json.dumps({**SESSION.snapshot()['frame'], 'file': name}))
+                    if data is None:
+                        Image.fromarray(rgb).save(log.folder / name)
+                    else:
+                        (log.folder / name).write_bytes(data)
+                    log._append('capture.jsonl', json.dumps({**metadata, 'file': name}))
                     self.reason = f'Recording frame {seq}'
                 else:
                     self.reason = SESSION.reason
                     log._append('capture.jsonl', json.dumps(dict(id=seq, rejected=self.reason, timestamp=time.time())))
-                self.stop_event.wait(.2)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             self.reason = str(error)
         finally:
+            if frames is not None:
+                frames.close()
+            if self.stop_event.is_set():
+                self.reason = "Recording stopped"
             from royale.memory_runtime import RUNTIME
             RUNTIME.stop()
             SESSION.stop(self.reason or "Recording stopped")

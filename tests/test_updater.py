@@ -1,5 +1,6 @@
 """In-app update (royale.updater + scripts/apply_update.py) on a throwaway git repo and package folder."""
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -13,11 +14,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def git(repo, *args):
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
+    # These throwaway local repos need no inherited credential configuration.
+    # Windows patch.dict restoration can discard empty GIT_CONFIG_VALUE entries.
+    result = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True,
+                            env={**os.environ, "GIT_CONFIG_COUNT": "0"})
+    if result.returncode:
+        raise RuntimeError(result.stderr)
+    return result.stdout.strip()
 
 
 class UpdaterTest(unittest.TestCase):
     def setUp(self):
+        environment = mock.patch.dict(os.environ, {"GIT_CONFIG_COUNT": "0"})
+        environment.start()
+        self.addCleanup(environment.stop)
         self.tmp = tempfile.TemporaryDirectory()
         base = Path(self.tmp.name)
         self.src, self.pkg = base / "src", base / "Crownlab"

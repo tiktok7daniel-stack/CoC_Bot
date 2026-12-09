@@ -17,7 +17,7 @@ import numpy as np
 from .memory_observe import decode
 from .monk import unsafe_tiles
 from .abilities import decode_abilities,CHAMPIONS,CHAMPION_FORMS
-from .combat_fields import charge_flag_set,decode_common,decode_targeting
+from .combat_fields import charge_flag_set,decode_common,decode_status,decode_targeting
 from .game_build import build_offsets,field_verified,layout
 from .tower_types import KING_TOWERS,ARENA_TOWERS
 
@@ -88,6 +88,21 @@ ROYAL_GHOST_START_VISIBLE=frozenset(('Ghost_EV1_Summon_Left','Ghost_EV1_Summon_R
 ROYAL_GHOST_DEFAULT_HIT_SPEED=1800
 ROYAL_GHOST_RECLOAK_TICKS=40
 ROYAL_GHOST_INVIS_REMAINING_MS=99500
+# G-834: ArcherQueen Cloak ability (character_abilities.json ArcherQueenRapid: CastTime=933 ms ~19 ticks
+# in state==10, BuffTime=3500 ms = 70 ticks; character_buffs.json ArcherQueenRapid: Invisible=true,
+# HitSpeedMultiplier=280, SpeedMultiplier=-25 -> speed_percent=75). Emulated from state==10 on x86_64.
+ARCHER_QUEEN_NAMES=frozenset(('ArcherQueen','ArcherQueen_EV1'))
+ARCHER_QUEEN_CAST_TICKS=19
+ARCHER_QUEEN_CLOAK_TICKS=70
+ARCHER_QUEEN_CLOAK_SPEED_PERCENT=75
+ARCHER_QUEEN_CLOAK_HIT_SPEED_PERCENT=280
+# P0 OTA entity aliases: Supercell activated Evo Archer Queen (ArcherQueen_EV1 + ArcherQueen_EV1_Ranger)
+# live before the model vocabulary/classic tables include them. Map onto their trained counterparts so
+# Encoder.known_entities() exposes them to the AI instead of dropping them as unknown_entity_skipped.
+LIVE_ENTITY_ALIASES={
+    'ArcherQueen_EV1':'ArcherQueen',
+    'ArcherQueen_EV1_Ranger':'Archer',
+}
 CURSE_AREAS=frozenset(('GoblinCurse','GoblinCurseBase'))   # G-711: the areas whose reach curses enemy units
 
 
@@ -101,7 +116,13 @@ ABILITY_BUTTON_TILES=np.array([row*18+col for row in range(3) for col in (16,17)
 ABILITY_CARRIERS=(frozenset(CHAMPIONS)|frozenset(f for forms in CHAMPION_FORMS.values() for f in forms)|frozenset((
     'ArcherQueen_Chess','BarbLogBarbarianHero',
     'MegaMonk','SuperHogRider_Terry','TombstoneHero_Monster_Passive')))
-UNMODELLED_WATCH=re.compile(r'Bomb|Barrel|Siege|Hero',re.I)   # hero abilities too: one raw row per name, to calibrate them
+UNMODELLED_WATCH=re.compile(r'Bomb|Barrel|Siege|Hero|Zap_EV1',re.I)   # hero abilities too: one raw row per name, to calibrate them
+# G-813: the evolved Zap's three area objects (crforge Zap_EV1 -> DummyZap_EV1_Visual at +1 tick -> the second pulse
+# Zap_EV1_SpawnAOE_medium at +29 ticks). Live 172612006 captures (x86_64 0x1cabf58 and arm64-v8a 0x1be2ab0, both
+# seats) confirmed all three carry the evolved card GlobalID 13000085 at entity_card_word (words[50]), not base Zap
+# 28000008. Kept in TABLE_CALIBRATED_AREAS / UNMODELLED_WATCH so any future build layout shift degrades safely.
+EVO_ZAP_AREAS=frozenset(('Zap_EV1','DummyZap_EV1_Visual','Zap_EV1_SpawnAOE_medium'))
+TABLE_CALIBRATED_AREAS=frozenset(('GoblinCurseBase','BarbarianKing_Pull_AeO','BarbarianKing_Damage_AeO'))|EVO_ZAP_AREAS
 
 
 ONE_ENTITY_PER_CAST=frozenset()   # spells collapsed to one row per cast (ArrowsSpell is emitted in full, matching training)
@@ -110,9 +131,19 @@ ONE_ENTITY_PER_CAST=frozenset()   # spells collapsed to one row per cast (Arrows
 # crforge scatters each Arrows arrow round the centre; each own Arrows row here gets the cast's centre.
 OWN_AIM_FORWARD={'FireballSpell':0,'ArrowsSpell':0,'RocketSpell':0,'GoblinBarrelSpell':0,'GoblinBarrelSpell_EV1':0,
                  'SnowballSpell':0,'SnowballSpell_EV1':0,'LogProjectile':0,'BarbLogProjectile':0,
-                 'LogProjectileRolling':10100,'BarbLogProjectileRolling':4500,'SnowballSpell_EV1_Rolling':4000}
+                 'BarbLogHeroProjectile':0,'LogProjectileRolling':10100,'BarbLogProjectileRolling':4500,
+                 'BarbLogHeroProjectileRolling':4500,'SnowballSpell_EV1_Rolling':4000}
 OWN_AIM_CARDS=frozenset({28000000,28000001,28000003,28000004,28000011,28000015,28000017})
 OWN_AIM_WINDOW=240   # ticks from the play to the last of its stages appearing (a Log's roll starts about 1 s after it)
+# G-828: Log and BarbLog (incl. Hero BarbLog) are SpellAsDeploy=true spells whose touchdown (x, y) is immediately
+# shown in enemy_play_history (crforge LadderEnv never masks their aim_x/aim_y to -1).
+ENEMY_ROLLING_AIM={
+    'LogProjectile':('Log',0),'LogProjectileRolling':('Log',10100),
+    'BarbLogProjectile':('BarbLog',0),'BarbLogProjectileRolling':('BarbLog',4500),
+    'BarbLogHeroProjectile':('BarbLog',0),'BarbLogHeroProjectileRolling':('BarbLog',4500),
+}
+REROLL_AIM_FORWARD={'BarbLogHeroProjectileReRolling':3000}   # hero ability reroll: no card play, starts at current y
+ENEMY_ROLLING_X_TOL=500   # rolling logs travel strictly vertically (dx=0); slack for rounding/jitter
 
 
 def match_deck(card_ids,slot_forms=None):
@@ -235,7 +266,7 @@ def parse_snapshot(snapshot,own=1,allowed_card_levels=(11,),allow_any_deck=False
             except ValueError:
                 # Table-calibrated area effects not yet confirmed on a live capture: if a read does not match the
                 # calibrated layout, leave the row ignored rather than fail the snapshot.
-                if r.get('data_name_candidate') not in ('GoblinCurseBase','BarbarianKing_Pull_AeO','BarbarianKing_Damage_AeO'):raise
+                if r.get('data_name_candidate') not in TABLE_CALIBRATED_AREAS:raise
                 projectile=None
             if projectile is not None:
                 if projectile['object_id'] in ids:raise ValueError('Repeated projectile identity')
@@ -269,7 +300,8 @@ def parse_snapshot(snapshot,own=1,allowed_card_levels=(11,),allow_any_deck=False
             max_level=MAX_MINI_PEKKA_HERO_LEVEL if e['name']=='MiniPekkaHero' else MAX_ENTITY_LEVEL
             if len(r['words'])<=level_w or not 0<=r['words'][level_w]<max_level:
                 raise ValueError(f'Invalid entity level for {e["name"]}')
-            e.update(hp=r['hp'],max_hp=r['max_hp'],shield=max(0,r.get('shield',0)),level=r['words'][level_w]+1)
+            e.update(hp=r['hp'],max_hp=r['max_hp'],shield=max(0,r.get('shield',0)),
+                     shield_max=max(0,r.get('max_shield',0) or 0),level=r['words'][level_w]+1)
             if e['name']=='ValkyrieHero' and field_verified(version,abi,'valk_whirlwind') and len(r['words'])>flags0_w and (r['words'][flags0_w]&1024):
                 e['valk_whirlwind']=True
             if charge_flag_set(r,e['name'],version,explicit_abi,flags0_w):
@@ -483,15 +515,18 @@ class Encoder:
         self.invisible_flag=1<<self.schema['flag_names'].index('invisible') if 'invisible' in self.schema['flag_names'] else 4
         self.clone_flag=1<<self.schema['flag_names'].index('clone') if 'clone' in self.schema['flag_names'] else 128
         self.state_ids={n:i for i,n in enumerate(self.schema.get('state_names',[]))}
+        self.standing_state=self.state_ids.get('standing',0)
+        self.moving_state=self.state_ids.get('moving',1)
         self.attacking_state=self.state_ids.get('attacking',2)
         self.deploying_state=self.schema['state_names'].index('deploying')   # 4
+        self.casting_state=self.state_ids.get('casting',10)
         self.waiting_state=self.schema['state_names'].index('waiting_to_deploy') if 'waiting_to_deploy' in self.schema['state_names'] else 11
         # Emulated buffs by crforge BuffSlots priority (G-711): Bowler's ability buff stops it (a stun), the Minion
         # Horde ghost slows it; every other emulated buff is a timed one.
         self.schema_id=resolve_schema(metadata)
         self._cards,self._card_kind,_,_=_card_maps(self.schema_id)
         self.stun_buffs={self.buff_ids[b] for b in ('BowlerHero_ability_buff','BarbarianKing_Stun','BarbarianKing_Pull_Landing_Stun_Buff') if b in self.buff_ids}
-        self.slow_buffs={self.buff_ids[b] for b in ('MinionHorde_EV1_GhostBuff',) if b in self.buff_ids}
+        self.slow_buffs={self.buff_ids[b] for b in ('MinionHorde_EV1_GhostBuff','ArcherQueenRapid') if b in self.buff_ids}
         tables,buildings=_load_classic_tables(self.schema_id)
         self.tables=dict(tables);self.buildings=set(buildings)
         self.key=None;self.last_tick=None;self.towers={};self.last_entities={};self.seen=[]
@@ -506,11 +541,16 @@ class Encoder:
         self.bowler_buff_start={}  # BowlerHero unit id -> tick BowlerHero_ability_buff began (7300 ms)
         self.mh_ghost_start={}     # MinionHorde_EV1 unit id -> tick first damage triggered MinionHorde_EV1_GhostBuff (3000 ms)
         self.bush_spawn={}         # SuspiciousBush unit id -> tick first seen (START_BUFF_TIME_MS = 100000 ms)
+        self.wizard_shield_start={}    # Wizard_EV1 unit id -> tick Wizard_EV1_ShieldVFX was first active (999999 ms)
+        self.recruit_shield_seen={}    # Recruit_EV1 unit id -> tick raw shield > 0 was first observed
+        self.recruit_shield_broken={}  # Recruit_EV1 unit id -> tick shield broke for RecruitsCharge_EV1 (999999 ms)
         self._ghost_state={}               # Royal Ghost unit id -> (uncloaked, last_visible_tick, recloak_ticks, last_seen_tick, last_atk)
+        self._aq_cloak={}                  # G-834: ArcherQueen unit id -> dict(phase='casting'|'cloaked', cast_start, cloak_end)
         self.bomb_seen={}          # dropped bomb id -> tick first seen (its fuse, the row's DeployTime, runs from there)
         self.enemy_elixir=5.;self.enemy_spawns={};self.play_history=[]
         self.policy_positions={};self.policy_tick=None
         self.own_casts=[];self.own_aims={}   # our spell plays (card, tile centre, tick) and the aim given to each projectile
+        self.enemy_aims={};self._enemy_aim_used=set()   # G-828: enemy rolling-spell aims keyed by object_id / claimed play stages
         self.evo_decoy_ids=set()             # paired evolved Goblin Barrel decoy object_ids (G-595 / Q-001)
         self._evo_decoy_tick={}              # decoy object_id -> tick first paired (for resync_clock rollback hygiene)
         from .projectiles import FlightView
@@ -544,11 +584,20 @@ class Encoder:
         """The snapshot with only the health-bearing objects the model has a row and a classification for. A unit a new
         game update added (one the bundled game data does not hold) is skipped and noted once, never a stop."""
         ids,tables=self.ids,self.tables
-        known=[u for u in s['entities'] if u['name'] in ids and u['name'] in tables]
+        entities=s['entities']
+        aliased=False
+        mapped=[]
+        for u in entities:
+            target=LIVE_ENTITY_ALIASES.get(u['name'])
+            if target is not None and target in ids and target in tables:
+                u=dict(u,name=target)
+                aliased=True
+            mapped.append(u)
+        known=[u for u in mapped if u['name'] in ids and u['name'] in tables]
         for u in s.get('unknown_dropped',()):   # units the reader already left out (their checks failed)
             self.skip_unknown(u['name'],'entity',u['owner'],s)
-        if len(known)==len(s['entities']):return s
-        for u in s['entities']:
+        if len(known)==len(mapped) and not aliased:return s
+        for u in mapped:
             if u['name'] not in ids or u['name'] not in tables:
                 self.skip_unknown(u['name'],'entity' if u['name'] not in ids else 'unclassified entity',u['owner'],s)
         return dict(s,entities=known)
@@ -565,7 +614,7 @@ class Encoder:
         """One of our plays was sent: its card, the played tile's centre in the policy's frame, and the tick it was sent."""
         if card_id in OWN_AIM_CARDS:self.own_casts.append(dict(card_id=card_id,x=int(x),y=int(y),tick=int(tick)))
 
-    def own_aim(self,projectile,x,tick):
+    def own_aim(self,projectile,x,tick,y=None):
         """Where our own spell projectile lands, as crforge writes it on our rows (LadderEnv.writeOther: the
         projectile's aim in the seat's frame). Measured in crforge 2026-11-27 (G-280): a spell that flies to a
         point aims at the played tile's centre; a rolling stage at that centre moved forward by its roll;
@@ -574,6 +623,10 @@ class Encoder:
         oid=projectile['object_id']
         if oid in self.own_aims:return self.own_aims[oid]
         name=projectile['name']
+        if name in REROLL_AIM_FORWARD:
+            if y is None:return None
+            self.own_aims[oid]=(x,y+REROLL_AIM_FORWARD[name])
+            return self.own_aims[oid]
         if name not in OWN_AIM_FORWARD:return None
         launched=projectile.get('spawn_tick')
         born=launched or tick
@@ -594,6 +647,44 @@ class Encoder:
         if name=='GoblinBarrelSpell_EV1' and (oid in self.evo_decoy_ids or (x-9000)*(ax-9000)<0):ax=18000-ax   # decoy mirrors across arena
         self.own_aims[oid]=(ax,ay)
         return ax,ay
+
+    def enemy_aim(self,projectile,x,y,tick,own):
+        """Exact crforge aim_x/aim_y for enemy SpellAsDeploy=true rolling projectiles (G-828: Log, BarbLog, Hero
+        BarbLog). King-launched enemy spells (Fireball, Arrows, Rocket, Barrel, Snowball) stay None -> (-1, -1)."""
+        oid=projectile['object_id']
+        if oid in self.enemy_aims:return self.enemy_aims[oid]
+        name=projectile['name']
+        if name in REROLL_AIM_FORWARD:
+            self.enemy_aims[oid]=(x,y-REROLL_AIM_FORWARD[name])
+            return self.enemy_aims[oid]
+        spec=ENEMY_ROLLING_AIM.get(name)
+        if spec is None:return None
+        card_name,roll_dist=spec
+        launched=projectile.get('spawn_tick')
+        born=launched or tick
+        window=60 if launched is not None else OWN_AIM_WINDOW
+        matches=[]
+        if self.feed is not None:
+            for p in self.feed.view.play_rows():
+                if not p.point_shown:continue
+                if p.card_name!=card_name and p.cast_name!=card_name:continue
+                if p.tick>born+10 or born-p.tick>window:continue
+                px,py=self.canonical(dict(x=p.x,y=p.y),own)
+                if abs(px-x)>ENEMY_ROLLING_X_TOL:continue
+                play_key=(p.tick,p.x,p.y,p.card_name,p.cast_name)
+                if (play_key,name) in self._enemy_aim_used:continue
+                matches.append((p,px,py,play_key))
+        if matches:
+            _,px,py,play_key=max(matches,key=lambda item:(item[0].tick,-abs(item[1]-x)))
+            self._enemy_aim_used.add((play_key,name))
+            self.enemy_aims[oid]=(px,py-roll_dist)
+            return self.enemy_aims[oid]
+        if roll_dist>0:
+            # Joined mid-roll or play not in feed: never emit OOD (-1, -1) on an active rolling Log/BarbLog.
+            self.enemy_aims[oid]=(x,y-roll_dist)
+            return self.enemy_aims[oid]
+        self.enemy_aims[oid]=None
+        return None
 
     @staticmethod
     def curse_zones(s):
@@ -688,12 +779,23 @@ class Encoder:
             if t>tick:self.mh_ghost_start.pop(oid,None)
         for oid,t in list(self.bush_spawn.items()):
             if t>tick:self.bush_spawn[oid]=tick
+        for oid,t in list(self.wizard_shield_start.items()):
+            if t>tick:self.wizard_shield_start[oid]=tick
+        for oid,t in list(self.recruit_shield_seen.items()):
+            if t>tick:self.recruit_shield_seen[oid]=tick
+        for oid,t in list(self.recruit_shield_broken.items()):
+            if t>tick:self.recruit_shield_broken.pop(oid,None)
         for oid,(uncloaked,last_vis,recloak_ticks,last_seen,last_atk) in list(self._ghost_state.items()):
             new_vis=tick if last_vis>=0 and last_vis>tick else last_vis
             new_seen=tick if last_seen>tick else last_seen
             new_atk=None if (last_atk is not None and last_atk[0]>tick) else last_atk
             if new_vis!=last_vis or new_seen!=last_seen or new_atk!=last_atk:
                 self._ghost_state[oid]=(uncloaked,new_vis,recloak_ticks,new_seen,new_atk)
+        for oid,latch in list(self._aq_cloak.items()):
+            if latch['cast_start']>tick:
+                self._aq_cloak.pop(oid,None)
+            elif latch['cloak_end'] is not None and latch['cloak_end']-ARCHER_QUEEN_CLOAK_TICKS>tick:
+                latch['phase']='casting';latch['cloak_end']=None
         for oid,t in list(self.bomb_seen.items()):
             if t>tick:self.bomb_seen[oid]=tick
         for oid,t in list(self._evo_decoy_tick.items()):
@@ -711,6 +813,30 @@ class Encoder:
             self.flight_view.seen={k:(fx,fy,min(ft,tick)) for k,(fx,fy,ft) in self.flight_view.seen.items()}
         if self.feed is not None and hasattr(self.feed,'resync_clock'):
             self.feed.resync_clock(tick)
+
+    def _fallback_state(self,tower,building,dx,dy,target,deploy_ms,attack_ms):
+        """Infer a valid crforge entity state when combat_decode is inactive and raw state < 0 (G-804).
+
+        Matches crforge LadderEnv conventions:
+        - Arena towers (kind 2): attacking (2) if attack_ms > 0, else standing (0). Idle towers hold a
+          non-zero target id in Clash Royale memory while standing, so target alone does not imply attacking.
+        - Placed buildings (flags & 32): deploying (4) if deploy_ms > 0, attacking (2) if attack_ms > 0,
+          else standing (0).
+        - Troops: deploying (4) if deploy_ms > 0, moving (1) if dx/dy != 0, attacking (2) if attack_ms > 0
+          or target > 0, else moving (1) so live troops never enter the model with out-of-distribution -1.
+        """
+        has_deploy=deploy_ms is not None and deploy_ms>0
+        has_attack=attack_ms is not None and attack_ms>0
+        if tower:
+            return self.attacking_state if has_attack else self.standing_state
+        if building:
+            if has_deploy:return self.deploying_state
+            if has_attack:return self.attacking_state
+            return self.standing_state
+        if has_deploy:return self.deploying_state
+        if abs(dx)+abs(dy)>0:return self.moving_state
+        if has_attack or (target is not None and target>0):return self.attacking_state
+        return self.moving_state
 
     def encode(self,s,policy_observation=True,own_waiting=()):
         if s['finalized']:raise ValueError('Match finished')
@@ -823,7 +949,8 @@ class Encoder:
             if motion_ticks is None or motion_ticks==5:return dx,dy
             if motion_ticks<=0:return 0,0
             return round(dx*5/motion_ticks),round(dy*5/motion_ticks)
-        ents=[];new_positions={};live_ghost_ids=set()
+        ents=[];new_positions={};live_ghost_ids=set();live_aq_ids=set()
+        combat_decode_active=decode_status(s.get('game_version',160635010),s.get('abi'))['active']
         curses=self.curse_zones(s)
         shown_ids={u['object_id'] for u in s['entities'] if u['owner']==s['own'] or view.sees(u)}
         for u in s['entities']:
@@ -989,6 +1116,73 @@ class Encoder:
                                 elif buff_2<0:
                                     buff_2,buff_ms_2=ghost_buff_id,ROYAL_GHOST_INVIS_REMAINING_MS
                                     buff_count+=1
+            if name in ARCHER_QUEEN_NAMES:
+                if u['hp']<=0:
+                    self._aq_cloak.pop(oid,None)
+                else:
+                    live_aq_ids.add(oid)
+                    aq_state=u.get('state',-1)
+                    if aq_state is None:aq_state=-1
+                    latch=self._aq_cloak.get(oid)
+                    if aq_state==self.casting_state:
+                        if latch is None:
+                            latch=self._aq_cloak[oid]=dict(phase='casting',cast_start=tick,cloak_end=None)
+                            self.ability_ran[oid]=tick
+                        elif latch['phase']=='casting':
+                            if tick-latch['cast_start']>=ARCHER_QUEEN_CAST_TICKS:
+                                latch['phase']='cloaked'
+                                latch['cloak_end']=tick+ARCHER_QUEEN_CLOAK_TICKS
+                        elif tick>=latch['cloak_end']:
+                            latch=self._aq_cloak[oid]=dict(phase='casting',cast_start=tick,cloak_end=None)
+                            self.ability_ran[oid]=tick
+                    elif latch is not None:
+                        if latch['phase']=='casting':
+                            latch['phase']='cloaked'
+                            latch['cloak_end']=tick+ARCHER_QUEEN_CLOAK_TICKS
+                        if latch['phase']=='cloaked' and tick>=latch['cloak_end']:
+                            self._aq_cloak.pop(oid,None)
+                            latch=None
+                    if latch is not None and latch['phase']=='cloaked' and tick<latch['cloak_end']:
+                        flags|=self.invisible_flag
+                        aq_buff=self.buff_ids.get('ArcherQueenRapid')
+                        if aq_buff is not None and aq_buff not in (buff_0,buff_1,buff_2):
+                            rem_ms=(latch['cloak_end']-tick)*50
+                            if buff_0<0:
+                                buff_0,buff_ms_0=aq_buff,rem_ms;buff_count+=1
+                            elif buff_1<0:
+                                buff_1,buff_ms_1=aq_buff,rem_ms;buff_count+=1
+                            elif buff_2<0:
+                                buff_2,buff_ms_2=aq_buff,rem_ms;buff_count+=1
+                        if hit_speed_percent==100:hit_speed_percent=ARCHER_QUEEN_CLOAK_HIT_SPEED_PERCENT
+                        if speed_percent==100:speed_percent=ARCHER_QUEEN_CLOAK_SPEED_PERCENT
+            if name=='Wizard_EV1' and u['hp']>0 and u.get('shield',0)>0:
+                # G-812 / 16.635.8 actions.json (Wizard_EV1_ShieldON -> Wizard_EV1_ShieldVFX,
+                # SpawnTime=999999, AliveIfTrue=HAS_SHIELD()): visible to both seats while raw
+                # shield > 0, even when enemy hp/shield are masked -1 by HideHealthbar.
+                vfx_buff=self.buff_ids.get('Wizard_EV1_ShieldVFX')
+                if vfx_buff is not None and vfx_buff not in (buff_0,buff_1,buff_2):
+                    start=self.wizard_shield_start.setdefault(oid,tick)
+                    rem=max(0,999999-50*(tick-start))
+                    if buff_0<0:buff_0,buff_ms_0=vfx_buff,rem;buff_count+=1
+                    elif buff_1<0:buff_1,buff_ms_1=vfx_buff,rem;buff_count+=1
+                    elif buff_2<0:buff_2,buff_ms_2=vfx_buff,rem;buff_count+=1
+            if name=='Recruit_EV1' and u['hp']>0 and u.get('state',-1)!=self.waiting_state:
+                # G-812 / 16.635.8 actions.json (Recruit_EV1_StartCharge -> RecruitsCharge_EV1,
+                # SpawnTime=999999): applied on shield break for both seats. Guard against
+                # deploy/uninitialized frames where shield_max == 0 and no shield was seen yet.
+                raw_shield=u.get('shield',0)
+                if raw_shield>0:
+                    self.recruit_shield_seen.setdefault(oid,tick)
+                elif (oid in self.recruit_shield_broken
+                      or oid in self.recruit_shield_seen
+                      or (u.get('shield_max',0) or 0)>0):
+                    break_tick=self.recruit_shield_broken.setdefault(oid,tick)
+                    recruit_buff=self.buff_ids.get('RecruitsCharge_EV1')
+                    if recruit_buff is not None and recruit_buff not in (buff_0,buff_1,buff_2):
+                        rem=max(0,999999-50*(tick-break_tick))
+                        if buff_0<0:buff_0,buff_ms_0=recruit_buff,rem;buff_count+=1
+                        elif buff_1<0:buff_1,buff_ms_1=recruit_buff,rem;buff_count+=1
+                        elif buff_2<0:buff_2,buff_ms_2=recruit_buff,rem;buff_count+=1
             if curses and 'GoblinCurseDamage' in self.buff_ids and self.cursed(u,col,building,curses):
                 # G-711: the client reads no buffs, so the Goblin Curse is emulated from its decoded area (row 585/586,
                 # 100% visible live) as training writes it (IL replays, 2026-12-06: 97% of in-range rows): an alive
@@ -1004,9 +1198,23 @@ class Encoder:
                 (buff_0,buff_ms_0),(buff_1,buff_ms_1),(buff_2,buff_ms_2)=(order+[(-1,0)]*3)[:3]
                 buff_count+=1+len(curse)
                 speed_percent=speed_percent*85//100 if speed_percent>=100 else min(speed_percent,85)
+            raw_state=u.get('state',-1)
+            if raw_state is None:raw_state=-1
+            deploy_ms_val=u.get('deploy_ms',-1)
+            attack_ms_val=u.get('attack_ms',-1)
+            if not combat_decode_active and raw_state<0 and u['hp']>0:
+                is_trail=shown is not None and shown['trail']
+                enc_state=self._fallback_state(
+                    tower,building,dx,dy,
+                    -1 if is_trail else target,
+                    -1 if is_trail else deploy_ms_val,
+                    -1 if is_trail else attack_ms_val,
+                )
+            else:
+                enc_state=raw_state
             vals=dict(id=oid,kind=2 if tower else 1,side=side,row=self.ids[name],x=x,y=y,hp=u['hp'],max_hp=u['max_hp'],
-                      shield=u['shield'],state=u.get('state',-1),deploy_ms=u.get('deploy_ms',-1),flags=flags,level=u['level'],dx=dx,dy=dy,target=target,target_x=tx,target_y=ty,
-                      attack_ms=u.get('attack_ms',-1),load_ms=u.get('load_ms',-1),speed_percent=speed_percent,hit_speed_percent=hit_speed_percent,
+                      shield=u['shield'],state=enc_state,deploy_ms=deploy_ms_val,flags=flags,level=u['level'],dx=dx,dy=dy,target=target,target_x=tx,target_y=ty,
+                      attack_ms=attack_ms_val,load_ms=u.get('load_ms',-1),speed_percent=speed_percent,hit_speed_percent=hit_speed_percent,
                       buff_count=buff_count,buff_0=buff_0,buff_ms_0=buff_ms_0,buff_1=buff_1,buff_ms_1=buff_ms_1,buff_2=buff_2,buff_ms_2=buff_ms_2,
                       ability_ticks=s['tick']-ability_ran[oid] if oid in ability_ran else -1)
             if shown is not None:
@@ -1024,6 +1232,10 @@ class Encoder:
             for stale_oid,(_,_,stale_recloak,last_seen,_) in list(self._ghost_state.items()):
                 if stale_oid not in live_ghost_ids and tick-last_seen>=stale_recloak:
                     del self._ghost_state[stale_oid]
+        if self._aq_cloak:
+            for stale_oid in list(self._aq_cloak):
+                if stale_oid not in live_aq_ids:
+                    del self._aq_cloak[stale_oid]
         # Dropped bombs are characters in the training schema (a building row with no hit points, alive). As crforge
         # writes them (ticket 075, runs/coord/habits/ticket-075): deploying (state 4) for the whole fuse, deploy_ms the
         # fuse left (the row's DeployTime in the 16.635.8 tables, 50 ms a tick from when the bomb is first seen, floored
@@ -1117,8 +1329,9 @@ class Encoder:
                 else:level=self.enemy_card_levels.get(card_id,self.enemy_king_level)
             elif not mine and card_id:
                 self.enemy_card_levels.setdefault(card_id,level)
-            # Our own spell's aim, as training writes it (G-280); enemy spells keep -1 (aim_predict.py's job).
-            aim=self.own_aim(projectile,x,tick) if mine and kind==3 else None
+            # Our own spell's aim (G-280) and enemy SpellAsDeploy rolling projectiles' aim (G-828);
+            # King-launched enemy spells keep (-1, -1) (matching crforge LadderEnv aimHidden).
+            aim=(self.own_aim(projectile,x,tick,y=y) if mine else self.enemy_aim(projectile,x,y,tick,s['own'])) if kind==3 else None
             if aim is None:aim=(-1,-1) if kind==3 else (0,0)
             row_name=('GoblinBarrelSpell_EV1_Decoy'
                       if has_decoy_id and kind==3 and projectile['name']=='GoblinBarrelSpell_EV1'

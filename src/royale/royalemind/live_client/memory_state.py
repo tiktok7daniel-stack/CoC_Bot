@@ -1,4 +1,4 @@
-
+"""Read-only official-client observation development. No game controls."""
 import argparse
 import json
 from pathlib import Path

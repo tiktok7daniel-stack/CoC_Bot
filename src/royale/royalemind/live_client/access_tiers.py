@@ -3,7 +3,11 @@
 The chosen region is kept in this user's app data (region.json beside the saved activation), so the desktop backend and
 the autoplay subprocess read the same choice:
 - free turns send it as "region" (AccessClient.free_turn); before anything is chosen the edge region is the fallback;
-- edge requests send "fly-prefer-region: <chosen>" for fra/gru/sin (RemotePolicy); "na" uses no edge.
+- edge requests send "fly-prefer-region: <chosen>" for fra/gru/sin (RemotePolicy); "na" (North America West) uses no
+  edge, only the key server;
+- "iad" (North America East) is a desktop choice: it plays in the key server's North America line (free turns and
+  estimates send "na", since the key server knows no "iad" region) and its inference uses only the Ashburn edge
+  (NA_EAST_URL, health region "iad") when the key server hands this player an edge token, else the key server.
 
 Everything the server adds for tiers is optional here: an old server answers 404 to /v1/free/estimate and
 /v1/supporter/checkout, and the caller hides that part.
@@ -20,7 +24,12 @@ from urllib.parse import quote, urlsplit
 from .access_client import EDGE_REGIONS, CLIENT_USER_AGENT, AccessError, _open_http_connection, network_error_detail, network_error_kind
 from .platform_os import app_data_dir
 
-REGIONS = ('na', *EDGE_REGIONS)
+NA = 'na'                         # North America West: the key server itself
+NA_EAST = 'iad'                   # North America East: the Ashburn edge, queued in the key server's na line
+NA_REGIONS = (NA, NA_EAST)
+REGIONS = (NA, NA_EAST, *EDGE_REGIONS)
+# The Ashburn edge's own address (its /health answers region "iad"); also one of the urls the key server advertises.
+NA_EAST_URL = 'https://na-east.royalemind.com'
 # The Fly edge app every region answers on; a /v1/model answer's edge url replaces it when one is known.
 DEFAULT_EDGE_URL = 'https://royalemind-edge.fly.dev'
 PROBES = 3
@@ -42,8 +51,15 @@ def clean_region(value):
     return value if value in REGIONS else None
 
 
+def queue_region(region):
+    """The region the key server is told about for free turns and queue estimates: North America East (iad) waits in
+    the same North America line as West (the key server has no "iad" region: it would answer 400 to an estimate and
+    put a free turn in the player's country's region). Everything else is sent as it is; None stays None."""
+    return NA if region == NA_EAST else region
+
+
 def chosen_region():
-    """The region the player picked (na, fra, gru or sin), or None when nothing is chosen. Never raises.
+    """The region the player picked (na, iad, fra, gru, sin, syd or jnb), or None when nothing is chosen. Never raises.
     Re-read only when the file changes, so it is cheap on every request."""
     path = region_path()
     try:
@@ -66,7 +82,7 @@ def chosen_region():
 
 
 def save_region(region):
-    """Save the player's choice; None clears it. Raises ValueError for anything but na/fra/gru/sin."""
+    """Save the player's choice; None clears it. Raises ValueError for anything not in REGIONS."""
     path = region_path()
     if region is None:
         try:
@@ -127,7 +143,7 @@ def effective_region(service_url):
 
 
 def chosen_edge_region():
-    """The chosen Fly region (fra, gru or sin) for fly-prefer-region, or None (nothing chosen, or na)."""
+    """The chosen Fly region (fra, gru, sin, syd or jnb) for fly-prefer-region, or None (nothing chosen, na or iad)."""
     region = chosen_region()
     return region if region in EDGE_REGIONS else None
 
@@ -232,16 +248,24 @@ def _log_ping_failure(region, url, reason, detail):
 
 
 def ping_region(region, service_url, edge_url=None, ping_fn=ping_detail, log=True):
-    """{'region', 'pingMs', 'available', 'highPing', 'reason'} for one region. NA is the key server's own /health; a Fly
+    """{'region', 'pingMs', 'available', 'highPing', 'reason'} for one region. North America West (na) is the key
+    server's own /health; North America East (iad) is the Ashburn edge's own /health (NA_EAST_URL, no header); a Fly
     region is the edge /health with fly-prefer-region. An edge that answers from another region makes that region
     unavailable. reason is None when available, else a network_error_kind code or 'other_region' (the window shows a
     short reason; the full cause goes to the app log). ping_fn may return (ms, data) or (ms, data, why)."""
-    url = service_url if region == 'na' else (edge_url or DEFAULT_EDGE_URL)
-    answer = ping_fn(url) if region == 'na' else ping_fn(url, prefer_region=region)
+    if region == NA:
+        url = service_url
+        answer = ping_fn(url)
+    elif region == NA_EAST:
+        url = NA_EAST_URL
+        answer = ping_fn(url)
+    else:
+        url = edge_url or DEFAULT_EDGE_URL
+        answer = ping_fn(url, prefer_region=region)
     ms, data = answer[0], answer[1]
     why = answer[2] if len(answer) > 2 else None
-    if region == 'na':
-        answered = 'na' if data is not None else None
+    if region == NA:
+        answered = NA if data is not None else None
     else:
         answered = str(data.get('region') or '').strip().lower() if isinstance(data, dict) else None
     available = ms is not None and answered == region
@@ -261,9 +285,9 @@ def ping_region(region, service_url, edge_url=None, ping_fn=ping_detail, log=Tru
 # ------------------------------------------------------------------ estimates
 
 def estimate(client, region):
-    """GET /v1/free/estimate?region=... (no login). Returns the answer's known fields, or raises AccessError
-    ('not_found' on an older server that has no such route)."""
-    result = client.request('GET', '/v1/free/estimate?region=' + quote(region), authenticated=False)
+    """GET /v1/free/estimate?region=... (no login; iad asks for na, the line it waits in). Returns the answer's known
+    fields, or raises AccessError ('not_found' on an older server that has no such route)."""
+    result = client.request('GET', '/v1/free/estimate?region=' + quote(queue_region(region)), authenticated=False)
     if not isinstance(result, dict):
         raise AccessError('Unexpected estimate answer.', 'unknown')
     wait = result.get('est_wait_seconds')

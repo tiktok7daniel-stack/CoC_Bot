@@ -10,6 +10,7 @@ import inspect
 import json
 from pathlib import Path
 import queue
+import random
 import threading
 import time
 import subprocess
@@ -92,6 +93,34 @@ STAY_ON_DRAG_EMULATORS = frozenset({'MuMu (macOS)','MuMu'})
 # first sessions' unconfirmed rate (the fast_io event logs press_ms).
 HELD_TAP_EMULATORS = frozenset({'MuMu (macOS)'})
 HELD_TAP_MS = 80
+# Touch-stream taps (2026-12-08): each `input tap`/`input swipe` starts a new app_process on Android (on MuMu macOS
+# arm64-v8a the 80 ms held swipe plus that start cost ~150-245 ms over a two/three-tap play). When the bundled touch
+# helper (touch_stream.TouchStream) is running, an adb tap is DOWN, a 34 ms hold, UP on that one live process: the
+# press spans at least two 60 fps frame boundaries, so the game sees it as held across a whole frame. Any helper
+# failure closes it for the battle and that same tap, and every later one, goes through FastIO / `input` as before.
+# The fast-tap fallback judges these taps exactly like the old ones (they are adb tap plays).
+TOUCH_TAP_HOLD_MS = 34
+# Between two taps of one play (other card, card, arena) on a channel that has no travel time of its own, wait one
+# 60 fps frame so Clash Royale renders the selection before the next tap.
+TAP_FRAME_GAP_S = (0.016, 0.020)
+# MuMu cursor-free (IPC) plays (2026-12-08): a drag-place took 113 ms p50 against 65 ms for two IPC taps and 30 ms
+# for a held-preview release. Normal plays now use two taps most of the time (drag only with this probability; a
+# preselected or uncertain selection still drags, which is right whatever card is selected). The drag itself keeps
+# its 70-105 ms travel (mouse_input: shorter drags lost 2 of 45 in a live check). If IPC taps go unconfirmed in a
+# session (IPC_TAP_REVERT_AFTER of the last IPC_TAP_WINDOW two-tap plays), the session returns to the old drag mix.
+IPC_TAP_DRAG_PROB = 0.20
+IPC_TAP_WINDOW = 20
+IPC_TAP_REVERT_AFTER = 3
+# Reactive decisions (2026-12-08): the loop asks the model at most every 2 ticks (100 ms). When the board changed in
+# a way that matters since the last decision (a new enemy unit or projectile, an enemy unit crossing into our half,
+# any tower's hp, or our elixir reaching the cheapest card in hand) it asks after 1 tick instead. Quiet ticks keep 2.
+REACTIVE_RIVER_Y = 15000      # raw y seen from our side: below this an enemy unit is on our half (as urgent_threat)
+# Pipelined fresh read (2026-12-08): while a decision that may PLAY is in flight, a background thread reads the game
+# (raw reader commands only; parsing, events and every check stay on the loop's thread). After the decision, the
+# read in flight is waited for, or the last one is used if it finished at most FRESH_PREFETCH_MAX_AGE_MS ago;
+# otherwise the usual synchronous read runs. Reads are serialized by a lock: two never run at once.
+FRESH_PREFETCH_MAX_AGE_MS = 40
+FRESH_PREFETCH_WAIT_S = 0.25
 SESSION_STORE_IDLE_S = 1800  # per-device session record kept between battles without a shared session device
 DRAIN_TIMEOUT_S = 1.5
 ADB_TAP_METHODS = frozenset({'tap-select/tap-place','preselected/tap-place','reset-selection/tap-place','reselect/tap-place'})
@@ -445,6 +474,87 @@ def urgent_threat(s):
         if any((x - tx) ** 2 + (y - ty) ** 2 <= URGENT_RANGE ** 2 for tx, ty in towers):
             return u.get('name') or 'enemy'
     return None
+
+
+def board_signature(s):
+    """What the reactive decision wakeup compares between decisions (see REACTIVE_RIVER_Y), or None when the snapshot
+    cannot be summarized (then only the ordinary 2-tick rule applies)."""
+    try:
+        from .tower_types import ARENA_TOWERS
+        own=s['own']
+        flip=(lambda y:y) if own==0 else (lambda y:32000-y)
+        enemies=set();crossed=set();towers=set()
+        for u in s.get('entities') or ():
+            if u.get('name') in ARENA_TOWERS or u.get('card_id')==NO_CARD:
+                towers.add((u.get('owner'),u.get('object_id'),u.get('hp')));continue
+            if u.get('owner')==own:continue
+            key=u.get('object_id')
+            enemies.add(key)
+            if flip(u['y'])<REACTIVE_RIVER_Y:crossed.add(key)
+        projectiles=sum(1 for p in s.get('projectiles') or () if p.get('owner')!=own)
+        costs=[c for c in Run.hand_costs(s) if c is not None]
+        affordable=bool(costs) and s['elixir']>=min(costs)*10000
+        return dict(enemies=frozenset(enemies),crossed=frozenset(crossed),projectiles=projectiles,
+                    towers=frozenset(towers),affordable=affordable)
+    except (KeyError,TypeError,ValueError,AttributeError,IndexError):
+        return None
+
+
+def board_changed(before,now):
+    """The reasons a decision may come one tick early (empty when nothing that matters changed)."""
+    if before is None or now is None:return []
+    reasons=[]
+    if now['enemies']-before['enemies']:reasons.append('enemy_unit')
+    if now['crossed']-before['crossed']:reasons.append('enemy_crossed')
+    if now['projectiles']>before['projectiles']:reasons.append('enemy_projectile')
+    if now['towers']!=before['towers']:reasons.append('tower_hp')
+    if now['affordable'] and not before['affordable']:reasons.append('elixir_ready')
+    return reasons
+
+
+class FreshReadPrefetch:
+    """Raw game reads on a background thread while the policy decides (see FRESH_PREFETCH_MAX_AGE_MS). `read` takes
+    the reader lock itself, so a read here never overlaps one on the loop's thread."""
+
+    def __init__(self,read,now_ns=None):
+        self.read=read;self.now_ns=now_ns or fine_clock.now_ns
+        self.cond=threading.Condition();self.stopped=False;self.busy=False
+        self.latest=None;self.error=None;self.reads=0
+        self.thread=threading.Thread(target=self._run,daemon=True,name='fresh-read-prefetch')
+        self.thread.start()
+
+    def _run(self):
+        while True:
+            with self.cond:
+                if self.stopped:return
+                self.busy=True
+            raw=error=None
+            try:raw=self.read()
+            except Exception as ex:error=ex
+            with self.cond:
+                self.busy=False
+                if error is None:self.latest=(raw,self.now_ns());self.reads+=1
+                else:self.error=error;self.stopped=True
+                self.cond.notify_all()
+            if error is not None:return
+
+    def stop(self,wait=0.0):
+        with self.cond:self.stopped=True
+        if wait>0:self.thread.join(wait)
+
+    def take(self,max_age_ms=FRESH_PREFETCH_MAX_AGE_MS,timeout=FRESH_PREFETCH_WAIT_S):
+        """Stop reading and return (raw, age_ms) of a read fresh enough for the input checks, or None. A read in
+        flight is waited for (it finishes now, so it is as fresh as a new one); otherwise the last finished read is
+        used only when it is at most max_age_ms old."""
+        with self.cond:
+            self.stopped=True
+            waited=self.busy
+            if self.busy:self.cond.wait_for(lambda:not self.busy,timeout)
+            if self.busy or self.latest is None:return None
+            raw,done_ns=self.latest
+            age_ms=(self.now_ns()-done_ns)/1e6
+            if not waited and age_ms>max_age_ms:return None
+            return raw,age_ms
 
 
 def screen_xy(row,col):
@@ -951,7 +1061,8 @@ class Run:
                         from .touch_stream import TouchStream
                         stream=TouchStream(self.device)
                     self.drag=DragPreview(stream,self.guard_gesture,self.event,continuous=(self.mouse is not None),
-                                          hand_preview_point=self.mouse.card_press_point if current_mumu_mouse else None)
+                                          hand_preview_point=self.mouse.card_press_point if current_mumu_mouse else None,
+                                          stationary_hand=isinstance(getattr(self.mouse,'driver',None),MuMuIpcDriver))
                 except Exception as error:self.event('drag_preview_disabled',reason=str(error))
             else:self.event('drag_preview_disabled',reason='This game build has no reviewed drag calibration')
 
@@ -1197,28 +1308,61 @@ class Run:
         # Every accepted read still goes through all identity and timing gates.
         for attempt in range(3):
             try:
-                snap=self.reader.command('state',address,deadline=deadline) if deadline is not None else self.reader.command('state',address)
-                schema_id=getattr(getattr(self,'encoder',None),'schema_id',None)
-                schema_kw={'schema':schema_id} if schema_id and schema_id!=BASE_SCHEMA else {}
-                try:
-                    s=parse_snapshot(snap,self.reader.own,self.allowed_card_levels,
-                                     allow_any_deck=getattr(self,'record_only',False) or getattr(self,'any_deck',False),
-                                     **schema_kw)
-                except Exception:
-                    self.event('observation',snapshot=snap)
-                    raise
-                # One observation line per game tick: the loop polls faster than the game's 50 ms tick, and a
-                # repeated read of the same tick holds nothing new for the replay.
-                seen=(s.get('world_address'),s.get('tick'),bool(s.get('finalized')))
-                if seen!=self.__dict__.get('_last_observation_key'):
-                    self._last_observation_key=seen
-                    self.event('observation',snapshot=snap)
-                self.note_game_meta(snap,s)
-                self.note_ability_skips()
-                return s
+                return self._accept_state(self._read_state(address,deadline=deadline))
             except ValueError as ex:
                 if str(ex) not in RETRYABLE_READS or attempt==2:raise
                 self.event('snapshot_read_retry',reason=str(ex),attempt=attempt+1)
+
+    def _reader_lock(self):
+        lock=self.__dict__.get('_reader_lock_obj')
+        if lock is None:lock=self.__dict__.setdefault('_reader_lock_obj',threading.Lock())
+        return lock
+
+    def _read_state(self,address,*,deadline=None):
+        """One raw memory read. Serialized: the pipelined fresh read (FreshReadPrefetch) and the loop never overlap."""
+        with self._reader_lock():
+            return self.reader.command('state',address,deadline=deadline) if deadline is not None else self.reader.command('state',address)
+
+    def _accept_state(self,snap):
+        """Parse a raw read and write its observation line (once per tick), on the loop's thread."""
+        schema_id=getattr(getattr(self,'encoder',None),'schema_id',None)
+        schema_kw={'schema':schema_id} if schema_id and schema_id!=BASE_SCHEMA else {}
+        try:
+            s=parse_snapshot(snap,self.reader.own,self.allowed_card_levels,
+                             allow_any_deck=getattr(self,'record_only',False) or getattr(self,'any_deck',False),
+                             **schema_kw)
+        except Exception:
+            self.event('observation',snapshot=snap)
+            raise
+        # One observation line per game tick: the loop polls faster than the game's 50 ms tick, and a
+        # repeated read of the same tick holds nothing new for the replay.
+        seen=(s.get('world_address'),s.get('tick'),bool(s.get('finalized')))
+        if seen!=self.__dict__.get('_last_observation_key'):
+            self._last_observation_key=seen
+            self.event('observation',snapshot=snap)
+        self.note_game_meta(snap,s)
+        self.note_ability_skips()
+        return s
+
+    def start_fresh_prefetch(self,address,mask):
+        """Begin reading the game in the background while a decision that may PLAY or use an ability is in flight.
+        None when there is nothing to pipeline (vision, record-only, unarmed, or only WAIT is legal)."""
+        self.stop_fresh_prefetch()
+        if not getattr(self,'pipeline_fresh_read',True) or not getattr(self,'arm',False) or getattr(self,'record_only',False):
+            return None
+        if getattr(self,'observer_mode','memory')=='vision' or getattr(self,'reader',None) is None:return None
+        # The pipelined read must be exactly what snapshot() would read: not when snapshot() was replaced on this run.
+        if 'snapshot' in self.__dict__ or getattr(type(self),'snapshot',None) is not Run.snapshot:return None
+        try:
+            if not bool(np.asarray(mask,dtype=bool)[1:].any()):return None
+        except Exception:
+            return None
+        self._fresh_prefetch=FreshReadPrefetch(lambda:self._read_state(address))
+        return self._fresh_prefetch
+
+    def stop_fresh_prefetch(self,wait=0.0):
+        prefetch=self.__dict__.pop('_fresh_prefetch',None)
+        if prefetch is not None:prefetch.stop(wait=wait)
 
     def note_game_meta(self,snap,s):
         """Once per game, at its first accepted read: a 'replay_meta' event with the app's version (window 4
@@ -1746,10 +1890,77 @@ class Run:
             if before_click is not None:kwargs['before_click']=before_click
             return self.mouse.tap(x,y,**kwargs)
         if before_click is not None:before_click()
-        if self.fast is not None:return self.fast.tap(x,y)
+        touch=self.__dict__.get('touch_taps')
+        if touch is not None:
+            channel=self._touch_tap(touch,x,y)
+            if channel is not None:return channel
+        if self.fast is not None:
+            self._fast_tap_pending=True
+            return self.fast.tap(x,y)
         press=self.held_tap_ms()
         if press:self.device.call('shell','input','swipe',str(int(x)),str(int(y)),str(int(x)),str(int(y)),str(press));return 'one-off'
         self.device.call('shell','input','tap',str(int(x)),str(int(y)));return 'one-off'
+
+    def _touch_tap(self,touch,x,y):
+        """One tap on the persistent touch helper (at least held_tap_ms() on HELD_TAP_EMULATORS, else TOUCH_TAP_HOLD_MS),
+        or None to send it the usual way. A failure stops the helper for this battle. Sending that same tap again by
+        `input` is safe: if the failed tap did land, a second tap on the card deselects it (the arena tap then casts
+        nothing) and a second arena tap has no card."""
+        xi,yi=int(x),int(y)
+        if not (0<=xi<1080 and 0<=yi<1920):return None
+        if self.__dict__.pop('_fast_tap_pending',False) and self.fast is not None:
+            try:self.fast.drain()
+            except Exception:pass
+        try:
+            if not touch.usable():raise ValueError('Touch helper is not running')
+            return touch.tap((xi,yi),hold_ms=max(TOUCH_TAP_HOLD_MS,self.held_tap_ms()))
+        except Exception as error:
+            self._lose_touch_taps(error)
+            return None
+
+    def _touch_lock(self):
+        lock=self.__dict__.get('_touch_lock_obj')
+        if lock is None:lock=self.__dict__.setdefault('_touch_lock_obj',threading.Lock())
+        return lock
+
+    def _lose_touch_taps(self,error):
+        with self._touch_lock():
+            touch=self.__dict__.pop('touch_taps',None)
+        if touch is None:return
+        self.event('touch_taps_disabled',reason=str(error)[:300] or type(error).__name__)
+        # Closing waits for the helper to exit: never on the play's critical path.
+        threading.Thread(target=self._close_quietly,args=(touch,),daemon=True,name='touch-taps-close').start()
+
+    @staticmethod
+    def _close_quietly(touch):
+        try:touch.close()
+        except Exception:pass
+
+    def open_touch_taps(self,factory=None,background=True):
+        """Start the touch helper for adb taps off the play loop; until it is ready taps go the usual way."""
+        def start():
+            try:
+                if factory is not None:stream=factory()
+                else:
+                    from .touch_stream import TouchStream
+                    stream=TouchStream(self.device)
+            except Exception as error:
+                self.event('touch_taps_unavailable',reason=str(error)[:300] or type(error).__name__)
+                return
+            with self._touch_lock():
+                closing=self.__dict__.get('_touch_closing',False)
+                if not closing:self.touch_taps=stream
+            if closing:self._close_quietly(stream)
+            else:self.event('touch_taps_ready',hold_ms=TOUCH_TAP_HOLD_MS)
+        self.__dict__['_touch_closing']=False
+        if background:threading.Thread(target=start,daemon=True,name='touch-taps-open').start()
+        else:start()
+
+    def close_touch_taps(self):
+        with self._touch_lock():
+            self.__dict__['_touch_closing']=True
+            touch=self.__dict__.pop('touch_taps',None)
+        if touch is not None:self._close_quietly(touch)
 
     def adb_drag(self,x,y,tx,ty):
         """One synchronous adb drag from a hand card onto the arena (the fast-tap fallback)."""
@@ -2136,6 +2347,8 @@ class Run:
                 self.fast.press_ms=self.held_tap_ms()
                 if self.reader is not None and fast_plan['enable_root']:self.reader.fast=self.fast
                 self.event('fast_io',**self.fast.status(),fast_tap_fallback=self.tap_state()['active'],press_ms=self.fast.press_ms)
+                if fast_plan.get('enable_taps') and self.adb_input() and getattr(self,'touch_taps_enabled',True):
+                    self.open_touch_taps()
             if getattr(self,'device_profile',None) is not None:
                 self.event('device_profile',**self.device_profile)
             capture_pool=ThreadPoolExecutor(max_workers=1,thread_name_prefix='battle-screenshot')
@@ -2299,17 +2512,20 @@ class Run:
                     self.encoder.note_policy_observation(s)
                     self.event('pending_input_wait',tick=s['tick'],commands=[w['action']['number'] for w in own_waiting],
                                slots=[w['slot'] for w in own_waiting],reserved=sum(w['cost'] for w in own_waiting if not w.get('confirmed'))*10000)
-                if not own_waiting and self.pending is None and (s['tick']-self.last_decision>=2 or details.get('early_new')):
+                wake=self.decision_wake(s,details) if not own_waiting and self.pending is None else None
+                if wake is not None:
                     if getattr(self,'observer_mode','memory')=='vision':
                         vh_hand=(s.get('vision_hud') or {}).get('hand') or []
                         for slot_i,h_entry in enumerate(vh_hand[:4]):
                             if not h_entry.get('confident') and float(h_entry.get('score',1.0))<0.58:
                                 mask[1+slot_i*576:1+(slot_i+1)*576]=False
-                    self.last_decision=s['tick']
+                    self.last_decision=s['tick'];self._decision_board=board_signature(s)
                     timing=StageTimes(s['captured_ns']).mark('read_observe',encode_started_ns).mark('encode',encode_done_ns).mark('pre_policy')
+                    self.start_fresh_prefetch(address,mask)
                     try:
                         decision=self.policy.decide(raw,mask)
                     except ValueError as ex:
+                        self.stop_fresh_prefetch()
                         # A key-based server that briefly cannot be reached costs one move, not the session.
                         if getattr(ex,'code',None)!='offline':raise
                         first=self.__dict__.setdefault('offline_since',time.monotonic())
@@ -2318,6 +2534,9 @@ class Run:
                                    offline_seconds=round(time.monotonic()-first,2))
                         time.sleep(max(0,self.cycle_seconds-(fine_clock.now()-cycle)))
                         continue
+                    except BaseException:
+                        self.stop_fresh_prefetch()
+                        raise
                     timing.mark('policy')
                     self.__dict__.pop('offline_since',None)
                     self.encoder.note_policy_observation(s)
@@ -2337,7 +2556,9 @@ class Run:
                                effective_action=decision['flat_action'],source_snapshot_ns=s['captured_ns'])
                     ability=self.ability_record(s,mask,decision)
                     timing.mark('log')
-                    self.event('decision',tick=s['tick'],decision=decision,details=details,timing=timing.fields(),**({'ability':ability} if ability else {}))
+                    if decision['kind'] not in ('PLAY','ABILITY') or not self.arm:self.stop_fresh_prefetch()
+                    self.event('decision',tick=s['tick'],decision=decision,details=details,timing=timing.fields(),**({'ability':ability} if ability else {}),
+                               **({'wake':wake} if wake!='interval' else {}))
                     self.review_ability_hold(s,decision)
                     try:
                         if decision['kind']=='PLAY' and self.arm:
@@ -2355,6 +2576,8 @@ class Run:
                     except ValueError as ex:
                         if str(ex) not in RETRYABLE_READS:raise
                         self.event('decision_discarded',reason=str(ex),tick=s['tick'])
+                    finally:
+                        self.stop_fresh_prefetch()
                 if capture_future is None and time.monotonic()-last_screen>10:
                     capture_future=capture_pool.submit(capture_frame,self.folder/f'frame-t{s["tick"]:05}.png')
                     last_screen=time.monotonic()
@@ -2375,6 +2598,8 @@ class Run:
             if getattr(self,'vision_observer',None) is not None:self.vision_observer.close()
             if getattr(self,'drag',None) is not None:self.drag.close()
             if getattr(self,'mouse',None) is not None and getattr(self,'_owns_mouse',True):self.mouse.close()
+            self.stop_fresh_prefetch(wait=0.3)
+            self.close_touch_taps()
             if self.fast is not None:self.fast.close()
             if hasattr(getattr(self,'reader',None),'close_stream'):self.reader.close_stream()
             if hasattr(self.policy,'set_match_active'):self.policy.set_match_active(False)
@@ -2385,6 +2610,36 @@ class Run:
             except Exception:pass
             self.log.close()
             if getattr(self,'owns_control_lock',True):self.control_lock.close()
+
+    def decision_wake(self,s,details):
+        """Why the model is asked on this tick ('interval', 'early_play', or 'reactive:<reasons>'), else None.
+        The caller has already checked no play is waiting. Quiet boards keep the 2-tick (100 ms) spacing."""
+        since=s['tick']-self.last_decision
+        if since>=2:return 'interval'
+        if details.get('early_new'):return 'early_play'
+        if since<1 or getattr(self,'observer_mode','memory')=='vision' or not getattr(self,'reactive_decisions',True):return None
+        reasons=board_changed(self.__dict__.get('_decision_board'),board_signature(s))
+        return 'reactive:'+','.join(reasons) if reasons else None
+
+    def ipc_fast_taps(self,mouse=None):
+        """MuMu cursor-free (IPC) input whose two-tap plays have not been sent back to the drag mix this session."""
+        mouse=getattr(self,'mouse',None) if mouse is None else mouse
+        if not isinstance(getattr(mouse,'driver',None),MuMuIpcDriver):return False
+        return not self.tap_state().get('ipc_reverted')
+
+    def note_ipc_tap_outcome(self,w,confirmed,s):
+        """Count IPC two-tap plays (IPC_TAP_*); a play noted again (a wrong-slot cast after its elixir confirmed it)
+        replaces its earlier entry."""
+        if not w.get('ipc_tap'):return
+        state=self.tap_state()
+        key=self.tap_key(w['action'].get('number'))
+        recent=[e for e in state.get('ipc_recent',[]) if e[0]!=key]+[(key,bool(confirmed))]
+        state['ipc_recent']=recent[-IPC_TAP_WINDOW:]
+        misses=[ok for _,ok in state['ipc_recent']].count(False)
+        if not state.get('ipc_reverted') and misses>=IPC_TAP_REVERT_AFTER:
+            state['ipc_reverted']=True
+            self.event('ipc_fast_tap_reverted',tick=s.get('tick'),unconfirmed=misses,window=len(state['ipc_recent']),
+                       reason='Cursor-free two-tap plays went unconfirmed; card plays drag as before for this session')
 
     def tap_state(self):
         """Session-wide fast-tap record, kept on the device (one per session, shared by its battles)."""
@@ -2417,6 +2672,7 @@ class Run:
         """Count adb tap plays; after enough unconfirmed ones, switch the session to adb drags, and try taps again
         after a while. Count those drags too, and go back to taps for good if they do no better.
         Entries are (tap_key, confirmed)."""
+        self.note_ipc_tap_outcome(w,confirmed,s)
         state=self.tap_state()
         entry=(self.tap_key(w['action'].get('number')),bool(confirmed))
         if w.get('adb_drag') and state['active']:
@@ -2547,6 +2803,7 @@ class Run:
         # A lost selection tap is a missed tap for the fast-tap record; a play already counted is not counted twice.
         if not retracted:self.note_tap_outcome(w,False,s)
         else:
+            self.note_ipc_tap_outcome(w,False,s)
             # It was counted as a landed tap play when the elixir confirmed it: count it as the miss it was.
             state=self.tap_state();key=self.tap_key(w['action'].get('number'))
             for name in ('recent','drags'):
@@ -2789,6 +3046,9 @@ class Run:
         with input_priority(getattr(self,'mouse',None),urgent_threat(s) is not None):
             if getattr(self,'drag',None) is not None and self.drag.wait(s,decision):
                 self.selected=None;return
+        # Tap-only targets (Official PC, adb): a preselected card is selected again at PLAY (reselect: three taps,
+        # +95-200 ms), so an idle selection tap only slows the next play down. Only drag-capable mice preselect.
+        if not self.lean_taps_ok():return
         from .drag_preview import DragPreview
         if not thinking or thinking.get('leaning') is None or not DragPreview.quiet(s):return
         slot=thinking['leaning']
@@ -2828,6 +3088,29 @@ class Run:
             self.last_browsed_slot=slot
         self.event('hand_browse' if browse else 'lean_select',tick=s['tick'],slot=slot,card=thinking['cards'][slot]['name'],p_act=thinking.get('p_act'),channel=channel)
 
+    def lean_taps_ok(self):
+        """Idle card-selection taps during WAIT stay where cards can be dragged (a card preview, or a mouse with
+        drag-to-place). Tap-only targets (Official PC, adb without previews) make no idle selection taps."""
+        mouse=getattr(self,'mouse',None)
+        # The IPC transport has no hover. An idle tap changes the in-game selection, even after tap fallback.
+        if isinstance(getattr(mouse,'driver',None),MuMuIpcDriver):return False
+        if getattr(self,'preselect_on_tap_targets',False):return True
+        if getattr(self,'drag',None) is not None:return True
+        return bool(mouse is not None and hasattr(mouse,'drag_play') and getattr(mouse,'glide_seconds',0)>0
+                    and getattr(self,'drag_play_ok',False))
+
+    def _frame_gap(self,mouse,channel,urgent):
+        """One 60 fps frame between two taps of a play where the channel has no travel time (TAP_FRAME_GAP_S)."""
+        if channel=='touch-tap':
+            getattr(self,'_sleep',time.sleep)(random.uniform(*TAP_FRAME_GAP_S))
+        elif channel=='windows-mouse' and mouse is not None and (urgent or isinstance(getattr(mouse,'driver',None),MuMuIpcDriver)):
+            sleep=getattr(mouse,'sleep',None)
+            uniform=getattr(getattr(mouse,'rng',None),'uniform',None)
+            if callable(sleep) and callable(uniform):
+                # Deferred event logging leaves ~0 ms before the next tap when glide_to() is skipped;
+                # wait one 60 fps frame so Clash Royale renders the selection before it.
+                sleep(uniform(*TAP_FRAME_GAP_S))
+
     def expired_before_read(self,s,timing,reason,**fields):
         """Already-expired decision: discard it before the input-specific fresh read. The observer loop still reads,
         finalizes the match and settles pending inputs on its next cycle, and the final age check stays in place.
@@ -2842,7 +3125,15 @@ class Run:
     def _input_read(self,s,address,what,**fields):
         """The fresh read before an input and its first checks. Returns (fresh, stop): stop is None when the input
         may go on, else a one-item tuple holding what the send returns (the final snapshot, or None)."""
-        fresh=self.snapshot(address)
+        fresh=None
+        prefetch=self.__dict__.pop('_fresh_prefetch',None)
+        if prefetch is not None:
+            taken=prefetch.take()
+            if taken is not None:
+                try:fresh=self._accept_state(taken[0])
+                except Exception:fresh=None       # the ordinary read below retries and raises as before
+                if fresh is not None:self.__dict__['fresh_prefetch_used']=self.__dict__.get('fresh_prefetch_used',0)+1
+        if fresh is None:fresh=self.snapshot(address)
         if fresh['world_address']!=s['world_address']:raise ValueError('Match changed before '+what)
         if fresh['finalized']:return fresh,(fresh,)
         last_tick=getattr(self,'last_tick',None)
@@ -2931,7 +3222,7 @@ class Run:
         deck_idx=fresh['hand_slots'][slot]
         card_id=deck_list[deck_idx]['card_id'] if 0<=deck_idx<len(deck_list) else None
         from .memory_policy import CARD_KIND
-        drag_prob=0.90 if CARD_KIND.get(card_id)=='spell' else 0.82
+        drag_prob=IPC_TAP_DRAG_PROB if self.ipc_fast_taps(mouse) else 0.90 if CARD_KIND.get(card_id)=='spell' else 0.82
         urgent=urgent_threat(fresh)
         # A preselection is only our record of an earlier WAIT tap; the game never confirms it, and the memory
         # reader cannot see which card Clash Royale has selected. When that tap was lost, an arena tap alone casts
@@ -2979,23 +3270,15 @@ class Run:
                 else:
                     if uncertain or reselect:
                         other=self.other_card_slot(slot,fresh,details['costs'])
-                        self.tap((335,540,740,945)[other],1700,urgent=urgent is not None)
+                        first=self.tap((335,540,740,945)[other],1700,urgent=urgent is not None)
                         self.event('card_selection_reset',action=action,tick=fresh['tick'],slot=slot,other_slot=other,
                                    reason='Preview/chat left the visual selection uncertain' if uncertain else
                                    'Preselection is unconfirmed; select the card again before the arena tap')
+                        if first=='touch-tap' or isinstance(getattr(mouse,'driver',None),MuMuIpcDriver):
+                            self._frame_gap(mouse,first,False)
                     channel=self.tap(x,1700,urgent=urgent is not None)
                     self.event('card_selection_tap_sent',action=action,channel=channel)
-                    if (
-                        channel=='windows-mouse'
-                        and mouse is not None
-                        and (urgent is not None or isinstance(getattr(mouse,'driver',None),MuMuIpcDriver))
-                    ):
-                        sleep=getattr(mouse,'sleep',None)
-                        uniform=getattr(getattr(mouse,'rng',None),'uniform',None)
-                        if callable(sleep) and callable(uniform):
-                            # Deferred event logging leaves ~0 ms before the arena tap when glide_to() is skipped;
-                            # wait one 60 fps frame so Clash Royale renders the selection before the arena tap.
-                            sleep(uniform(0.016,0.022))
+                    self._frame_gap(mouse,channel,urgent is not None)
                     channel=self.tap(target[0],target[1],urgent=urgent is not None)
                     self.selection_restored()
             if not cancelled:timing.mark('gesture')
@@ -3014,6 +3297,7 @@ class Run:
         self.settle_watch=[sw for sw in self.__dict__.get('settle_watch') or [] if sw['slot']!=slot]
         self.waiting.append(dict(slot=slot,deck_slot=s['hand_slots'][slot],name=details['hand'][slot],cost=cost,
                                  channel=channel,adb_tap=self.adb_input() and method in ADB_TAP_METHODS,adb_drag=method=='adb-drag-place',
+                                 ipc_tap=method=='tap-select/tap-place' and isinstance(getattr(mouse,'driver',None),MuMuIpcDriver),
                                  x=decision['col']*1000+500,y=decision['row']*1000+500,tick=sent_tick,action=action,
                                  last_elixir=fresh['elixir'],entity_ids_before=[u['object_id'] for u in fresh.get('entities',[]) if u['owner']==fresh['own']],
                                  hand_before=list(fresh['hand_slots']),hand_names=list(details['hand']),card_id=card_id))
@@ -3131,17 +3415,22 @@ class Run:
                 self.ability_hold=None
             else:
                 self.abandon_ability_hold(fresh,'Another hero ability was sent')
-        self.event('ability_input_consumed',action=action)
-        self.log.flush();self.plays+=1;self.pending=action
-        self.guard_policy()
-        # A lost acknowledgement or flickering button cannot restore a single-use ability.
-        if a['champion']=='MightyMiner':
-            self.miner_ability_press=action['number']
-        urgent=urgent_threat(fresh) is not None
-        timing.mark('prepare')
-        channel=self.tap(980,1440,urgent=urgent)
-        timing.mark('gesture')
+        # As for cards: the press is counted in memory before the tap, and its log lines are written and flushed as
+        # soon as the tap ends (events_after_gesture), so no disk flush sits between the decision and the press.
+        with self.events_after_gesture():
+            self.event('ability_input_consumed',action=action)
+            self.plays+=1;self.pending=action
+            self.guard_policy()
+            # A lost acknowledgement or flickering button cannot restore a single-use ability.
+            if a['champion']=='MightyMiner':
+                self.miner_ability_press=action['number']
+            urgent=urgent_threat(fresh) is not None
+            timing.mark('prepare')
+            channel=self.tap(980,1440,urgent=urgent)
+            timing.mark('gesture')
         self.event('ability_sent_unconfirmed',action=action,channel=channel,timing=timing.fields())
+        log_error=self.__dict__.pop('_held_log_error',None)
+        if log_error is not None:raise log_error
 
     @staticmethod
     def ability_carrier(s,ability):

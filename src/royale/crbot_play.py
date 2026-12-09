@@ -277,7 +277,7 @@ class CrBotPlayer:
         """Check one worker event and play it when every rule holds. -> text for the UI or None (not a proposal)."""
         self._input_received = frame[0] if frame else float('-inf')
         self._age()
-        self._decision_context = {key: event[key] for key in ("action_id", "model", "device", "generation", "frame")
+        self._decision_context = {key: event[key] for key in ("action_id", "session_id", "model", "device", "generation", "frame")
                                   if key in event}
         if self.selected is not None and (self.halted or not self.enabled):
             self._let_go("input stopped", tap=False)      # nothing is tapped after Stop or F9

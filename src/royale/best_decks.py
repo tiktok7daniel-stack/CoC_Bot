@@ -82,7 +82,8 @@ def best_decks():
         out.sort(key=lambda r: r["rank"])
         _cache = {"modes": MODES, "decks": out, "total": len(out),
                   "source": {"compositions": "assets/royale/decks/meta_decks.json",
-                             "results": "RoyaleMind (read on this PC, not bundled)" if path else None,
+                             "results": ("RoyaleMind imported simulator results (bundled)" if path == _BUNDLED_SHOWCASE
+                                         else "RoyaleMind simulator results (local installation)") if path else None,
                              "results_file": str(path) if path else None,
                              "about": "December 4 simulator sweep across 184 decks: 25 finalists against a shared "
                                       "124-deck field (2000 games each), then the qualifying-round scores"

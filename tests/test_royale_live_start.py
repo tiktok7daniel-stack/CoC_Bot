@@ -17,6 +17,17 @@ from tracked_configs import tracked_configs
 
 
 class LiveStartTests(unittest.TestCase):
+    def setUp(self):
+        from royale.live_session import SESSION
+        clock = patch.object(SESSION, "clock", return_value=10.125)
+        clock.start()
+        self.addCleanup(clock.stop)
+        self.addCleanup(SESSION.stop)
+
+    def begin_session(self, context):
+        from royale.live_session import SESSION
+        SESSION.begin(context, "test", "record", [])
+
     def test_phone_launch_routes_selected_model_and_ignores_cancelled_requests(self):
         with tracked_configs():
             from qt_ui.window import MainWindow
@@ -61,9 +72,10 @@ class LiveStartTests(unittest.TestCase):
             manager = SimpleNamespace(phone_feed=True, stopping=False, worker=worker,
                                       feed_context=context, live_context=lambda: context,
                                       _phone_serial=source, _phone_sent=(0, 0), _phone_times={}, autoplay=None,
-                                      stop_analysis=Mock(), training_frames={}, native_feed=False)
+                                      stop_analysis=Mock(), training_frames={}, native_feed=False, player=Mock())
             manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
-            frame = (9, np.zeros((8, 4, 3), dtype=np.uint8), 10.0)
+            self.begin_session(context)
+            frame = (9, np.full((8, 4, 3), 26, dtype=np.uint8), 10.0)
             with (patch("royale.fine_clock.now", return_value=10.125),
                   patch("qt_ui.components.royale_model_manager.time.perf_counter", return_value=100.25)):
                 RoyaleModelManager.offer_phone_frame(manager, frame, source)
@@ -88,7 +100,8 @@ class LiveStartTests(unittest.TestCase):
                                       feed_context="usb", live_context=lambda: "usb", _phone_serial="phone",
                                       _phone_sent=(0, 0), training_frames={}, native_pending=None,
                                       native_encoder=Mock(), native_socket=socket, native_inflight=None,
-                                      autoplay=None, _phone_times={})
+                                      autoplay=None, _phone_times={}, player=Mock())
+            self.begin_session("usb")
             ready = Future()
             manager.native_encoder.submit.return_value = ready
             manager._write_feed_frame = lambda *args: RoyaleModelManager._write_feed_frame(manager, *args)
