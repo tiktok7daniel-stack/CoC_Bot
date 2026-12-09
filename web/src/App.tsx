@@ -122,6 +122,11 @@ function Shell() {
 
   useEffect(() => { document.documentElement.classList.toggle("dark", theme === "dark") }, [theme])
   useEffect(() => {
+    const sync = () => setTheme(initialTheme())
+    window.addEventListener("cf-theme-changed", sync)
+    return () => window.removeEventListener("cf-theme-changed", sync)
+  }, [])
+  useEffect(() => {
     init().then((i) => setVersion(i.version)).catch(() => setVersion(""))
     call("page_ready").catch(() => {})
 

@@ -239,7 +239,7 @@ export function ChampionBadge({ className }: { className?: string }) {
 
 export function DeckStrip({ pictures, size = 56, className }: { pictures: { file: string | null; name: string; cost: number | null; variant: Variant; exact: boolean; art?: Art | null; verified?: boolean }[]; size?: number; className?: string }) {
   return (
-    <div className={cn("grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
+    <div className={cn("crown-deck-strip grid grid-cols-8 justify-items-center gap-x-1.5", className)}>
       {pictures.map((p, i) => <CardArt key={i} {...p} size={size} fluid />)}
     </div>
   )

@@ -23,18 +23,18 @@ function PowerSettings() {
 export default function Settings() {
   const { app, state, refresh } = useApp()
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
-  const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") ?? "default")
-  const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") ?? "2")
+  const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") === "large" ? "large" : "default")
+  const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") === "1" ? "1" : "2")
   const [switchMode, setSwitchModeState] = useState(() => localStorage.getItem("cf-switch-mode-deck") === "1")
   const [autoReplay, setAutoReplayState] = useState(() => localStorage.getItem("cf-auto-replay") === "1")
   const [rememberLimits, setRememberLimitsState] = useState(() => localStorage.getItem("cf-remember-limits") === "1")
   const setTextSize = (s: string) => { localStorage.setItem("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
-  const setDeckLayout = (s: string) => { localStorage.setItem("cf-deck-layout", s); setDeckLayoutState(s) }
+  const setDeckLayout = (s: string) => { localStorage.setItem("cf-deck-layout", s); document.documentElement.dataset.deckLayout = s; setDeckLayoutState(s) }
   const setSwitchMode = (v: boolean) => { localStorage.setItem("cf-switch-mode-deck", v ? "1" : "0"); setSwitchModeState(v) }
   const setAutoReplay = (v: boolean) => { localStorage.setItem("cf-auto-replay", v ? "1" : "0"); setAutoReplayState(v) }
   const setRememberLimits = (v: boolean) => { localStorage.setItem("cf-remember-limits", v ? "1" : "0"); setRememberLimitsState(v) }
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
-  const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
+  const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); window.dispatchEvent(new Event("cf-theme-changed")); call("set_theme", d ? "dark" : "light").catch(() => {}) }
   const assets = useCall<Assets>("assets")
   return (
     <div className="max-w-5xl space-y-8">
@@ -125,7 +125,7 @@ export default function Settings() {
       <Section title="Privacy and fair play">
         <Panel className="flex-row items-start gap-3">
           <ShieldCheck className="mt-0.5 size-5 shrink-0 text-primary" />
-          <div className="text-[13px] text-muted-foreground">Everything runs on this PC: no account, no key, no server. The app reads the screen and taps through ADB; it does not read game memory, inject code or modify the game. Clash Farmer is not affiliated with, endorsed by or representative of Supercell.</div>
+          <div className="text-[13px] text-muted-foreground">Crownlab supports local screen observation and an optional read-only memory observation backend. Screen-based model input remains screen-derived. Remote access requires explicit configuration and valid activation. Crownlab is not affiliated with, endorsed by or representative of Supercell.</div>
         </Panel>
       </Section>
     </div>

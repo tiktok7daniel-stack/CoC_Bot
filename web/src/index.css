@@ -375,6 +375,9 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
 }
 .crown-best-chip b { color: var(--foreground); font-weight: 600; }
 .crown-best-strip { justify-items: center; gap: .75rem .45rem; }
+/* User-selected deck-list layout; leave the editable deck and Play grids responsive. */
+html[data-deck-layout="1"] :is(.crown-best-strip, .crown-deck-strip) { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+html[data-deck-layout="2"] :is(.crown-best-strip, .crown-deck-strip) { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: .75rem; }
 .crown-best-tile { width: min(100%, 7.5rem); min-width: 0; align-self: start; text-align: center; }
 .crown-best-card { width: 100%; aspect-ratio: 5 / 6; display: grid; place-items: center;
   border: 2px solid transparent; border-radius: .7rem; padding: .34rem; }
