@@ -1,0 +1,42 @@
+{
+ "source": "detector tower boxes (yolo11s, 720x1280 LDPlayer Live frames), 8 Clash Farmer sessions 2026-12-06/07; median per tower over frames with all six towers",
+ "frames": 2431,
+ "towers": {
+  "enemy_king": [
+   0.40694,
+   0.06055,
+   0.59167,
+   0.17578
+  ],
+  "enemy_left": [
+   0.16667,
+   0.14062,
+   0.30278,
+   0.23203
+  ],
+  "enemy_right": [
+   0.68889,
+   0.14453,
+   0.82222,
+   0.23359
+  ],
+  "own_king": [
+   0.40833,
+   0.63125,
+   0.58611,
+   0.71875
+  ],
+  "own_left": [
+   0.18056,
+   0.56016,
+   0.31111,
+   0.63984
+  ],
+  "own_right": [
+   0.69444,
+   0.56094,
+   0.82778,
+   0.63906
+  ]
+ }
+}

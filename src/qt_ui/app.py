@@ -1,0 +1,170 @@
+"""
+Entry point of the v4 window: high-DPI + RTL setup, fonts, style sheet, animated splash with the
+crest, then the main window connected to the bot's local server on `port`.
+run_qt(port, pipe) is what gui.py starts in its window process.
+"""
+import os, sys
+from pathlib import Path
+
+from PySide6.QtCore import QRectF, Qt, QTimer
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QIcon, QLinearGradient, QPainter, QPixmap, QRadialGradient
+from PySide6.QtWidgets import QApplication
+
+from . import icons, theme
+from .api import Api
+from .i18n import set_lang, tr
+
+
+def splash_pixmap(text):
+    w, h = 560, 320
+    pm = QPixmap(w * 2, h * 2)
+    pm.setDevicePixelRatio(2)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(theme.TOKENS["void"]))
+    p.drawRoundedRect(QRectF(0, 0, w, h), 22, 22)
+    g = QRadialGradient(w / 2, 110, 260)
+    g.setColorAt(0, QColor(theme.TOKENS["crimson"], 120))
+    g.setColorAt(1, QColor(theme.TOKENS["crimson"], 0))
+    p.setBrush(g)
+    p.drawRoundedRect(QRectF(0, 0, w, h), 22, 22)
+    p.drawPixmap(int(w / 2 - 56), 34, icons.pixmap("crest", 112))
+    p.setPen(QColor(theme.TOKENS["text"]))
+    p.setFont(theme.ui_font(24, QFont.Bold))
+    p.drawText(QRectF(0, 160, w, 44), Qt.AlignCenter, "Clash Farmer")
+    p.setPen(QColor(theme.TOKENS["muted"]))
+    p.setFont(theme.ui_font(11))
+    p.drawText(QRectF(0, 204, w, 26), Qt.AlignCenter, tr("app_sub"))
+    bar = QLinearGradient(140, 0, 420, 0)
+    bar.setColorAt(0, QColor(theme.TOKENS["crimson"]))
+    bar.setColorAt(1, QColor(theme.TOKENS["crimson_hi"]))
+    p.setPen(Qt.NoPen)
+    p.setBrush(bar)
+    p.drawRoundedRect(QRectF(140, 250, 280, 4), 2, 2)
+    p.setPen(QColor(theme.TOKENS["dim"]))
+    p.setFont(theme.ui_font(9))
+    p.drawText(QRectF(0, 266, w, 24), Qt.AlignCenter, text)
+    p.end()
+    return pm
+
+
+def create_app(argv=None):
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
+    app = QApplication.instance() or QApplication(argv or sys.argv)
+    app.setApplicationName("Clash Farmer")
+    app.setOrganizationName("CoC_Bot")
+    theme.load_fonts()
+    app.setFont(theme.ui_font(10))
+    app.setStyleSheet(theme.qss())
+    if not theme.LIGHT:                      # light UI: no ripples / hover halos
+        from . import fx
+        fx.install(app)
+    app.setWindowIcon(QIcon(icons.pixmap("crest", 64)))
+    lang = _saved_language()
+    set_lang(lang)
+    app.setLayoutDirection(Qt.RightToLeft if lang == "ar" else Qt.LeftToRight)
+    return app
+
+
+def _saved_language():
+    try:
+        import settings
+        return settings.load_app().get("language", "ar")
+    except Exception:
+        return "ar"
+
+
+def ultimate_shell():
+    """The Clash Farmer Ultimate window: CF_UI=ultimate, or an ULTIMATE marker beside src/ (the Ultimate folder).
+    CF_UI=classic always opens the classic window."""
+    choice = os.environ.get("CF_UI", "").strip().lower()
+    if choice in ("classic", "ultimate"):
+        return choice == "ultimate"
+    return (Path(__file__).resolve().parents[2] / "ULTIMATE").exists()
+
+
+def run_qt(port, pipe=None, debug=False):
+    import traceback
+    from gui import start_log
+
+    def failed(kind, error, trace):
+        start_log("".join(traceback.format_exception(kind, error, trace)))
+        sys.__excepthook__(kind, error, trace)
+    sys.excepthook = failed             # an error in a button's code: written down, the window stays
+    ultimate = ultimate_shell()
+    if ultimate:                                   # palette before any widget reads TOKENS
+        from .ultimate import style as ultimate_style
+        from .ultimate.window import theme_setting
+        try:
+            import settings
+            mode = theme_setting(settings.load_app())
+        except Exception:
+            mode = "light"
+        ultimate_style.apply(mode)
+    app = create_app()
+    if ultimate:
+        set_lang("en")
+        app.setLayoutDirection(Qt.LeftToRight)
+        from .ultimate.window import UltimateWindow
+        from functools import partial
+        MainWindow = partial(UltimateWindow, theme=mode)
+    else:
+        from .window import MainWindow
+    api = Api(port)
+    try:
+        import settings
+        show_intro = (not ultimate) and settings.load_app().get("intro", not theme.LIGHT) is not False
+    except Exception:
+        show_intro = True
+    if not show_intro:
+        win = MainWindow(api, pipe)
+        win.show()
+        win.start()
+    else:
+        from PySide6.QtCore import QPropertyAnimation
+        from .components.intro import Intro
+        intro = Intro()
+        intro.start()
+        holder = {}
+
+        def build():
+            try:
+                holder["win"] = MainWindow(api, pipe)
+            except Exception:           # without this the intro would play forever, with no word why
+                path = start_log(traceback.format_exc())
+                from PySide6.QtWidgets import QMessageBox
+                intro.hide()
+                QMessageBox.critical(None, "Clash Farmer", f"{traceback.format_exc(limit=-1)}\n{path}")
+                app.exit(1)
+                return
+            intro.mark_ready()
+
+        def reveal():
+            win = holder["win"]
+            win.setWindowOpacity(0.0)
+            win.show()
+            win.raise_()
+            win.activateWindow()
+            fade = QPropertyAnimation(win, b"windowOpacity", win)
+            fade.setDuration(420)
+            fade.setStartValue(0.0)
+            fade.setEndValue(1.0)
+            fade.start()
+            win._fade_in = fade
+            intro.deleteLater()
+            win.start()
+        intro.finished.connect(reveal)
+        QTimer.singleShot(120, build)   # let the first intro frames render before the heavy build
+    code = app.exec()
+    if pipe is not None:
+        try: pipe.send(-1)
+        except (OSError, EOFError): pass
+    return code
+
+
+if __name__ == "__main__":
+    # standalone: python -m qt_ui.app <port>  (connect to an already running bot server)
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    run_qt(int(sys.argv[1]) if len(sys.argv) > 1 else 5077)

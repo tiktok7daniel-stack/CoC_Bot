@@ -1,0 +1,32 @@
+adbutils
+apscheduler
+beautifulsoup4
+curl-cffi
+easyocr
+flask
+groq
+loguru
+lxml
+matplotlib
+numpy
+ocrmac; sys_platform == 'darwin'
+opencv-python
+pillow
+portalocker
+pure-python-adb
+PyGithub
+pyinstaller
+pyminitouch
+pyobjc; sys_platform == 'darwin'
+pywebview
+psutil
+rapidfuzz
+requests
+scipy
+uiautomator2
+PySide6>=6.6
+av
+rapidocr>=3.10
+onnxruntime-directml; sys_platform == 'win32'
+onnxruntime; sys_platform != 'win32'
+pyyaml

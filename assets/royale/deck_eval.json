@@ -1,0 +1,191 @@
+{
+ "board": {
+  "hog": [
+   4,
+   12,
+   0
+  ],
+  "native": [
+   12,
+   4,
+   0
+  ],
+  "x-bow 3.0": [
+   5,
+   11,
+   0
+  ],
+  "furnace graveyard": [
+   15,
+   1,
+   0
+  ],
+  "dart_bait_cycle": [
+   11,
+   5,
+   0
+  ],
+  "three_musketeers_bridge": [
+   8,
+   8,
+   0
+  ],
+  "rg_fisherman_cycle": [
+   7,
+   9,
+   0
+  ],
+  "miner_poison_control": [
+   6,
+   10,
+   0
+  ],
+  "royal_hogs_furnace": [
+   10,
+   6,
+   0
+  ],
+  "giant_double_dragon": [
+   4,
+   12,
+   0
+  ],
+  "pekka_bridge_spam": [
+   8,
+   8,
+   0
+  ],
+  "wall_breakers_cycle": [
+   1,
+   15,
+   0
+  ],
+  "golem_beatdown": [
+   13,
+   3,
+   0
+  ],
+  "graveyard_control": [
+   2,
+   14,
+   0
+  ],
+  "lavaloon": [
+   10,
+   6,
+   0
+  ],
+  "classic_log_bait_inferno": [
+   11,
+   5,
+   0
+  ],
+  "mega_knight_ram": [
+   14,
+   2,
+   0
+  ],
+  "mortar_cycle": [
+   3,
+   13,
+   0
+  ]
+ },
+ "general": {
+  "hog": [
+   14,
+   15,
+   1
+  ],
+  "native": [
+   14,
+   16,
+   0
+  ],
+  "x-bow 3.0": [
+   10,
+   19,
+   1
+  ],
+  "furnace graveyard": [
+   20,
+   9,
+   1
+  ],
+  "dart_bait_cycle": [
+   21,
+   9,
+   0
+  ],
+  "three_musketeers_bridge": [
+   18,
+   12,
+   0
+  ],
+  "rg_fisherman_cycle": [
+   12,
+   17,
+   1
+  ],
+  "miner_poison_control": [
+   12,
+   17,
+   1
+  ],
+  "royal_hogs_furnace": [
+   16,
+   14,
+   0
+  ],
+  "giant_double_dragon": [
+   13,
+   17,
+   0
+  ],
+  "xbow_30_cycle": [
+   14,
+   16,
+   0
+  ],
+  "pekka_bridge_spam": [
+   21,
+   9,
+   0
+  ],
+  "wall_breakers_cycle": [
+   2,
+   22,
+   0
+  ],
+  "golem_beatdown": [
+   6,
+   6,
+   0
+  ],
+  "graveyard_control": [
+   6,
+   6,
+   0
+  ],
+  "lavaloon": [
+   8,
+   4,
+   0
+  ],
+  "classic_log_bait_inferno": [
+   7,
+   5,
+   0
+  ],
+  "mega_knight_ram": [
+   7,
+   5,
+   0
+  ],
+  "mortar_cycle": [
+   4,
+   7,
+   1
+  ]
+ }
+}

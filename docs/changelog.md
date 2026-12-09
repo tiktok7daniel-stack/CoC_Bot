@@ -1,0 +1,75 @@
+# Clash Farmer (Royale) changelog
+
+Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
+
+## 7.0.0-dev Ultimate (2026-12-08, `local/ultimate-7.0`, not released, not installed)
+
+Full report: `docs/ultimate-7.0.md`.
+- One card table for all systems (`royale/card_intel.py`, 153 rows, 123 playable, checked 16.635.1 vs 17.456);
+  fixes: Dart Goblin / Dark Prince ids+stats swapped, Goblin Hut 4, Barbarian Hut 6, Void / Rune Giant /
+  Spirit Empress ids.
+- 184 meta deck compositions; CRForge plays 184/184, 0 faults; compatibility levels per deck (`royale/deck_support.py`).
+- Projectile landing hypotheses and opponent deck hypotheses: SHADOW only, measured in CRForge / offline.
+- Replay centre (repeated problems -> test cases), evidence labels, 5 new UI pages (13 total), package builder.
+- Tests 677 passed, 11 skipped.
+
+## 6.13.0-rc (2026-12-08, `local/intelligence-6.13`, not released, version string still 6.12.0)
+
+Integration round on 6.13.0-dev (`docs/release-6.13.0-dev.md` section 8):
+- BattleState runs in SHADOW inside the live worker (after the answer; `CF_BATTLE_STATE_SHADOW=0` off); detector class
+  flicker vote, off-arena detections dropped.
+- Frame caches re-measured: 3 interleaved runs, readings identical in all 18; phone p95 222 -> 165-176 ms, LDPlayer
+  150 -> 135-137 ms.
+- Async deep path decided whole CRForge matches: +0.755 dev, +0.645 [0.009, 1.255] on fresh seeds; fast path +0.6-0.8
+  ms p95. Off live (needs the twin, which still fails its gates).
+- Twin river fix (refusals 46% -> 39%); value estimator second attempt rejected.
+- Tests 645 passed / 11 skipped (+15/15 in CRForge's Python).
+
+## 6.13.0-dev (2026-12-08, local branch `local/intelligence-6.13`, not released, version string still 6.12.0)
+
+Intelligence architecture phases A-I on top of 6.12.0 `02fc0f9`. Full report: `docs/release-6.13.0-dev.md`.
+
+- LIVE change (the only one): one scaled frame copy shared by the screen readers and a card-face embedding cache
+  (`perception/frame_cache.py`). Rows identical on two recordings; frame p95 149 -> 134 ms (LDPlayer), 226 -> 164 ms
+  (phone).
+- Shadow / offline: immutable `BattleState` with revisions and provenance (`abi/state.py`); opponent hand
+  over-confidence fixed (Brier 0.124 -> 0.057); digital twin (`abi/twin.py`, failed its fidelity gates under vision
+  noise: not activated); deep path (`abi/deep_path.py`, fast path p95 +0.08 ms); verified-knowledge lifecycle
+  (`abi/knowledge.py`); no-leakage dataset; value estimator REJECTED; calibration preset REJECTED as a decision rule.
+- Phase H (CRForge, pre-registered): robust arbiter - model +0.734 [0.520, 0.946] tower margin per game, 28 games, new
+  seeds; calibrated - robust -0.217 [-0.506, 0.068].
+- Tests: 640 passed, 11 skipped (CRForge-only; 15/15 pass in CRForge's Python).
+
+## 6.12.0 (2026-12-07): unified 6.11.0 + Advanced Battle Intelligence
+
+Branch `local/unified-6.12.0` = `local/crbot-hog26-validation` (6.11.0, first account) merged with
+`local/advanced-battle-intelligence` (second account), both from 6.10.0 `030c1e8`. No file was changed on both branches;
+the merge had no textual conflict. Joins made after the merge:
+
+- CR-Bot's live move records feed the ABI action contract (`royale/abi/move_contract.py`, called from
+  `CrBotPlayer._state`): watch only, never taps or gates.
+- Tests that the ABI board and the 6.11.0 geometry give the same tile for all 576 tiles (9:16 and 20:9), and that the
+  engine in shadow mode plays exactly the model's plays in CRForge (`tests/test_unified_integration.py`).
+
+### From 6.11.0 (first account, commits `907b48e`..`adb7531`)
+
+- CR-Bot card control: tap to select, deploy on the model's next answer, switch, let go, confirm; one tap queue; every
+  tap refused after Stop / F9 (`royale/crbot_play.py`, `royale/touch.py`). Staged control: unit-tested, NOT RUN in game.
+- Live screen draws every move by its state (planned, doing, done, cancelled, unconfirmed) as a list of arrows
+  (`qt_ui/live_moves.py`, `royale_ai_screen.py`).
+- Training: both models must know both decks, a failing battle ends alone, heartbeat, run lock, resume after a crash,
+  models asked at the same time (`sim_train.py`, `sim_session.py`, `league.py`, `firstlight_sim.py`, `bridge.py`).
+- CRForge section: no play-yourself, Show/Hide Details, training options explained (Arabic/English), FirstLight ->
+  CRForge sync tests (`crforge_lab.py`, `royale_engines_screen.py`, `training_help.py`, `i18n.py`).
+
+### From Advanced Battle Intelligence (second account, commits `ef912e2`..`4083cd5`)
+
+- CR-Bot on 9:16 emulator frames sees and taps the board it is played on (`perception/board_space.py`, `CrBotBoard`):
+  taps landing in the chosen cell 0/180 -> 180/180 on replays. Active (it is a coordinate fix, phone path unchanged).
+- Opponent-card tracker reads a 9:16 frame in the layout it measures (`cr_battle_capture.py`).
+- Play diagnosis by error source (`action_diagnosis.py`), battle memory with provenance, Kalman unit belief, action
+  contract (`perception/battle_memory.py`).
+- Spatial knowledge, placement validation and shadow review (`royale/spatial/*`): shadow only.
+- `royale/abi/*`: battle state, opponent model, card/deck knowledge, candidates, CRForge counterfactual look-ahead,
+  strategy-aware evaluation, arbiter with shadow mode, robust forks, knowledge store; simulator only (see
+  docs/advanced-battle-intelligence.md section 12 and docs/integration-6.12.0.md).
