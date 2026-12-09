@@ -162,6 +162,30 @@ class BotSettingsScreen(Screen):
         gen.add(toggle_row(st, "suspend_emulator", "suspend_emulator_on_idle", "suspend_emulator_sub", "app"))
         gen.add(toggle_row(st, "start_windows", "start_with_windows", scope="app"))
         gen.add(combo_row(st, "ui_kind", "ui", [("qt", "ui_qt"), ("web", "ui_web")], "ui_kind_sub", 260, "app"))
+
+        # RoyaleMind mode selectors (shown in Royale game mode only)
+        rm_target = combo_row(st, "rm_target", "royale_target_mode",
+                              [("mumu", "rm_target_mumu"), ("pc", "rm_target_pc")],
+                              "rm_modes_sub", 260, "app")
+        rm_observer = combo_row(st, "rm_observer", "royale_observer_mode",
+                                [("auto", "rm_auto"), ("memory", "rm_memory"),
+                                 ("vision_shadow", "rm_vision_shadow"), ("vision", "rm_vision")],
+                                None, 260, "app")
+        rm_input = combo_row(st, "rm_input", "royale_input_mode",
+                             [("auto", "rm_auto"), ("adb", "rm_adb"),
+                              ("mouse", "rm_mouse"), ("window", "rm_window")],
+                             None, 260, "app")
+        for rm_row in (rm_target, rm_observer, rm_input):
+            gen.add(rm_row)
+
+        def show_rm_modes():
+            royale = ctx.window.ui_game() == "royale"
+            for row in (rm_target, rm_observer, rm_input):
+                row.setVisible(royale)
+
+        st.loaded.connect(show_rm_modes)
+        st.on_change(show_rm_modes)
+        show_rm_modes()
         g.addWidget(gen, 0, 0)
 
         upd = GlassCard("updates", "cloud", "updates_sub")

@@ -446,6 +446,34 @@ class IpcTaps:
         play_tap(self._ipc, round(target[0] * (w - 1)), round(target[1] * (h - 1)))
 
 
+class PcTaps:
+    """Official PC (Google Play Games) touch via Win32 mouse input from pc_window.PCDevice."""
+
+    def __init__(self, pc_device):
+        self._dev = pc_device
+
+    def display_size(self):
+        return self._dev.display_size()
+
+    def open_link(self, url):
+        return self._dev.open_link(url)
+
+    def start_game(self):
+        return self._dev.start_game()
+
+    def restart_game(self):
+        return self._dev.restart_game()
+
+    def tap(self, point):
+        w, h = self.display_size()
+        self._dev.tap((point[0] * w, point[1] * h))
+
+    def __call__(self, card_at, target):
+        w, h = self.display_size()
+        self._dev.tap((card_at[0] * w, card_at[1] * h))
+        self._dev.tap((target[0] * w, target[1] * h))
+
+
 EMULATORS = ("mumu", "ldplayer", "bluestacks")
 
 
@@ -490,5 +518,10 @@ def device_input(transport, *, manager=None, index=None, serial="", app=None, ac
         adb = adb_executable()
         chosen, _devices = selected_phone(adb, transport, serial)
         return AdbTaps(adb, chosen)
+    if transport == "pc":
+        from royale import memory_runtime
+        PCDevice = memory_runtime.module("pc_window").PCDevice
+        dev = PCDevice()
+        return PcTaps(dev)
     raise RuntimeError(f"no input for the live source {transport}")
 

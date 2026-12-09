@@ -174,6 +174,31 @@ def run(account="", *, preview=False):
                            else "The emulator did not return a screenshot.",
                            "Capture is bound to the selected device. Memory status is reported separately." + ("" if not shot.get("ok") or same else " The screenshot size differs from the "
                                                                               "screen size.")))
+    # Memory observer step (always runs — no connected device required)
+    try:
+        from royale import memory_runtime
+        caps = memory_runtime.capabilities()
+        mods = caps.get("modules", {})
+        ready_mods = sum(1 for v in mods.values() if v)
+        total_mods = len(mods)
+        helpers = caps.get("helpers", [])
+        n_helpers = len(helpers)
+        key_helpers = {"royalmind_memory_probe", "royalmind_combat_probe"}
+        has_key = key_helpers.issubset(set(helpers))
+        if ready_mods == total_mods and has_key:
+            mem_st = "pass"
+            mem_sum = f"Memory reader ready · {ready_mods}/{total_mods} modules · {n_helpers} helper binaries."
+        else:
+            mem_st = "fail"
+            mem_sum = f"Memory reader partial · {ready_mods}/{total_mods} modules ready."
+            if not has_key:
+                mem_sum += " Key helpers missing."
+        steps.append(_step("memory", "Memory reader", mem_st, mem_sum,
+                           "Observer helpers push to the emulator when RoyaleMind memory mode is active."))
+    except Exception as _mem_exc:
+        steps.append(_step("memory", "Memory reader", "fail",
+                           "Could not check memory reader status.", str(_mem_exc)))
+
     return {"steps": steps, "devices": rows, "installed": installed,
             "preview": chosen.pop("preview", None) if chosen else None,
             "chosen": {k: chosen[k] for k in ("emulator", "name", "index", "title")} if chosen else None,
