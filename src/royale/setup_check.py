@@ -143,8 +143,7 @@ def run(account="", *, preview=False):
         return _step(key, title, "wait", "Waiting for the emulator.", "This check runs on the copy chosen for play.")
 
     if live is None:
-        steps += [need("android", "Android"), need("display", "Screen"), need("game", "Clash Royale"),
-                  need("screen", "Screen reading")]
+        steps += [need("android", "Android"), need("display", "Screen"), need("game", "Clash Royale")]
     else:
         version = live.get("android")
         major = int(re.match(r"\d+", version).group()) if version and re.match(r"\d+", version) else None
@@ -157,7 +156,7 @@ def run(account="", *, preview=False):
                            f"{w} × {h} · {live.get('dpi') or '–'} DPI." if w else "Screen size not read.",
                            "Portrait 9:16, like the phone game. Recommended: "
                            f"{SIZE[0]} × {SIZE[1]} at {SIZE[2]} DPI." + ("" if good else
-                           " Change it in the emulator's display settings (Crownlab does not change it).")))
+                           " Change it in the emulator display settings (Crownlab does not change it).")))
         if not live.get("royale"):
             steps.append(_step("game", "Clash Royale", "todo", "Clash Royale is not installed on this copy.",
                                "Install it from Google Play inside the emulator and sign in yourself."))
@@ -167,37 +166,44 @@ def run(account="", *, preview=False):
                                f"{' and open' if live.get('game_open') else ', not open'}.",
                                "Open the game in the emulator and wait for the main screen.",
                                version=live.get("game_version")))
-        shot = live.get("screenshot") or {}
-        same = shot.get("size") and live.get("size") and sorted(shot["size"]) == sorted(live["size"])
-        steps.append(_step("screen", "Screen reading", "pass" if shot.get("ok") and same else "fail",
-                           f"Screenshot read in {shot.get('ms')} ms." if shot.get("ok")
-                           else "The emulator did not return a screenshot.",
-                           "Capture is bound to the selected device. Memory status is reported separately." + ("" if not shot.get("ok") or same else " The screenshot size differs from the "
-                                                                              "screen size.")))
-    # Memory observer step (always runs — no connected device required)
+
+    # Observer helpers: screenshot capture (device-bound) + memory modules (host-side)
     try:
         from royale import memory_runtime
         caps = memory_runtime.capabilities()
         mods = caps.get("modules", {})
         ready_mods = sum(1 for v in mods.values() if v)
         total_mods = len(mods)
-        helpers = caps.get("helpers", [])
-        n_helpers = len(helpers)
-        key_helpers = {"royalmind_memory_probe", "royalmind_combat_probe"}
-        has_key = key_helpers.issubset(set(helpers))
-        if ready_mods == total_mods and has_key:
-            mem_st = "pass"
-            mem_sum = f"Memory reader ready · {ready_mods}/{total_mods} modules · {n_helpers} helper binaries."
-        else:
-            mem_st = "fail"
-            mem_sum = f"Memory reader partial · {ready_mods}/{total_mods} modules ready."
-            if not has_key:
-                mem_sum += " Key helpers missing."
-        steps.append(_step("memory", "Memory reader", mem_st, mem_sum,
-                           "Observer helpers push to the emulator when RoyaleMind memory mode is active."))
-    except Exception as _mem_exc:
-        steps.append(_step("memory", "Memory reader", "fail",
-                           "Could not check memory reader status.", str(_mem_exc)))
+        n_helpers = len(caps.get("helpers", []))
+        has_key = {"royalmind_memory_probe", "royalmind_combat_probe"}.issubset(set(caps.get("helpers", [])))
+        mem_ok = ready_mods == total_mods and has_key
+        mem_part = f"{ready_mods}/{total_mods} modules · {n_helpers} helpers"
+        if not has_key:
+            mem_part += " · key helpers missing"
+    except Exception:
+        mem_ok = False
+        mem_part = "memory check failed"
+        ready_mods = total_mods = n_helpers = 0
+        has_key = False
+
+    if live is None:
+        obs_state = "wait" if mem_ok else "fail"
+        obs_sum = (f"Memory modules ready ({mem_part}). Waiting for emulator screenshot." if mem_ok
+                   else f"Memory incomplete ({mem_part}). Start the emulator to run all checks.")
+        obs_detail = "Screenshot capture runs on the connected emulator; memory modules run on this PC."
+    else:
+        shot = live.get("screenshot") or {}
+        same = shot.get("size") and live.get("size") and sorted(shot["size"]) == sorted(live["size"])
+        screen_ok = bool(shot.get("ok") and same)
+        obs_state = "pass" if screen_ok and mem_ok else "fail"
+        screen_part = (f"Screenshot {shot.get('ms')} ms" if shot.get("ok") else "Screenshot failed")
+        obs_sum = f"{screen_part} · {mem_part}."
+        if shot.get("ok") and not same:
+            obs_sum += " Size mismatch."
+        obs_detail = ("Screenshot capture and memory modules are both checked. "
+                      "Portrait 9:16 display required for screenshot. "
+                      "Memory modules run on this PC and are needed for memory observer mode.")
+    steps.append(_step("observer", "Observer helpers", obs_state, obs_sum, obs_detail))
 
     return {"steps": steps, "devices": rows, "installed": installed,
             "preview": chosen.pop("preview", None) if chosen else None,

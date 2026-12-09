@@ -29,12 +29,12 @@ type Answer = { steps: Step[]; devices: EmulatorCopy[]; installed: { emulator: s
 
 const ICON: Record<string, typeof Check> = {
   emulator: MonitorSmartphone, device: TabletSmartphone, android: Smartphone, display: RectangleVertical, game: Gamepad2,
-  screen: ScanEye, deck: Layers, ready: Sparkles,
+  observer: ScanEye, deck: Layers, ready: Sparkles,
 }
 const PLAN: [string, string, string][] = [
   ["emulator", "Emulator", "Not checked yet."], ["device", "Emulator for play", "Not checked yet."],
   ["android", "Android", "Not checked yet."], ["display", "Screen", "Not checked yet."],
-  ["game", "Clash Royale", "Not checked yet."], ["screen", "Screen reading", "Not checked yet."],
+  ["game", "Clash Royale", "Not checked yet."], ["observer", "Observer helpers", "Not checked yet."],
   ["deck", "Your deck", "Not checked yet."], ["ready", "Readiness", "Not checked yet."],
 ]
 const WORD: Record<State, string> = { pass: "Passed", todo: "Your turn", wait: "Waiting", fail: "Fix this", idle: "To do", busy: "Checking" }
@@ -187,17 +187,17 @@ function Checks({ go }: PageProps) {
             </div>}
             {current.key === "game" && current.version && <p className="mt-3 text-[13px] text-muted-foreground">Installed version <b className="text-foreground tabular">{current.version}</b></p>}
 
-            {current.key === "screen" && !busy && preview && <figure className="mt-4 space-y-2">
+            {current.key === "observer" && !busy && preview && <figure className="mt-4 space-y-2">
               <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
               <figcaption className="text-sm text-muted-foreground">{preview.source} · {preview.size.join(" × ")} · {answer?.checked_at}</figcaption>
             </figure>}
-            {current.key === "screen" && previewError && <p role="status" className="mt-3 text-sm text-muted-foreground">
+            {current.key === "observer" && previewError && <p role="status" className="mt-3 text-sm text-muted-foreground">
               Open Clash Royale in the foreground on the selected emulator, then capture again.
             </p>}
             {current.key === "deck" && deck && pictures.data && <div className="mt-4 max-w-[560px]"><DeckStrip pictures={pictures.data.pictures} size={64} /></div>}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {current.key === "screen" && app && <Button disabled={busy || !answer?.chosen} onClick={() => void check(true)}><ScanEye />Capture preview</Button>}
+              {current.key === "observer" && app && <Button disabled={busy || !answer?.chosen} onClick={() => void check(true)}><ScanEye />Capture preview</Button>}
               {current.key === "device" && <Button variant="outline" onClick={() => go("device")}>Device details</Button>}
               {current.key === "deck" && <Button variant={current.state === "pass" ? "outline" : "default"} onClick={() => go("decks")}><Layers />{deck ? "Change deck" : "Choose a deck"}</Button>}
               {current.key === "deck" && deck?.playable && !confirmed && <Button onClick={() => go("play")}><Check />Confirm in Play</Button>}

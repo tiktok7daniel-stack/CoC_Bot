@@ -181,6 +181,7 @@
     outline-offset: 2px;
   }
   .tabular { font-variant-numeric: tabular-nums; }
+  html.large-text body { font-size: 17px; }
   /* light, rounded scrollbars that darken a little only under the pointer */
   ::-webkit-scrollbar { width: 11px; height: 11px; }
   ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 20%, transparent); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }

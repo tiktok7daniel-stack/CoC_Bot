@@ -23,6 +23,16 @@ function PowerSettings() {
 export default function Settings() {
   const { app, state, refresh } = useApp()
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
+  const [textSize, setTextSizeState] = useState(() => localStorage.getItem("cf-text-size") ?? "default")
+  const [deckLayout, setDeckLayoutState] = useState(() => localStorage.getItem("cf-deck-layout") ?? "2")
+  const [switchMode, setSwitchModeState] = useState(() => localStorage.getItem("cf-switch-mode-deck") === "1")
+  const [autoReplay, setAutoReplayState] = useState(() => localStorage.getItem("cf-auto-replay") === "1")
+  const [rememberLimits, setRememberLimitsState] = useState(() => localStorage.getItem("cf-remember-limits") === "1")
+  const setTextSize = (s: string) => { localStorage.setItem("cf-text-size", s); setTextSizeState(s); document.documentElement.classList.toggle("large-text", s === "large") }
+  const setDeckLayout = (s: string) => { localStorage.setItem("cf-deck-layout", s); setDeckLayoutState(s) }
+  const setSwitchMode = (v: boolean) => { localStorage.setItem("cf-switch-mode-deck", v ? "1" : "0"); setSwitchModeState(v) }
+  const setAutoReplay = (v: boolean) => { localStorage.setItem("cf-auto-replay", v ? "1" : "0"); setAutoReplayState(v) }
+  const setRememberLimits = (v: boolean) => { localStorage.setItem("cf-remember-limits", v ? "1" : "0"); setRememberLimitsState(v) }
   useEffect(() => { const o = new MutationObserver(() => setDark(document.documentElement.classList.contains("dark"))); o.observe(document.documentElement, { attributes: true }); return () => o.disconnect() }, [])
   const theme = (d: boolean) => { document.documentElement.classList.toggle("dark", d); localStorage.setItem("cf-theme", d ? "dark" : "light"); call("set_theme", d ? "dark" : "light").catch(() => {}) }
   const assets = useCall<Assets>("assets")
@@ -44,10 +54,49 @@ export default function Settings() {
             <button type="button" role="radio" aria-checked={dark} onClick={() => theme(true)} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${dark ? "bg-card shadow-sm" : "text-muted-foreground"}`}><Moon className="size-4" /> Dark</button>
           </div>
         </Panel>
+        <Panel className="flex-row items-center gap-4">
+          <div className="flex-1"><div className="text-[13.5px] font-medium">Text size</div></div>
+          <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Text size">
+            <button type="button" role="radio" aria-checked={textSize === "default"} onClick={() => setTextSize("default")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${textSize === "default" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Default</button>
+            <button type="button" role="radio" aria-checked={textSize === "large"} onClick={() => setTextSize("large")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${textSize === "large" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>Large</button>
+          </div>
+        </Panel>
+        <Panel className="flex-row items-center gap-4">
+          <div className="flex-1"><div className="text-[13.5px] font-medium">Deck layout</div><div className="text-[12.5px] text-muted-foreground">How cards are laid out in deck lists.</div></div>
+          <div className="inline-flex rounded-lg bg-muted p-[3px]" role="radiogroup" aria-label="Deck layout">
+            <button type="button" role="radio" aria-checked={deckLayout === "1"} onClick={() => setDeckLayout("1")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "1" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>1 row</button>
+            <button type="button" role="radio" aria-checked={deckLayout === "2"} onClick={() => setDeckLayout("2")} className={`inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] ${deckLayout === "2" ? "bg-card shadow-sm" : "text-muted-foreground"}`}>2 rows</button>
+          </div>
+        </Panel>
       </Section>
       {app && <PowerSettings />}
       <Section title="Component versions" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
+      </Section>
+      <Section title="Playing" description="Automation and session behaviour.">
+        <Panel className="gap-0 divide-y divide-border">
+          <div className="flex items-center justify-between p-4">
+            <div><div className="text-[13.5px] font-medium">Switch mode to match the deck</div><div className="text-[12.5px] text-muted-foreground">Picking a deck from a mode&#39;s best decks also selects that mode on Play.</div></div>
+            <button type="button" role="switch" aria-checked={switchMode} onClick={() => setSwitchMode(!switchMode)}
+              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${switchMode ? "bg-primary" : "bg-muted"}`}>
+              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${switchMode ? "translate-x-5" : "translate-x-0.5"}`} />
+            </button>
+          </div>
+          <div className="flex items-center justify-between p-4">
+            <div><div className="text-[13.5px] font-medium">Auto-replay challenge</div><div className="text-[12.5px] text-muted-foreground">Re-enter completed challenge runs automatically. Applies to new sessions.</div></div>
+            <button type="button" role="switch" aria-checked={autoReplay} onClick={() => setAutoReplay(!autoReplay)}
+              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${autoReplay ? "bg-primary" : "bg-muted"}`}>
+              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${autoReplay ? "translate-x-5" : "translate-x-0.5"}`} />
+            </button>
+          </div>
+          <div className="flex items-center justify-between p-4">
+            <div><div className="text-[13.5px] font-medium">Remember my last limits</div><div className="text-[12.5px] text-muted-foreground">Restore session limits from the previous automatic session.</div></div>
+            <button type="button" role="switch" aria-checked={rememberLimits} onClick={() => setRememberLimits(!rememberLimits)}
+              className={`relative ml-4 inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${rememberLimits ? "bg-primary" : "bg-muted"}`}>
+              <span className={`block h-5 w-5 rounded-full bg-background shadow transition-transform ${rememberLimits ? "translate-x-5" : "translate-x-0.5"}`} />
+            </button>
+          </div>
+        </Panel>
       </Section>
       <Section title="Keyboard">
         <Panel className="gap-2.5">
