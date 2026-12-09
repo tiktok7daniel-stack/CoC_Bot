@@ -207,6 +207,7 @@ class Brain:
         from royale import learn
         self.p = dict(learn.DEFAULT, **(params or {}))     # this battle's settings (royale.learn picks them)
         self.mem = None                                     # royale.memory.Memory: set by the game
+        self.selected_policy = None
         self.reset()
 
     def reset(self):
@@ -652,6 +653,18 @@ class Brain:
         playable = [(i, hand[i]) for i in ready if i < len(hand) and hand[i] and card(hand[i])
                     and card(hand[i]).get("cost", 11) <= elixir]
         if not playable: return None
+        if self.selected_policy is not None:
+            if any(self.hand_look.get(name) for name in hand):
+                return None
+            proposal = self.selected_policy.propose(self, hand, playable, elixir)
+            if proposal is None:
+                return None
+            slot, name, tile = proposal
+            move = self.play_ai(slot, name, tile, f"Selected policy {self.selected_policy.path.name}", now)
+            if move and move["tile"] != tile:
+                self.undo(move)
+                return None
+            return move
         try:                                    # 6.9.20: a Goblin Barrel in the air, met as it lands
             d = self._intercept_barrel(playable, now)
             if d: return d

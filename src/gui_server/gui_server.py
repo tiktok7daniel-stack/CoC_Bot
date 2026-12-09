@@ -72,14 +72,21 @@ def api_state():
 @app.route("/api/account/<id>/<action>", methods=["POST"])
 def api_account_action(id, action):
     if not valid_id(id): return jsonify({"ok": False, "error": "invalid_id"}), 400
-    if action in {"start", "wake"} and bot_settings.load(id).get("game_mode") == "royale":
-        app_settings = bot_settings.load_app()
-        from royale.execution_preview import automation_available
-
-        if (app_settings.get("royale_live_source") in {"usb", "wifi"}
-                or (action == "start" and not automation_available(app_settings))):
-            return jsonify({"ok": False, "error": "royale_ai_readonly"}), 409
     if action == "start":
+        account_settings = bot_settings.load(id)
+        if account_settings.get("game_mode") == "royale":
+            from royale.execution_preview import automation_available
+
+            app_settings = bot_settings.load_app()
+            if not automation_available(app_settings, id, account_settings.get("royale")):
+                return jsonify({"ok": False, "error": "royale_ai_readonly"}), 409
+            selection = app_settings.get("royale_model_selection", {})
+            if selection.get("model", "original") != "original":
+                from royale.policy import SelectedPolicy
+                try:
+                    SelectedPolicy.from_selection(selection)
+                except Exception as error:
+                    return jsonify({"ok": False, "error": "royale_model_load", "detail": str(error)}), 422
         if id not in instances:
             instances[id] = Instance(id)
             bot_pipe.send({"action": "start", "id": id})

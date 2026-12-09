@@ -27,7 +27,20 @@ def frame():
 
 
 def tap(x, y):
-    _u().Input_Handler.click(x, y)
+    utils = _u()
+    if utils.current_emulator() == "mumu":
+        from royale.mumu_capture import portrait_point
+
+        # MuMu reports physical minitouch axes even when Android is using a
+        # portrait display override. Android input accepts logical pixels.
+        device = utils.ADB_Manager.adbutils_device
+        width, height = device.window_size()
+        point = portrait_point(width, height, (x, y))
+        if point is None:
+            raise RuntimeError("The selected MuMu instance does not have a calibrated portrait display.")
+        device.click(*point)
+        return
+    utils.Input_Handler.click(x, y)
 
 
 def perform_battle_play(card, placement, *, input_backend=None):
@@ -112,7 +125,7 @@ def installed():
 
 
 class RoyaleBot:
-    def __init__(self, settings, logger, notify=None, *, input_backend=None):
+    def __init__(self, settings, logger, notify=None, selected_policy=None):
         from royale.eyes import Eyes
         from royale.brain import Brain
         self.s = settings or {}
@@ -129,6 +142,7 @@ class RoyaleBot:
         deck = list(self.s.get("deck") or [])
         self.eyes = Eyes(deck)
         self.brain = Brain(deck)
+        self.brain.selected_policy = selected_policy
         try:
             from royale.memory import Memory
             self.brain.mem = Memory(_u().INSTANCE_ID)           # learns from every battle it plays
@@ -169,12 +183,12 @@ class RoyaleBot:
         self.unknown_since = None
         try:                                         # the learned brain loaded now, not in the first decision
             from royale import policy
-            if policy.ready():
+            if selected_policy is None and policy.ready():
                 ti = policy.info()
                 logger.info(f"Clash Royale: learned brain ready (17 M real plays; picks the pro's card "
                             f"{100 * ti.get('card_in_hand', 0):.0f}% of the time)")
             from royale import board as _bb
-            if _bb.ready():
+            if selected_policy is None and _bb.ready():
                 bi = _bb.info()
                 logger.info(f"Clash Royale: board brain ready (a Transformer that reads the whole arena; "
                             f"pro's card {100 * bi.get('card_in_hand', 0):.0f}%, tile within 1 "
@@ -206,9 +220,12 @@ class RoyaleBot:
         self.brain.p["ai"] = bool(self.s.get("ai_play", True)) and self.brain.p.get("learned", True)
         # the AI model alone plays (5.75, on by default): the rule brain never plays a move of its own
         self.brain.p["ai_only"] = self.brain.p["ai"] and bool(self.s.get("ai_only", True))
-        if self.brain.p["ai_only"]: log.info("Clash Royale: the AI model plays this battle by itself "
-                                             "(the engine can veto a clearly bad move, the guards stop sure mistakes)")
-        if self.brain.p["ai"]: log.info("Clash Royale: the local AI model plays this battle (the rules only guard it)")
+        if self.brain.selected_policy:
+            log.info(f"Clash Royale: the selected policy alone proposes moves ({self.brain.selected_policy.path.name})")
+        else:
+            if self.brain.p["ai_only"]: log.info("Clash Royale: the AI model plays this battle by itself "
+                                                 "(the engine can veto a clearly bad move, the guards stop sure mistakes)")
+            if self.brain.p["ai"]: log.info("Clash Royale: the local AI model plays this battle (the rules only guard it)")
         self.brain.reset()
         # 2v2 (two opponents: their elixir counted as two players, no single-deck hand guess) — known from the Quick
         # Match / 2v2 result screens; Training Camp is always 1v1
@@ -237,7 +254,7 @@ class RoyaleBot:
             _eng.new_battle()
         except Exception:
             pass
-        if self.s.get("engine_think", True):                 # the battle engine thinks every move through
+        if self.brain.selected_policy is None and self.s.get("engine_think", True):
             from royale import engine
             engine_on = engine.selftest(log)
             if engine_on:
@@ -433,7 +450,8 @@ class RoyaleBot:
                     try: self.brain.undo(d)
                     except Exception: pass
                     d = None
-            if d and d["card"] in ("goblin_barrel", "miner", "graveyard", "goblin_drill") and d["tile"][1] < 20:
+            if (self.brain.selected_policy is None and d and d["card"] in
+                    ("goblin_barrel", "miner", "graveyard", "goblin_drill") and d["tile"][1] < 20):
                 # the last guard before the tap: these go onto THEIR tower, never into our half
                 fixed = self.brain._barrel_tile(tuple(d["tile"]))
                 log.warning(f"Clash Royale: {d['card']} was aimed at {d['tile']} ({d['why']}) — sent to their tower "
@@ -479,7 +497,7 @@ class RoyaleBot:
             except Exception:
                 pass
             last = st
-            if not watch_only:
+            if not watch_only and self.brain.selected_policy is None:
                 if not abil_base:
                     abil.reset(fr); abil_base = True                       # the strip above the cards, before any hero
                 elif not d:
@@ -555,8 +573,8 @@ class RoyaleBot:
                     return
             if win or ok:
                 if win and not recorded:
-                    # The Training Camp winner banner sits higher than the standard result panel.
-                    won = bool(win[1] > (.28 if self.s.get("training_camp", False) else .45))
+                    # The trainer banner is near y=.11 and the player's can be near y=.40.
+                    won = bool(win[1] > 0.28)
                     recorded = True
                     self.wins += won
                     self.losses += not won
@@ -657,7 +675,9 @@ class RoyaleBot:
                 if not self._recover(e): return
                 if self._frame_fails == 0: break
         if not _u().running(): return
-        max_b = int(self.s.get("max_battles", 0) or 0)
+        trial = self.brain.selected_policy is not None
+        training_started = False
+        max_b = 1 if trial else int(self.s.get("max_battles", 0) or 0)
         self._status("now")                                  # the app shows "running", not "starting…"
         try:                                                 # the account's real decks before the first battle
             import learn_sync, threading as _th
@@ -694,6 +714,9 @@ class RoyaleBot:
                 if not self._recover(e): return
                 continue
             if in_battle(fr):
+                if trial and not training_started:
+                    log.error("The selected policy can only play a Training Camp match it opened.")
+                    return
                 picked = catalog_selection.selection(_u().INSTANCE_ID)
                 if (picked.get("id") and not self.s.get("watch_only", False)
                         and (picked.get("revision") != getattr(self, "_catalog_attempt", None)
@@ -715,6 +738,16 @@ class RoyaleBot:
                     live_view.phase(_u().INSTANCE_ID, "result", f"{self.wins} / {self.losses}")
                 except Exception:
                     pass
+                continue
+            if trial:
+                # The trial only enters a recognized Training Camp flow.
+                # Regular matchmaking, rewards, and background deck changes stay outside it.
+                if not training_started:
+                    ws = words(fr)
+                    if (_training_camp_confirmation(fr) or _training_camp_menu_point(fr, ws)
+                            or find_word(ws, "battle", y_min=.55, y_max=.9)):
+                        training_started = self._start_training_camp()
+                time.sleep(.5)
                 continue
             ws = words(fr)
             # the lobby's menu (the three lines at the top right) left open: Battle Log / Leaderboards / Training
@@ -1356,147 +1389,82 @@ def _engine_turn(self, st, d, ready, el):
 
 
 RoyaleBot._engine_turn = _engine_turn
-
-
-def _training_label(fr, bounds, *, dark_on_light=False):
-    import cv2
-
-    if fr is None or fr.ndim != 3:
-        return ""
-    h, w = fr.shape[:2]
-    x0, y0, x1, y1 = bounds
-    roi = fr[round(h * y0):round(h * y1), round(w * x0):round(w * x1)]
-    if w >= h or not roi.size:
-        return ""
-    gray = cv2.cvtColor(roi, cv2.COLOR_RGB2GRAY) if dark_on_light else (roi.min(axis=2) < 190).astype("uint8") * 255
-    gray = cv2.resize(gray, None, fx=max(1, 960 / w), fy=max(1, 960 / w), interpolation=cv2.INTER_CUBIC)
-    return " ".join((_u().Tesseract.read(gray, psm=7) or "").casefold().split()).rstrip("?")
-
-
-def _training_ocr_frame(fr, width=480):
-    import cv2
-
-    if fr is None or fr.shape[1] <= width:
-        return fr
-    h, w = fr.shape[:2]
-    return cv2.resize(fr, (width, round(h * width / w)), interpolation=cv2.INTER_AREA)
-
-
 def _training_camp_menu_point(fr, ws):
-    point = find_word(ws, "training camp", y_max=.9)
-    if point:
+    point = find_word(ws, "training camp", "training", y_max=0.9)
+    if point or fr is None:
         return point
-    for top, bottom in ((.242, .278), (.30, .35)):
-        if _training_label(fr, (.49, top, .80, bottom)) in {"training camp", "trraining camp"}:
-            return .64, (top + bottom) / 2
+    # Tesseract's full-screen TSV reads separate words. Isolate the complete
+    # button label in the portrait menu and require the exact visible text.
+    h, w = fr.shape[:2]
+    if w >= h:
+        return None
+    label = fr[round(h * .30):round(h * .35), round(w * .49):round(w * .79)]
+    if not label.size or label.ndim != 3:
+        return None
+    mask = (label.min(axis=2) < 190).astype("uint8") * 255
+    text = _u().Tesseract.read(mask, psm=7)
+    if text and " ".join(text.casefold().split()) == "training camp":
+        return .64, .325
     return None
 
 
-def _training_camp_confirmation(fr, ws):
-    prompt = find_word(ws, "do you want to start a training match", y_min=.28, y_max=.64)
-    if prompt:
-        return find_word(ws, "ok", "yes", y_min=.45, y_max=.73)
-    title = _training_label(fr, (.17, .454, .84, .492), dark_on_light=True)
-    subtitle = _training_label(fr, (.06, .488, .94, .523), dark_on_light=True)
-    if (title in {"do you want to start a training match", "do you want bo start a training match"}
-            or "rewards from the training camp" in subtitle or "rewards from the training carnp" in subtitle):
-        point = find_word(ws, "ok", y_min=.45, y_max=.73)
-        if point:
-            return point
-        for top, bottom in ((.547, .577), (.565, .601)):
-            if _training_label(fr, (.61, top, .77, bottom)) == "ok":
-                return .68, (top + bottom) / 2
+def _training_camp_confirmation(fr):
+    if fr is None:
+        return None
+    h, w = fr.shape[:2]
+    if w >= h:
+        return None
+    title = fr[round(h * .449):round(h * .486), round(w * .17):round(w * .83)]
+    if not title.size or title.ndim != 3:
+        return None
+    mask = (title.max(axis=2) > 120).astype("uint8") * 255
+    text = _u().Tesseract.read(mask, psm=7)
+    if text and " ".join(text.casefold().split()).rstrip("?") == "do you want to start a training match":
+        return .68, .577
     return None
-
-
-def training_lobby(fr, ws=()):
-    if find_word(ws, "battle", y_min=.74, y_max=.86):
-        return True
-    for width in (353, 480, 720):
-        small = _training_ocr_frame(fr, width)
-        if _training_label(small, (.37, .79, .64, .83)) == "battle":
-            return True
-    return False
-
-
-def training_confirmation(fr):
-    for width in (353, 576, 720):
-        point = _training_camp_confirmation(_training_ocr_frame(fr, width), ())
-        if point:
-            return point
-    return None
-
-
-def enter_training_camp(log, *, capture, click, wait):
-    """Use a caller's selected capture and input path; confirm only the training prompt.
-
-    wait(seconds) returns true when the session was stopped.
-    """
-    opened = False
-    for _ in range(5):
-        if wait(0): return False
-        fr = capture()
-        ws = words(fr)
-        ocr_frame = _training_ocr_frame(fr) if fr is not None else None
-        confirmed = _training_camp_confirmation(_training_ocr_frame(fr, 353), ws)
-        if confirmed:
-            if wait(0): return False
-            click(*confirmed)
-            return True
-        menu = _training_camp_menu_point(ocr_frame, ws)
-        if menu:
-            if wait(0): return False
-            click(*menu)
-            log.info("Clash Royale: opened Training Camp")
-            break
-        if not opened and training_lobby(fr, ws):
-            if wait(0): return False
-            # The tall REDMAGIC lobby puts the menu around y=.085; retain the
-            # legacy anchor for the shorter emulator layout.
-            tall = fr is not None and .44 <= fr.shape[1] / fr.shape[0] <= .47
-            click(*((.91, .085) if tall else (.93, .10)))
-            opened = True
-        if wait(.8): return False
-    else:
-        log.warning("Clash Royale: Training Camp menu was not recognized")
-        return False
-
-    for _ in range(8):
-        if wait(.55): return False
-        fr = capture()
-        # A scoped prompt and button read is enough. Full-frame OCR can take
-        # long enough to act on a dialog that has already gone away.
-        small = _training_ocr_frame(fr, 353)
-        go = training_confirmation(fr)
-        if go is None:
-            go = _training_camp_confirmation(small, words(fr))
-        if go:
-            if wait(0): return False
-            click(*go)
-            log.info("Clash Royale: confirmed the Training Camp match")
-            return True
-    log.warning("Clash Royale: Training Camp confirmation was not recognized")
-    return False
 
 
 def _start_training_camp(self):
-    def wait(seconds):
-        time.sleep(seconds)
-        return not _u().running()
-
-    return enter_training_camp(self.log, capture=frame, click=tap, wait=wait)
-
-
-def training_result(fr):
-    """Recognize the Training Camp result and its own dismissal button."""
-    fr = _training_ocr_frame(fr, 353)
-    ok = _training_label(fr, (.40, .80, .60, .85))
-    if ok != "ok":
-        return None
-    for top, bottom, result in ((.15, .214, "loss"), (.34, .455, "win")):
-        if _training_label(fr, (.34, top, .66, bottom)).strip("!") == "winner":
-            return result, (.5, .829)
-    return None
+    """Lobby -> the menu (the three lines at the top right) -> Training Camp -> its battle button.
+    -> True when a battle is starting."""
+    log = self.log
+    tc = None
+    for _ in range(2):
+        fr = frame()
+        confirmation = _training_camp_confirmation(fr)
+        if confirmation:
+            log.info("Clash Royale: confirming a Training Camp match")
+            tap(*confirmation)
+            return True
+        tc = _training_camp_menu_point(fr, words(fr))
+        if tc:
+            break
+        tap(0.93, 0.10)                                       # the menu button (no text on it)
+        time.sleep(1.2)
+    if not tc:
+        fr = frame()
+        tc = _training_camp_menu_point(fr, words(fr))
+    if not tc:
+        log.info("Clash Royale: the Training Camp button was not found in the menu — closing it")
+        tap(0.5, 0.97)
+        return False
+    log.info("Clash Royale: Training Camp (a battle against the trainer, no trophies)")
+    tap(*tc)
+    time.sleep(1.5)
+    for _ in range(6):                                        # its own screen: a Battle / Play / Start / OK button
+        fr = frame()
+        if __import__("royale.eyes", fromlist=["in_battle"]).in_battle(fr): return True
+        ws = words(fr)
+        go = _training_camp_confirmation(fr)
+        if go is None and find_word(ws, "training camp", "training match", y_min=.29, y_max=.56):
+            go = find_word(ws, "ok", "yes", y_min=.45, y_max=.7)
+        if go:
+            log.info("Clash Royale: confirming a Training Camp match")
+            tap(*go)
+            time.sleep(1.5)
+            return True
+        time.sleep(1.0)
+    return False
 
 
 RoyaleBot._start_training_camp = _start_training_camp
@@ -1582,8 +1550,21 @@ def run():
     """Entry from the launcher in Clash Royale mode."""
     import settings
     u = _u()
-    if not automation_available(settings.load_app()):
+    app_settings = settings.load_app()
+    s = settings.load(u.INSTANCE_ID).get("royale", {}) or {}
+    if not automation_available(app_settings, u.INSTANCE_ID, s):
         u.logger.info("Selected Royale model is read-only. No battle was started.")
         return
-    s = settings.load(u.INSTANCE_ID).get("royale", {}) or {}
-    RoyaleBot(s, u.logger, u.send_notification).run()
+    selection = app_settings.get("royale_model_selection", {})
+    if selection.get("model", "original") == "original":
+        RoyaleBot(s, u.logger, u.send_notification).run()
+        return
+    from royale.policy import SelectedPolicy
+
+    try:
+        selected = SelectedPolicy.from_selection(selection)
+    except Exception as error:
+        u.logger.error(f"Cannot load the selected Royale policy: {error}")
+        return
+    u.logger.info(f"Royale Training Camp policy {selected.path.name} · SHA-256 {selected.digest}")
+    RoyaleBot(s, u.logger, u.send_notification, selected_policy=selected).run()

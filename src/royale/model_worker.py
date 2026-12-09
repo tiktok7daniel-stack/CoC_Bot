@@ -59,8 +59,6 @@ def main():
         parser.error("The local frame transport requires Native Brain and shared Live.")
     if bool(args.source) == bool(args.scrcpy or mumu or args.phone_feed) or (args.evidence and not args.source):
         parser.error("Provide a recording or a live source. Reviewed telemetry requires a recording.")
-    if mumu and args.engine != "cr-bot":
-        parser.error("This model does not support a live MuMu source.")
     if args.scrcpy:
         os.environ["ADB"] = str(args.scrcpy / "adb.exe")
         os.environ["SCRCPY_SERVER_PATH"] = str(args.scrcpy / "scrcpy-server")
@@ -149,8 +147,22 @@ def work(args, stop, send):
             from cr_battle_capture import run_automatic
 
             run_automatic(args, stop, send)
-        elif args.engine == "native" and args.phone_feed:
-            run_native_feed(stop, args.duration, send, local=args.local_feed)
+        elif mumu:
+            from mumu_capture import capture_mumu
+            from scripts.analyze_readonly import Analysis, load_profile, verify_models
+
+            send(f"Native Brain · {verify_models()} · read-only")
+            analyzer = Analysis(load_profile(args.profile))
+            frames = capture_mumu(args.mumu_manager, args.mumu_instance, stop, send, args.duration,
+                                  args.interval, max_size=args.resolution, scrcpy=bool(args.scrcpy))
+            count = 0
+            try:
+                for img, number, elapsed, received in frames:
+                    send(analyzer.process(img, number, elapsed, received))
+                    count += 1
+            finally:
+                frames.close()
+            send(f"Native Brain · {count} frames · 0 game inputs")
         else:
             run(args, stop, send)
 
