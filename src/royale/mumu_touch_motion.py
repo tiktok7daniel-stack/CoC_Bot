@@ -1,4 +1,4 @@
-"""Human-like touch motion for Crownlab using the ABCurves ONNX pipeline.
+﻿"""Human-like touch motion for Crownlab using the ABCurves ONNX pipeline.
 
 Generates bounded, endpoint-pinned drag trajectories with per-session hand
 style variation. Falls back to a straight-line tap when the pipeline is
@@ -17,7 +17,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Generator
 
-ABCURVES_DIR = Path(__file__).parent.parent.parent / "src" / "royale" / "abcurves"
 FROZEN_SHAPES = Path(__file__).with_name("abcurves") / "frozen-shapes.json"
 MODELS_DIR = Path(__file__).with_name("abcurves") / "models"
 
@@ -97,7 +96,7 @@ def drag_points(x0: int, y0: int, x1: int, y1: int,
     """Return timed (t, x, y) waypoints for a human-like drag.
 
     t is in [0, 1]; caller scales to real duration. Points are in pixel
-    space for a 1080×1920 portrait display.
+    space for a 1080Ã—1920 portrait display.
     """
     if rng is None:
         rng = random
@@ -121,7 +120,7 @@ def play_drag(ipc_client, x0: int, y0: int, x1: int, y1: int,
               duration_ms: float | None = None, style: HandStyle | None = None):
     """Execute a drag on a MuMuIpcClient with human-like timing.
 
-    duration_ms defaults to 220–380 ms (card-placement range).
+    duration_ms defaults to 220â€“380 ms (card-placement range).
     """
     rng = random
     if style is None:
@@ -155,3 +154,4 @@ def play_tap(ipc_client, x: int, y: int, hold_ms: float | None = None):
     ipc_client.touch_down(x, y)
     time.sleep(hold_ms / 1000.0)
     ipc_client.touch_up()
+

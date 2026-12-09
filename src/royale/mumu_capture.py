@@ -1,4 +1,4 @@
-"""Read-only portrait capture for a selected MuMu instance."""
+﻿"""Read-only portrait capture for a selected MuMu instance."""
 import os
 from pathlib import Path
 import shutil
@@ -19,7 +19,14 @@ def portrait_point(width, height, point):
 
 def capture_mumu(manager, index, stop, update, duration, interval, *, max_size=2688,
                  scrcpy=True, stream=None, screenshots=True):
-    """Reuse the read-only scrcpy transport, with ADB screenshots during recovery."""
+    """Frame capture for a MuMu instance: IPC direct-read -> scrcpy -> ADB screenshot.
+
+    Priority order:
+      1. MuMu IPC (external_renderer_ipc.dll) -- zero-copy frames from the renderer,
+         works while MuMu is covered or minimised, no ADB overhead for screencap.
+      2. scrcpy stream -- low-latency video over ADB, requires display on-screen.
+      3. ADB exec-out screencap -- recovery fallback; slow but always available.
+    """
     import cv2
     import numpy as np
     if scrcpy and stream is None:
@@ -33,11 +40,22 @@ def capture_mumu(manager, index, stop, update, duration, interval, *, max_size=2
     last_frame = start
     sequence = 0
     verified = None
+
+    # Try MuMu IPC for direct renderer frame reads -- no ADB screencap, works minimized.
+    ipc = None
+    try:
+        from royale.mumu_ipc_client import MuMuIpcClient
+        ipc = MuMuIpcClient.try_connect(runtime.manager.parent, index)
+    except Exception:
+        pass
+
     def adb_run(*args):
         return subprocess.run([adb, *args], capture_output=True, timeout=5, check=True,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+
     def active():
         return not stop.is_set() and (duration is None or time.perf_counter() - start < duration)
+
     while active():
         address = None
         try:
@@ -56,13 +74,40 @@ def capture_mumu(manager, index, stop, update, duration, interval, *, max_size=2
             if verified != address:
                 if not royale_activity(lambda command: adb_run("-s", address, "shell", command).decode("utf-8", "replace")):
                     raise RuntimeError("The official Clash Royale package is not installed on this MuMu instance.")
-                update(f"MuMu · {info.get('name') or index} · {address}")
+                transport = "IPC" if ipc is not None else ("scrcpy" if scrcpy else "ADB")
+                update(f"MuMu \u00b7 {info.get('name') or index} \u00b7 {address} \u00b7 {transport}")
                 verified = address
         except (ConnectionError, OSError, subprocess.SubprocessError) as exc:
             if time.perf_counter() - last_frame > 15:
                 raise RuntimeError(str(exc)) from exc
             time.sleep(.5)
             continue
+
+        # IPC fast path: direct renderer frame reads -- no ADB screencap, works minimized.
+        if ipc is not None:
+            try:
+                while active():
+                    received = time.perf_counter()
+                    rgb = ipc.capture_rgb()
+                    h, w = rgb.shape[:2]
+                    if not portrait_size(w, h):
+                        raise RuntimeError("Open Clash Royale in portrait on the selected MuMu instance.")
+                    img = rgb[:, :, ::-1]  # RGB -> BGR for cv2 compatibility
+                    sequence += 1
+                    last_frame = received
+                    yield img, sequence, received - start, received
+                    elapsed = time.perf_counter() - received
+                    if elapsed < interval:
+                        stop.wait(interval - elapsed)
+                return
+            except RuntimeError:
+                raise
+            except Exception as ipc_err:
+                update(f"MuMu IPC lost ({ipc_err}) -- falling back to scrcpy")
+                ipc = None
+                verified = None
+                continue
+
         if scrcpy:
             remaining = None if duration is None else max(0, duration - (time.perf_counter() - start))
             try:
@@ -121,6 +166,7 @@ def scrcpy_executable():
         packages = Path(local) / "Microsoft/WinGet/Packages"
         paths.extend(packages.glob("Genymobile.scrcpy_*/*/scrcpy.exe"))
     return next((str(path) for path in paths if path.is_file()), None) or shutil.which("scrcpy")
+
 
 def scrcpy_frames(executable, adb, address, max_size, interval, stop, update, duration, *, max_fps=30):
     """Use the existing scrcpy packet decoder on a private socket scoped to this device."""
