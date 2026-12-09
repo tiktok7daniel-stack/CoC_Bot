@@ -17,6 +17,15 @@ from pathlib import Path
 from royale.perception.board_space import Board
 
 CONFIRM_S = 4.0
+
+
+def action_lifecycle(folder, limit=500):
+    """Persisted transitions joined by action ID, including confirmation evidence."""
+    path = Path(folder) / 'actions.jsonl'
+    if not path.is_file():
+        return []
+    from collections import deque
+    return list(deque(_rows(path), maxlen=max(1, min(int(limit), 2000))))
 TOWER_ORDER = ("own_left", "own_king", "own_right", "enemy_left", "enemy_king", "enemy_right")
 
 COORDINATE = "coordinate_transform"      # the tap fell in another cell than the one chosen

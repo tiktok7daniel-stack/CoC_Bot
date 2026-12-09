@@ -16,3 +16,5 @@ APScheduler==3.11.3
 portalocker==4.4.2
 uiautomator2==3.7.1
 pyminitouch==0.3.3
+
+requests==2.32.3

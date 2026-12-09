@@ -1,9 +1,9 @@
-// Crownlab's own title bar (the window has no Windows frame): name in text, drag to move, double-click to maximize,
+// Crownlab's window controls and drag area. The brand is in the sidebar.
 // and four real window buttons. It takes the theme's colours, so it is white with dark buttons in light mode and dark
 // with light buttons in dark mode. Thin edges around the page resize the window. Outside the app (tests, Storybook)
 // the bar is drawn but the buttons are off: there is no window to move.
 import { useEffect, useState, type ReactNode } from "react"
-import { Crown, Maximize2, Minimize2, Minus, Square, Copy, X } from "lucide-react"
+import { Maximize2, Minimize2, Minus, Square, Copy, X } from "lucide-react"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { call, inApp, onWindow, type WindowState } from "@/lib/bridge"
 import { cn } from "@/lib/utils"
@@ -38,20 +38,16 @@ function WinButton({ label, onClick, danger, children, disabled }: { label: stri
   )
 }
 
-export function TitleBar({ children }: { children?: ReactNode }) {
+export function TitleBar() {
   const w = useWindowState()
   const app = inApp()
   const run = (name: string) => () => { call(name).catch(() => {}) }
   return (
-    <div className="flex h-9 shrink-0 select-none items-stretch border-b border-sidebar-border bg-sidebar text-sidebar-foreground"
+    <div className="flex h-9 shrink-0 select-none items-stretch bg-sidebar text-sidebar-foreground"
       data-testid="titlebar">
-      <div className="flex min-w-0 flex-1 items-center gap-3 pl-4"
+      <div className="min-w-0 flex-1"
         onMouseDown={(e) => { if (e.button === 0 && app && e.detail === 1) call("win_move").catch(() => {}) }}
-        onDoubleClick={() => { if (app) call("win_max").catch(() => {}) }}>
-        <Crown aria-hidden className="size-4 text-primary" />
-        <span className="text-[13px] font-semibold tracking-[0.01em]">{NAME}</span>
-        {children}
-      </div>
+        onDoubleClick={() => { if (app) call("win_max").catch(() => {}) }} />
       <div className="flex items-stretch" role="group" aria-label="Window">
         <WinButton label={w.fullscreen ? "Exit full screen (F11)" : "Full screen (F11)"} onClick={run("win_fullscreen")} disabled={!app}>
           {w.fullscreen ? <Minimize2 /> : <Maximize2 />}

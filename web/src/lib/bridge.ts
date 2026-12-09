@@ -113,6 +113,15 @@ export function onWindow(fn: (w: WindowState) => void) {
 }
 
 export type AppState = {
+  session?: {
+    active: boolean; device: string | null; model: string | null; mode: string | null; deck: string[]
+    record_only: boolean; reason: string
+    frame: { id: number; source: string; age_ms: number; bounds: number[] } | null
+    memory: { status: string; reason: string; version?: number }
+    decision: { command: string; frame: number; model: string; action_id: string } | null
+    recording: { running: boolean; reason: string; folder: string | null }
+  }
+  memory_backend?: { larryzero: { ready: boolean; reason: string }; access: { enabled: boolean; reason: string } }
   app: boolean
   t: number
   models: { index: number; name: string; key: string }[]
@@ -121,6 +130,7 @@ export type AppState = {
   model_problem: string
   decks: { index: number; name: string; cards: string[] }[]
   deck_index: number
+  active_deck: { id: string; name: string; cards: string[]; playable: boolean } | null
   modes: { index: number; name: string; key: string }[]
   account: string | null
   language: "en" | "ar"
@@ -136,7 +146,8 @@ export type AppState = {
   status: string
   fps: number | null
   decision: string
-  device: { emulator: string; index: number } | null
+  device: { emulator: string; index: number | string; name?: string; title?: string
+    running?: boolean | null; adb_ready?: boolean | null; game_open?: boolean | null } | null
   server_online: boolean
   inference: { n: number; p50: number; p95: number; p99: number } | null
   theme: string

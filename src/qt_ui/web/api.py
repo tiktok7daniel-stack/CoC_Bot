@@ -46,7 +46,7 @@ def info():
     from royale import display_assets
     return {"version": getattr(version, "VERSION", ""), "root": ROOT.as_posix(),
             "official_root": display_assets.OFFICIAL_DIR.as_posix(),
-            "screen_only": True, "notes": "Screen and ADB taps only: no game memory, no injection, APK untouched."}
+            "screen_only": False, "notes": "Device-bound screen capture, optional read-only memory observations, and confirmed input."}
 
 
 # ------------------------------------------------------------------------------------------------ cards
@@ -205,7 +205,7 @@ def deck_import(link, name=""):
     return {"ok": True, "cards": cards_}
 
 
-def deck_save(name, cards_):
+def deck_save(name, cards_, activate=False):
     from royale import deck_library as L
     try:
         from royale import card_intel
@@ -213,7 +213,7 @@ def deck_save(name, cards_):
         problems = card_intel.check_deck(cards_)["problems"]
         if problems:
             return {"error": " · ".join(problems)}
-        deck = L.save_custom(name, cards_)
+        deck = L.save_custom(name, cards_, activate=bool(activate))
     except ValueError as e:
         return {"error": str(e)}
     return {"ok": True, "id": deck["id"]}
@@ -274,6 +274,12 @@ def models():
                     "ready": not problem, "problem": problem, "trained": bool(m.trained),
                     "checkpoint": str(ck) if ck else None, "size_mb": round(size / 1e6, 1) if size else None,
                     "cards": list(m.cards or ()), "deck_name": m.deck_name})
+    from royale.memory_runtime import capabilities
+    weight = capabilities()['larryzero']
+    out.append(dict(key='larryzero', name='LarryZero', architecture='RoyaleMind ONNX', mode='inventory',
+                    status='needs_files' if not weight['present'] else 'unverified', ready=False,
+                    problem=weight['reason'], trained=False, checkpoint=weight['path'], size_mb=None,
+                    cards=[], deck_name='Requires compatible weights and a verified memory session'))
     return {"models": out, "ready": sum(1 for m in out if m["ready"]), "provider": provider()}
 
 
@@ -575,10 +581,17 @@ def job_list():
     return jobs.JOBS.list()
 
 
-def setup_check(account=""):
+def setup_check(account="", *, preview=False):
     """The Setup page's device checks on every emulator copy here (read-only: royale.setup_check)."""
     from royale import setup_check as S
-    return S.run(str(account or ""))
+    return S.run(str(account or ""), preview=preview)
+
+
+def gpu_status():
+    from gpu_setup import status
+    gpu = status()
+    return {"name": (gpu.get("card") or {}).get("name"), "active": gpu.get("active"),
+            "ready": gpu.get("ready"), "installing": gpu.get("installing")}
 
 
 def update_status():
@@ -587,10 +600,22 @@ def update_status():
     return updater.status()
 
 
+def session_replays():
+    from royale.session_log import ROOT
+    from royale.action_diagnosis import action_lifecycle
+    rows = []
+    for folder in sorted(ROOT.glob('*'), reverse=True)[:20]:
+        if folder.is_dir():
+            actions = action_lifecycle(folder)
+            if actions or (folder / 'capture.jsonl').is_file():
+                rows.append(dict(name=folder.name, actions=actions, folder=str(folder)))
+    return rows
+
+
 # what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
 CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_details, player_scan, deck_favorite, deck_delete, deck_import, deck_save,
                                   builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
-                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, setup_check, update_status, job_start, job_poll, job_command,
-                                  job_stop, job_list)}
+                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, setup_check, gpu_status, update_status, job_start, job_poll, job_command,
+                                  job_stop, job_list, session_replays)}

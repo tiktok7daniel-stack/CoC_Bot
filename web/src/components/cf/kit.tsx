@@ -1,7 +1,7 @@
 // Crownlab product components on top of shadcn/ui. Every data view has a loading, an empty and an error state.
 import { type ReactNode, useState } from "react"
 import { useReducedMotion } from "motion/react"
-import { AlertTriangle, Camera, CircleCheck, CircleDashed, CircleX, Droplet, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
+import { AlertTriangle, Camera, CircleCheck, CircleDashed, CircleX, ImageOff, RefreshCw, Sparkles, Crown } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
@@ -170,13 +170,13 @@ export function FormBadge({ variant, verified = true, className }: { variant: Va
   )
 }
 
-/** Elixir cost: a blue drop with the number, readable in both themes (white on blue, 5:1 or better). */
+/** Elixir cost shared by deck previews, the editor, and the card catalog. */
 export function Elixir({ cost, className }: { cost: number | null | undefined; className?: string }) {
   if (cost == null) return null
   return (
-    <span className={cn("inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full bg-elixir px-1 text-[11px] font-bold leading-none text-white shadow-sm ring-1 ring-white/40", className)}
+    <span className={cn("crown-elixir", className)}
       role="img" aria-label={`${cost} elixir`}>
-      <Droplet className="size-2.5 fill-white/85" aria-hidden />{cost}
+      {cost}
     </span>
   )
 }
@@ -184,9 +184,9 @@ export function Elixir({ cost, className }: { cost: number | null | undefined; c
 /** A card picture (display set) with its cost and form.
  *  A form without its own original picture is NEVER shown as if the normal card were its picture: the normal card is
  *  faded behind a "No Evo art" label. A low-resolution screen capture (vision set) carries a camera mark. */
-export function CardArt({ file, name, cost, variant = "base", exact = true, verified = true, art, size = 72, className, showName = false, fluid = false, gameCost = false }: {
+export function CardArt({ file, name, cost, variant = "base", exact = true, verified = true, art, size = 72, className, showName = false, fluid = false }: {
   file: string | null | undefined; name: string; cost?: number | null; variant?: Variant; exact?: boolean; verified?: boolean
-  art?: Art | null; size?: number; className?: string; showName?: boolean; fluid?: boolean; gameCost?: boolean
+  art?: Art | null; size?: number; className?: string; showName?: boolean; fluid?: boolean
 }) {
   const [broken, setBroken] = useState(false)
   const url = fileUrl(file)
@@ -222,8 +222,7 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
             </span>
           </TooltipTrigger><TooltipContent className="max-w-[240px]">No original card art is available: this is a low-resolution capture from the game screen.</TooltipContent></Tooltip>
         )}
-        {gameCost ? cost == null ? null : <span className="crown-elixir" aria-label={cost + " elixir"}>{cost}</span>
-          : <Elixir cost={cost} className="absolute -left-1 -top-1" />}
+        <Elixir cost={cost} className="absolute left-0 top-0" />
         {variant !== "base" && (
           <span className="absolute inset-x-0 -bottom-1 flex justify-center"><FormBadge variant={variant} verified={verified} /></span>
         )}

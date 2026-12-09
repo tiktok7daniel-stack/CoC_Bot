@@ -9,6 +9,7 @@ No tap, no setting written, no game memory.
 "installed": [emulators found], "checked_at"}. The page adds "Your deck" and "Readiness" from the app state it
 already has (the chosen deck lives in the page, the model state in the pushed state).
 """
+import base64
 import re
 import subprocess
 import time
@@ -52,7 +53,12 @@ def display_ok(w, h):
     return bool(w and h and w < h and w >= 540 and abs(h / w - 16 / 9) < 0.03)
 
 
-def probe(adb, addr):
+def game_focused(shell):
+    return any("mCurrentFocus=" in line and f" {GAME}/" in line
+               for line in shell("dumpsys window").splitlines())
+
+
+def probe(adb, addr, *, preview=False):
     """What one running copy answers: Android version, screen, game installed/version/open, a screenshot."""
     shell = lambda cmd, t=8: _out([adb, "-s", addr, "shell", cmd], t)
     row = {"android": shell("getprop ro.build.version.release").strip() or None}
@@ -68,10 +74,15 @@ def probe(adb, addr):
         row["game_open"] = bool(re.fullmatch(r"\d+(?:\s+\d+)*", shell(f"pidof {GAME}").strip()))
     else:
         row["game_version"], row["game_open"] = None, False
+    focused = preview and row["game_open"] and game_focused(shell)
     started = time.perf_counter()
-    shot = png_size(_out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True))
+    image = _out([adb, "-s", addr, "exec-out", "screencap", "-p"], 15, binary=True)
+    shot = png_size(image)
     row["screenshot"] = {"ok": bool(shot), "size": list(shot) if shot else None,
                          "ms": round((time.perf_counter() - started) * 1000)}
+    if focused and shot and display_ok(*shot) and list(shot) == row["size"] and game_focused(shell):
+        row["preview"] = {"source": "ADB screenshot", "size": list(shot),
+                          "url": "data:image/png;base64," + base64.b64encode(image).decode("ascii")}
     return row
 
 
@@ -79,7 +90,7 @@ def _step(key, title, state, summary, detail="", **extra):
     return {"key": key, "title": title, "state": state, "summary": summary, "detail": detail, **extra}
 
 
-def run(account=""):
+def run(account="", *, preview=False):
     import settings
     from gui_server import emu_setup as E
     app = settings.load_app()
@@ -102,7 +113,7 @@ def run(account=""):
             if row["emulator"] not in adbs:
                 console, _ = E.copies(profile)
                 adbs[row["emulator"]] = E.adb_exe(profile, console)
-            row.update(probe(adbs[row["emulator"]], row["address"]))
+            row.update(probe(adbs[row["emulator"]], row["address"], preview=preview and row is chosen))
     for row in rows:
         row["size"] = list(row["size"]) if row.get("size") else None
         row["chosen"] = bool(chosen is row)
@@ -161,9 +172,9 @@ def run(account=""):
         steps.append(_step("screen", "Screen reading", "pass" if shot.get("ok") and same else "fail",
                            f"Screenshot read in {shot.get('ms')} ms." if shot.get("ok")
                            else "The emulator did not return a screenshot.",
-                           "Crownlab only reads the screen and taps through ADB: no game memory, no changes to the "
-                           "game." + ("" if not shot.get("ok") or same else " The screenshot size differs from the "
+                           "Capture is bound to the selected device. Memory status is reported separately." + ("" if not shot.get("ok") or same else " The screenshot size differs from the "
                                                                               "screen size.")))
     return {"steps": steps, "devices": rows, "installed": installed,
+            "preview": chosen.pop("preview", None) if chosen else None,
             "chosen": {k: chosen[k] for k in ("emulator", "name", "index", "title")} if chosen else None,
             "checked_at": time.strftime("%H:%M:%S")}

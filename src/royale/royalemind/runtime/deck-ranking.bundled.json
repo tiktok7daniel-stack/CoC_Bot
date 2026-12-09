@@ -1,0 +1,801 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-11-30T16:43:55.801945+00:00",
+  "source": "simulator-judge-testing",
+  "selection_reason": "explicit checkpoint 2abf052bfd1e",
+  "checkpoint_sha12": "2abf052bfd1e",
+  "agent_names": [
+    "lownoise4u500ema-a16"
+  ],
+  "deck_file": "top-ranked-2026-11-14.txt",
+  "total_games": 1600,
+  "judges": [
+    {
+      "name": "rank-lownoise4u500ema-vs-u2400-top20-judge",
+      "ended": "2026-11-29 13:28:59",
+      "games": 1600
+    }
+  ],
+  "decks": [
+    {
+      "id": "deck-04",
+      "name": "Furnace Graveyard",
+      "score": 0.743,
+      "win_rate": 0.7432,
+      "games": 74,
+      "wins": 55,
+      "draws": 0,
+      "losses": 19,
+      "ci95_lo": 0.644,
+      "ci95_hi": 0.843,
+      "ids": [
+        27000010,
+        26000023,
+        26000000,
+        28000010,
+        28000009,
+        27000001,
+        26000010,
+        28000015
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.743,
+          "games": 74
+        }
+      },
+      "rank": 1
+    },
+    {
+      "id": "deck-02",
+      "name": "Minion Giant \u00b7 Lightning",
+      "score": 0.742,
+      "win_rate": 0.7416,
+      "games": 89,
+      "wins": 66,
+      "draws": 0,
+      "losses": 23,
+      "ci95_lo": 0.651,
+      "ci95_hi": 0.833,
+      "ids": [
+        27000000,
+        26000023,
+        26000049,
+        26000107,
+        26000000,
+        28000007,
+        26000010,
+        28000015
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.742,
+          "games": 89
+        }
+      },
+      "rank": 2
+    },
+    {
+      "id": "deck-16",
+      "name": "Minion Giant \u00b7 Fireball",
+      "score": 0.707,
+      "win_rate": 0.7067,
+      "games": 75,
+      "wins": 53,
+      "draws": 0,
+      "losses": 22,
+      "ci95_lo": 0.604,
+      "ci95_hi": 0.81,
+      "ids": [
+        27000000,
+        26000023,
+        26000049,
+        26000107,
+        26000000,
+        28000000,
+        26000010,
+        28000015
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.707,
+          "games": 75
+        }
+      },
+      "rank": 3
+    },
+    {
+      "id": "deck-09",
+      "name": "P.E.K.K.A Ram",
+      "score": 0.7,
+      "win_rate": 0.7,
+      "games": 70,
+      "wins": 49,
+      "draws": 0,
+      "losses": 21,
+      "ci95_lo": 0.593,
+      "ci95_hi": 0.807,
+      "ids": [
+        26000036,
+        26000042,
+        26000050,
+        26000004,
+        28000000,
+        26000046,
+        27000010,
+        28000008
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.7,
+          "games": 70
+        }
+      },
+      "rank": 4
+    },
+    {
+      "id": "deck-06",
+      "name": "Giant Skeleton Ram",
+      "score": 0.651,
+      "win_rate": 0.6512,
+      "games": 86,
+      "wins": 56,
+      "draws": 0,
+      "losses": 30,
+      "ci95_lo": 0.55,
+      "ci95_hi": 0.752,
+      "ids": [
+        26000036,
+        26000042,
+        26000035,
+        26000020,
+        26000046,
+        27000010,
+        28000001,
+        28000016
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.651,
+          "games": 86
+        }
+      },
+      "rank": 5
+    },
+    {
+      "id": "deck-07",
+      "name": "Royal Hogs Earthquake",
+      "score": 0.641,
+      "win_rate": 0.641,
+      "games": 78,
+      "wins": 50,
+      "draws": 0,
+      "losses": 28,
+      "ci95_lo": 0.535,
+      "ci95_hi": 0.747,
+      "ids": [
+        26000059,
+        26000072,
+        27000000,
+        28000014,
+        26000010,
+        26000030,
+        28000018,
+        28000011
+      ],
+      "slots": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.641,
+          "games": 78
+        }
+      },
+      "rank": 6
+    },
+    {
+      "id": "deck-12",
+      "name": "Goblin Barrel \u00b7 Valkyrie",
+      "score": 0.631,
+      "win_rate": 0.6308,
+      "games": 65,
+      "wins": 41,
+      "draws": 0,
+      "losses": 24,
+      "ci95_lo": 0.513,
+      "ci95_hi": 0.748,
+      "ids": [
+        28000004,
+        26000011,
+        26000012,
+        26000058,
+        26000026,
+        26000040,
+        26000030,
+        27000000
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.631,
+          "games": 65
+        }
+      },
+      "rank": 7
+    },
+    {
+      "id": "deck-08",
+      "name": "LavaLoon",
+      "score": 0.63,
+      "win_rate": 0.6296,
+      "games": 81,
+      "wins": 51,
+      "draws": 0,
+      "losses": 30,
+      "ci95_lo": 0.524,
+      "ci95_hi": 0.735,
+      "ids": [
+        26000015,
+        26000039,
+        28000008,
+        26000029,
+        26000006,
+        26000008,
+        28000000,
+        27000009
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.63,
+          "games": 81
+        }
+      },
+      "rank": 8
+    },
+    {
+      "id": "deck-05",
+      "name": "Giant Graveyard",
+      "score": 0.62,
+      "win_rate": 0.6203,
+      "games": 79,
+      "wins": 49,
+      "draws": 0,
+      "losses": 30,
+      "ci95_lo": 0.513,
+      "ci95_hi": 0.727,
+      "ids": [
+        26000007,
+        26000034,
+        28000017,
+        28000010,
+        26000003,
+        26000025,
+        26000052,
+        28000001
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.62,
+          "games": 79
+        }
+      },
+      "rank": 9
+    },
+    {
+      "id": "deck-03",
+      "name": "Goblin Barrel \u00b7 Knight",
+      "score": 0.605,
+      "win_rate": 0.6049,
+      "games": 81,
+      "wins": 49,
+      "draws": 0,
+      "losses": 32,
+      "ci95_lo": 0.498,
+      "ci95_hi": 0.711,
+      "ids": [
+        28000004,
+        26000000,
+        26000012,
+        26000026,
+        26000040,
+        26000030,
+        28000011,
+        27000003
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.605,
+          "games": 81
+        }
+      },
+      "rank": 10
+    },
+    {
+      "id": "deck-13",
+      "name": "Mortar Skeleton Barrel",
+      "score": 0.6,
+      "win_rate": 0.6,
+      "games": 75,
+      "wins": 45,
+      "draws": 0,
+      "losses": 30,
+      "ci95_lo": 0.489,
+      "ci95_hi": 0.711,
+      "ids": [
+        26000056,
+        26000023,
+        27000002,
+        26000054,
+        28000000,
+        26000041,
+        26000053,
+        28000015
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.6,
+          "games": 75
+        }
+      },
+      "rank": 11
+    },
+    {
+      "id": "deck-19",
+      "name": "Goblin Drill Poison",
+      "score": 0.598,
+      "win_rate": 0.5976,
+      "games": 82,
+      "wins": 49,
+      "draws": 0,
+      "losses": 33,
+      "ci95_lo": 0.491,
+      "ci95_hi": 0.704,
+      "ids": [
+        27000013,
+        26000000,
+        28000017,
+        26000095,
+        28000009,
+        26000031,
+        26000010,
+        27000006
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.598,
+          "games": 82
+        }
+      },
+      "rank": 12
+    },
+    {
+      "id": "deck-01",
+      "name": "Hog Earthquake \u00b7 Cannon",
+      "score": 0.588,
+      "win_rate": 0.5875,
+      "games": 80,
+      "wins": 47,
+      "draws": 0,
+      "losses": 33,
+      "ci95_lo": 0.48,
+      "ci95_hi": 0.695,
+      "ids": [
+        26000064,
+        26000065,
+        27000000,
+        26000021,
+        28000014,
+        26000010,
+        26000084,
+        28000015
+      ],
+      "slots": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.588,
+          "games": 80
+        }
+      },
+      "rank": 13
+    },
+    {
+      "id": "deck-11",
+      "name": "Hog 2.6",
+      "score": 0.557,
+      "win_rate": 0.557,
+      "games": 79,
+      "wins": 44,
+      "draws": 0,
+      "losses": 35,
+      "ci95_lo": 0.447,
+      "ci95_hi": 0.667,
+      "ids": [
+        27000000,
+        26000014,
+        26000010,
+        26000021,
+        28000000,
+        26000038,
+        26000030,
+        28000011
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.557,
+          "games": 79
+        }
+      },
+      "rank": 14
+    },
+    {
+      "id": "deck-20",
+      "name": "Golem Electro Dragon",
+      "score": 0.556,
+      "win_rate": 0.5556,
+      "games": 90,
+      "wins": 50,
+      "draws": 0,
+      "losses": 40,
+      "ci95_lo": 0.453,
+      "ci95_hi": 0.658,
+      "ids": [
+        26000063,
+        26000102,
+        26000043,
+        26000009,
+        26000080,
+        28000012,
+        28000015,
+        27000007
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.556,
+          "games": 90
+        }
+      },
+      "rank": 15
+    },
+    {
+      "id": "deck-18",
+      "name": "Royal Giant Ghost",
+      "score": 0.556,
+      "win_rate": 0.5556,
+      "games": 81,
+      "wins": 45,
+      "draws": 0,
+      "losses": 36,
+      "ci95_lo": 0.447,
+      "ci95_hi": 0.664,
+      "ids": [
+        26000024,
+        28000015,
+        26000050,
+        26000044,
+        26000061,
+        28000000,
+        26000010,
+        26000084
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.556,
+          "games": 81
+        }
+      },
+      "rank": 16
+    },
+    {
+      "id": "deck-17",
+      "name": "Giant Sparky",
+      "score": 0.544,
+      "win_rate": 0.5443,
+      "games": 79,
+      "wins": 43,
+      "draws": 0,
+      "losses": 36,
+      "ci95_lo": 0.434,
+      "ci95_hi": 0.654,
+      "ids": [
+        26000003,
+        26000018,
+        26000017,
+        26000033,
+        28000026,
+        28000012,
+        28000008,
+        28000016
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.544,
+          "games": 79
+        }
+      },
+      "rank": 17
+    },
+    {
+      "id": "deck-14",
+      "name": "Golem Elite Barbarians",
+      "score": 0.526,
+      "win_rate": 0.5256,
+      "games": 78,
+      "wins": 41,
+      "draws": 0,
+      "losses": 37,
+      "ci95_lo": 0.415,
+      "ci95_hi": 0.636,
+      "ids": [
+        26000043,
+        26000018,
+        28000008,
+        26000009,
+        26000087,
+        26000048,
+        26000013,
+        28000001
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.526,
+          "games": 78
+        }
+      },
+      "rank": 18
+    },
+    {
+      "id": "deck-15",
+      "name": "Hog Earthquake \u00b7 Tesla",
+      "score": 0.489,
+      "win_rate": 0.4889,
+      "games": 90,
+      "wins": 44,
+      "draws": 0,
+      "losses": 46,
+      "ci95_lo": 0.386,
+      "ci95_hi": 0.592,
+      "ids": [
+        26000064,
+        26000065,
+        27000006,
+        26000021,
+        28000014,
+        26000010,
+        26000084,
+        28000015
+      ],
+      "slots": [
+        1,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.489,
+          "games": 90
+        }
+      },
+      "rank": 19
+    },
+    {
+      "id": "deck-10",
+      "name": "X-Bow Tesla",
+      "score": 0.42,
+      "win_rate": 0.4205,
+      "games": 88,
+      "wins": 37,
+      "draws": 0,
+      "losses": 51,
+      "ci95_lo": 0.317,
+      "ci95_hi": 0.524,
+      "ids": [
+        26000001,
+        26000000,
+        27000006,
+        27000008,
+        28000000,
+        26000010,
+        26000084,
+        28000011
+      ],
+      "slots": [
+        1,
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "by_judge": {
+        "rank-lownoise4u500ema-vs-u2400-top20-judge": {
+          "score": 0.42,
+          "games": 88
+        }
+      },
+      "rank": 20
+    }
+  ]
+}

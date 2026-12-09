@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input"
 import { CardArt, ErrorState, Loading, Panel } from "@/components/cf/kit"
 import { useCall } from "@/lib/use-call"
 import { call, inApp } from "@/lib/bridge"
-import { ACTIVE, DRAFT, emptyDraft, moveCard, readDeckValue, slotForm, type DeckDraft, type SelectedDeck } from "@/lib/deck-workspace"
+import { ACTIVE, DRAFT, draftFromDeck, emptyDraft, moveCard, readDeckValue, slotForm, type DeckDraft } from "@/lib/deck-workspace"
 import { usePlayLanguage } from "@/lib/play-language"
 import type { Art, BuilderCard, Variant } from "@/lib/types"
 
@@ -18,13 +18,15 @@ type Carry = { key: string; from: number | null; file: string | null; name: stri
 type Press = { key: string; from: number | null; el: HTMLElement; sx: number; sy: number }
 const spring = { type: "spring", stiffness: 720, damping: 44, mass: 0.55 } as const
 
-export function DeckBuilder({ onSaved, onUse, onDiscard, levels }: {
+export function DeckBuilder({ onSaved, onUse, onDiscard, levels, initialDeck }: {
   onSaved: (id: string) => void; onUse: () => void; onDiscard: () => void; levels?: Record<string, number>
+  initialDeck?: { id: string; name: string; cards: string[] } | null
 }) {
   const { t } = usePlayLanguage()
   const [draft, setDraft] = useState(() => {
     const saved = readDeckValue<DeckDraft>(DRAFT)
-    return saved ? { ...saved, dirty: saved.dirty ?? true } : emptyDraft()
+    if (saved) return { ...saved, dirty: saved.dirty ?? true }
+    return initialDeck ? draftFromDeck(initialDeck.name, initialDeck.cards, initialDeck.id) : emptyDraft()
   })
   const [selected, setSelected] = useState<number | null>(null)
   const [query, setQuery] = useState("")
@@ -73,16 +75,15 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels }: {
     const name = draft.name.trim() || picked.slice(0, 2).map((card) => card!.name).join(" · ")
     setPending(true)
     try {
-      const result = await call<{ error?: string; id: string }>("deck_save", name, names)
+      const result = await call<{ error?: string; id: string }>("deck_save", name, names, use)
       if (result.error) throw new Error(result.error)
       const saved = { ...draft, name, presetId: result.id, dirty: false }
       localStorage.setItem(DRAFT, JSON.stringify(saved))
       setDraft(saved)
       onSaved(result.id)
       if (use) {
-        const used = await call<{ deck_set: boolean }>("use_deck", result.id).catch(() => null)
-        const active: SelectedDeck = { name, cards: names, playable: Boolean(used?.deck_set) }
-        localStorage.setItem(ACTIVE, JSON.stringify(active))
+        if (inApp()) await call("use_deck", result.id).catch(() => undefined)
+        localStorage.removeItem(ACTIVE)
         onUse()
       } else {
         toast.success(t("Deck saved", "الديك اتحفظ"))
@@ -223,7 +224,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels }: {
                   onClick={() => { if (clicked()) setSelected(selected === index ? null : index) }}>
                   {card ? <motion.div className="w-full" layoutId={landing === card.key ? undefined : "deck-card-" + card.key}
                     transition={spring}><CardArt key={card.key + variant} file={form?.picture ?? card.file} name={card.name} cost={card.cost}
-                    variant={variant} exact={form?.exact} art={form?.art} verified={form?.verified} fluid size={172} gameCost className="mx-auto" /></motion.div>
+                    variant={variant} exact={form?.exact} art={form?.art} verified={form?.verified} fluid size={172} className="mx-auto" /></motion.div>
                     : <span className="flex flex-col items-center gap-1.5 text-xs font-medium text-muted-foreground"><span className="crown-slot-empty"><Plus className="size-4" /></span>{key || (index === 0 ? t("Evo slot", "خانة التطور") : index === 1 ? t("Hero slot", "خانة البطل") : t("Empty", "فاضي"))}</span>}
                 </button>
                 {key && <Button size="icon" variant="secondary" className="absolute right-0 top-0 size-6"
@@ -279,7 +280,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels }: {
               data-in-deck={inDeck} data-lifted={carry?.from === null && carry.key === card.key} className="crown-card-tile"
               onPointerDown={(event) => lift(event, card.key, null)} onClick={() => { if (clicked()) add(card) }}>
               <div className="relative w-full">
-                <CardArt file={card.file} name={card.name} cost={card.cost} size={150} fluid gameCost className="mx-auto" />
+                <CardArt file={card.file} name={card.name} cost={card.cost} size={150} fluid className="mx-auto" />
                 <span className="absolute right-0.5 top-0.5 flex gap-1">
                   {supports(card, "evo") && <span title="Evo" className="crown-form-dot" data-form="evo" />}
                   {supports(card, "hero") && <span title="Hero" className="crown-form-dot" data-form="hero" />}
@@ -296,7 +297,7 @@ export function DeckBuilder({ onSaved, onUse, onDiscard, levels }: {
       </Panel>
       {carry && createPortal(<motion.div aria-hidden className="crown-carried" style={{ x, y, scale, rotate: tilt, opacity: fade, width: carry.w }}>
         <CardArt file={carry.file} name={carry.name} cost={carry.cost} variant={carry.variant} exact={carry.exact}
-          art={carry.art} fluid size={Math.round(carry.w)} gameCost />
+          art={carry.art} fluid size={Math.round(carry.w)} />
       </motion.div>, document.body)}
     </div>
   )

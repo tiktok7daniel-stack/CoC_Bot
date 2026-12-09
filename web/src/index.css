@@ -17,7 +17,6 @@
     --color-evo: var(--evo);
     --color-hero: var(--hero);
     --color-form-foreground: var(--form-foreground);
-    --color-elixir: var(--elixir);
     --color-champion: var(--champion);
     --color-info: var(--info);
     --color-surface: var(--surface);
@@ -91,7 +90,6 @@
     --evo: #7c3aed;
     --hero: #b45309;
     --form-foreground: #ffffff;
-    --elixir: #1d4ed8;
     --champion: #0e7490;
     --border: #e2e6ec;
     --input: #d6dbe3;
@@ -141,7 +139,6 @@
     --evo: #b197ff;
     --hero: #f2a93b;
     --form-foreground: #120a24;
-    --elixir: #2563eb;
     --champion: #22b8cf;
     --border: #232c3b;
     --input: #2b3546;
@@ -220,45 +217,39 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
   outline-offset: 2px;
 }
 
-.crown-elixir {
-  position: absolute;
-  top: -.25rem;
-  left: -.25rem;
-  display: grid;
-  place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
-  border: 1px solid #fff9;
-  border-radius: 50%;
-  color: white;
-  font-size: .75rem;
-  font-weight: 800;
-  line-height: 1;
-  background: radial-gradient(circle at 30% 23%, #f8b8ff 0%, #bd49d8 40%, #7722a5 78%);
-  text-shadow: 0 1px 2px #4c116d;
-}
-
-.crown-mode-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: .55rem;
-}
-
-.crown-mode {
+.crown-mode-option {
   display: flex;
-  gap: .6rem;
-  align-items: center;
+  align-items: flex-start;
+  gap: .65rem;
+  padding: .65rem .75rem;
+  border-radius: .55rem;
   text-align: start;
-  border: 1px solid var(--border);
-  border-radius: .65rem;
-  padding: .7rem;
-  background: var(--card);
   overflow-wrap: anywhere;
 }
+.crown-mode-option svg { margin-block-start: .2rem; }
+.crown-mode-option:enabled:hover,
+.crown-mode-option[aria-pressed="true"] { background: var(--accent); color: var(--accent-foreground); }
+.crown-mode-option:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.crown-mode-option:disabled { opacity: .48; }
 
-.crown-mode:disabled { opacity: .46; }
-.crown-mode[aria-pressed="true"] { border-color: #3075e4; background: color-mix(in srgb, #3075e4 15%, var(--card)); }
-.crown-mode[aria-pressed="true"] svg { color: #3075e4; }
+.crown-elixir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  padding-inline: .2rem;
+  border: 1px solid rgb(255 255 255 / .45);
+  border-radius: 999px;
+  background: linear-gradient(155deg, #a12db7, #692292 76%);
+  box-shadow: inset 0 1px 2px rgb(255 255 255 / .3), 0 1px 3px rgb(38 18 42 / .32);
+  color: #fff;
+  font-size: .75rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
 
 .crown-deck-workspace { container: crown-deck-area / inline-size; }
 
@@ -354,12 +345,6 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
   .crown-deck-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); }
 }
 
-@media (max-width: 630px) {
-  .crown-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .crown-mode { padding: .5rem; gap: .35rem; }
-}
-
-/* Best decks list (Decks page, under the card picker) */
 .crown-best-deck {
   display: block;
   border: 1px solid var(--border);
@@ -388,7 +373,12 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
   font-size: .78rem;
 }
 .crown-best-chip b { color: var(--foreground); font-weight: 600; }
-.crown-best-card { border-radius: .7rem; padding: .18rem; }
+.crown-best-strip { justify-items: center; gap: .75rem .45rem; }
+.crown-best-tile { width: min(100%, 7.5rem); min-width: 0; align-self: start; text-align: center; }
+.crown-best-card { width: 100%; aspect-ratio: 5 / 6; display: grid; place-items: center;
+  border: 2px solid transparent; border-radius: .7rem; padding: .34rem; }
+.crown-best-card-name { display: block; min-height: 2.4em; margin-top: .3rem; font-size: .73rem;
+  font-weight: 500; line-height: 1.2; overflow-wrap: anywhere; color: var(--foreground); }
 .crown-best-card[data-form="evo"] {
   border: 2px solid #8b54ee;
   background: color-mix(in srgb, #8b54ee 16%, var(--card));

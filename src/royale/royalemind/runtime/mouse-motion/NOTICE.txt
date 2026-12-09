@@ -1,0 +1,10 @@
+Uses ABCurves software and frozen movement models by Optima Manent.
+https://github.com/optima-manent/ABCurves
+Pinned revision: e197441f8d343d3b4a4069c7cae20764d0953d15 (2.0.0).
+Software: MIT, see ABCurves/LICENSE.
+Uses ABCurves movement datasets by Optima Manent, licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+See ABCurves/DATASET_LICENSE.md and examples/data/human_start.json for source lineage.
+Changes: 64 CPU-generated rendered trajectories trimmed to their active motion,
+rotated/scaled to unit endpoints. Runtime pins endpoints, bounds excursions,
+and resamples cadence; this is an adapted cursor trajectory, not raw USB data.

@@ -14,12 +14,12 @@ from ctypes import wintypes
 from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QEvent, QFile, QIODevice, QRect, Qt, QUrl, QUrlQuery
-from PySide6.QtGui import QCursor, QGuiApplication, QIcon, QKeySequence, QShortcut
+from PySide6.QtGui import QCursor, QGuiApplication, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineCore import QWebEngineScript, QWebEngineSettings
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtQuick import QQuickWindow, QSGRendererInterface
-from PySide6.QtWidgets import QApplication, QHBoxLayout, QPushButton, QStackedWidget, QVBoxLayout, QWidget
+from PySide6.QtWidgets import QApplication, QHBoxLayout, QLabel, QProgressBar, QPushButton, QStackedLayout, QStackedWidget, QVBoxLayout, QWidget
 
 from ..ultimate.window import UltimateWindow
 from .bridge import Bridge
@@ -115,8 +115,16 @@ class WebWindow(UltimateWindow):
         bar.addStretch(1)
         bv.addLayout(bar)
         bv.addWidget(qt_face, 1)
+        self.web_surface = QWidget()
+        layers = QStackedLayout(self.web_surface)
+        layers.setContentsMargins(0, 0, 0, 0)
+        layers.setStackingMode(QStackedLayout.StackAll)
+        layers.addWidget(self.view)
+        self.loading_face = self._loading_face()
+        layers.addWidget(self.loading_face)
+        layers.setCurrentWidget(self.loading_face)
         self.faces = QStackedWidget()
-        self.faces.addWidget(self.view)
+        self.faces.addWidget(self.web_surface)
         self.faces.addWidget(bench)
         self.setCentralWidget(self.faces)
         for w in (self.toast, self.banner):
@@ -125,13 +133,13 @@ class WebWindow(UltimateWindow):
         native_toast, native_banner = self.toast.show_msg, self.banner.show_msg
 
         def show_toast(text, kind="info"):
-            if self.faces.currentWidget() is self.view:
+            if self.faces.currentWidget() is self.web_surface:
                 self.bridge.notify(text, kind)
             else:
                 native_toast(text, kind)
 
         def show_banner(text, kind="ok", icon_name="check"):
-            if self.faces.currentWidget() is self.view:
+            if self.faces.currentWidget() is self.web_surface:
                 self.bridge.notify(text, kind, persistent=True)
             else:
                 native_banner(text, kind, icon_name)
@@ -142,7 +150,46 @@ class WebWindow(UltimateWindow):
         q = QUrlQuery()
         q.addQueryItem("theme", self.theme)
         url.setQuery(q)
+        self.view.loadFinished.connect(self._web_loaded)
         self.view.load(url)
+
+    def _loading_face(self):
+        surface = QWidget()
+        surface.setObjectName("crownStartup")
+        bg, track, accent = ("#0e1522", "#27354b", "#78ddff") if self.theme == "dark" else ("#f0f4f9", "#dce5ef", "#2866b5")
+        surface.setStyleSheet(f"#crownStartup {{ background: {bg}; }} "
+                              f"QProgressBar {{ border: 0; border-radius: 2px; background: {track}; }} "
+                              f"QProgressBar::chunk {{ border-radius: 2px; background: {accent}; }}")
+        layout = QVBoxLayout(surface)
+        layout.setSpacing(12)
+        layout.addStretch()
+        logo = QLabel()
+        image = QPixmap(str(Path(__file__).resolve().parents[1] / "assets" / "crownlab.png"))
+        if image.isNull():
+            image = self.windowIcon().pixmap(64, 64)
+        else:
+            dpr = max(1.0, surface.devicePixelRatioF())
+            image = image.scaledToWidth(round(64 * dpr), Qt.SmoothTransformation)
+            image.setDevicePixelRatio(dpr)
+        logo.setPixmap(image)
+        layout.addWidget(logo, 0, Qt.AlignHCenter)
+        indicator = QProgressBar()
+        indicator.setRange(0, 0)
+        indicator.setTextVisible(False)
+        indicator.setAccessibleName("Loading Crownlab")
+        indicator.setFixedSize(72, 4)
+        layout.addWidget(indicator, 0, Qt.AlignHCenter)
+        layout.addStretch()
+        return surface
+
+    def _web_loaded(self, ok):
+        if not ok and not self.loading_face.isHidden():
+            import startup_status
+            startup_status.failed("Could not load the Crownlab interface.")
+            self.close()
+
+    def finish_startup(self):
+        self.loading_face.hide()
 
     # ------------------------------------------------------------------ the window (our title bar's buttons)
     def nativeEvent(self, event_type, message):
@@ -260,6 +307,9 @@ class WebWindow(UltimateWindow):
         super().closeEvent(e)
 
     # ------------------------------------------------------------------ faces
+    def _offer_gpu(self):
+        """GPU details are requested from Settings, without an unsolicited startup banner."""
+
     def show_web(self):
         self.faces.setCurrentIndex(0)
 

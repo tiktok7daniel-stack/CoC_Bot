@@ -67,17 +67,34 @@ test("a card is carried from Cards into a slot and back out by pointer drag", as
   await page.screenshot({ path: "../../intel-results/v800/screens/flow-carry.png" })
 })
 
-test("Play opens first and selecting a mode collapses the grid without starting a session", async ({ page }) => {
+test("Play opens first and selecting a mode closes the menu without starting a session", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator("main h1")).toHaveText("Play")
-  await page.getByRole("button", { name: "Change mode" }).click()
-  const grid = page.locator(".crown-mode-grid")
-  await expect(grid.getByRole("button")).toHaveCount(8)
-  await expect(grid.getByRole("button", { name: /2v2/ })).toBeDisabled()
-  await grid.getByRole("button", { name: /Friendly Battle/ }).click()
-  await expect(grid).toHaveCount(0)
-  await expect(page.getByRole("heading", { name: "Friendly Battle" })).toBeVisible()
+  await page.getByRole("heading", { name: "Training Camp" }).getByRole("button").click()
+  const menu = page.getByRole("dialog", { name: "Battle mode" })
+  await expect(menu.getByRole("button")).toHaveCount(9)
+  await expect(menu.getByRole("button", { name: /2v2/ })).toBeDisabled()
+  await menu.getByRole("button", { name: /Friendly Battle/ }).click()
+  await expect(menu).toHaveCount(0)
+  const mode = page.getByRole("heading", { name: "Friendly Battle" }).getByRole("button")
+  await expect(mode).toBeVisible()
+  await mode.press("Enter")
+  await expect(menu.getByRole("button", { name: /Friendly Battle/ })).toHaveAttribute("aria-pressed", "true")
+  await page.keyboard.press("Escape")
+  await expect(mode).toBeFocused()
   await expect(page.getByRole("button", { name: "Start", exact: true })).toBeDisabled()
+})
+
+test("Decks puts My Deck, Best decks, and Paste Deck above the editor", async ({ page }) => {
+  await page.goto("/#decks")
+  await expect(page.getByRole("radio", { name: "My Deck", exact: true })).toBeChecked()
+  await page.getByRole("button", { name: "Paste Deck" }).click()
+  await expect(page.getByRole("dialog", { name: "Import a deck" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await page.getByRole("radio", { name: "Best decks" }).click()
+  await expect(page.getByRole("heading", { name: "Best decks by game mode" })).toBeVisible()
+  await page.getByRole("radio", { name: "My Deck", exact: true }).click()
+  await expect(page.getByLabel("Choose a deck")).toBeVisible()
 })
 
 test("narrow window: Decks is second and selecting a deck fills the editor above Cards", async ({ page }) => {
@@ -176,7 +193,8 @@ test("home shows the real totals from the match history", async ({ page, request
 test("Crownlab shell: title bar with four window buttons, no logo, moved pages", async ({ page }) => {
   await page.goto("/#/dashboard")
   const bar = page.getByTestId("titlebar")
-  await expect(bar).toContainText("Crownlab")
+  await expect(bar).not.toContainText("Crownlab")
+  await expect(page.getByRole("button", { name: "Crownlab: go to Play" })).toHaveCount(1)
   await expect(bar.getByRole("group", { name: "Window" }).getByRole("button")).toHaveCount(4)
   await expect(page.locator("svg[viewBox='0 0 32 32']")).toHaveCount(0)          // the old crest
   await expect(page.getByRole("button", { name: "Training Lab" })).toHaveCount(0)

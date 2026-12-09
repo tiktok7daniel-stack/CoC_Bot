@@ -92,14 +92,15 @@ class UnifiedStateTest(unittest.TestCase):
         self.assertEqual((s["unit_recall"], s["unit_precision"]), (0.5, 0.5))   # the hog is 6 tiles off: not matched
         self.assertEqual(s["position_err_tiles"], 0.5)
 
-    def test_hub_and_memory_reading_unsupported(self):
+    def test_hub_and_memory_reading_is_observation_not_ground_truth(self):
         hub = G.Hub()
         hub.publish({"source": "crforge_observer", "schema": G.SCHEMA}, {"frames": 1})
         snap = hub.snapshot()
         rows = {r["key"]: r for r in snap["sources"]}
         self.assertEqual(rows["crforge_observer"]["states"], 1)
-        self.assertFalse(rows["memory_reading"]["supported"])
-        self.assertIn("screen-only", rows["memory_reading"]["why"])
+        self.assertTrue(rows["memory_reading"]["supported"])
+        self.assertFalse(rows["memory_reading"]["truth"])
+        self.assertFalse(rows["memory_reading"]["policy_input"])
         self.assertFalse(rows["crforge_observer"]["policy_input"])   # truth is never a model input
 
 

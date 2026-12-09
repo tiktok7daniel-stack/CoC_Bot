@@ -50,6 +50,32 @@ class SetupCheckTest(unittest.TestCase):
         self.assertTrue(out["devices"][0]["chosen"])
         self.assertEqual(out["devices"][0]["game_version"], "10.4.3")
 
+    def test_preview_comes_from_the_selected_game_and_disappears_when_focus_changes(self):
+        def answer(cmd, timeout=10, binary=False):
+            seen.append(cmd)
+            if "dumpsys window" in cmd:
+                return focus.pop(0)
+            return fake_shell(cmd, timeout, binary)
+
+        game = "mCurrentFocus=Window{1 u0 com.supercell.clashroyale/GameActivity}"
+        rows = [{"emulator": "ldplayer", "name": "LDPlayer", "index": str(index),
+                 "title": f"LDPlayer-{index}", "running": True, "address": f"serial-{index}",
+                 "adb": "device", "size": (720, 1280)} for index in (1, 2)]
+        for second in (game, "mCurrentFocus=Window{2 u0 com.android.launcher/Launcher}"):
+            with self.subTest(focus_after=second):
+                seen, focus = [], [game, second]
+                with mock.patch("settings.load_app", return_value={"royale_emulator": "ldplayer",
+                                                                     "emulator_links": {"main": "2"}}), \
+                        mock.patch("gui_server.emu_setup.copies", return_value=("console", [{}])), \
+                        mock.patch("gui_server.emu_setup.detect_all", return_value=[dict(row) for row in rows]), \
+                        mock.patch("gui_server.emu_setup.adb_exe", return_value="adb"), \
+                        mock.patch.object(S, "_out", side_effect=answer):
+                    result = S.run("main", preview=True)
+                self.assertEqual(["serial-2", "serial-2"],
+                                 [cmd[2] for cmd in seen if "dumpsys window" in cmd])
+                self.assertEqual(bool(result["preview"]), second == game)
+                self.assertNotIn("preview", result["devices"][1])
+
     def test_no_linked_copy_waits_and_never_guesses(self):
         rows = [{"emulator": "ldplayer", "name": "LDPlayer", "index": "2", "title": "LDPlayer-2", "running": True,
                  "address": "127.0.0.1:5559", "adb": "device", "size": (720, 1280), "royale": True, "game_open": True}]

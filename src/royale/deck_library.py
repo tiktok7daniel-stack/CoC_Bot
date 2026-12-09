@@ -183,7 +183,8 @@ def parse_link(text):
 def _load():
     try:
         data = json.loads(STORE.read_text(encoding="utf-8"))
-        return {"custom": list(data.get("custom", [])), "favorites": list(data.get("favorites", []))}
+        return {"custom": list(data.get("custom", [])), "favorites": list(data.get("favorites", [])),
+                "active": data.get("active")}
     except (OSError, ValueError):
         return {"custom": [], "favorites": []}
 
@@ -195,7 +196,23 @@ def _save(data):
     tmp.replace(STORE)
 
 
-def save_custom(name, cards):
+def active():
+    deck = _load().get("active")
+    return deck if isinstance(deck, dict) and len(deck.get("cards") or ()) == 8 else None
+
+
+def _selection(deck, model=None):
+    return {**{key: deck[key] for key in ("id", "name", "cards")}, "model": model}
+
+
+def select(deck, model=None):
+    with _lock:
+        data = _load()
+        data["active"] = _selection(deck, model)
+        _save(data)
+
+
+def save_custom(name, cards, *, activate=False):
     cards = list(cards)
     if len(cards) != 8 or len({key(c) for c in cards}) != 8:
         raise ValueError("a deck has 8 different cards")
@@ -205,8 +222,15 @@ def save_custom(name, cards):
     deck = describe(cards, name=name.strip() or None, source="custom")
     with _lock:
         data = _load()
+        ordered = tuple((key(c), form_of(c)) for c in cards)
+        existing = next((d for d in data["custom"]
+                         if tuple((key(c), form_of(c)) for c in d["cards"]) == ordered), None)
+        deck["id"] = existing["id"] if existing else "preset:" + "+".join(
+            name + (":" + form if form else "") for name, form in ordered)
         data["custom"] = [d for d in data["custom"] if d.get("id") != deck["id"]] + [
             {"id": deck["id"], "name": deck["name"], "cards": cards, "saved": time.time()}]
+        if activate:
+            data["active"] = _selection(deck)
         _save(data)
     return deck
 
@@ -216,6 +240,8 @@ def delete_custom(deck_id):
         data = _load()
         data["custom"] = [d for d in data["custom"] if d.get("id") != deck_id]
         data["favorites"] = [f for f in data["favorites"] if f != deck_id]
+        if (data.get("active") or {}).get("id") == deck_id:
+            data["active"] = None
         _save(data)
 
 

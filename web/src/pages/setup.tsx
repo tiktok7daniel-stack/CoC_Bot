@@ -5,13 +5,15 @@ import { AnimatePresence, motion } from "motion/react"
 import { toast } from "sonner"
 import {
   ArrowRight, Check, Gamepad2, Layers, Loader2, Lock, MonitorSmartphone, Play, RectangleVertical, RefreshCw, ScanEye, Smartphone,
-  Sparkles, TabletSmartphone, Usb, Wand2, X,
+  Sparkles, TabletSmartphone, Wand2, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
+import { EmulatorChoices, type EmulatorCopy } from "@/components/cf/emulator-choices"
+import { SessionStatus } from "@/components/cf/session-status"
 import { DeckStrip, Loading, Panel, Seg } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
 import { call, inApp } from "@/lib/bridge"
-import { ACTIVE, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
+import { ACTIVE, CONFIRM, deckReceipt, readDeckValue, type SelectedDeck } from "@/lib/deck-workspace"
 import { useCall } from "@/lib/use-call"
 import type { DeckPicture } from "@/lib/types"
 import type { PageProps } from "@/lib/nav"
@@ -21,11 +23,9 @@ const Device = lazy(() => import("@/pages/device"))
 
 type State = "pass" | "todo" | "wait" | "fail" | "idle" | "busy"
 type Step = { key: string; title: string; state: State; summary: string; detail?: string; version?: string | null }
-type Copy = { emulator: string; name: string; index: string; title: string; running: boolean; address: string | null
-  adb: string | null; size: number[] | null; dpi?: number | null; android?: string | null; royale: boolean
-  game_open: boolean; game_version?: string | null; chosen: boolean; ok: boolean }
-type Answer = { steps: Step[]; devices: Copy[]; installed: { emulator: string; name: string; copies: number; error?: string }[]
-  chosen: { name: string; title: string } | null; checked_at: string }
+type Answer = { steps: Step[]; devices: EmulatorCopy[]; installed: { emulator: string; name: string; copies: number; error?: string }[]
+  chosen: { emulator: string; index: number | string; name: string; title: string } | null; checked_at: string
+  preview?: { source: string; size: [number, number]; url: string } | null }
 
 const ICON: Record<string, typeof Check> = {
   emulator: MonitorSmartphone, device: TabletSmartphone, android: Smartphone, display: RectangleVertical, game: Gamepad2,
@@ -46,6 +46,7 @@ export default function Setup({ go }: PageProps) {
   const pick = (t: string) => { keptTab = t; setTab(t) }
   return (
     <div className="space-y-5">
+      <SessionStatus />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-semibold tracking-[-0.01em]">Setup & settings</h1>
@@ -66,23 +67,33 @@ function Checks({ go }: PageProps) {
   const { app, state, refresh } = useApp()
   const [answer, setAnswer] = useState<Answer | null>(kept)
   const [busy, setBusy] = useState(false)
+  const [previewError, setPreviewError] = useState(false)
+  const [previewAccount, setPreviewAccount] = useState<string | null>(null)
   const [shown, setShown] = useState(kept ? 8 : 0)
   const [open, setOpen] = useState<string | null>(null)
-  const [active] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
+  const [legacyActive] = useState(() => readDeckValue<SelectedDeck>(ACTIVE))
+  const active = state?.active_deck ?? legacyActive
   const backend = state?.decks.find((d) => d.index === state.deck_index)
   const deck = active ?? (backend ? { name: backend.name, cards: backend.cards, playable: true } : null)
+  const confirmed = Boolean(state?.device && deck?.cards.length === 8 &&
+    localStorage.getItem(CONFIRM) === deckReceipt(state.account, state.device, deck.cards))
+  const preview = previewAccount === state?.account && answer?.chosen &&
+    answer.chosen.emulator === state?.device?.emulator &&
+    String(answer.chosen.index) === String(state?.device?.index) ? answer.preview : null
   const pictures = useCall<{ pictures: DeckPicture[] }>("deck_pictures", deck?.cards ?? [])
 
-  const check = async () => {
-    setBusy(true); setShown(0)
+  const check = async (preview = false) => {
+    setBusy(true); setShown(0); setPreviewError(false)
     try {
-      const result = await call<Answer>("setup_check", state?.account ?? "")
-      kept = result; setAnswer(result)
+      const result = await call<Answer>("setup_check", state?.account ?? "", ...(preview ? [true] : []))
+      kept = { ...result, preview: null }; setAnswer(result)
+      setPreviewAccount(preview ? state?.account ?? null : null)
+      setPreviewError(preview && !result.preview)
       refresh()
     } catch (e) { toast.error("Check failed", { description: (e as Error).message }) }
     finally { setBusy(false) }
   }
-  useEffect(() => { if (!kept && inApp()) void check() }, [])           // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!kept && inApp() && state?.account) void check() }, [state?.account])           // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {                                                     // the results arrive one after the other
     if (!answer || shown >= 8) return
     const id = window.setTimeout(() => setShown((n) => n + 1), 70)
@@ -93,8 +104,9 @@ function Checks({ go }: PageProps) {
     const base = PLAN.map(([key, title, summary]) => answer?.steps.find((s) => s.key === key)
       ?? { key, title, state: "idle" as State, summary })
     const deckOk = Boolean(deck && deck.cards.length === 8)
-    base[6] = { key: "deck", title: "Your deck", state: deckOk ? "pass" : "todo",
-      summary: deckOk ? `Crownlab plays ${deck!.name}.` : "No deck chosen yet.",
+    base[6] = { key: "deck", title: "Your deck", state: deckOk && deck?.playable && confirmed ? "pass" : "todo",
+      summary: !deckOk ? "No deck chosen yet." : !deck?.playable ? "Choose a model that supports this deck."
+        : confirmed ? `Deck confirmed: ${deck.name}.` : `Confirm ${deck.name} in Play.`,
       detail: deckOk ? "Before the first battle, set the same deck in Clash Royale and confirm it in Play." : "Pick a deck in Decks and press Save and use." }
     const before = base.slice(0, 7).every((s) => s.state === "pass")
     const model = app ? Boolean(state?.model && !state.model_problem) : false
@@ -103,7 +115,7 @@ function Checks({ go }: PageProps) {
         ? (state?.model_problem ? `AI model: ${state.model_problem}` : "No AI model is ready.") : "Waiting for the checks above.",
       detail: "Every check must pass before Crownlab starts a battle." }
     return base.map((s, i) => busy ? { ...s, state: "busy" as State } : i < shown || i >= 6 ? s : { ...s, state: "idle" as State })
-  }, [answer, busy, shown, deck?.name, deck?.cards.length, app, state?.model, state?.model_problem])
+  }, [answer, busy, shown, deck?.name, deck?.cards.length, deck?.playable, confirmed, app, state?.model, state?.model_problem])
   const passed = steps.filter((s) => s.state === "pass").length
   const first = steps.find((s) => s.state !== "pass")?.key ?? "ready"
   const current = steps.find((s) => s.key === (open ?? first)) ?? steps[0]
@@ -170,34 +182,25 @@ function Checks({ go }: PageProps) {
               {!answer.installed.length && <li className="text-[13px] text-muted-foreground">None found.</li>}
             </ul>}
 
-            {current.key === "device" && answer && <div className="mt-4 space-y-2">
-              {answer.devices.map((d) => <div key={d.emulator + d.index} className="crown-copy" data-chosen={d.chosen}>
-                <TabletSmartphone className="size-5 shrink-0 text-primary" aria-hidden />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium">{d.title} <span className="font-normal text-muted-foreground">· {d.name}</span></div>
-                  <div className="truncate text-[12.5px] text-muted-foreground tabular">
-                    {[d.android && `Android ${d.android}`, d.size && `${d.size[0]} × ${d.size[1]}`, d.dpi && `${d.dpi} DPI`,
-                      d.adb === "device" ? (d.game_open ? "game open" : d.royale ? "game installed" : "no game") : null].filter(Boolean).join(" · ") || "Not running"}
-                  </div>
-                </div>
-                {d.chosen && <span className="crown-chip" data-tone="info">For play</span>}
-                {d.adb === "device" && <span className="crown-chip" data-tone={d.ok ? "good" : "warn"}>{d.ok ? "Matches" : "Needs a fix"}</span>}
-                <span className="crown-chip" data-tone={d.running ? "good" : "idle"}>{d.running ? "Running" : "Stopped"}</span>
-              </div>)}
-              {!answer.devices.length && <p className="text-[13px] text-muted-foreground">No emulator copy found.</p>}
+            {current.key === "device" && <div className="mt-4">
+              <EmulatorChoices copies={answer?.devices ?? []} busy={busy} onSelected={() => void check()} />
             </div>}
-
             {current.key === "game" && current.version && <p className="mt-3 text-[13px] text-muted-foreground">Installed version <b className="text-foreground tabular">{current.version}</b></p>}
 
+            {current.key === "screen" && !busy && preview && <figure className="mt-4 space-y-2">
+              <img src={preview.url} alt="Clash Royale on the selected emulator" className="max-h-96 max-w-full rounded-lg border object-contain" />
+              <figcaption className="text-sm text-muted-foreground">{preview.source} · {preview.size.join(" × ")} · {answer?.checked_at}</figcaption>
+            </figure>}
+            {current.key === "screen" && previewError && <p role="status" className="mt-3 text-sm text-muted-foreground">
+              Open Clash Royale in the foreground on the selected emulator, then capture again.
+            </p>}
             {current.key === "deck" && deck && pictures.data && <div className="mt-4 max-w-[560px]"><DeckStrip pictures={pictures.data.pictures} size={64} /></div>}
 
             <div className="mt-6 flex flex-wrap items-center gap-2">
-              {current.key === "device" && <>
-                <Button disabled={!app || state?.running} title={app ? undefined : "Runs inside Crownlab"}
-                  onClick={async () => { await call("pick_device").catch((e) => toast.error((e as Error).message)); refresh(); void check() }}><Usb />Choose emulator</Button>
-                <Button variant="outline" onClick={() => go("device")}>Device details</Button>
-              </>}
+              {current.key === "screen" && app && <Button disabled={busy || !answer?.chosen} onClick={() => void check(true)}><ScanEye />Capture preview</Button>}
+              {current.key === "device" && <Button variant="outline" onClick={() => go("device")}>Device details</Button>}
               {current.key === "deck" && <Button variant={current.state === "pass" ? "outline" : "default"} onClick={() => go("decks")}><Layers />{deck ? "Change deck" : "Choose a deck"}</Button>}
+              {current.key === "deck" && deck?.playable && !confirmed && <Button onClick={() => go("play")}><Check />Confirm in Play</Button>}
               {current.key === "ready" && current.state === "pass" && <Button onClick={() => go("play")}><Play />Go to Play</Button>}
               {current.key !== "deck" && <Button variant="outline" disabled={busy} onClick={() => void check()}><RefreshCw />{answer ? "Check again" : "Check now"}</Button>}
               {index < 7 && <Button variant="ghost" onClick={() => setOpen(steps[index + 1].key)}>Next: {steps[index + 1].title}<ArrowRight /></Button>}

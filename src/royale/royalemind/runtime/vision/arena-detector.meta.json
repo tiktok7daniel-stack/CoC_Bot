@@ -1,0 +1,16 @@
+{
+  "arena_crop": [
+    20,
+    100,
+    1060,
+    1550
+  ],
+  "img_size": [
+    520,
+    725
+  ],
+  "model": "yolo11n.pt",
+  "imgsz": 640,
+  "classes": 526,
+  "version": "v2"
+}

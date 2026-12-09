@@ -24,6 +24,7 @@ screenshots confirm it), the play is computed, checked and drawn on the Live pic
 """
 from collections import deque
 import queue, subprocess, threading, time
+import uuid
 
 from royale import fine_clock
 
@@ -73,6 +74,11 @@ class CrBotPlayer:
         self.last_frame = None
         self.plays = 0
         self.last_reason = ""
+        self.input_guard = None
+        self.action_sink = None
+        self._input_epoch = 0
+        self._input_received = None
+        self._decision_context = {}
         try:                                # 6.12.0: the ABI action contract watches every move (never gates or taps)
             from royale.abi.move_contract import MoveContract
             self.contract = MoveContract()
@@ -80,53 +86,82 @@ class CrBotPlayer:
             self.contract = None
 
     def reset(self):
+        self.cancel_pending("New session")
         self.last_play_t, self.last_frame, self.plays, self.last_reason = -1e9, None, 0, ""
         self.marks.clear()
         self.moves.clear()
         self.move = self.selected = None
 
+    def cancel_pending(self, reason):
+        """Invalidate queued input without sending a deselection tap."""
+        self._input_epoch += 1
+        self.last_reason = reason
+        self._let_go(reason, tap=False)
+
+    def _input_reason(self, epoch=None, received=None):
+        if self.halted or not self.enabled:
+            return "stopped"
+        if epoch is not None and epoch != self._input_epoch:
+            return "pending input cancelled"
+        if received is not None and not 0 <= self.clock() - received <= MAX_FRAME_AGE:
+            return "stale queued input"
+        return self.input_guard() if self.input_guard else ""
+
     # ------------------------------------------------------------------ one tap at a time, in order
     def can_stage(self):
         return self.staged and callable(getattr(self.dispatch, "tap", None))
 
-    def _tap(self, point, why):
+    def _tap(self, point, why, move=None):
         """One tap of a decision, in order with the others; never after Stop or F9."""
         if self.background:
-            self._taps.put((point, why))
+            self._taps.put((point, why, self._input_epoch, self._input_received, move))
             if self._tapper is None or not self._tapper.is_alive():
                 self._tapper = threading.Thread(target=self._tapping, daemon=True, name="royale-taps")
                 self._tapper.start()
             return True
-        return self._one(point, why)
+        return self._one(point, why, self._input_epoch, self._input_received, move)
 
     def _tapping(self):
         while True:
             try:
-                point, why = self._taps.get(timeout=5)
+                point, why, epoch, received, move = self._taps.get(timeout=5)
             except queue.Empty:
                 return
             try:
-                self._one(point, why)
+                self._one(point, why, epoch, received, move)
             finally:
                 self._taps.task_done()
 
-    def _one(self, point, why):
+    def _one(self, point, why, epoch=None, received=None, move=None):
         try:
-            if self.halted or not self.enabled:
-                raise RuntimeError("stopped")
+            reason = self._input_reason(epoch, received)
+            if reason:
+                raise RuntimeError(reason)
             self.dispatch.tap(point)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
             self.last_reason = f"input failed ({why}): {error}"[:160]
+            if move is not None:
+                self._state(move, "cancelled", self.last_reason)
             return False
+        if move is not None and why == "deploy":
+            move["sent"] = time.time()
+            self._state(move, "doing")
         return True
 
     def tapping(self):
         return self._taps.unfinished_tasks > 0
 
     def _state(self, move, state, why=""):
+        for key, value in self._decision_context.items():
+            move.setdefault(key, value)
+        move.setdefault("action_id", uuid.uuid4().hex)
+        move["lifecycle"] = {"planned": "proposed", "doing": "sent", "done": "confirmed",
+                             "dry": "proposed", "unconfirmed": "uncertain"}.get(state, state)
         move["state"], move["why"], move["changed"] = state, why, time.time()
         if self.contract is not None:
             self.contract(move, state, why)
+        if self.action_sink:
+            self.action_sink(dict(move))
 
     def _let_go(self, why, tap=True):
         """The selected card is let go: tapped again (the game drops the selection), unless input has stopped."""
@@ -145,24 +180,33 @@ class CrBotPlayer:
             if move.get("state") == "doing" and now - move.get("sent", now) > CONFIRM_SECONDS:
                 self._state(move, "unconfirmed", "the game did not show the card leaving the hand")
 
-    def observe(self, event):
+    def observe(self, event, frame=None):
         """The play is confirmed by the game itself: another card is in the slot it was played from."""
         hand = (event.get("battle_evidence") or {}).get("hand") or ()
+        if frame is not None and not 0 <= self.clock() - frame[0] <= MAX_FRAME_AGE:
+            return
         if event.get("frame") == self.last_frame or len(hand) != 4:
             return
         for move in [m for m in self.moves if m.get("state") in ("doing", "unconfirmed")]:   # never a mere selection
             if move["confirmed"] or time.time() - move.get("sent", move["t"]) > 4:
                 continue
+            if isinstance(event.get('frame'), int) and isinstance(move.get('frame'), int) and event['frame'] <= move['frame']:
+                continue
             item = hand[move["slot"]]
             card = item[0] if isinstance(item, (list, tuple)) and item else None
             if card and card_key(card) != card_key(move["card"]):
+                if event.get("device") != move.get("device") or event.get("generation") != move.get("generation"):
+                    continue
                 move["confirmed"] = time.time()
-                self._state(move, "done")
+                move["evidence"] = {"kind": "hand_slot_changed", "frame": event.get("frame"),
+                                    "before": move["card"], "after": card}
+                self._state(move, "done", "Hand slot changed on a subsequent frame")
 
     def _send(self, card_at, target, move):
         try:
-            if self.halted or self.background and not self.enabled:
-                raise RuntimeError("stopped")
+            reason = self._input_reason(move.get("input_epoch"), move.get("received"))
+            if reason:
+                raise RuntimeError(reason)
             self.dispatch(card_at, target)
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
             self.last_reason = f"input failed: {error}"[:160]
@@ -170,6 +214,8 @@ class CrBotPlayer:
             if self.move is move:
                 self.move = None
             return False
+        move["sent"] = time.time()
+        self._state(move, "doing")
         return True
 
     def check(self, event, frame):
@@ -180,6 +226,10 @@ class CrBotPlayer:
             return "emergency stop"
         if not self.enabled:
             return "playing is off"
+        if self.input_guard:
+            reason = self.input_guard()
+            if reason:
+                return reason
         decision = event.get("decision")
         if event.get("outcome") != "proposal" or not isinstance(decision, dict):
             return "no proposal"
@@ -225,7 +275,10 @@ class CrBotPlayer:
 
     def offer(self, event, frame):
         """Check one worker event and play it when every rule holds. -> text for the UI or None (not a proposal)."""
+        self._input_received = frame[0] if frame else float('-inf')
         self._age()
+        self._decision_context = {key: event[key] for key in ("action_id", "model", "device", "generation", "frame")
+                                  if key in event}
         if self.selected is not None and (self.halted or not self.enabled):
             self._let_go("input stopped", tap=False)      # nothing is tapped after Stop or F9
         elif self.selected is not None and self.clock() - self.selected["at"] > SELECT_SECONDS:
@@ -244,6 +297,7 @@ class CrBotPlayer:
             self.last_reason = result
             return f"SKIP · {result}"
         card_at, target, name, geometry = result
+        self._input_received = frame[0]
         dry = self.dry_run or not geometry.profile.verified
         if not dry and self.can_stage():
             return self._staged(event, card_at, target, name, geometry)
@@ -259,8 +313,8 @@ class CrBotPlayer:
             why = "dry run" if self.dry_run else f"{geometry.profile.name} layout not verified yet"
             return f"DRY · {where} · {why}"
         self.move, self.last_reason = move, ""
-        move["sent"] = time.time()
-        self._state(move, "doing")
+        move.update(input_epoch=self._input_epoch, received=self._input_received)
+        self._state(move, "planned")
         self.moves.append(move)
         if self.background:
             self._sending = threading.Thread(target=self._send, args=(card_at, target, move), daemon=True,
@@ -279,11 +333,10 @@ class CrBotPlayer:
         chosen = self.selected
         if chosen is not None and chosen["slot"] == self._slot and card_key(chosen["card"]) == card_key(name):
             move, self.selected = chosen["move"], None    # the same card again: its newest target is tapped
-            if not self._tap(target, "deploy"):
+            move.update(target=target)
+            if not self._tap(target, "deploy", move):
                 self._state(move, "cancelled", self.last_reason)
                 return f"SKIP · {self.last_reason}"
-            move.update(target=target, sent=time.time())
-            self._state(move, "doing")
             self.move = move
             self.last_play_t, self.last_frame = self.clock(), event.get("frame")
             self.marks.append((self.clock(), card_at, target, False))

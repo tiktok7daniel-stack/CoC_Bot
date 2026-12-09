@@ -8,7 +8,7 @@ Sources (``SOURCES``), each with what it can know and where it may be used:
   crforge_seat      CRForge, what one seat is shown (``fight.seat_state``): the fair view a policy gets.
   crforge_observer  CRForge's full state (both seats' hands, elixir and exact unit life): the GAME OBSERVER of the
                     local simulator. It is ground truth for measuring the other two and is never given to a policy.
-  memory_reading    not supported: see ``SOURCES["memory_reading"]["why"]``.
+  memory_reading    version-checked observations from a device-bound reader; never assumed infallible.
 
 Everything here is plain data (dicts of numbers and names), so the same state goes through the job pipe, the web
 face, FirstLight and CRForge adapters and the tests. ``Observer`` runs inside a CRForge battle (sim_session
@@ -38,14 +38,31 @@ SOURCES = {
         "knows": "the whole battle: both hands, both elixir bars, exact unit life, every entity",
         "estimates": "nothing", "unknown": "nothing"},
     "memory_reading": {
-        "name": "Memory Reading", "where": "not supported", "truth": False, "policy_input": False,
-        "supported": False,
-        "why": ("Reading the official Clash Royale client's memory means decoding the game's internal layout to see "
-                "state the screen hides, in online matches against real players: it works around the game's "
-                "protections and its terms. RoyaleMind's reader has no licence for reuse either (commercial, "
-                "access-key product, all rights reserved). Crownlab stays screen-only on the real game; the full "
-                "state is read only from CRForge, the local simulator, through the Game Observer.")},
+        "name": "Memory Reading", "where": "selected game process", "truth": False, "policy_input": False,
+        "supported": True,
+        "knows": "hand, elixir, units, towers, timers direct from process memory",
+        "estimates": "none; requires build, freshness and instance checks", "unknown": "unread or unvalidated fields"},
 }
+
+
+def from_memory_sample(sample, frame_id=None):
+    """Keep the reader's field vocabulary and provenance; do not relabel it as vision."""
+    s = sample['state']
+    context = {"kind": "memory", "source": "memory_reading", "device": sample['device'],
+               "timestamp": sample['timestamp'], "frame_id": frame_id,
+               "game_version": s['game_version'], "tick": s['tick']}
+    def fact(value):
+        return {**context, "value": value, "kind": "memory" if value is not None else "unknown"}
+    deck = s.get('deck', [])
+    hand = [deck[i]['card_id'] for i in s.get('hand_slots', [])]
+    return {"schema": SCHEMA, "source": "memory_reading", "truth": False, "engine": "RoyaleMind reader",
+            "battle_id": s.get('state_address'), "revision": s['tick'], "t": s['tick'] / 20,
+            "phase": "finished" if s.get('finalized') else "battle", "frame_id": frame_id,
+            "elixir": {"own": fact(s['elixir'] / 10000), "enemy": fact(None)},
+            "hand": {"own": hand, "own_known": "memory", "enemy": None, "enemy_known": "unknown"},
+            "units": s.get('entities', []), "towers": {},
+            "provenance": {name: dict(context) for name in ('hand', 'elixir', 'units', 'tick')},
+            "device": sample['device'], "timestamp": sample['timestamp']}
 
 
 # ------------------------------------------------------------------ the unified shape

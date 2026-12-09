@@ -1,0 +1,692 @@
+[
+  {
+    "card_id": 26000000,
+    "path": "card-26000000-00.png",
+    "cluster_size": 41
+  },
+  {
+    "card_id": 26000000,
+    "path": "card-26000000-01.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 26000000,
+    "path": "card-26000000-02.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 26000000,
+    "path": "card-26000000-03.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000000,
+    "path": "card-26000000-04.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-00.png",
+    "cluster_size": 33
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-01.png",
+    "cluster_size": 15
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-02.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-03.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-04.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-05.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000004,
+    "path": "card-26000004-06.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-00.png",
+    "cluster_size": 28
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-01.png",
+    "cluster_size": 13
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-02.png",
+    "cluster_size": 13
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-03.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-04.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-05.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000006,
+    "path": "card-26000006-06.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-00.png",
+    "cluster_size": 47
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-01.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-02.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-03.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-04.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000008,
+    "path": "card-26000008-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000010,
+    "path": "card-26000010-00.png",
+    "cluster_size": 51
+  },
+  {
+    "card_id": 26000010,
+    "path": "card-26000010-01.png",
+    "cluster_size": 18
+  },
+  {
+    "card_id": 26000015,
+    "path": "card-26000015-00.png",
+    "cluster_size": 33
+  },
+  {
+    "card_id": 26000015,
+    "path": "card-26000015-01.png",
+    "cluster_size": 15
+  },
+  {
+    "card_id": 26000015,
+    "path": "card-26000015-02.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000015,
+    "path": "card-26000015-03.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000015,
+    "path": "card-26000015-04.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000020,
+    "path": "card-26000020-00.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 26000020,
+    "path": "card-26000020-01.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000020,
+    "path": "card-26000020-02.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000023,
+    "path": "card-26000023-00.png",
+    "cluster_size": 56
+  },
+  {
+    "card_id": 26000023,
+    "path": "card-26000023-01.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 26000023,
+    "path": "card-26000023-02.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-00.png",
+    "cluster_size": 18
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-01.png",
+    "cluster_size": 15
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-02.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-03.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-04.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-05.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-06.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000029,
+    "path": "card-26000029-07.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000035,
+    "path": "card-26000035-00.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000035,
+    "path": "card-26000035-01.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000036,
+    "path": "card-26000036-00.png",
+    "cluster_size": 23
+  },
+  {
+    "card_id": 26000036,
+    "path": "card-26000036-01.png",
+    "cluster_size": 12
+  },
+  {
+    "card_id": 26000036,
+    "path": "card-26000036-02.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000036,
+    "path": "card-26000036-03.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000036,
+    "path": "card-26000036-05.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-00.png",
+    "cluster_size": 43
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-01.png",
+    "cluster_size": 15
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-02.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-04.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000039,
+    "path": "card-26000039-06.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000041,
+    "path": "card-26000041-00.png",
+    "cluster_size": 19
+  },
+  {
+    "card_id": 26000041,
+    "path": "card-26000041-01.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000042,
+    "path": "card-26000042-00.png",
+    "cluster_size": 53
+  },
+  {
+    "card_id": 26000042,
+    "path": "card-26000042-01.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000042,
+    "path": "card-26000042-02.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 26000042,
+    "path": "card-26000042-03.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 26000042,
+    "path": "card-26000042-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000046,
+    "path": "card-26000046-00.png",
+    "cluster_size": 26
+  },
+  {
+    "card_id": 26000046,
+    "path": "card-26000046-01.png",
+    "cluster_size": 21
+  },
+  {
+    "card_id": 26000046,
+    "path": "card-26000046-03.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000049,
+    "path": "card-26000049-00.png",
+    "cluster_size": 74
+  },
+  {
+    "card_id": 26000050,
+    "path": "card-26000050-00.png",
+    "cluster_size": 20
+  },
+  {
+    "card_id": 26000050,
+    "path": "card-26000050-01.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 26000050,
+    "path": "card-26000050-02.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 26000050,
+    "path": "card-26000050-04.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000050,
+    "path": "card-26000050-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000053,
+    "path": "card-26000053-00.png",
+    "cluster_size": 24
+  },
+  {
+    "card_id": 26000053,
+    "path": "card-26000053-01.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 26000053,
+    "path": "card-26000053-02.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000054,
+    "path": "card-26000054-00.png",
+    "cluster_size": 17
+  },
+  {
+    "card_id": 26000054,
+    "path": "card-26000054-01.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000054,
+    "path": "card-26000054-02.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 26000056,
+    "path": "card-26000056-00.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000056,
+    "path": "card-26000056-01.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 26000056,
+    "path": "card-26000056-02.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000107,
+    "path": "card-26000107-00.png",
+    "cluster_size": 69
+  },
+  {
+    "card_id": 26000107,
+    "path": "card-26000107-01.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 26000107,
+    "path": "card-26000107-03.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000000,
+    "path": "card-27000000-00.png",
+    "cluster_size": 58
+  },
+  {
+    "card_id": 27000000,
+    "path": "card-27000000-01.png",
+    "cluster_size": 17
+  },
+  {
+    "card_id": 27000001,
+    "path": "card-27000001-00.png",
+    "cluster_size": 57
+  },
+  {
+    "card_id": 27000001,
+    "path": "card-27000001-01.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 27000001,
+    "path": "card-27000001-02.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 27000002,
+    "path": "card-27000002-00.png",
+    "cluster_size": 11
+  },
+  {
+    "card_id": 27000002,
+    "path": "card-27000002-01.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 27000002,
+    "path": "card-27000002-02.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 27000002,
+    "path": "card-27000002-03.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-00.png",
+    "cluster_size": 40
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-01.png",
+    "cluster_size": 13
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-02.png",
+    "cluster_size": 11
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-03.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-04.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000009,
+    "path": "card-27000009-06.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-00.png",
+    "cluster_size": 27
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-01.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-02.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-03.png",
+    "cluster_size": 8
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-04.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 27000010,
+    "path": "card-27000010-07.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000000,
+    "path": "card-28000000-00.png",
+    "cluster_size": 53
+  },
+  {
+    "card_id": 28000000,
+    "path": "card-28000000-01.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 28000000,
+    "path": "card-28000000-02.png",
+    "cluster_size": 7
+  },
+  {
+    "card_id": 28000000,
+    "path": "card-28000000-03.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 28000000,
+    "path": "card-28000000-04.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000001,
+    "path": "card-28000001-00.png",
+    "cluster_size": 17
+  },
+  {
+    "card_id": 28000001,
+    "path": "card-28000001-01.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 28000008,
+    "path": "card-28000008-00.png",
+    "cluster_size": 40
+  },
+  {
+    "card_id": 28000008,
+    "path": "card-28000008-01.png",
+    "cluster_size": 18
+  },
+  {
+    "card_id": 28000008,
+    "path": "card-28000008-02.png",
+    "cluster_size": 5
+  },
+  {
+    "card_id": 28000008,
+    "path": "card-28000008-03.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 28000009,
+    "path": "card-28000009-00.png",
+    "cluster_size": 46
+  },
+  {
+    "card_id": 28000009,
+    "path": "card-28000009-01.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 28000009,
+    "path": "card-28000009-02.png",
+    "cluster_size": 9
+  },
+  {
+    "card_id": 28000009,
+    "path": "card-28000009-03.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 28000009,
+    "path": "card-28000009-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-00.png",
+    "cluster_size": 45
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-01.png",
+    "cluster_size": 15
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-02.png",
+    "cluster_size": 4
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-03.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-04.png",
+    "cluster_size": 3
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-05.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-06.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000010,
+    "path": "card-28000010-07.png",
+    "cluster_size": 2
+  },
+  {
+    "card_id": 28000015,
+    "path": "card-28000015-00.png",
+    "cluster_size": 65
+  },
+  {
+    "card_id": 28000015,
+    "path": "card-28000015-01.png",
+    "cluster_size": 11
+  },
+  {
+    "card_id": 28000016,
+    "path": "card-28000016-00.png",
+    "cluster_size": 6
+  },
+  {
+    "card_id": 28000016,
+    "path": "card-28000016-01.png",
+    "cluster_size": 2
+  }
+]

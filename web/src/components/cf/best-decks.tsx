@@ -53,9 +53,12 @@ export function BestDecks({ onPick, selected }: { onPick: (deck: BestDeck) => vo
                       {t("Tests", "اختبارات")}: <b className="tabular">{d.tests ? (d.tests.winRate * 100).toFixed(1) + "%" : "–"}</b> {t("won", "فوز")}</span>
                     <span className="crown-best-chip"><b className="tabular">{d.average_elixir != null ? d.average_elixir.toFixed(1) : "–"}</b> {t("elixir", "إكسير")}</span>
                   </div>
-                  <div className="grid grid-cols-8 gap-1.5 sm:gap-2" dir="ltr">
-                    {d.pictures.map((p, i) => <div key={i} className="crown-best-card" data-form={p.variant}>
-                      <CardArt file={p.file} name={p.name} cost={p.cost} variant={p.variant} exact={p.exact} verified={p.verified} art={p.art} size={96} fluid />
+                  <div className="crown-deck-grid crown-best-strip" dir="ltr">
+                    {d.pictures.map((p, i) => <div key={i} className="crown-best-tile">
+                      <div className="crown-best-card" data-form={p.variant}>
+                        <CardArt file={p.file} name={p.name} cost={p.cost} variant={p.variant} exact={p.exact} verified={p.verified} art={p.art} size={96} fluid />
+                      </div>
+                      <span className="crown-best-card-name" title={p.name}>{p.name}</span>
                     </div>)}
                   </div>
                 </div>

@@ -10,9 +10,20 @@ type Replays = { patterns: Pattern[]; cases: string[]; folder: string }
 
 export default function Replays() {
   const { data, error, loading, reload } = useCall<Replays>("replays")
+  const sessions = useCall<{ name: string; folder: string; actions: { action_id: string; lifecycle: string; card: string; frame: number; model: string; why: string; evidence?: unknown }[] }[]>("session_replays")
   return (
     <div className="space-y-6">
       <PageHeader title="Replays" description="Problems that come back across sessions. Turn one into a test case: it is saved for review; the app never changes itself." />
+      {sessions.error && <ErrorState error={sessions.error} retry={sessions.reload} />}
+      {sessions.data?.map(s => <Panel key={s.name} className="gap-2">
+        <div className="text-sm font-semibold">{s.name}</div>
+        <p className="break-all text-xs text-muted-foreground">{s.folder}</p>
+        {s.actions.length === 0 && <p className="text-xs">Capture-only session; no control actions.</p>}
+        {s.actions.slice(-40).map((a, i) => <div key={`${a.action_id}-${i}`} className="break-all border-t pt-2 font-mono text-xs">
+          {a.lifecycle} · {a.card} · {a.model} · frame {a.frame} · {a.action_id}
+          {a.why && <div>{a.why}</div>}{a.evidence != null && <div>{JSON.stringify(a.evidence)}</div>}
+        </div>)}
+      </Panel>)}
       {error ? <ErrorState error={error} retry={reload} /> : loading && !data ? <Loading rows={4} /> : data && (
         <>
           {data.patterns.length === 0 ? <Empty icon={<Film />} title="No repeated problem">Problems that happen in several sessions show up here.</Empty> : (

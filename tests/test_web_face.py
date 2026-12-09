@@ -63,7 +63,7 @@ class WebFace(unittest.TestCase):
         """Windows retains the Snap frame styles beneath the Crownlab controls."""
         self.assertFalse(self.p["frameless"])
         self.assertEqual(self.p["window_title"], "Crownlab")
-        self.assertIn("Crownlab", self.p["titlebar"])
+        self.assertNotIn("Crownlab", self.p["titlebar"])
         self.assertEqual(self.p["win_buttons"], ["Full screen (F11)", "Minimize", "Maximize", "Close"])
         self.assertFalse(self.p["win_state"]["fullscreen"])
         self.assertTrue(self.p["after_max"])
@@ -77,6 +77,59 @@ class WebFace(unittest.TestCase):
 
     def test_workbench_and_back(self):
         self.assertEqual((self.p["workbench"], self.p["web_again"]), (1, 0))
+
+
+class PersistentDeckSelection(unittest.TestCase):
+    def test_save_and_use_survives_reload_with_order_and_forms(self):
+        from tempfile import TemporaryDirectory
+        from unittest.mock import patch
+        from royale import deck_library
+        from qt_ui.web.api import deck_save
+
+        cards = ["cannon:evo", "knight:hero", "bats:evo", "icewizard", "fireball", "skeletons", "hog-rider", "barbarianbarrel"]
+        with TemporaryDirectory() as folder, patch.object(deck_library, "STORE", Path(folder) / "decks.json"):
+            result = deck_save("My active deck", cards, True)
+            self.assertTrue(result["ok"], result)
+            self.assertEqual(deck_library.active()["cards"], cards)
+            self.assertEqual(deck_library.active()["id"], result["id"])
+            other = deck_save("Other draft", cards[::-1], False)
+            self.assertTrue(other["ok"], other)
+            self.assertNotEqual(other["id"], result["id"])
+            self.assertEqual(deck_library.active()["name"], "My active deck")
+            deck_library.set_favorite(result["id"], True)
+            self.assertEqual(deck_library.active()["cards"], cards)
+            deck_library.delete_custom(result["id"])
+            self.assertIsNone(deck_library.active())
+
+
+class InlineEmulatorSelection(unittest.TestCase):
+    def test_selects_detected_copy_and_handles_a_failed_save(self):
+        from types import SimpleNamespace
+        from unittest.mock import Mock, patch
+        from qt_ui.web.bridge import Bridge
+
+        row = {"emulator": "ldplayer", "index": "2", "name": "LDPlayer",
+               "title": "LDPlayer-2", "running": False, "adb": None, "royale": False}
+        store = SimpleNamespace(account="account", APP={"royale_emulator": "mumu"},
+                                changed=Mock(), save=lambda *, silent, done: done(False))
+        manager = SimpleNamespace(store=store, _auto_pending=False, _chosen=None,
+                                  sync_configured_source=Mock(), refresh_controls=Mock())
+        bridge = SimpleNamespace(m=manager, state=lambda: {"running": False, "analyzing": False},
+                                 _emulator_snapshot=("account", (row,)), _saving_emulator=False,
+                                 push=Mock(), answered=SimpleNamespace(emit=Mock()))
+        with patch("qt_ui.components.emulator_picker.remember") as remember:
+            Bridge._select_emulator(bridge, "invalid", "ldplayer", "99")
+            remember.assert_not_called()
+            self.assertIn("Refresh the emulator", bridge.answered.emit.call_args.args[1])
+            Bridge._select_emulator(bridge, "failed", "ldplayer", "2")
+            self.assertEqual(store.APP, {"royale_emulator": "mumu"})
+            self.assertIsNone(manager._chosen)
+            store.save = lambda *, silent, done: done(True)
+            Bridge._select_emulator(bridge, "saved", "ldplayer", "2")
+            remember.assert_called_once_with(account="account", choice=row)
+        self.assertEqual(store.APP["emulator_links"]["account"], "2")
+        self.assertIs(manager._chosen, row)
+        self.assertTrue(json.loads(bridge.answered.emit.call_args.args[1])["data"]["ok"])
 
 
 class PlayerScan(unittest.TestCase):

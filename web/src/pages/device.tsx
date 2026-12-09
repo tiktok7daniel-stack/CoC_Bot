@@ -1,10 +1,10 @@
-import { toast } from "sonner"
+import { useState } from "react"
+import { EmulatorChoices, type EmulatorCopy } from "@/components/cf/emulator-choices"
 import { MonitorSmartphone, RefreshCw, ShieldCheck, Usb } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Panel, PageHeader, Pill, ErrorState, Loading, Section, Empty, Dot } from "@/components/cf/kit"
 import { DataTable, type Col } from "@/components/cf/data-table"
 import { useApp } from "@/lib/app-state"
-import { call } from "@/lib/bridge"
 import { useCall } from "@/lib/use-call"
 
 type Dev = { serial: string; state: string; model: string; game?: string; resolution?: string }
@@ -17,18 +17,32 @@ const cols: Col<Dev>[] = [
   { accessorKey: "resolution", header: "Screen", cell: (c) => <span className="tabular">{(c.getValue() as string) ?? ""}</span> },
 ]
 
+function DeviceChoices() {
+  const { data, error, loading, reload } = useCall<{ devices: EmulatorCopy[] }>("setup_check")
+  return <Panel className="gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="font-semibold">Emulators for play</h2>
+      <Button size="sm" variant="outline" disabled={loading} onClick={reload}><RefreshCw />Refresh devices</Button>
+    </div>
+    {loading && !data ? <Loading rows={2} /> : error ? <ErrorState error={error} retry={reload} />
+      : <EmulatorChoices copies={data?.devices ?? []} busy={loading} onSelected={reload} />}
+  </Panel>
+}
+
 export default function Device() {
   const { data, error, loading, reload } = useCall<Scan>("device_scan")
-  const { app, state, refresh } = useApp()
+  const { app, state } = useApp()
+  const [choosing, setChoosing] = useState(false)
   return (
     <div className="space-y-6">
       <PageHeader title="Device" description="The emulator the app plays on, found by itself. Read-only checks: nothing on the emulator is changed here."
         actions={<>
           <Button variant="outline" onClick={reload}><RefreshCw /> Detect again</Button>
-          <Button disabled={!app} onClick={async () => { await call("pick_device").catch((e) => toast.error(e.message)); refresh() }}><Usb /> Choose for play</Button>
+          <Button disabled={!app} aria-expanded={choosing} onClick={() => setChoosing(!choosing)}><Usb /> Choose emulator</Button>
         </>} />
+      {choosing && <DeviceChoices />}
       <Panel className="flex-row flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2"><Dot tone={state?.device ? "good" : "warn"} /><span className="text-[13px]">Play uses: <b>{state?.device ? `${state.device.emulator} #${state.device.index}` : app ? "not chosen" : "–"}</b></span></div>
+        <div className="flex items-center gap-2"><Dot tone={state?.device?.adb_ready ? "good" : "warn"} /><span className="text-[13px]">Play uses: <b>{state?.device ? (state.device.title || state.device.name || state.device.emulator) : app ? "not chosen" : "–"}</b></span></div>
         {data && <>
           <span className="text-[13px] text-muted-foreground">Emulators running: {data.emulators.join(", ") || "none"}</span>
           <span className="truncate text-[13px] text-muted-foreground" title={data.adb ?? ""}>ADB: {data.adb ?? "not found"}</span>

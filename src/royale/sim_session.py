@@ -1,4 +1,4 @@
-"""The simulation process behind the Simulation screen: battles, self-play training and replays.
+﻿"""The simulation process behind the Simulation screen: battles, self-play training and replays.
 
     python src/royale/sim_session.py watch  --engine cpp --policy board --opponent random --deck hog --opponent-deck native
     python src/royale/sim_session.py train  --engine cpp --deck hog --run my-run [--headless]
@@ -321,7 +321,7 @@ class Session:
             skipped.update(trainer.league.unreadable)
             for rival, decks in trainer.league.skipped.items():
                 for name, why in decks.items():
-                    skipped.setdefault(f"{rival} · {name}", why)
+                    skipped.setdefault(f"{rival} Â· {name}", why)
         if skipped:                                       # told, never hidden: these battles are not played
             self.send({"event": "skipped", "count": len(skipped),
                        "rows": [f"{k}: {v}" for k, v in sorted(skipped.items())][:40]})
@@ -365,17 +365,20 @@ class Session:
 
     def lock(self, folder):
         """One training of a run at a time, also from a second copy of the app."""
-        import psutil
+        try:
+            import psutil as _psutil
+        except ImportError:
+            _psutil = None
         folder.mkdir(parents=True, exist_ok=True)
         lock = folder / "training.lock"
         try:
             other = int(lock.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             other = None
-        if other and other != os.getpid() and psutil.pid_exists(other):
+        if other and other != os.getpid() and _psutil is not None and _psutil.pid_exists(other):
             try:
-                alive = "sim_session" in " ".join(psutil.Process(other).cmdline())
-            except (psutil.Error, OSError):
+                alive = "sim_session" in " ".join(_psutil.Process(other).cmdline())
+            except (_psutil.Error, OSError):
                 alive = False
             if alive:
                 raise ValueError(f"{folder.name} is being trained already (process {other}).")
@@ -429,7 +432,7 @@ class Session:
                 else:
                     pairs.append((row["deck"], d))
             if skipped:
-                self.send({"event": "skipped", "count": len(skipped), "rows": [f"{rival.name} · {k}: {v}"
+                self.send({"event": "skipped", "count": len(skipped), "rows": [f"{rival.name} Â· {k}: {v}"
                                                                                for k, v in skipped.items()]})
             if not pairs:
                 rows.append({"rival": rival.name, "what": "skipped", "skipped": skipped})

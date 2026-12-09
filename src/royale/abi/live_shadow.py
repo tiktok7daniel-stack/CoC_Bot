@@ -59,6 +59,9 @@ class LiveShadow:
         started = time.perf_counter()
         try:
             state = self.tracker.from_vision(row)
+            state.provenance['capture'] = {"source": "visible", "frame_id": row.get('frame'),
+                                           "device": row.get('device'), "timestamp": row.get('timestamp'),
+                                           "elapsed_s": row.get('elapsed_s')}
             ms = (time.perf_counter() - started) * 1000
             self._check(row, state, ms)
             self.last = state

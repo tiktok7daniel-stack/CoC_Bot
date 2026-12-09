@@ -1,0 +1,6 @@
+{
+  "mode": "ml",
+  "helper": "bundled",
+  "bank": "runtime/mouse-motion/frozen-shapes.json",
+  "repo": "runtime/mouse-motion/ABCurves"
+}

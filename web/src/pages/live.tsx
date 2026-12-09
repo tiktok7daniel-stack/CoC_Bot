@@ -2,6 +2,7 @@ import { ExternalLink, Radar } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Panel, PageHeader, Stat, Dot, Empty, Section } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
+import { SessionStatus } from "@/components/cf/session-status"
 import { call } from "@/lib/bridge"
 import type { PageKey } from "@/lib/nav"
 
@@ -16,6 +17,7 @@ export default function Live({ go }: { go: (p: PageKey) => void }) {
   const busy = Boolean(state?.running || state?.analyzing)
   return (
     <div className="space-y-6">
+      <SessionStatus />
       <PageHeader title="Live" description="What the model sees and decides, refreshed every second. The full picture with boxes, units and elixir is in the live view."
         actions={<Button variant="outline" onClick={() => call("open_workbench", "live")}><ExternalLink /> Live view</Button>} />
       <Panel className="flex-row items-center gap-3">

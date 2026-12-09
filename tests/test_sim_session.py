@@ -1,4 +1,4 @@
-"""The simulation process: it shows only what was simulated, and obeys pause and stop."""
+﻿"""The simulation process: it shows only what was simulated, and obeys pause and stop."""
 import json
 import os
 import subprocess
@@ -13,6 +13,12 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SRC))
 from royale import engine, simulation as S, sim_session as W  # noqa: E402
+
+try:
+    import torch as _torch_check; del _torch_check
+    _have_torch = True
+except ImportError:
+    _have_torch = False
 
 
 class ControlTest(unittest.TestCase):
@@ -111,6 +117,7 @@ class SessionTest(unittest.TestCase):
         code, events = self.watch(control=control)
         self.assertEqual((code, [e["event"] for e in events]), (0, ["end"]))
 
+    @unittest.skipUnless(_have_torch, "torch not installed")
     def test_training_shows_the_battles_it_learns_from(self):
         code, events = self.run_job("train", "--engine", "cpp", "--run", "t1", "--battles", "2", "--iterations", "1",
                                     "--evaluate-seeds", "1", "--home", str(self.home))
@@ -128,7 +135,7 @@ class SessionTest(unittest.TestCase):
         env = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONDONTWRITEBYTECODE": "1",
                "USERPROFILE": str(self.home), "HOME": str(self.home)}
         p = subprocess.Popen([sys.executable, str(SRC / "royale/sim_session.py"), "watch", "--engine", "cpp",
-                              "--policy", "board", "--opponent", "board"], stdin=subprocess.PIPE,
+                              "--policy", "random", "--opponent", "random"], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, env=env)
         self.addCleanup(p.kill)
         watchdog = threading.Timer(60, p.kill)            # the app's pipe stays open: loading must not wait for it

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { Panel, PageHeader, Pill, SupportPill, ErrorState } from "@/components/cf/kit"
+import { Panel, PageHeader, Pill, Seg, SupportPill, ErrorState } from "@/components/cf/kit"
 import { DeckBuilder } from "@/components/cf/deck-builder"
 import { BestDecks } from "@/components/cf/best-decks"
 import { PlayerCardsPanel, type PlayerCards } from "@/components/cf/player-cards"
@@ -23,10 +23,11 @@ type Choice = Pick<Deck, "id" | "name" | "cards">
 
 export default function Decks({ go }: { go: (p: PageKey) => void }) {
   const { rtl, t } = usePlayLanguage()
-  const { app } = useApp()
+  const { app, state } = useApp()
+  const [section, setSection] = useState("mine")
   const [query, setQuery] = useState("")
   const [filter, setFilter] = useState("everything")
-  const [presetId, setPresetId] = useState(() => readDeckValue<DeckDraft>(DRAFT)?.presetId ?? "")
+  const [presetId, setPresetId] = useState(() => readDeckValue<DeckDraft>(DRAFT)?.presetId ?? state?.active_deck?.id ?? "")
   const [editorKey, setEditorKey] = useState(0)
   const [bestPicked, setBestPicked] = useState("")
   const [importing, setImporting] = useState(false)
@@ -77,70 +78,78 @@ export default function Decks({ go }: { go: (p: PageKey) => void }) {
   return (
     <div className="crown-deck-workspace space-y-4" dir={rtl ? "rtl" : "ltr"}>
       <PageHeader title={t("Decks", "الديكات")} />
-      {restored && <div role="status" className="crown-draft-notice rounded-xl border p-4">
-        <p className="font-semibold">{t("Your unsaved changes are back", "رجّعنا تعديلاتك اللي لسه ما اتحفظتش")}</p>
-        <p className="mt-1 text-sm text-muted-foreground">{t("Save your draft or discard it to return to the saved deck.", "احفظ المسودة أو الغيها عشان ترجع للديك المحفوظ.")}</p>
-      </div>}
-      <Panel className="gap-3">
-        <h2 className="font-semibold">{t("Deck library", "مكتبة الديكات")} <span className="text-sm text-muted-foreground">{choices?.length ?? ""}</span></h2>
-        <div className="grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-            {t("Choose a deck", "اختار ديك")}
-            <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" disabled={!choices?.length}
-              value={choices?.some((choice) => choice.id === presetId) ? presetId : ""}
-              onChange={(event) => {
-                const choice = choices?.find((row) => row.id === event.target.value)
-                if (choice) pick(choice)
-              }}>
-              <option value="" disabled>{loading ? t("Loading decks…", "جاري تحميل الديكات…") : t("Select a deck to edit", "اختار ديك للتعديل")}</option>
-              {shownChoices?.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
-            </select>
-          </label>
-          <label className="relative flex min-w-0 flex-col gap-1 text-xs font-medium">
-            {t("Search decks", "دوّر على ديك")}
-            <Search className="pointer-events-none absolute bottom-2.5 start-2.5 size-4" aria-hidden />
-            <Input className="ps-8" value={query} onChange={(event) => setQuery(event.target.value)} />
-          </label>
-          <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-            {t("Deck source", "مصدر الديك")}
-            <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
-              <option value="everything">{t("All decks", "كل الديكات")}</option>
-              <option value="custom">{t("My decks", "ديكاتي")}</option>
-              <option value="Trained">{t("Trained", "متدرّب")}</option>
-              <option value="Simulation">{t("Simulation", "محاكاة")}</option>
-              <option value="favorites">{t("Favourites", "المفضلة")}</option>
-              <option value="archived">{t("Archived", "الأرشيف")}</option>
-            </select>
-          </label>
-        </div>
-        {error && <ErrorState error={error} retry={reload} />}
-        {!loading && choices?.length === 0 && <p className="text-sm text-muted-foreground">{t("No decks match.", "مفيش ديكات مطابقة.")}</p>}
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => pick()}><Plus />{t("New preset", "ديك جديد")}</Button>
-          <Button size="sm" variant="outline" onClick={() => setImporting(true)}><Link2 />{t("Import link", "استورد رابط")}</Button>
-        </div>
-        <PlayerCardsPanel app={app} profile={profile} onScanned={scanned} onEdit={loadProfileDeck} />
-        {profile && <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={rankOwnedDecks} onChange={(event) => setRankOwnedDecks(event.target.checked)} />
-          {t("Rank decks by my card levels", "رتّب الديكات حسب مستويات كروتي")}
-        </label>}
-        {preset?.id === presetId && <details>
-          <summary className="cursor-pointer text-sm text-muted-foreground">{t("Selected deck details", "تفاصيل الديك المختار")}</summary>
-          <DeckActions d={preset} reload={() => { reload(); reloadPreset() }} go={go} />
-        </details>}
-      </Panel>
-      <DeckBuilder key={editorKey} levels={profile?.levels}
-        onDiscard={() => loadEditor(preset?.name, preset?.cards, preset?.id)}
-        onSaved={(id) => { setPresetId(id); setRestored(false); reload() }} onUse={() => go("play")} />
-      <BestDecks selected={bestPicked} onPick={(d) => {
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Seg label={t("Deck sections", "أقسام الديكات")} value={section} set={setSection}
+          items={[{ k: "mine", n: t("My Deck", "ديكاتي") }, { k: "best", n: t("Best decks", "أفضل الديكات") }]} />
+        <Button size="sm" variant="outline" onClick={() => setImporting(true)}><Link2 />{t("Paste Deck", "الصق ديك")}</Button>
+      </div>
+      {section === "mine" && <>
+        {restored && <div role="status" className="crown-draft-notice rounded-xl border p-4">
+          <p className="font-semibold">{t("Your unsaved changes are back", "رجّعنا تعديلاتك اللي لسه ما اتحفظتش")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("Save your draft or discard it to return to the saved deck.", "احفظ المسودة أو الغيها عشان ترجع للديك المحفوظ.")}</p>
+        </div>}
+        <Panel className="gap-3">
+          <h2 className="font-semibold">{t("Deck library", "مكتبة الديكات")} <span className="text-sm text-muted-foreground">{choices?.length ?? ""}</span></h2>
+          <div className="grid gap-2 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]">
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
+              {t("Choose a deck", "اختار ديك")}
+              <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" disabled={!choices?.length}
+                value={choices?.some((choice) => choice.id === presetId) ? presetId : ""}
+                onChange={(event) => {
+                  const choice = choices?.find((row) => row.id === event.target.value)
+                  if (choice) pick(choice)
+                }}>
+                <option value="" disabled>{loading ? t("Loading decks…", "جاري تحميل الديكات…") : t("Select a deck to edit", "اختار ديك للتعديل")}</option>
+                {shownChoices?.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+              </select>
+            </label>
+            <label className="relative flex min-w-0 flex-col gap-1 text-xs font-medium">
+              {t("Search decks", "دوّر على ديك")}
+              <Search className="pointer-events-none absolute bottom-2.5 start-2.5 size-4" aria-hidden />
+              <Input className="ps-8" value={query} onChange={(event) => setQuery(event.target.value)} />
+            </label>
+            <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
+              {t("Deck source", "مصدر الديك")}
+              <select className="h-9 min-w-0 rounded-md border bg-background px-2 text-sm" value={filter} onChange={(e) => setFilter(e.target.value)}>
+                <option value="everything">{t("All decks", "كل الديكات")}</option>
+                <option value="custom">{t("My decks", "ديكاتي")}</option>
+                <option value="Trained">{t("Trained", "متدرّب")}</option>
+                <option value="Simulation">{t("Simulation", "محاكاة")}</option>
+                <option value="favorites">{t("Favourites", "المفضلة")}</option>
+                <option value="archived">{t("Archived", "الأرشيف")}</option>
+              </select>
+            </label>
+          </div>
+          {error && <ErrorState error={error} retry={reload} />}
+          {!loading && choices?.length === 0 && <p className="text-sm text-muted-foreground">{t("No decks match.", "مفيش ديكات مطابقة.")}</p>}
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={() => pick()}><Plus />{t("New preset", "ديك جديد")}</Button>
+          </div>
+          <PlayerCardsPanel app={app} profile={profile} onScanned={scanned} onEdit={loadProfileDeck} />
+          {profile && <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={rankOwnedDecks} onChange={(event) => setRankOwnedDecks(event.target.checked)} />
+            {t("Rank decks by my card levels", "رتّب الديكات حسب مستويات كروتي")}
+          </label>}
+          {preset?.id === presetId && <details>
+            <summary className="cursor-pointer text-sm text-muted-foreground">{t("Selected deck details", "تفاصيل الديك المختار")}</summary>
+            <DeckActions d={preset} reload={() => { reload(); reloadPreset() }} go={go} />
+          </details>}
+        </Panel>
+        <DeckBuilder key={editorKey} levels={profile?.levels}
+          initialDeck={presetId ? state?.active_deck : null}
+          onDiscard={() => loadEditor(preset?.name, preset?.cards, preset?.id)}
+          onSaved={(id) => { setPresetId(id); setRestored(false); reload() }} onUse={() => go("play")} />
+        <Button variant="link" onClick={() => go("cards")}>{t("Open card stats and provenance", "افتح إحصائيات ومصادر الكروت")}</Button>
+      </>}
+      {section === "best" && <BestDecks selected={bestPicked} onPick={(d) => {
         const draft = readDeckValue<DeckDraft>(DRAFT)
         if (draft && draft.dirty !== false && !window.confirm(t("Replace the unsaved draft?", "تستبدل المسودة اللي لسه ما اتحفظتش؟"))) return
         setBestPicked(d.id)
         loadEditor(d.title, d.cards)
+        setSection("mine")
         document.getElementById("main")?.scrollTo({ top: 0, behavior: "smooth" })
-      }} />
-      <Button variant="link" onClick={() => go("cards")}>{t("Open card stats and provenance", "افتح إحصائيات ومصادر الكروت")}</Button>
-      <ImportDialog open={importing} onOpenChange={setImporting} onSaved={reload} />
+      }} />}
+      <ImportDialog open={importing} onOpenChange={setImporting} onSaved={() => { setSection("mine"); setFilter("custom"); setQuery(""); reload() }} />
     </div>
   )
 }
@@ -177,8 +186,10 @@ function DeckActions({ d, reload, go }: { d: Deck; reload: () => void; go: (p: P
         <IconAction label="Copy deck link" onClick={async () => { await (app ? run("copy", d.copy_url) : navigator.clipboard?.writeText(d.copy_url)); toast.success("Deck link copied") }}><Copy /></IconAction>
         {d.source === "custom" && <IconAction label="Delete this deck" onClick={async () => { await run("deck_delete", d.id); reload() }}><Trash2 /></IconAction>}
         <Button size="sm" onClick={async () => {
-          const result = app && playable ? await run("use_deck", d.id) : null
-          localStorage.setItem(ACTIVE, JSON.stringify({ name: d.name, cards: d.cards, playable: Boolean(result?.deck_set) }))
+          const result = app ? await run("use_deck", d.id) : null
+          if (app && (!result || result.error)) return
+          if (app) localStorage.removeItem(ACTIVE)
+          else localStorage.setItem(ACTIVE, JSON.stringify({ name: d.name, cards: d.cards, playable: false }))
           refresh()
           go("play")
         }}><PlayIcon />{t("Use", "استخدم")}</Button>

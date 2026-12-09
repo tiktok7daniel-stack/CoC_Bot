@@ -10,6 +10,16 @@ import { Versions } from "@/components/cf/versions"
 type Assets = { manifest: { source: string; source_commit: string; licence: string; count: number; built: string; missing_forms: unknown[]; cards_without_picture: unknown[] }; verify: { pictures: number; bad: string[] } }
 const KEYS: [string, string][] = [["F9", "Stop everything, anywhere in Windows"], ["Ctrl K", "Go to any page"], ["Ctrl 1 … 9", "Open a page in the sidebar's order"], ["Ctrl T", "Light / dark"], ["F11", "Full screen (Escape leaves it)"]]
 
+function PowerSettings() {
+  const { data, error, loading, reload } = useCall<{ name: string | null; active: boolean; ready: boolean; installing: boolean }>("gpu_status")
+  return <Section title="Speed & power">
+    {error ? <ErrorState error={error} retry={reload} /> : loading ? <Loading rows={2} /> : <Panel className="flex-row flex-wrap items-center justify-between gap-3">
+      <div><p className="font-medium">Graphics acceleration</p><p className="text-sm text-muted-foreground">{data?.name ?? "No NVIDIA GPU detected"}</p></div>
+      <Pill tone={data?.active ? "good" : "idle"}>{data?.installing ? "Installing" : data?.active ? "Active" : data?.ready ? "Ready after restart" : "Inactive"}</Pill>
+    </Panel>}
+  </Section>
+}
+
 export default function Settings() {
   const { app, state, refresh } = useApp()
   const [dark, setDark] = useState(document.documentElement.classList.contains("dark"))
@@ -35,6 +45,7 @@ export default function Settings() {
           </div>
         </Panel>
       </Section>
+      {app && <PowerSettings />}
       <Section title="Component versions" description="Statuses: Available, Compatible, Verified, Unsupported, Update required, Not tested.">
         <Versions />
       </Section>

@@ -1,0 +1,10130 @@
+{
+ "version": 1,
+ "about": "December 4 simulator sweep across 184 decks.",
+ "model": "lownoise4-u500-ema and lownoise2-u500-ema",
+ "order": "25 finalists against the shared 124-deck field, then the remaining qualifying-round scores",
+ "sources": {
+  "decks": {
+   "file": "top-meta-evoh.txt",
+   "sha256": "24dd825355ab2c60"
+  },
+  "final": {
+   "file": "final-leaderboard.json",
+   "sha256": "57cdd6d8ffa595a5"
+  },
+  "stage1": {
+   "file": "stage1-ranking.json",
+   "sha256": "29ec8f2cfb15d588"
+  },
+  "cards": {
+   "file": "live_client/data/cards-16.635.8.json",
+   "sha256": "b1310374eb37408b"
+  },
+  "model": {
+   "file": "runtime/frozen/metadata.json",
+   "sha256": "a1e5cb64a017ed91"
+  }
+ },
+ "decks": [
+  {
+   "catalogKey": "meta-52be6ebba7520ffb",
+   "catalogName": "Minion Giant · Fireball · Hero Knight",
+   "rank": 1,
+   "line": "Cannon*, ^Knight, Bats*, MinionGiant, IceWizard, Fireball, Skeletons, BarbLog",
+   "lineIndex": 176,
+   "rows": [
+    "Cannon",
+    "Knight",
+    "Bats",
+    "MinionGiant",
+    "IceWizard",
+    "Fireball",
+    "Skeletons",
+    "BarbLog"
+   ],
+   "ids": [
+    27000000,
+    26000000,
+    26000049,
+    26000107,
+    26000023,
+    28000000,
+    26000010,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6935,
+    "low": 0.6705,
+    "high": 0.7155,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6832,
+    "low": 0.6246,
+    "high": 0.7365,
+    "games": 262
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1e895eab6404ab3a",
+   "rank": 2,
+   "line": "Cannon*, ^IceWizard, Bats*, MinionGiant, Knight, Fireball, Skeletons, BarbLog",
+   "lineIndex": 3,
+   "rows": [
+    "Cannon",
+    "IceWizard",
+    "Bats",
+    "MinionGiant",
+    "Knight",
+    "Fireball",
+    "Skeletons",
+    "BarbLog"
+   ],
+   "ids": [
+    27000000,
+    26000023,
+    26000049,
+    26000107,
+    26000000,
+    28000000,
+    26000010,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6825,
+    "low": 0.6595,
+    "high": 0.7055,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6711,
+    "low": 0.6159,
+    "high": 0.722,
+    "games": 298
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-33",
+   "catalogName": "Giant Skeleton · Arrows",
+   "rank": 3,
+   "line": "BattleRam*, ^Bowler, RageBarbarian*, Arrows, Assassin, GiantSkeleton, MiniSparkys, WitchMother",
+   "lineIndex": 11,
+   "rows": [
+    "BattleRam",
+    "Bowler",
+    "RageBarbarian",
+    "Arrows",
+    "Assassin",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000034,
+    26000035,
+    28000001,
+    26000046,
+    26000020,
+    26000052,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.68,
+    "low": 0.6585,
+    "high": 0.701,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6636,
+    "low": 0.611,
+    "high": 0.7125,
+    "games": 330
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b79cf5cba0d20ed9",
+   "rank": 4,
+   "line": "Cannon*, ^IceWizard, Bats*, MinionGiant, Knight, Lightning, Skeletons, BarbLog",
+   "lineIndex": 7,
+   "rows": [
+    "Cannon",
+    "IceWizard",
+    "Bats",
+    "MinionGiant",
+    "Knight",
+    "Lightning",
+    "Skeletons",
+    "BarbLog"
+   ],
+   "ids": [
+    27000000,
+    26000023,
+    26000049,
+    26000107,
+    26000000,
+    28000007,
+    26000010,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.664,
+    "low": 0.6405,
+    "high": 0.6875,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6365,
+    "low": 0.5811,
+    "high": 0.6886,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-06",
+   "catalogName": "Giant Skeleton · Arrows · Hero Bowler",
+   "rank": 5,
+   "line": "BattleRam*, ^Bowler, RageBarbarian*, Arrows, Assassin, ElectroWizard, GiantSkeleton, WitchMother",
+   "lineIndex": 15,
+   "rows": [
+    "BattleRam",
+    "Bowler",
+    "RageBarbarian",
+    "Arrows",
+    "Assassin",
+    "ElectroWizard",
+    "GiantSkeleton",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000034,
+    26000035,
+    28000001,
+    26000046,
+    26000042,
+    26000020,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.663,
+    "low": 0.6404875,
+    "high": 0.685,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.619,
+    "low": 0.5623,
+    "high": 0.6727,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0420b34a6ce971dc",
+   "rank": 6,
+   "line": "BattleRam*, ^ElectroWizard, Ghost*, Pekka, Fireball, Assassin, FirespiritHut, Zap",
+   "lineIndex": 79,
+   "rows": [
+    "BattleRam",
+    "ElectroWizard",
+    "Ghost",
+    "Pekka",
+    "Fireball",
+    "Assassin",
+    "FirespiritHut",
+    "Zap"
+   ],
+   "ids": [
+    26000036,
+    26000042,
+    26000050,
+    26000004,
+    28000000,
+    26000046,
+    27000010,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6465,
+    "low": 0.6245,
+    "high": 0.668,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6553,
+    "low": 0.6018,
+    "high": 0.7051,
+    "games": 322
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-45",
+   "catalogName": "Minion Giant · Fireball · Hero Valkyrie #29",
+   "rank": 7,
+   "line": "Bats*, ^Valkyrie, Cannon*, FireSpirits, Fireball, Log, MinionGiant, SpearGoblins",
+   "lineIndex": 28,
+   "rows": [
+    "Bats",
+    "Valkyrie",
+    "Cannon",
+    "FireSpirits",
+    "Fireball",
+    "Log",
+    "MinionGiant",
+    "SpearGoblins"
+   ],
+   "ids": [
+    26000049,
+    26000011,
+    27000000,
+    26000031,
+    28000000,
+    28000011,
+    26000107,
+    26000019
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6465,
+    "low": 0.623,
+    "high": 0.67,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6418,
+    "low": 0.5843,
+    "high": 0.6956,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b9f5333f73a21f28",
+   "catalogName": "Minion Giant · Lightning · Hero Ice Wizard",
+   "rank": 8,
+   "line": "Bats*, Cannon*, ^IceWizard, Knight, Lightning, Log, MinionGiant, Skeletons",
+   "lineIndex": 93,
+   "rows": [
+    "Bats",
+    "Cannon",
+    "IceWizard",
+    "Knight",
+    "Lightning",
+    "Log",
+    "MinionGiant",
+    "Skeletons"
+   ],
+   "ids": [
+    26000049,
+    27000000,
+    26000023,
+    26000000,
+    28000007,
+    28000011,
+    26000107,
+    26000010
+   ],
+   "slots": [
+    1,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.645,
+    "low": 0.622,
+    "high": 0.669,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6834,
+    "low": 0.6295,
+    "high": 0.7329,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-af2e5ede9595d68f",
+   "catalogName": "Mortar · Fireball · Hero Ice Wizard",
+   "rank": 9,
+   "line": "SkeletonBalloon*, ^IceWizard, Mortar*, MovingCannon, Fireball, Minions, Rascals, BarbLog",
+   "lineIndex": 167,
+   "rows": [
+    "SkeletonBalloon",
+    "IceWizard",
+    "Mortar",
+    "MovingCannon",
+    "Fireball",
+    "Minions",
+    "Rascals",
+    "BarbLog"
+   ],
+   "ids": [
+    26000056,
+    26000023,
+    27000002,
+    26000054,
+    28000000,
+    26000005,
+    26000053,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6445,
+    "low": 0.623,
+    "high": 0.6655,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6769,
+    "low": 0.6214,
+    "high": 0.7278,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-21",
+   "catalogName": "Giant · Arrows",
+   "rank": 10,
+   "line": "AngryBarbarians*, ^Giant, Zap*, Arrows, Heal, MiniPekka, WitchMother, ZapMachine",
+   "lineIndex": 34,
+   "rows": [
+    "AngryBarbarians",
+    "Giant",
+    "Zap",
+    "Arrows",
+    "Heal",
+    "MiniPekka",
+    "WitchMother",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000043,
+    26000003,
+    28000008,
+    28000001,
+    28000016,
+    26000018,
+    26000083,
+    26000033
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.644,
+    "low": 0.6215,
+    "high": 0.6665,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6258,
+    "low": 0.57,
+    "high": 0.6785,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0e4e0e62266aa601",
+   "catalogName": "Hog Rider · Earthquake #11",
+   "rank": 11,
+   "line": "Wizard*, Monk, Cannon*, HogRider, Earthquake, Skeletons, ElectroSpirit, BarbLog",
+   "lineIndex": 166,
+   "rows": [
+    "Wizard",
+    "Monk",
+    "Cannon",
+    "HogRider",
+    "Earthquake",
+    "Skeletons",
+    "ElectroSpirit",
+    "BarbLog"
+   ],
+   "ids": [
+    26000017,
+    26000077,
+    27000000,
+    26000021,
+    28000014,
+    26000010,
+    26000084,
+    28000015
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.643,
+    "low": 0.621,
+    "high": 0.6655,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6556,
+    "low": 0.6004,
+    "high": 0.707,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-03",
+   "catalogName": "Giant Skeleton · Heal Spirit",
+   "rank": 12,
+   "line": "BattleRam*, ^ElectroWizard, RageBarbarian*, Assassin, FirespiritHut, GiantSkeleton, Heal, WitchMother",
+   "lineIndex": 38,
+   "rows": [
+    "BattleRam",
+    "ElectroWizard",
+    "RageBarbarian",
+    "Assassin",
+    "FirespiritHut",
+    "GiantSkeleton",
+    "Heal",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000042,
+    26000035,
+    26000046,
+    27000010,
+    26000020,
+    28000016,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6415,
+    "low": 0.6185,
+    "high": 0.6645,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6336,
+    "low": 0.5737,
+    "high": 0.6896,
+    "games": 262
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-28",
+   "catalogName": "Minion Giant · Poison",
+   "rank": 13,
+   "line": "Bats*, ^Valkyrie, Cannon*, Log, MinionGiant, Poison, Skeletons, WitchMother",
+   "lineIndex": 13,
+   "rows": [
+    "Bats",
+    "Valkyrie",
+    "Cannon",
+    "Log",
+    "MinionGiant",
+    "Poison",
+    "Skeletons",
+    "WitchMother"
+   ],
+   "ids": [
+    26000049,
+    26000011,
+    27000000,
+    28000011,
+    26000107,
+    28000009,
+    26000010,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.64,
+    "low": 0.617,
+    "high": 0.6635,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6799,
+    "low": 0.6229,
+    "high": 0.7319,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-de9d7e222f0083d8",
+   "rank": 14,
+   "line": "BabyDragon*, ^MegaMinion, Zap*, LavaHound, Balloon, Barbarians, Fireball, Tombstone",
+   "lineIndex": 1,
+   "rows": [
+    "BabyDragon",
+    "MegaMinion",
+    "Zap",
+    "LavaHound",
+    "Balloon",
+    "Barbarians",
+    "Fireball",
+    "Tombstone"
+   ],
+   "ids": [
+    26000015,
+    26000039,
+    28000008,
+    26000029,
+    26000006,
+    26000008,
+    28000000,
+    27000009
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.639,
+    "low": 0.616,
+    "high": 0.661,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6185,
+    "low": 0.5593,
+    "high": 0.6744,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-77",
+   "catalogName": "Mega Knight · Spirit Empress",
+   "rank": 15,
+   "line": "MegaKnight*, ^Berserker, RageBarbarian*, Fireball, FirespiritHut, MergeMaiden, RamRider, Zap",
+   "lineIndex": 9,
+   "rows": [
+    "MegaKnight",
+    "Berserker",
+    "RageBarbarian",
+    "Fireball",
+    "FirespiritHut",
+    "MergeMaiden",
+    "RamRider",
+    "Zap"
+   ],
+   "ids": [
+    26000055,
+    26000102,
+    26000035,
+    28000000,
+    27000010,
+    28000025,
+    26000051,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MegaKnight",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6375,
+    "low": 0.616,
+    "high": 0.66,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6312,
+    "low": 0.5771,
+    "high": 0.6823,
+    "games": 320
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-74",
+   "catalogName": "Skeleton Barrel · Rocket",
+   "rank": 16,
+   "line": "BlowdartGoblin*, ^Goblins, SkeletonBalloon*, Ghost, Log, Rascals, Rocket, SuspiciousBush",
+   "lineIndex": 2,
+   "rows": [
+    "BlowdartGoblin",
+    "Goblins",
+    "SkeletonBalloon",
+    "Ghost",
+    "Log",
+    "Rascals",
+    "Rocket",
+    "SuspiciousBush"
+   ],
+   "ids": [
+    26000040,
+    26000002,
+    26000056,
+    26000050,
+    28000011,
+    26000053,
+    28000003,
+    26000097
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "SkeletonBalloon",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6365,
+    "low": 0.6135,
+    "high": 0.6595,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6949,
+    "low": 0.6377,
+    "high": 0.7465,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-27",
+   "catalogName": "Minion Giant · Fireball · Hero Valkyrie",
+   "rank": 17,
+   "line": "Bats*, ^Valkyrie, Cannon*, Fireball, Log, MinionGiant, Skeletons, WitchMother",
+   "lineIndex": 4,
+   "rows": [
+    "Bats",
+    "Valkyrie",
+    "Cannon",
+    "Fireball",
+    "Log",
+    "MinionGiant",
+    "Skeletons",
+    "WitchMother"
+   ],
+   "ids": [
+    26000049,
+    26000011,
+    27000000,
+    28000000,
+    28000011,
+    26000107,
+    26000010,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.633,
+    "low": 0.609,
+    "high": 0.6565,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6618,
+    "low": 0.6036,
+    "high": 0.7154,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-36d0a0a11d8dad05",
+   "rank": 18,
+   "line": "SkeletonBalloon*, ^IceWizard, Mortar*, MovingCannon, Fireball, GoblinGang, Rascals, BarbLog",
+   "lineIndex": 78,
+   "rows": [
+    "SkeletonBalloon",
+    "IceWizard",
+    "Mortar",
+    "MovingCannon",
+    "Fireball",
+    "GoblinGang",
+    "Rascals",
+    "BarbLog"
+   ],
+   "ids": [
+    26000056,
+    26000023,
+    27000002,
+    26000054,
+    28000000,
+    26000041,
+    26000053,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6315,
+    "low": 0.6085,
+    "high": 0.6545,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6182,
+    "low": 0.5617,
+    "high": 0.6717,
+    "games": 296
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-62a226ccc81751e9",
+   "rank": 19,
+   "line": "AngryBarbarians*, ^MiniPekka, Zap*, Golem, Phoenix, DarkWitch, Bomber, Arrows",
+   "lineIndex": 0,
+   "rows": [
+    "AngryBarbarians",
+    "MiniPekka",
+    "Zap",
+    "Golem",
+    "Phoenix",
+    "DarkWitch",
+    "Bomber",
+    "Arrows"
+   ],
+   "ids": [
+    26000043,
+    26000018,
+    28000008,
+    26000009,
+    26000087,
+    26000048,
+    26000013,
+    28000001
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.63,
+    "low": 0.6065,
+    "high": 0.6525,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6471,
+    "low": 0.592,
+    "high": 0.6985,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-42",
+   "catalogName": "Giant · Zap",
+   "rank": 20,
+   "line": "AngryBarbarians*, ^ElectroWizard, Giant*, Heal, MiniPekka, WitchMother, Zap, ZapMachine",
+   "lineIndex": 6,
+   "rows": [
+    "AngryBarbarians",
+    "ElectroWizard",
+    "Giant",
+    "Heal",
+    "MiniPekka",
+    "WitchMother",
+    "Zap",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000043,
+    26000042,
+    26000003,
+    28000016,
+    26000018,
+    26000083,
+    28000008,
+    26000033
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6295,
+    "low": 0.606,
+    "high": 0.6525,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.613,
+    "low": 0.556,
+    "high": 0.6671,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-32",
+   "catalogName": "P.E.K.K.A · Arrows",
+   "rank": 21,
+   "line": "BattleRam*, ^ElectroWizard, RageBarbarian*, Arrows, Assassin, Heal, Pekka, WitchMother",
+   "lineIndex": 32,
+   "rows": [
+    "BattleRam",
+    "ElectroWizard",
+    "RageBarbarian",
+    "Arrows",
+    "Assassin",
+    "Heal",
+    "Pekka",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000042,
+    26000035,
+    28000001,
+    26000046,
+    28000016,
+    26000004,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.6265,
+    "low": 0.6035,
+    "high": 0.6495,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6111,
+    "low": 0.5518,
+    "high": 0.6673,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-47",
+   "catalogName": "Hog Rider · Spirit Empress",
+   "rank": 22,
+   "line": "FirespiritHut*, BossBandit, Zap*, BarbLog, GoblinCurse, HogRider, MergeMaiden, Skeletons",
+   "lineIndex": 30,
+   "rows": [
+    "FirespiritHut",
+    "BossBandit",
+    "Zap",
+    "BarbLog",
+    "GoblinCurse",
+    "HogRider",
+    "MergeMaiden",
+    "Skeletons"
+   ],
+   "ids": [
+    27000010,
+    26000103,
+    28000008,
+    28000015,
+    28000024,
+    26000021,
+    28000025,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.626,
+    "low": 0.6034875000000001,
+    "high": 0.6495,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6159,
+    "low": 0.5599,
+    "high": 0.669,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-05",
+   "catalogName": "P.E.K.K.A · Lightning",
+   "rank": 23,
+   "line": "BabyDragon*, ^ElectroWizard, Snowball*, Assassin, BarbLog, Lightning, Pekka, RamRider",
+   "lineIndex": 10,
+   "rows": [
+    "BabyDragon",
+    "ElectroWizard",
+    "Snowball",
+    "Assassin",
+    "BarbLog",
+    "Lightning",
+    "Pekka",
+    "RamRider"
+   ],
+   "ids": [
+    26000015,
+    26000042,
+    28000017,
+    26000046,
+    28000015,
+    28000007,
+    26000004,
+    26000051
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.601,
+    "low": 0.577,
+    "high": 0.6240124999999999,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6115,
+    "low": 0.5549,
+    "high": 0.6652,
+    "games": 296
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-49",
+   "catalogName": "Lava Hound · Fireball · Hero Balloon",
+   "rank": 24,
+   "line": "SkeletonArmy*, ^Balloon, InfernoDragon*, Fireball, LavaHound, Bomber, Minions, Snowball",
+   "lineIndex": 46,
+   "rows": [
+    "SkeletonArmy",
+    "Balloon",
+    "InfernoDragon",
+    "Fireball",
+    "LavaHound",
+    "Bomber",
+    "Minions",
+    "Snowball"
+   ],
+   "ids": [
+    26000012,
+    26000006,
+    26000037,
+    28000000,
+    26000029,
+    26000013,
+    26000005,
+    28000017
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.588,
+    "low": 0.564,
+    "high": 0.612,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6183,
+    "low": 0.5582,
+    "high": 0.675,
+    "games": 262
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9140f34c5438d521",
+   "rank": 25,
+   "line": "Firecracker*, MightyMiner, Cannon*, HogRider, Earthquake, Skeletons, ElectroSpirit, BarbLog",
+   "lineIndex": 18,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "Cannon",
+    "HogRider",
+    "Earthquake",
+    "Skeletons",
+    "ElectroSpirit",
+    "BarbLog"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    27000000,
+    26000021,
+    28000014,
+    26000010,
+    26000084,
+    28000015
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "field124",
+    "winRate": 0.5845,
+    "low": 0.56,
+    "high": 0.609,
+    "games": 2000
+   },
+   "stage1": {
+    "winRate": 0.6268,
+    "low": 0.5692,
+    "high": 0.681,
+    "games": 284
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-8c338670342aa6e5",
+   "catalogName": "Golem · Goblin Curse",
+   "rank": 26,
+   "line": "DarkWitch, GoblinCurse, Golem, InfernoDragon*, Miner, SkeletonArmy*, SkeletonKing, Zap",
+   "lineIndex": 87,
+   "rows": [
+    "DarkWitch",
+    "GoblinCurse",
+    "Golem",
+    "InfernoDragon",
+    "Miner",
+    "SkeletonArmy",
+    "SkeletonKing",
+    "Zap"
+   ],
+   "ids": [
+    26000048,
+    28000024,
+    26000009,
+    26000037,
+    26000032,
+    26000012,
+    26000069,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    1,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6084,
+    "low": 0.5507,
+    "high": 0.6632,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.6084,
+    "low": 0.5507,
+    "high": 0.6632,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-3ee078b940687288",
+   "catalogName": "Giant · Graveyard",
+   "rank": 27,
+   "line": "Arrows, ^Bowler, Giant, Graveyard, MiniPekka, MiniSparkys, Snowball*, Witch*",
+   "lineIndex": 85,
+   "rows": [
+    "Arrows",
+    "Bowler",
+    "Giant",
+    "Graveyard",
+    "MiniPekka",
+    "MiniSparkys",
+    "Snowball",
+    "Witch"
+   ],
+   "ids": [
+    28000001,
+    26000034,
+    26000003,
+    28000010,
+    26000018,
+    26000052,
+    28000017,
+    26000007
+   ],
+   "slots": [
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6074,
+    "low": 0.548,
+    "high": 0.6638,
+    "games": 270
+   },
+   "stage1": {
+    "winRate": 0.6074,
+    "low": 0.548,
+    "high": 0.6638,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-4ba77ec97533aff2",
+   "catalogName": "Minion Giant · Fireball · Hero Valkyrie #28",
+   "rank": 28,
+   "line": "Bats*, Cannon, Fireball, Ghost*, Log, MinionGiant, ^Valkyrie, WitchMother",
+   "lineIndex": 102,
+   "rows": [
+    "Bats",
+    "Cannon",
+    "Fireball",
+    "Ghost",
+    "Log",
+    "MinionGiant",
+    "Valkyrie",
+    "WitchMother"
+   ],
+   "ids": [
+    26000049,
+    27000000,
+    28000000,
+    26000050,
+    28000011,
+    26000107,
+    26000011,
+    26000083
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6071,
+    "low": 0.5516,
+    "high": 0.66,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.6071,
+    "low": 0.5516,
+    "high": 0.66,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-35",
+   "catalogName": "Royal Hogs · Lightning",
+   "rank": 29,
+   "line": "Archer*, ^IceWizard, RoyalHogs*, BarbLog, ElectroSpirit, GoblinHut, Knight, Lightning",
+   "lineIndex": 23,
+   "rows": [
+    "Archer",
+    "IceWizard",
+    "RoyalHogs",
+    "BarbLog",
+    "ElectroSpirit",
+    "GoblinHut",
+    "Knight",
+    "Lightning"
+   ],
+   "ids": [
+    26000001,
+    26000023,
+    26000059,
+    28000015,
+    26000084,
+    27000001,
+    26000000,
+    28000007
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalHogs",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6065,
+    "low": 0.5511,
+    "high": 0.6592,
+    "games": 310
+   },
+   "stage1": {
+    "winRate": 0.6065,
+    "low": 0.5511,
+    "high": 0.6592,
+    "games": 310
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-4b84b22d920db488",
+   "catalogName": "Giant Skeleton · Arrows · Hero Bowler #30",
+   "rank": 30,
+   "line": "Arrows, BattleRam*, ^Bowler, GiantSkeleton, Heal, MiniSparkys, RageBarbarian*, WitchMother",
+   "lineIndex": 157,
+   "rows": [
+    "Arrows",
+    "BattleRam",
+    "Bowler",
+    "GiantSkeleton",
+    "Heal",
+    "MiniSparkys",
+    "RageBarbarian",
+    "WitchMother"
+   ],
+   "ids": [
+    28000001,
+    26000036,
+    26000034,
+    26000020,
+    28000016,
+    26000052,
+    26000035,
+    26000083
+   ],
+   "slots": [
+    0,
+    1,
+    2,
+    0,
+    0,
+    0,
+    1,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6053,
+    "low": 0.5493,
+    "high": 0.6586,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.6053,
+    "low": 0.5493,
+    "high": 0.6586,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-60",
+   "catalogName": "Lava Hound · Arrows",
+   "rank": 31,
+   "line": "Barbarians*, ^Balloon, InfernoDragon*, Arrows, LavaHound, Miner, SkeletonDragons, Zap",
+   "lineIndex": 25,
+   "rows": [
+    "Barbarians",
+    "Balloon",
+    "InfernoDragon",
+    "Arrows",
+    "LavaHound",
+    "Miner",
+    "SkeletonDragons",
+    "Zap"
+   ],
+   "ids": [
+    26000008,
+    26000006,
+    26000037,
+    28000001,
+    26000029,
+    26000032,
+    26000080,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6036,
+    "low": 0.5452,
+    "high": 0.6591,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.6036,
+    "low": 0.5452,
+    "high": 0.6591,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-22",
+   "catalogName": "Giant Skeleton · Barbarian Barrel",
+   "rank": 32,
+   "line": "BattleRam*, ^BarbLog, RageBarbarian*, Assassin, GiantSkeleton, Heal, MiniSparkys, WitchMother",
+   "lineIndex": 5,
+   "rows": [
+    "BattleRam",
+    "BarbLog",
+    "RageBarbarian",
+    "Assassin",
+    "GiantSkeleton",
+    "Heal",
+    "MiniSparkys",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    28000015,
+    26000035,
+    26000046,
+    26000020,
+    28000016,
+    26000052,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.602,
+    "low": 0.5451,
+    "high": 0.6563,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.602,
+    "low": 0.5451,
+    "high": 0.6563,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-04",
+   "catalogName": "Golem · Barbarian Barrel",
+   "rank": 33,
+   "line": "AngryBarbarians*, ^ElectroWizard, Zap*, Assassin, BarbLog, FirespiritHut, Golem, MovingCannon",
+   "lineIndex": 17,
+   "rows": [
+    "AngryBarbarians",
+    "ElectroWizard",
+    "Zap",
+    "Assassin",
+    "BarbLog",
+    "FirespiritHut",
+    "Golem",
+    "MovingCannon"
+   ],
+   "ids": [
+    26000043,
+    26000042,
+    28000008,
+    26000046,
+    28000015,
+    27000010,
+    26000009,
+    26000054
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.6018,
+    "low": 0.5484,
+    "high": 0.6529,
+    "games": 334
+   },
+   "stage1": {
+    "winRate": 0.6018,
+    "low": 0.5484,
+    "high": 0.6529,
+    "games": 334
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-96dfef7f89b999d2",
+   "catalogName": "Giant Skeleton · Vines #34",
+   "rank": 34,
+   "line": "Assassin, BattleRam, Bowler, GiantSkeleton, MiniSparkys, RageBarbarian, Vines, WitchMother",
+   "lineIndex": 115,
+   "rows": [
+    "Assassin",
+    "BattleRam",
+    "Bowler",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "RageBarbarian",
+    "Vines",
+    "WitchMother"
+   ],
+   "ids": [
+    26000046,
+    26000036,
+    26000034,
+    26000020,
+    26000052,
+    26000035,
+    28000026,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5993,
+    "low": 0.5422,
+    "high": 0.6539,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.5993,
+    "low": 0.5422,
+    "high": 0.6539,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-11",
+   "catalogName": "Balloon · Freeze",
+   "rank": 35,
+   "line": "BabyDragon*, ^Balloon, InfernoDragon*, BarbLog, Bowler, Freeze, RageBarbarian, Tornado",
+   "lineIndex": 37,
+   "rows": [
+    "BabyDragon",
+    "Balloon",
+    "InfernoDragon",
+    "BarbLog",
+    "Bowler",
+    "Freeze",
+    "RageBarbarian",
+    "Tornado"
+   ],
+   "ids": [
+    26000015,
+    26000006,
+    26000037,
+    28000015,
+    26000034,
+    28000005,
+    26000035,
+    28000012
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5987,
+    "low": 0.5427,
+    "high": 0.6522,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.5987,
+    "low": 0.5427,
+    "high": 0.6522,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-10",
+   "catalogName": "Lava Hound · Fireball",
+   "rank": 36,
+   "line": "Barbarians*, ^MegaMinion, Zap*, Balloon, Fireball, LavaHound, SkeletonDragons, Tombstone",
+   "lineIndex": 40,
+   "rows": [
+    "Barbarians",
+    "MegaMinion",
+    "Zap",
+    "Balloon",
+    "Fireball",
+    "LavaHound",
+    "SkeletonDragons",
+    "Tombstone"
+   ],
+   "ids": [
+    26000008,
+    26000039,
+    28000008,
+    26000006,
+    28000000,
+    26000029,
+    26000080,
+    27000009
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5966,
+    "low": 0.5392,
+    "high": 0.6514,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.5966,
+    "low": 0.5392,
+    "high": 0.6514,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-8a3a3ed9bad8a5f9",
+   "catalogName": "Electro Giant · Lightning · Hero Bowler",
+   "rank": 37,
+   "line": "BabyDragon*, BarbLog, ^Bowler, ElectroGiant*, GoblinHut, Lightning, Skeletons, Tornado",
+   "lineIndex": 99,
+   "rows": [
+    "BabyDragon",
+    "BarbLog",
+    "Bowler",
+    "ElectroGiant",
+    "GoblinHut",
+    "Lightning",
+    "Skeletons",
+    "Tornado"
+   ],
+   "ids": [
+    26000015,
+    28000015,
+    26000034,
+    26000085,
+    27000001,
+    28000007,
+    26000010,
+    28000012
+   ],
+   "slots": [
+    1,
+    0,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "ElectroGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.596,
+    "low": 0.5398,
+    "high": 0.6498,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.596,
+    "low": 0.5398,
+    "high": 0.6498,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-44",
+   "catalogName": "P.E.K.K.A · Arrows · Hero Bowler",
+   "rank": 38,
+   "line": "BattleRam*, ^Bowler, RageBarbarian*, Arrows, Assassin, ElectroWizard, Pekka, WitchMother",
+   "lineIndex": 57,
+   "rows": [
+    "BattleRam",
+    "Bowler",
+    "RageBarbarian",
+    "Arrows",
+    "Assassin",
+    "ElectroWizard",
+    "Pekka",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000034,
+    26000035,
+    28000001,
+    26000046,
+    26000042,
+    26000004,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5944,
+    "low": 0.5366,
+    "high": 0.6497,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.5944,
+    "low": 0.5366,
+    "high": 0.6497,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-6f2e78216e09d6a1",
+   "rank": 39,
+   "line": "RoyalHogs*, ArcherQueen, Cannon*, Earthquake, Skeletons, IceSpirits, RoyalDelivery, Log",
+   "lineIndex": 55,
+   "rows": [
+    "RoyalHogs",
+    "ArcherQueen",
+    "Cannon",
+    "Earthquake",
+    "Skeletons",
+    "IceSpirits",
+    "RoyalDelivery",
+    "Log"
+   ],
+   "ids": [
+    26000059,
+    26000072,
+    27000000,
+    28000014,
+    26000010,
+    26000030,
+    28000018,
+    28000011
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalHogs",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5927,
+    "low": 0.5365,
+    "high": 0.6466,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.5927,
+    "low": 0.5365,
+    "high": 0.6466,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-39ddb9feba502ba2",
+   "catalogName": "Lava Hound · Fireball · Hero Mega Minion",
+   "rank": 40,
+   "line": "BabyDragon*, Barbarians, DartBarrell, Fireball, LavaHound, ^MegaMinion, Tombstone, Zap*",
+   "lineIndex": 86,
+   "rows": [
+    "BabyDragon",
+    "Barbarians",
+    "DartBarrell",
+    "Fireball",
+    "LavaHound",
+    "MegaMinion",
+    "Tombstone",
+    "Zap"
+   ],
+   "ids": [
+    26000015,
+    26000008,
+    26000057,
+    28000000,
+    26000029,
+    26000039,
+    27000009,
+    28000008
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    1
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5923,
+    "low": 0.5317,
+    "high": 0.6503,
+    "games": 260
+   },
+   "stage1": {
+    "winRate": 0.5923,
+    "low": 0.5317,
+    "high": 0.6503,
+    "games": 260
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-17",
+   "catalogName": "Mortar · Fireball #17",
+   "rank": 41,
+   "line": "Mortar*, Goblinstein, Skeletons*, BarbLog, Fireball, GoblinDemolisher, MovingCannon, WitchMother",
+   "lineIndex": 16,
+   "rows": [
+    "Mortar",
+    "Goblinstein",
+    "Skeletons",
+    "BarbLog",
+    "Fireball",
+    "GoblinDemolisher",
+    "MovingCannon",
+    "WitchMother"
+   ],
+   "ids": [
+    27000002,
+    26000099,
+    26000010,
+    28000015,
+    28000000,
+    26000095,
+    26000054,
+    26000083
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5921,
+    "low": 0.536,
+    "high": 0.6459,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.5921,
+    "low": 0.536,
+    "high": 0.6459,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-997872e24d43ddee",
+   "catalogName": "Lava Hound · Goblin Curse",
+   "rank": 42,
+   "line": "Barbarians, DartBarrell, GoblinCurse, LavaHound, Miner, Phoenix, Tombstone, Zap",
+   "lineIndex": 128,
+   "rows": [
+    "Barbarians",
+    "DartBarrell",
+    "GoblinCurse",
+    "LavaHound",
+    "Miner",
+    "Phoenix",
+    "Tombstone",
+    "Zap"
+   ],
+   "ids": [
+    26000008,
+    26000057,
+    28000024,
+    26000029,
+    26000032,
+    26000087,
+    27000009,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5899,
+    "low": 0.5313,
+    "high": 0.6461,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5899,
+    "low": 0.5313,
+    "high": 0.6461,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-d7a0176afc5164cd",
+   "catalogName": "Minion Giant · Lightning #43",
+   "rank": 43,
+   "line": "Cannon, IceWizard, Bats*, MinionGiant, Knight, Lightning, Skeletons, BarbLog",
+   "lineIndex": 183,
+   "rows": [
+    "Cannon",
+    "IceWizard",
+    "Bats",
+    "MinionGiant",
+    "Knight",
+    "Lightning",
+    "Skeletons",
+    "BarbLog"
+   ],
+   "ids": [
+    27000000,
+    26000023,
+    26000049,
+    26000107,
+    26000000,
+    28000007,
+    26000010,
+    28000015
+   ],
+   "slots": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5862,
+    "low": 0.5288,
+    "high": 0.6414,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.5862,
+    "low": 0.5288,
+    "high": 0.6414,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-63",
+   "catalogName": "Royal Giant · Fireball",
+   "rank": 44,
+   "line": "Hunter*, Monk, RoyalGiant*, BarbLog, ElectroSpirit, Fireball, Fisherman, Skeletons",
+   "lineIndex": 20,
+   "rows": [
+    "Hunter",
+    "Monk",
+    "RoyalGiant",
+    "BarbLog",
+    "ElectroSpirit",
+    "Fireball",
+    "Fisherman",
+    "Skeletons"
+   ],
+   "ids": [
+    26000044,
+    26000077,
+    26000024,
+    28000015,
+    26000084,
+    28000000,
+    26000061,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5846,
+    "low": 0.5252,
+    "high": 0.6415,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.5846,
+    "low": 0.5252,
+    "high": 0.6415,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-75",
+   "catalogName": "Mega Knight · Arrows",
+   "rank": 45,
+   "line": "MegaKnight*, ArcherQueen, Wallbreakers*, Arrows, Assassin, GoblinGang, Prince, Zap",
+   "lineIndex": 21,
+   "rows": [
+    "MegaKnight",
+    "ArcherQueen",
+    "Wallbreakers",
+    "Arrows",
+    "Assassin",
+    "GoblinGang",
+    "Prince",
+    "Zap"
+   ],
+   "ids": [
+    26000055,
+    26000072,
+    26000058,
+    28000001,
+    26000046,
+    26000041,
+    26000016,
+    28000008
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MegaKnight",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.582,
+    "low": 0.5193,
+    "high": 0.6421,
+    "games": 244
+   },
+   "stage1": {
+    "winRate": 0.582,
+    "low": 0.5193,
+    "high": 0.6421,
+    "games": 244
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-54",
+   "catalogName": "P.E.K.K.A · Fireball",
+   "rank": 46,
+   "line": "BattleRam*, ^EliteArcher, Ghost*, Assassin, ElectroWizard, Fireball, Pekka, Zap",
+   "lineIndex": 19,
+   "rows": [
+    "BattleRam",
+    "EliteArcher",
+    "Ghost",
+    "Assassin",
+    "ElectroWizard",
+    "Fireball",
+    "Pekka",
+    "Zap"
+   ],
+   "ids": [
+    26000036,
+    26000062,
+    26000050,
+    26000046,
+    26000042,
+    28000000,
+    26000004,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5808,
+    "low": 0.52,
+    "high": 0.6391,
+    "games": 260
+   },
+   "stage1": {
+    "winRate": 0.5808,
+    "low": 0.52,
+    "high": 0.6391,
+    "games": 260
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-58",
+   "catalogName": "Golem · Arrows · Hero Mini P.E.K.K.A",
+   "rank": 47,
+   "line": "Witch*, ^MiniPekka, InfernoDragon*, GoblinCurse, Golem, ElixirGolem, Zap, Arrows",
+   "lineIndex": 49,
+   "rows": [
+    "Witch",
+    "MiniPekka",
+    "InfernoDragon",
+    "GoblinCurse",
+    "Golem",
+    "ElixirGolem",
+    "Zap",
+    "Arrows"
+   ],
+   "ids": [
+    26000007,
+    26000018,
+    26000037,
+    28000024,
+    26000009,
+    26000067,
+    28000008,
+    28000001
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5786,
+    "low": 0.5237,
+    "high": 0.6316,
+    "games": 318
+   },
+   "stage1": {
+    "winRate": 0.5786,
+    "low": 0.5237,
+    "high": 0.6316,
+    "games": 318
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-26",
+   "catalogName": "Skeleton Barrel · Fireball",
+   "rank": 48,
+   "line": "MinionHorde*, SkeletonKing, SkeletonBalloon*, Fireball, GoblinDemolisher, MiniSparkys, SuspiciousBush, WitchMother",
+   "lineIndex": 39,
+   "rows": [
+    "MinionHorde",
+    "SkeletonKing",
+    "SkeletonBalloon",
+    "Fireball",
+    "GoblinDemolisher",
+    "MiniSparkys",
+    "SuspiciousBush",
+    "WitchMother"
+   ],
+   "ids": [
+    26000022,
+    26000069,
+    26000056,
+    28000000,
+    26000095,
+    26000052,
+    26000097,
+    26000083
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "SkeletonBalloon",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5784,
+    "low": 0.5225,
+    "high": 0.6325,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.5784,
+    "low": 0.5225,
+    "high": 0.6325,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-39",
+   "catalogName": "Mortar · Fireball",
+   "rank": 49,
+   "line": "AngryBarbarians*, Goblinstein, Mortar*, BarbLog, Fireball, Minions, MovingCannon, Skeletons",
+   "lineIndex": 12,
+   "rows": [
+    "AngryBarbarians",
+    "Goblinstein",
+    "Mortar",
+    "BarbLog",
+    "Fireball",
+    "Minions",
+    "MovingCannon",
+    "Skeletons"
+   ],
+   "ids": [
+    26000043,
+    26000099,
+    27000002,
+    28000015,
+    28000000,
+    26000005,
+    26000054,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5767,
+    "low": 0.5201,
+    "high": 0.6313,
+    "games": 300
+   },
+   "stage1": {
+    "winRate": 0.5767,
+    "low": 0.5201,
+    "high": 0.6313,
+    "games": 300
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-763fcf7af3ea835b",
+   "catalogName": "Giant · Tornado · Hero Giant",
+   "rank": 50,
+   "line": "^Giant, Heal, ^MiniPekka, Skeletons, Tornado, Wizard*, Zap, ZapMachine",
+   "lineIndex": 88,
+   "rows": [
+    "Giant",
+    "Heal",
+    "MiniPekka",
+    "Skeletons",
+    "Tornado",
+    "Wizard",
+    "Zap",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000003,
+    28000016,
+    26000018,
+    26000010,
+    28000012,
+    26000017,
+    28000008,
+    26000033
+   ],
+   "slots": [
+    2,
+    0,
+    2,
+    0,
+    0,
+    1,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5743,
+    "low": 0.5174,
+    "high": 0.6293,
+    "games": 296
+   },
+   "stage1": {
+    "winRate": 0.5743,
+    "low": 0.5174,
+    "high": 0.6293,
+    "games": 296
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-69",
+   "catalogName": "Balloon · Barbarian Barrel",
+   "rank": 51,
+   "line": "Musketeer*, ^Balloon, Skeletons*, BarbLog, Snowball, Miner, BombTower, IceGolemite",
+   "lineIndex": 63,
+   "rows": [
+    "Musketeer",
+    "Balloon",
+    "Skeletons",
+    "BarbLog",
+    "Snowball",
+    "Miner",
+    "BombTower",
+    "IceGolemite"
+   ],
+   "ids": [
+    26000014,
+    26000006,
+    26000010,
+    28000015,
+    28000017,
+    26000032,
+    27000004,
+    26000038
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5725,
+    "low": 0.5135,
+    "high": 0.6294,
+    "games": 276
+   },
+   "stage1": {
+    "winRate": 0.5725,
+    "low": 0.5135,
+    "high": 0.6294,
+    "games": 276
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9b0f78d50f9b560c",
+   "catalogName": "Hog Rider · Earthquake #52",
+   "rank": 52,
+   "line": "Firecracker*, MightyMiner, Cannon, HogRider, Earthquake, Skeletons, ElectroSpirit, BarbLog",
+   "lineIndex": 182,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "Cannon",
+    "HogRider",
+    "Earthquake",
+    "Skeletons",
+    "ElectroSpirit",
+    "BarbLog"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    27000000,
+    26000021,
+    28000014,
+    26000010,
+    26000084,
+    28000015
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.569,
+    "low": 0.5114,
+    "high": 0.6247,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.569,
+    "low": 0.5114,
+    "high": 0.6247,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-29",
+   "catalogName": "Lava Hound · Lightning",
+   "rank": 53,
+   "line": "Arrows, BabyDragon, GoblinCage*, LavaHound, Lightning, ^MegaMinion, SkeletonWarriors, ^Valkyrie",
+   "lineIndex": 44,
+   "rows": [
+    "Arrows",
+    "BabyDragon",
+    "GoblinCage",
+    "LavaHound",
+    "Lightning",
+    "MegaMinion",
+    "SkeletonWarriors",
+    "Valkyrie"
+   ],
+   "ids": [
+    28000001,
+    26000015,
+    27000012,
+    26000029,
+    28000007,
+    26000039,
+    26000025,
+    26000011
+   ],
+   "slots": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    2
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5662,
+    "low": 0.5068,
+    "high": 0.6237,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.5662,
+    "low": 0.5068,
+    "high": 0.6237,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e257c4ab3d96cdd5",
+   "catalogName": "Hog Rider · Earthquake #54",
+   "rank": 54,
+   "line": "Firecracker, MightyMiner, Cannon*, HogRider, Earthquake, Skeletons, ElectroSpirit, BarbLog",
+   "lineIndex": 177,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "Cannon",
+    "HogRider",
+    "Earthquake",
+    "Skeletons",
+    "ElectroSpirit",
+    "BarbLog"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    27000000,
+    26000021,
+    28000014,
+    26000010,
+    26000084,
+    28000015
+   ],
+   "slots": [
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5646,
+    "low": 0.5075,
+    "high": 0.6201,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.5646,
+    "low": 0.5075,
+    "high": 0.6201,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1199431522b3b311",
+   "rank": 55,
+   "line": "Firecracker*, MightyMiner, Tesla*, HogRider, Earthquake, Skeletons, ElectroSpirit, BarbLog",
+   "lineIndex": 36,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "Tesla",
+    "HogRider",
+    "Earthquake",
+    "Skeletons",
+    "ElectroSpirit",
+    "BarbLog"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    27000006,
+    26000021,
+    28000014,
+    26000010,
+    26000084,
+    28000015
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5639,
+    "low": 0.5038,
+    "high": 0.6222,
+    "games": 266
+   },
+   "stage1": {
+    "winRate": 0.5639,
+    "low": 0.5038,
+    "high": 0.6222,
+    "games": 266
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-5751c7c2227e4251",
+   "catalogName": "Graveyard · Poison",
+   "rank": 56,
+   "line": "BabyDragon*, BarbLog, Graveyard, IceWizard, Poison, ^Tombstone, Tornado, ^Valkyrie",
+   "lineIndex": 152,
+   "rows": [
+    "BabyDragon",
+    "BarbLog",
+    "Graveyard",
+    "IceWizard",
+    "Poison",
+    "Tombstone",
+    "Tornado",
+    "Valkyrie"
+   ],
+   "ids": [
+    26000015,
+    28000015,
+    28000010,
+    26000023,
+    28000009,
+    27000009,
+    28000012,
+    26000011
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    2
+   ],
+   "winCondition": "Graveyard",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.563,
+    "low": 0.5033,
+    "high": 0.6208,
+    "games": 270
+   },
+   "stage1": {
+    "winRate": 0.563,
+    "low": 0.5033,
+    "high": 0.6208,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e5d645802af30e38",
+   "catalogName": "Minion Giant · Lightning #57",
+   "rank": 57,
+   "line": "Cannon, ElectroSpirit, FirespiritHut, Lightning, Log, MightyMiner, MinionGiant, Skeletons",
+   "lineIndex": 141,
+   "rows": [
+    "Cannon",
+    "ElectroSpirit",
+    "FirespiritHut",
+    "Lightning",
+    "Log",
+    "MightyMiner",
+    "MinionGiant",
+    "Skeletons"
+   ],
+   "ids": [
+    27000000,
+    26000084,
+    27000010,
+    28000007,
+    28000011,
+    26000065,
+    26000107,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5596,
+    "low": 0.5032,
+    "high": 0.6145,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.5596,
+    "low": 0.5032,
+    "high": 0.6145,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-c5ca3e1631a80884",
+   "catalogName": "Giant Skeleton · Arrows · Hero Bowler #58",
+   "rank": 58,
+   "line": "BattleRam*, ^Bowler, RageBarbarian*, Arrows, IceSpirits, GiantSkeleton, FirespiritHut, WitchMother",
+   "lineIndex": 180,
+   "rows": [
+    "BattleRam",
+    "Bowler",
+    "RageBarbarian",
+    "Arrows",
+    "IceSpirits",
+    "GiantSkeleton",
+    "FirespiritHut",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000034,
+    26000035,
+    28000001,
+    26000030,
+    26000020,
+    27000010,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5569,
+    "low": 0.4944,
+    "high": 0.6176,
+    "games": 246
+   },
+   "stage1": {
+    "winRate": 0.5569,
+    "low": 0.4944,
+    "high": 0.6176,
+    "games": 246
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-46",
+   "catalogName": "Giant Skeleton · Vines",
+   "rank": 59,
+   "line": "BattleRam*, ^Wizard, RageBarbarian*, BarbLog, GiantSkeleton, MiniSparkys, Vines, WitchMother",
+   "lineIndex": 14,
+   "rows": [
+    "BattleRam",
+    "Wizard",
+    "RageBarbarian",
+    "BarbLog",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "Vines",
+    "WitchMother"
+   ],
+   "ids": [
+    26000036,
+    26000017,
+    26000035,
+    28000015,
+    26000020,
+    26000052,
+    28000026,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5568,
+    "low": 0.4965,
+    "high": 0.6155,
+    "games": 264
+   },
+   "stage1": {
+    "winRate": 0.5568,
+    "low": 0.4965,
+    "high": 0.6155,
+    "games": 264
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-30",
+   "catalogName": "Miner · The Log",
+   "rank": 60,
+   "line": "MinionHorde*, ^Berserker, SkeletonArmy*, InfernoTower, Log, Miner, Princess, Wallbreakers",
+   "lineIndex": 41,
+   "rows": [
+    "MinionHorde",
+    "Berserker",
+    "SkeletonArmy",
+    "InfernoTower",
+    "Log",
+    "Miner",
+    "Princess",
+    "Wallbreakers"
+   ],
+   "ids": [
+    26000022,
+    26000102,
+    26000012,
+    27000003,
+    28000011,
+    26000032,
+    26000026,
+    26000058
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Miner",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5567,
+    "low": 0.5001,
+    "high": 0.6118,
+    "games": 300
+   },
+   "stage1": {
+    "winRate": 0.5567,
+    "low": 0.5001,
+    "high": 0.6118,
+    "games": 300
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-64",
+   "catalogName": "P.E.K.K.A · Arrows · Hero Mega Minion",
+   "rank": 61,
+   "line": "Knight*, ^MegaMinion, Arrows, BarbLog, LittlePrince, Pekka, RamRider, Zap",
+   "lineIndex": 58,
+   "rows": [
+    "Knight",
+    "MegaMinion",
+    "Arrows",
+    "BarbLog",
+    "LittlePrince",
+    "Pekka",
+    "RamRider",
+    "Zap"
+   ],
+   "ids": [
+    26000000,
+    26000039,
+    28000001,
+    28000015,
+    26000093,
+    26000004,
+    26000051,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5559,
+    "low": 0.498,
+    "high": 0.6124,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.5559,
+    "low": 0.498,
+    "high": 0.6124,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-24",
+   "catalogName": "P.E.K.K.A · Freeze",
+   "rank": 62,
+   "line": "BabyDragon*, ^Balloon, BarbLog, Freeze, ^IceWizard, Pekka, RageBarbarian, Tornado",
+   "lineIndex": 61,
+   "rows": [
+    "BabyDragon",
+    "Balloon",
+    "BarbLog",
+    "Freeze",
+    "IceWizard",
+    "Pekka",
+    "RageBarbarian",
+    "Tornado"
+   ],
+   "ids": [
+    26000015,
+    26000006,
+    28000015,
+    28000005,
+    26000023,
+    26000004,
+    26000035,
+    28000012
+   ],
+   "slots": [
+    1,
+    2,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5556,
+    "low": 0.4959,
+    "high": 0.6136,
+    "games": 270
+   },
+   "stage1": {
+    "winRate": 0.5556,
+    "low": 0.4959,
+    "high": 0.6136,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b61b10ee42f0505c",
+   "catalogName": "Giant · Arrows · Hero Mini P.E.K.K.A",
+   "rank": 63,
+   "line": "SkeletonArmy*, ^MiniPekka, Witch*, Giant, ZapMachine, Arrows, RageBarbarian, BarbLog",
+   "lineIndex": 162,
+   "rows": [
+    "SkeletonArmy",
+    "MiniPekka",
+    "Witch",
+    "Giant",
+    "ZapMachine",
+    "Arrows",
+    "RageBarbarian",
+    "BarbLog"
+   ],
+   "ids": [
+    26000012,
+    26000018,
+    26000007,
+    26000003,
+    26000033,
+    28000001,
+    26000035,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5548,
+    "low": 0.4974,
+    "high": 0.6107,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.5548,
+    "low": 0.4974,
+    "high": 0.6107,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b5876221f6938e7d",
+   "rank": 64,
+   "line": "RoyalGiant*, ^BarbLog, Ghost*, Hunter, Fisherman, Fireball, Skeletons, ElectroSpirit",
+   "lineIndex": 26,
+   "rows": [
+    "RoyalGiant",
+    "BarbLog",
+    "Ghost",
+    "Hunter",
+    "Fisherman",
+    "Fireball",
+    "Skeletons",
+    "ElectroSpirit"
+   ],
+   "ids": [
+    26000024,
+    28000015,
+    26000050,
+    26000044,
+    26000061,
+    28000000,
+    26000010,
+    26000084
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5536,
+    "low": 0.495,
+    "high": 0.6107,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.5536,
+    "low": 0.495,
+    "high": 0.6107,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1835838b5bc5ee57",
+   "rank": 65,
+   "line": "BattleRam*, ^ElectroWizard, RageBarbarian*, GiantSkeleton, Assassin, FirespiritHut, Arrows, Heal",
+   "lineIndex": 80,
+   "rows": [
+    "BattleRam",
+    "ElectroWizard",
+    "RageBarbarian",
+    "GiantSkeleton",
+    "Assassin",
+    "FirespiritHut",
+    "Arrows",
+    "Heal"
+   ],
+   "ids": [
+    26000036,
+    26000042,
+    26000035,
+    26000020,
+    26000046,
+    27000010,
+    28000001,
+    28000016
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5529,
+    "low": 0.4937,
+    "high": 0.6107,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.5529,
+    "low": 0.4937,
+    "high": 0.6107,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-53",
+   "catalogName": "Giant · Tornado",
+   "rank": 66,
+   "line": "Wizard*, ^Giant, Zap*, Heal, MiniPekka, Skeletons, Tornado, ZapMachine",
+   "lineIndex": 29,
+   "rows": [
+    "Wizard",
+    "Giant",
+    "Zap",
+    "Heal",
+    "MiniPekka",
+    "Skeletons",
+    "Tornado",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000017,
+    26000003,
+    28000008,
+    28000016,
+    26000018,
+    26000010,
+    28000012,
+    26000033
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5504,
+    "low": 0.4916,
+    "high": 0.6078,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5504,
+    "low": 0.4916,
+    "high": 0.6078,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-20",
+   "catalogName": "Goblin Drill · Poison",
+   "rank": 67,
+   "line": "GoblinDrill*, ^Knight, Snowball*, Bomber, Cannon, FireSpirits, Poison, Skeletons",
+   "lineIndex": 22,
+   "rows": [
+    "GoblinDrill",
+    "Knight",
+    "Snowball",
+    "Bomber",
+    "Cannon",
+    "FireSpirits",
+    "Poison",
+    "Skeletons"
+   ],
+   "ids": [
+    27000013,
+    26000000,
+    28000017,
+    26000013,
+    27000000,
+    26000031,
+    28000009,
+    26000010
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5481,
+    "low": 0.4926,
+    "high": 0.6024,
+    "games": 312
+   },
+   "stage1": {
+    "winRate": 0.5481,
+    "low": 0.4926,
+    "high": 0.6024,
+    "games": 312
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-51",
+   "catalogName": "Three Musketeers · Rage",
+   "rank": 68,
+   "line": "AngryBarbarians*, Monk, Knight*, Archer, Elixir Collector, Heal, Rage, ThreeMusketeers",
+   "lineIndex": 8,
+   "rows": [
+    "AngryBarbarians",
+    "Monk",
+    "Knight",
+    "Archer",
+    "Elixir Collector",
+    "Heal",
+    "Rage",
+    "ThreeMusketeers"
+   ],
+   "ids": [
+    26000043,
+    26000077,
+    26000000,
+    26000001,
+    27000007,
+    28000016,
+    28000002,
+    26000028
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "ThreeMusketeers",
+   "archetype": "Split push",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5479,
+    "low": 0.4906,
+    "high": 0.604,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.5479,
+    "low": 0.4906,
+    "high": 0.604,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7c8c24f744e22f9f",
+   "catalogName": "Golem · Spirit Empress",
+   "rank": 69,
+   "line": "AngryBarbarians*, Arrows, FirespiritHut, GoblinDemolisher, Golem, MergeMaiden, ^Valkyrie, Zap*",
+   "lineIndex": 151,
+   "rows": [
+    "AngryBarbarians",
+    "Arrows",
+    "FirespiritHut",
+    "GoblinDemolisher",
+    "Golem",
+    "MergeMaiden",
+    "Valkyrie",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    28000001,
+    27000010,
+    26000095,
+    26000009,
+    28000025,
+    26000011,
+    28000008
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    1
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5443,
+    "low": 0.4892,
+    "high": 0.5984,
+    "games": 316
+   },
+   "stage1": {
+    "winRate": 0.5443,
+    "low": 0.4892,
+    "high": 0.5984,
+    "games": 316
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-72",
+   "catalogName": "Electro Giant · Lightning #52",
+   "rank": 70,
+   "line": "GoblinCage*, GoldenKnight, InfernoDragon*, BarbLog, ElectroGiant, FireSpirits, Lightning, Tornado",
+   "lineIndex": 51,
+   "rows": [
+    "GoblinCage",
+    "GoldenKnight",
+    "InfernoDragon",
+    "BarbLog",
+    "ElectroGiant",
+    "FireSpirits",
+    "Lightning",
+    "Tornado"
+   ],
+   "ids": [
+    27000012,
+    26000074,
+    26000037,
+    28000015,
+    26000085,
+    26000031,
+    28000007,
+    28000012
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "ElectroGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5429,
+    "low": 0.4843,
+    "high": 0.6002,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.5429,
+    "low": 0.4843,
+    "high": 0.6002,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-31",
+   "catalogName": "Balloon · Freeze · Hero Knight",
+   "rank": 71,
+   "line": "BabyDragon*, ^Knight, InfernoDragon*, Balloon, BarbLog, Bowler, Freeze, Tornado",
+   "lineIndex": 54,
+   "rows": [
+    "BabyDragon",
+    "Knight",
+    "InfernoDragon",
+    "Balloon",
+    "BarbLog",
+    "Bowler",
+    "Freeze",
+    "Tornado"
+   ],
+   "ids": [
+    26000015,
+    26000000,
+    26000037,
+    26000006,
+    28000015,
+    26000034,
+    28000005,
+    28000012
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5414,
+    "low": 0.4839,
+    "high": 0.5978,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.5414,
+    "low": 0.4839,
+    "high": 0.5978,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b2bcea9fe39caf5a",
+   "catalogName": "Minion Giant · Lightning · Hero Ice Wizard #72",
+   "rank": 72,
+   "line": "BarbLog, FireSpirits, ^IceWizard, Lightning, MinionGiant, Skeletons, Tesla*, ^Valkyrie",
+   "lineIndex": 135,
+   "rows": [
+    "BarbLog",
+    "FireSpirits",
+    "IceWizard",
+    "Lightning",
+    "MinionGiant",
+    "Skeletons",
+    "Tesla",
+    "Valkyrie"
+   ],
+   "ids": [
+    28000015,
+    26000031,
+    26000023,
+    28000007,
+    26000107,
+    26000010,
+    27000006,
+    26000011
+   ],
+   "slots": [
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    1,
+    2
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5396,
+    "low": 0.4808,
+    "high": 0.5972,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5396,
+    "low": 0.4808,
+    "high": 0.5972,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-17eba133eec6a227",
+   "catalogName": "Hog Rider · Earthquake · Hero Barbarian Barrel",
+   "rank": 73,
+   "line": "Firecracker*, MightyMiner, ^BarbLog, Skeletons, Cannon, Earthquake, HogRider, ElectroSpirit",
+   "lineIndex": 159,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "BarbLog",
+    "Skeletons",
+    "Cannon",
+    "Earthquake",
+    "HogRider",
+    "ElectroSpirit"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    28000015,
+    26000010,
+    27000000,
+    28000014,
+    26000021,
+    26000084
+   ],
+   "slots": [
+    1,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5392,
+    "low": 0.4832,
+    "high": 0.5942,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.5392,
+    "low": 0.4832,
+    "high": 0.5942,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-660cc4ea50d907ae",
+   "rank": 74,
+   "line": "GoblinBarrel*, ^Knight, SkeletonArmy*, Princess, BlowdartGoblin, IceSpirits, Log, InfernoTower",
+   "lineIndex": 64,
+   "rows": [
+    "GoblinBarrel",
+    "Knight",
+    "SkeletonArmy",
+    "Princess",
+    "BlowdartGoblin",
+    "IceSpirits",
+    "Log",
+    "InfernoTower"
+   ],
+   "ids": [
+    28000004,
+    26000000,
+    26000012,
+    26000026,
+    26000040,
+    26000030,
+    28000011,
+    27000003
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5379,
+    "low": 0.4804,
+    "high": 0.5944,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.5379,
+    "low": 0.4804,
+    "high": 0.5944,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-38",
+   "catalogName": "Giant · Fireball",
+   "rank": 75,
+   "line": "Bats*, ^DarkPrince, Giant*, Fireball, GoblinGang, Prince, SpearGoblins, Zap",
+   "lineIndex": 50,
+   "rows": [
+    "Bats",
+    "DarkPrince",
+    "Giant",
+    "Fireball",
+    "GoblinGang",
+    "Prince",
+    "SpearGoblins",
+    "Zap"
+   ],
+   "ids": [
+    26000049,
+    26000027,
+    26000003,
+    28000000,
+    26000041,
+    26000016,
+    26000019,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5368,
+    "low": 0.4774,
+    "high": 0.5951,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.5368,
+    "low": 0.4774,
+    "high": 0.5951,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7ea7f0dc4c1eacec",
+   "catalogName": "Goblin Drill · Poison #76",
+   "rank": 76,
+   "line": "Berserker, Cannon*, FirespiritHut*, GoblinDrill, Log, MightyMiner, Poison, Skeletons",
+   "lineIndex": 153,
+   "rows": [
+    "Berserker",
+    "Cannon",
+    "FirespiritHut",
+    "GoblinDrill",
+    "Log",
+    "MightyMiner",
+    "Poison",
+    "Skeletons"
+   ],
+   "ids": [
+    26000102,
+    27000000,
+    27000010,
+    27000013,
+    28000011,
+    26000065,
+    28000009,
+    26000010
+   ],
+   "slots": [
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.534,
+    "low": 0.4769,
+    "high": 0.5902,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.534,
+    "low": 0.4769,
+    "high": 0.5902,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-ffdfc99fce7e0303",
+   "catalogName": "Hog Rider · Fireball #77",
+   "rank": 77,
+   "line": "Cannon*, Musketeer, Skeletons*, HogRider, Fireball, IceGolemite, IceSpirits, Log",
+   "lineIndex": 174,
+   "rows": [
+    "Cannon",
+    "Musketeer",
+    "Skeletons",
+    "HogRider",
+    "Fireball",
+    "IceGolemite",
+    "IceSpirits",
+    "Log"
+   ],
+   "ids": [
+    27000000,
+    26000014,
+    26000010,
+    26000021,
+    28000000,
+    26000038,
+    26000030,
+    28000011
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5328,
+    "low": 0.4737,
+    "high": 0.5911,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.5328,
+    "low": 0.4737,
+    "high": 0.5911,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e5f622ff5a9fa998",
+   "catalogName": "Giant Skeleton · Bandit",
+   "rank": 78,
+   "line": "Assassin, BattleRam, Bowler, FirespiritHut, GiantSkeleton, MiniSparkys, RageBarbarian, WitchMother",
+   "lineIndex": 119,
+   "rows": [
+    "Assassin",
+    "BattleRam",
+    "Bowler",
+    "FirespiritHut",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "RageBarbarian",
+    "WitchMother"
+   ],
+   "ids": [
+    26000046,
+    26000036,
+    26000034,
+    27000010,
+    26000020,
+    26000052,
+    26000035,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.531,
+    "low": 0.4736,
+    "high": 0.5877,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.531,
+    "low": 0.4736,
+    "high": 0.5877,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-08",
+   "catalogName": "Goblin Barrel · Rocket · Hero Knight",
+   "rank": 79,
+   "line": "GoblinBarrel*, ^Knight, Princess*, GoblinGang, IceSpirits, InfernoTower, Log, Rocket",
+   "lineIndex": 53,
+   "rows": [
+    "GoblinBarrel",
+    "Knight",
+    "Princess",
+    "GoblinGang",
+    "IceSpirits",
+    "InfernoTower",
+    "Log",
+    "Rocket"
+   ],
+   "ids": [
+    28000004,
+    26000000,
+    26000026,
+    26000041,
+    26000030,
+    27000003,
+    28000011,
+    28000003
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5261,
+    "low": 0.4664,
+    "high": 0.5851,
+    "games": 268
+   },
+   "stage1": {
+    "winRate": 0.5261,
+    "low": 0.4664,
+    "high": 0.5851,
+    "games": 268
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-fd1c6dcde9c9f36d",
+   "catalogName": "Giant Skeleton · Bandit #80",
+   "rank": 80,
+   "line": "Assassin, BattleRam, Bowler, ElectroSpirit, GiantSkeleton, MiniSparkys, RageBarbarian, WitchMother",
+   "lineIndex": 125,
+   "rows": [
+    "Assassin",
+    "BattleRam",
+    "Bowler",
+    "ElectroSpirit",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "RageBarbarian",
+    "WitchMother"
+   ],
+   "ids": [
+    26000046,
+    26000036,
+    26000034,
+    26000084,
+    26000020,
+    26000052,
+    26000035,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5257,
+    "low": 0.4664,
+    "high": 0.5843,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.5257,
+    "low": 0.4664,
+    "high": 0.5843,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-67",
+   "catalogName": "Balloon · Fireball",
+   "rank": 81,
+   "line": "InfernoDragon*, ^MegaMinion, Zap*, Balloon, Fireball, GoblinCage, IceGolemite, Miner",
+   "lineIndex": 48,
+   "rows": [
+    "InfernoDragon",
+    "MegaMinion",
+    "Zap",
+    "Balloon",
+    "Fireball",
+    "GoblinCage",
+    "IceGolemite",
+    "Miner"
+   ],
+   "ids": [
+    26000037,
+    26000039,
+    28000008,
+    26000006,
+    28000000,
+    27000012,
+    26000038,
+    26000032
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.525,
+    "low": 0.4703,
+    "high": 0.5791,
+    "games": 320
+   },
+   "stage1": {
+    "winRate": 0.525,
+    "low": 0.4703,
+    "high": 0.5791,
+    "games": 320
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-bf53e0d37bfb0141",
+   "catalogName": "Hog Rider · Fireball · Hero Ice Golem",
+   "rank": 82,
+   "line": "Musketeer*, ^IceGolemite, Skeletons*, HogRider, Fireball, Cannon, IceSpirits, Log",
+   "lineIndex": 163,
+   "rows": [
+    "Musketeer",
+    "IceGolemite",
+    "Skeletons",
+    "HogRider",
+    "Fireball",
+    "Cannon",
+    "IceSpirits",
+    "Log"
+   ],
+   "ids": [
+    26000014,
+    26000038,
+    26000010,
+    26000021,
+    28000000,
+    27000000,
+    26000030,
+    28000011
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5248,
+    "low": 0.4703,
+    "high": 0.5788,
+    "games": 322
+   },
+   "stage1": {
+    "winRate": 0.5248,
+    "low": 0.4703,
+    "high": 0.5788,
+    "games": 322
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1c975b39dc12f20e",
+   "rank": 83,
+   "line": "FirespiritHut*, ^IceWizard, Knight*, Graveyard, Poison, GoblinHut, Skeletons, BarbLog",
+   "lineIndex": 73,
+   "rows": [
+    "FirespiritHut",
+    "IceWizard",
+    "Knight",
+    "Graveyard",
+    "Poison",
+    "GoblinHut",
+    "Skeletons",
+    "BarbLog"
+   ],
+   "ids": [
+    27000010,
+    26000023,
+    26000000,
+    28000010,
+    28000009,
+    27000001,
+    26000010,
+    28000015
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Graveyard",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5248,
+    "low": 0.4666,
+    "high": 0.5824,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.5248,
+    "low": 0.4666,
+    "high": 0.5824,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-34",
+   "catalogName": "Goblin Giant · Zap",
+   "rank": 84,
+   "line": "Bats*, GoblinGang, GoblinGiant*, Miner, MinionHorde, SpearGoblins, Zap, ZapMachine",
+   "lineIndex": 24,
+   "rows": [
+    "Bats",
+    "GoblinGang",
+    "GoblinGiant",
+    "Miner",
+    "MinionHorde",
+    "SpearGoblins",
+    "Zap",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000049,
+    26000041,
+    26000060,
+    26000032,
+    26000022,
+    26000019,
+    28000008,
+    26000033
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5244,
+    "low": 0.4704,
+    "high": 0.5778,
+    "games": 328
+   },
+   "stage1": {
+    "winRate": 0.5244,
+    "low": 0.4704,
+    "high": 0.5778,
+    "games": 328
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-65",
+   "catalogName": "Battle Ram · Barbarian Barrel",
+   "rank": 85,
+   "line": "BattleRam*, ^BarbLog, Hunter*, Assassin, Elixir Collector, Ghost, IceGolemite, ThreeMusketeers",
+   "lineIndex": 56,
+   "rows": [
+    "BattleRam",
+    "BarbLog",
+    "Hunter",
+    "Assassin",
+    "Elixir Collector",
+    "Ghost",
+    "IceGolemite",
+    "ThreeMusketeers"
+   ],
+   "ids": [
+    26000036,
+    28000015,
+    26000044,
+    26000046,
+    27000007,
+    26000050,
+    26000038,
+    26000028
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "BattleRam",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5241,
+    "low": 0.4667,
+    "high": 0.5809,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.5241,
+    "low": 0.4667,
+    "high": 0.5809,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-37",
+   "catalogName": "Mega Knight · Spirit Empress · Hero Ice Wizard",
+   "rank": 86,
+   "line": "Ghost*, ^IceWizard, MegaKnight*, MergeMaiden, Miner, Poison, RamRider, Zap",
+   "lineIndex": 42,
+   "rows": [
+    "Ghost",
+    "IceWizard",
+    "MegaKnight",
+    "MergeMaiden",
+    "Miner",
+    "Poison",
+    "RamRider",
+    "Zap"
+   ],
+   "ids": [
+    26000050,
+    26000023,
+    26000055,
+    28000025,
+    26000032,
+    28000009,
+    26000051,
+    28000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MegaKnight",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.524,
+    "low": 0.4668,
+    "high": 0.5806,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.524,
+    "low": 0.4668,
+    "high": 0.5806,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-c91993790e0780e1",
+   "catalogName": "Hog Rider · Fireball · Hero Musketeer",
+   "rank": 87,
+   "line": "Cannon*, ^Musketeer, Knight*, HogRider, Fireball, Skeletons, IceSpirits, Log",
+   "lineIndex": 165,
+   "rows": [
+    "Cannon",
+    "Musketeer",
+    "Knight",
+    "HogRider",
+    "Fireball",
+    "Skeletons",
+    "IceSpirits",
+    "Log"
+   ],
+   "ids": [
+    27000000,
+    26000014,
+    26000000,
+    26000021,
+    28000000,
+    26000010,
+    26000030,
+    28000011
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5231,
+    "low": 0.4625,
+    "high": 0.583,
+    "games": 260
+   },
+   "stage1": {
+    "winRate": 0.5231,
+    "low": 0.4625,
+    "high": 0.583,
+    "games": 260
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-5f6bdd6a15e6efb7",
+   "catalogName": "Lava Hound · Fireball #88",
+   "rank": 88,
+   "line": "Fireball, GiantBuffer, InfernoDragon, LavaHound, SkeletonDragons, Tombstone, Valkyrie, Zap",
+   "lineIndex": 104,
+   "rows": [
+    "Fireball",
+    "GiantBuffer",
+    "InfernoDragon",
+    "LavaHound",
+    "SkeletonDragons",
+    "Tombstone",
+    "Valkyrie",
+    "Zap"
+   ],
+   "ids": [
+    28000000,
+    26000101,
+    26000037,
+    26000029,
+    26000080,
+    27000009,
+    26000011,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5227,
+    "low": 0.467,
+    "high": 0.5779,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.5227,
+    "low": 0.467,
+    "high": 0.5779,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-11b1fd7a0c117315",
+   "catalogName": "Mortar · Graveyard",
+   "rank": 89,
+   "line": "BarbLog, Graveyard, Knight, LittlePrince, Mortar, Phoenix, Poison, Skeletons",
+   "lineIndex": 137,
+   "rows": [
+    "BarbLog",
+    "Graveyard",
+    "Knight",
+    "LittlePrince",
+    "Mortar",
+    "Phoenix",
+    "Poison",
+    "Skeletons"
+   ],
+   "ids": [
+    28000015,
+    28000010,
+    26000000,
+    26000093,
+    27000002,
+    26000087,
+    28000009,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5227,
+    "low": 0.467,
+    "high": 0.5779,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.5227,
+    "low": 0.467,
+    "high": 0.5779,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-3170459c6c9f8e19",
+   "rank": 90,
+   "line": "ElectroDragon*, ^Berserker, AngryBarbarians*, Golem, SkeletonDragons, Tornado, BarbLog, Elixir Collector",
+   "lineIndex": 81,
+   "rows": [
+    "ElectroDragon",
+    "Berserker",
+    "AngryBarbarians",
+    "Golem",
+    "SkeletonDragons",
+    "Tornado",
+    "BarbLog",
+    "Elixir Collector"
+   ],
+   "ids": [
+    26000063,
+    26000102,
+    26000043,
+    26000009,
+    26000080,
+    28000012,
+    28000015,
+    27000007
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5217,
+    "low": 0.4629,
+    "high": 0.58,
+    "games": 276
+   },
+   "stage1": {
+    "winRate": 0.5217,
+    "low": 0.4629,
+    "high": 0.58,
+    "games": 276
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-3c61916451bae7aa",
+   "catalogName": "Goblin Barrel · Berserker",
+   "rank": 91,
+   "line": "Berserker, BlowdartGoblin, Cannon, GoblinBarrel*, IceSpirits, Princess, ^Valkyrie, Wallbreakers*",
+   "lineIndex": 82,
+   "rows": [
+    "Berserker",
+    "BlowdartGoblin",
+    "Cannon",
+    "GoblinBarrel",
+    "IceSpirits",
+    "Princess",
+    "Valkyrie",
+    "Wallbreakers"
+   ],
+   "ids": [
+    26000102,
+    26000040,
+    27000000,
+    28000004,
+    26000030,
+    26000026,
+    26000011,
+    26000058
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    2,
+    1
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5216,
+    "low": 0.463,
+    "high": 0.5796,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5216,
+    "low": 0.463,
+    "high": 0.5796,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-d409789440357403",
+   "rank": 92,
+   "line": "Witch*, ^Bowler, Snowball*, Graveyard, Giant, SkeletonWarriors, MiniSparkys, Arrows",
+   "lineIndex": 27,
+   "rows": [
+    "Witch",
+    "Bowler",
+    "Snowball",
+    "Graveyard",
+    "Giant",
+    "SkeletonWarriors",
+    "MiniSparkys",
+    "Arrows"
+   ],
+   "ids": [
+    26000007,
+    26000034,
+    28000017,
+    28000010,
+    26000003,
+    26000025,
+    26000052,
+    28000001
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5184,
+    "low": 0.4592,
+    "high": 0.5771,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.5184,
+    "low": 0.4592,
+    "high": 0.5771,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-8256ec1d88d395bb",
+   "catalogName": "Goblin Drill · Poison · Hero Dark Prince",
+   "rank": 93,
+   "line": "^DarkPrince, FireSpirits, FirespiritHut, GoblinDrill*, GoblinHut, Poison, Skeletons, Snowball*",
+   "lineIndex": 158,
+   "rows": [
+    "DarkPrince",
+    "FireSpirits",
+    "FirespiritHut",
+    "GoblinDrill",
+    "GoblinHut",
+    "Poison",
+    "Skeletons",
+    "Snowball"
+   ],
+   "ids": [
+    26000027,
+    26000031,
+    27000010,
+    27000013,
+    27000001,
+    28000009,
+    26000010,
+    28000017
+   ],
+   "slots": [
+    2,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    1
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5098,
+    "low": 0.454,
+    "high": 0.5653,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.5098,
+    "low": 0.454,
+    "high": 0.5653,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-5118d8b049cf42e7",
+   "catalogName": "Giant Skeleton · Arrows #94",
+   "rank": 94,
+   "line": "Arrows, Assassin, BattleRam, ElectroWizard, FirespiritHut, GiantSkeleton, GoldenKnight, WitchMother",
+   "lineIndex": 121,
+   "rows": [
+    "Arrows",
+    "Assassin",
+    "BattleRam",
+    "ElectroWizard",
+    "FirespiritHut",
+    "GiantSkeleton",
+    "GoldenKnight",
+    "WitchMother"
+   ],
+   "ids": [
+    28000001,
+    26000046,
+    26000036,
+    26000042,
+    27000010,
+    26000020,
+    26000074,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5075,
+    "low": 0.4478,
+    "high": 0.5671,
+    "games": 266
+   },
+   "stage1": {
+    "winRate": 0.5075,
+    "low": 0.4478,
+    "high": 0.5671,
+    "games": 266
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-2f014ce520fa9d06",
+   "catalogName": "Minion Giant · Fireball #95",
+   "rank": 95,
+   "line": "Bats, Cannon, Fireball, Log, MinionGiant, Skeletons, SpearGoblins, Valkyrie",
+   "lineIndex": 95,
+   "rows": [
+    "Bats",
+    "Cannon",
+    "Fireball",
+    "Log",
+    "MinionGiant",
+    "Skeletons",
+    "SpearGoblins",
+    "Valkyrie"
+   ],
+   "ids": [
+    26000049,
+    27000000,
+    28000000,
+    28000011,
+    26000107,
+    26000010,
+    26000019,
+    26000011
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5071,
+    "low": 0.449,
+    "high": 0.565,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.5071,
+    "low": 0.449,
+    "high": 0.565,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-6807e918382c6e43",
+   "rank": 96,
+   "line": "GoblinDrill*, ^Knight, Snowball*, GoblinDemolisher, Poison, FireSpirits, Skeletons, Tesla",
+   "lineIndex": 72,
+   "rows": [
+    "GoblinDrill",
+    "Knight",
+    "Snowball",
+    "GoblinDemolisher",
+    "Poison",
+    "FireSpirits",
+    "Skeletons",
+    "Tesla"
+   ],
+   "ids": [
+    27000013,
+    26000000,
+    28000017,
+    26000095,
+    28000009,
+    26000031,
+    26000010,
+    27000006
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5036,
+    "low": 0.4452,
+    "high": 0.5619,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5036,
+    "low": 0.4452,
+    "high": 0.5619,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-8299ee112cf8f225",
+   "catalogName": "Minion Giant · Poison #97",
+   "rank": 97,
+   "line": "BarbLog, Bats, Cannon, GiantBuffer, LittlePrince, MinionGiant, Poison, Skeletons",
+   "lineIndex": 130,
+   "rows": [
+    "BarbLog",
+    "Bats",
+    "Cannon",
+    "GiantBuffer",
+    "LittlePrince",
+    "MinionGiant",
+    "Poison",
+    "Skeletons"
+   ],
+   "ids": [
+    28000015,
+    26000049,
+    27000000,
+    26000101,
+    26000093,
+    26000107,
+    28000009,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5,
+    "low": 0.4443,
+    "high": 0.5557,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.5,
+    "low": 0.4443,
+    "high": 0.5557,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-501b15f3ddb155e2",
+   "catalogName": "Giant Skeleton · Vines #98",
+   "rank": 98,
+   "line": "BattleRam, Ghost, GiantSkeleton, MiniSparkys, RageBarbarian, Vines, WitchMother, Wizard",
+   "lineIndex": 101,
+   "rows": [
+    "BattleRam",
+    "Ghost",
+    "GiantSkeleton",
+    "MiniSparkys",
+    "RageBarbarian",
+    "Vines",
+    "WitchMother",
+    "Wizard"
+   ],
+   "ids": [
+    26000036,
+    26000050,
+    26000020,
+    26000052,
+    26000035,
+    28000026,
+    26000083,
+    26000017
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.5,
+    "low": 0.4416,
+    "high": 0.5584,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.5,
+    "low": 0.4416,
+    "high": 0.5584,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-03a160619ac0bd57",
+   "rank": 99,
+   "line": "Giant*, ^MiniPekka, Wizard*, ZapMachine, Vines, Tornado, Zap, Heal",
+   "lineIndex": 31,
+   "rows": [
+    "Giant",
+    "MiniPekka",
+    "Wizard",
+    "ZapMachine",
+    "Vines",
+    "Tornado",
+    "Zap",
+    "Heal"
+   ],
+   "ids": [
+    26000003,
+    26000018,
+    26000017,
+    26000033,
+    28000026,
+    28000012,
+    28000008,
+    28000016
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4968,
+    "low": 0.4417,
+    "high": 0.552,
+    "games": 312
+   },
+   "stage1": {
+    "winRate": 0.4968,
+    "low": 0.4417,
+    "high": 0.552,
+    "games": 312
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-18",
+   "catalogName": "Goblin Drill · Poison · Hero Ice Wizard",
+   "rank": 100,
+   "line": "GoblinDrill*, ^IceWizard, Snowball*, FireSpirits, Knight, Poison, Skeletons, Tesla",
+   "lineIndex": 60,
+   "rows": [
+    "GoblinDrill",
+    "IceWizard",
+    "Snowball",
+    "FireSpirits",
+    "Knight",
+    "Poison",
+    "Skeletons",
+    "Tesla"
+   ],
+   "ids": [
+    27000013,
+    26000023,
+    28000017,
+    26000031,
+    26000000,
+    28000009,
+    26000010,
+    27000006
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4964,
+    "low": 0.4381,
+    "high": 0.5548,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.4964,
+    "low": 0.4381,
+    "high": 0.5548,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e4d0102c7ff2ba14",
+   "catalogName": "Lava Hound · Fireball #101",
+   "rank": 101,
+   "line": "BabyDragon, Barbarians, Fireball, GoblinCurse, LavaHound, MegaMinion, Tombstone, Zap",
+   "lineIndex": 143,
+   "rows": [
+    "BabyDragon",
+    "Barbarians",
+    "Fireball",
+    "GoblinCurse",
+    "LavaHound",
+    "MegaMinion",
+    "Tombstone",
+    "Zap"
+   ],
+   "ids": [
+    26000015,
+    26000008,
+    28000000,
+    28000024,
+    26000029,
+    26000039,
+    27000009,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4938,
+    "low": 0.4398,
+    "high": 0.548,
+    "games": 324
+   },
+   "stage1": {
+    "winRate": 0.4938,
+    "low": 0.4398,
+    "high": 0.548,
+    "games": 324
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-cca2d57b71b7bd9d",
+   "catalogName": "Golem · Barbarian Barrel #102",
+   "rank": 102,
+   "line": "AngryBarbarians, Assassin, BabyDragon, BarbLog, ElectroWizard, FirespiritHut, Golem, Zap",
+   "lineIndex": 136,
+   "rows": [
+    "AngryBarbarians",
+    "Assassin",
+    "BabyDragon",
+    "BarbLog",
+    "ElectroWizard",
+    "FirespiritHut",
+    "Golem",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    26000046,
+    26000015,
+    28000015,
+    26000042,
+    27000010,
+    26000009,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4931,
+    "low": 0.436,
+    "high": 0.5504,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.4931,
+    "low": 0.436,
+    "high": 0.5504,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-13",
+   "catalogName": "Electro Giant · Lightning",
+   "rank": 103,
+   "line": "BabyDragon*, ^Bowler, ElectroGiant*, BarbLog, GoblinHut, Lightning, Tornado, WitchMother",
+   "lineIndex": 33,
+   "rows": [
+    "BabyDragon",
+    "Bowler",
+    "ElectroGiant",
+    "BarbLog",
+    "GoblinHut",
+    "Lightning",
+    "Tornado",
+    "WitchMother"
+   ],
+   "ids": [
+    26000015,
+    26000034,
+    26000085,
+    28000015,
+    27000001,
+    28000007,
+    28000012,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "ElectroGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4903,
+    "low": 0.4349,
+    "high": 0.5459,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.4903,
+    "low": 0.4349,
+    "high": 0.5459,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-ebe403012de1fa63",
+   "catalogName": "Balloon · Giant Snowball",
+   "rank": 104,
+   "line": "IceGolemite, ^Balloon, Cannon*, Snowball, Musketeer, Miner, IceSpirits, Log",
+   "lineIndex": 168,
+   "rows": [
+    "IceGolemite",
+    "Balloon",
+    "Cannon",
+    "Snowball",
+    "Musketeer",
+    "Miner",
+    "IceSpirits",
+    "Log"
+   ],
+   "ids": [
+    26000038,
+    26000006,
+    27000000,
+    28000017,
+    26000014,
+    26000032,
+    26000030,
+    28000011
+   ],
+   "slots": [
+    0,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4897,
+    "low": 0.4326,
+    "high": 0.5469,
+    "games": 290
+   },
+   "stage1": {
+    "winRate": 0.4897,
+    "low": 0.4326,
+    "high": 0.5469,
+    "games": 290
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-43",
+   "catalogName": "Golem · Zap",
+   "rank": 105,
+   "line": "AngryBarbarians*, ^Valkyrie, Zap*, Golem, Heal, MiniSparkys, Mirror, WitchMother",
+   "lineIndex": 65,
+   "rows": [
+    "AngryBarbarians",
+    "Valkyrie",
+    "Zap",
+    "Golem",
+    "Heal",
+    "MiniSparkys",
+    "Mirror",
+    "WitchMother"
+   ],
+   "ids": [
+    26000043,
+    26000011,
+    28000008,
+    26000009,
+    28000016,
+    26000052,
+    28000006,
+    26000083
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4894,
+    "low": 0.4316,
+    "high": 0.5475,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.4894,
+    "low": 0.4316,
+    "high": 0.5475,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7edb7047008d3831",
+   "catalogName": "Goblin Barrel · Wall Breakers",
+   "rank": 106,
+   "line": "Wallbreakers*, ^Valkyrie, SkeletonArmy*, GoblinBarrel, BlowdartGoblin, IceSpirits, Cannon, Princess",
+   "lineIndex": 179,
+   "rows": [
+    "Wallbreakers",
+    "Valkyrie",
+    "SkeletonArmy",
+    "GoblinBarrel",
+    "BlowdartGoblin",
+    "IceSpirits",
+    "Cannon",
+    "Princess"
+   ],
+   "ids": [
+    26000058,
+    26000011,
+    26000012,
+    28000004,
+    26000040,
+    26000030,
+    27000000,
+    26000026
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4891,
+    "low": 0.4304,
+    "high": 0.548,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4891,
+    "low": 0.4304,
+    "high": 0.548,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-56",
+   "catalogName": "Hog Rider · Fireball",
+   "rank": 107,
+   "line": "RoyalRecruits*, MightyMiner, Wallbreakers*, Fireball, Firecracker, HogRider, Minions, SkeletonWarriors",
+   "lineIndex": 69,
+   "rows": [
+    "RoyalRecruits",
+    "MightyMiner",
+    "Wallbreakers",
+    "Fireball",
+    "Firecracker",
+    "HogRider",
+    "Minions",
+    "SkeletonWarriors"
+   ],
+   "ids": [
+    26000047,
+    26000065,
+    26000058,
+    28000000,
+    26000064,
+    26000021,
+    26000005,
+    26000025
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4851,
+    "low": 0.4259,
+    "high": 0.5447,
+    "games": 268
+   },
+   "stage1": {
+    "winRate": 0.4851,
+    "low": 0.4259,
+    "high": 0.5447,
+    "games": 268
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-07",
+   "catalogName": "Hog Rider · Lightning",
+   "rank": 108,
+   "line": "Knight*, ^Bowler, Princess*, HogRider, Hunter, IceSpirits, Lightning, Skeletons",
+   "lineIndex": 45,
+   "rows": [
+    "Knight",
+    "Bowler",
+    "Princess",
+    "HogRider",
+    "Hunter",
+    "IceSpirits",
+    "Lightning",
+    "Skeletons"
+   ],
+   "ids": [
+    26000000,
+    26000034,
+    26000026,
+    26000021,
+    26000044,
+    26000030,
+    28000007,
+    26000010
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4786,
+    "low": 0.4207,
+    "high": 0.537,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.4786,
+    "low": 0.4207,
+    "high": 0.537,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a4961ce59656215b",
+   "catalogName": "Goblin Barrel · Rocket · Hero Valkyrie",
+   "rank": 109,
+   "line": "Knight*, ^Valkyrie, Princess*, InfernoTower, GoblinGang, Rocket, GoblinBarrel, Log",
+   "lineIndex": 178,
+   "rows": [
+    "Knight",
+    "Valkyrie",
+    "Princess",
+    "InfernoTower",
+    "GoblinGang",
+    "Rocket",
+    "GoblinBarrel",
+    "Log"
+   ],
+   "ids": [
+    26000000,
+    26000011,
+    26000026,
+    27000003,
+    26000041,
+    28000003,
+    28000004,
+    28000011
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4781,
+    "low": 0.4197,
+    "high": 0.5371,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4781,
+    "low": 0.4197,
+    "high": 0.5371,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b277a4ead7c48230",
+   "catalogName": "Giant Skeleton · Arrows #110",
+   "rank": 110,
+   "line": "Arrows, Assassin, ElectroWizard, FirespiritHut, GiantSkeleton, Heal, RageBarbarian, RoyalHogs",
+   "lineIndex": 133,
+   "rows": [
+    "Arrows",
+    "Assassin",
+    "ElectroWizard",
+    "FirespiritHut",
+    "GiantSkeleton",
+    "Heal",
+    "RageBarbarian",
+    "RoyalHogs"
+   ],
+   "ids": [
+    28000001,
+    26000046,
+    26000042,
+    27000010,
+    26000020,
+    28000016,
+    26000035,
+    26000059
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GiantSkeleton",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4771,
+    "low": 0.4218,
+    "high": 0.533,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.4771,
+    "low": 0.4218,
+    "high": 0.533,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-40",
+   "catalogName": "Hog Rider · Rocket",
+   "rank": 111,
+   "line": "IceSpirits*, ^Goblins, Knight*, AxeMan, HogRider, Log, Rocket, Tornado",
+   "lineIndex": 75,
+   "rows": [
+    "IceSpirits",
+    "Goblins",
+    "Knight",
+    "AxeMan",
+    "HogRider",
+    "Log",
+    "Rocket",
+    "Tornado"
+   ],
+   "ids": [
+    26000030,
+    26000002,
+    26000000,
+    26000045,
+    26000021,
+    28000011,
+    28000003,
+    28000012
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.477,
+    "low": 0.4215,
+    "high": 0.5331,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.477,
+    "low": 0.4215,
+    "high": 0.5331,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-d110ad0116454ba6",
+   "catalogName": "Minion Giant · Lightning #112",
+   "rank": 112,
+   "line": "BarbLog, Cannon, DarkPrince, ElectroSpirit, IceWizard, Lightning, MinionGiant, Skeletons",
+   "lineIndex": 117,
+   "rows": [
+    "BarbLog",
+    "Cannon",
+    "DarkPrince",
+    "ElectroSpirit",
+    "IceWizard",
+    "Lightning",
+    "MinionGiant",
+    "Skeletons"
+   ],
+   "ids": [
+    28000015,
+    27000000,
+    26000027,
+    26000084,
+    26000023,
+    28000007,
+    26000107,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4733,
+    "low": 0.4136,
+    "high": 0.5337,
+    "games": 262
+   },
+   "stage1": {
+    "winRate": 0.4733,
+    "low": 0.4136,
+    "high": 0.5337,
+    "games": 262
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-48",
+   "catalogName": "Hog Rider · Earthquake",
+   "rank": 113,
+   "line": "Firecracker*, MightyMiner, Tesla*, Earthquake, ElectroSpirit, HogRider, Log, Skeletons",
+   "lineIndex": 67,
+   "rows": [
+    "Firecracker",
+    "MightyMiner",
+    "Tesla",
+    "Earthquake",
+    "ElectroSpirit",
+    "HogRider",
+    "Log",
+    "Skeletons"
+   ],
+   "ids": [
+    26000064,
+    26000065,
+    27000006,
+    28000014,
+    26000084,
+    26000021,
+    28000011,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4708,
+    "low": 0.4125,
+    "high": 0.5299,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4708,
+    "low": 0.4125,
+    "high": 0.5299,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a8bbbccd4bbc7ea7",
+   "catalogName": "Mortar · Arrows",
+   "rank": 114,
+   "line": "Arrows, Bowler, GoblinGang, Miner, MinionHorde, Mortar, Rascals, WitchMother",
+   "lineIndex": 111,
+   "rows": [
+    "Arrows",
+    "Bowler",
+    "GoblinGang",
+    "Miner",
+    "MinionHorde",
+    "Mortar",
+    "Rascals",
+    "WitchMother"
+   ],
+   "ids": [
+    28000001,
+    26000034,
+    26000041,
+    26000032,
+    26000022,
+    27000002,
+    26000053,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4708,
+    "low": 0.4125,
+    "high": 0.5299,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4708,
+    "low": 0.4125,
+    "high": 0.5299,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-f918182d7e556586",
+   "catalogName": "Giant · Zap #115",
+   "rank": 115,
+   "line": "AngryBarbarians, ElectroWizard, Giant, Heal, MiniPekka, Minions, Zap, ZapMachine",
+   "lineIndex": 97,
+   "rows": [
+    "AngryBarbarians",
+    "ElectroWizard",
+    "Giant",
+    "Heal",
+    "MiniPekka",
+    "Minions",
+    "Zap",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000043,
+    26000042,
+    26000003,
+    28000016,
+    26000018,
+    26000005,
+    28000008,
+    26000033
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4704,
+    "low": 0.415,
+    "high": 0.5265,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.4704,
+    "low": 0.415,
+    "high": 0.5265,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-76",
+   "catalogName": "Giant · Arrows · Hero Giant",
+   "rank": 116,
+   "line": "MinionHorde*, ^Giant, ^MiniPekka, Bats, Zap, Arrows, SkeletonArmy, ZapMachine",
+   "lineIndex": 43,
+   "rows": [
+    "MinionHorde",
+    "Giant",
+    "MiniPekka",
+    "Bats",
+    "Zap",
+    "Arrows",
+    "SkeletonArmy",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000022,
+    26000003,
+    26000018,
+    26000049,
+    28000008,
+    28000001,
+    26000012,
+    26000033
+   ],
+   "slots": [
+    1,
+    2,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4702,
+    "low": 0.4146,
+    "high": 0.5265,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.4702,
+    "low": 0.4146,
+    "high": 0.5265,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9141b211350bb8ea",
+   "catalogName": "Goblin Drill · Rocket",
+   "rank": 117,
+   "line": "Snowball*, ^Knight, GoblinDrill*, Cannon, Rocket, Bomber, FireSpirits, Skeletons",
+   "lineIndex": 106,
+   "rows": [
+    "Snowball",
+    "Knight",
+    "GoblinDrill",
+    "Cannon",
+    "Rocket",
+    "Bomber",
+    "FireSpirits",
+    "Skeletons"
+   ],
+   "ids": [
+    28000017,
+    26000000,
+    27000013,
+    27000000,
+    28000003,
+    26000013,
+    26000031,
+    26000010
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4702,
+    "low": 0.4146,
+    "high": 0.5265,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.4702,
+    "low": 0.4146,
+    "high": 0.5265,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7f74c33b157b89b6",
+   "catalogName": "Lava Hound · Spirit Empress",
+   "rank": 118,
+   "line": "BarbLog, Fireball, LavaHound, MegaMinion, MergeMaiden, Tombstone, Valkyrie, Zap",
+   "lineIndex": 92,
+   "rows": [
+    "BarbLog",
+    "Fireball",
+    "LavaHound",
+    "MegaMinion",
+    "MergeMaiden",
+    "Tombstone",
+    "Valkyrie",
+    "Zap"
+   ],
+   "ids": [
+    28000015,
+    28000000,
+    26000029,
+    26000039,
+    28000025,
+    27000009,
+    26000011,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4698,
+    "low": 0.4139,
+    "high": 0.5265,
+    "games": 298
+   },
+   "stage1": {
+    "winRate": 0.4698,
+    "low": 0.4139,
+    "high": 0.5265,
+    "games": 298
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9fd32035f72b3a28",
+   "catalogName": "Balloon · Fireball · Hero Ice Golem",
+   "rank": 119,
+   "line": "Balloon, Fireball, GoblinCage*, ^IceGolemite, InfernoDragon, ^MegaMinion, Miner, Zap",
+   "lineIndex": 150,
+   "rows": [
+    "Balloon",
+    "Fireball",
+    "GoblinCage",
+    "IceGolemite",
+    "InfernoDragon",
+    "MegaMinion",
+    "Miner",
+    "Zap"
+   ],
+   "ids": [
+    26000006,
+    28000000,
+    27000012,
+    26000038,
+    26000037,
+    26000039,
+    26000032,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    1,
+    2,
+    0,
+    2,
+    0,
+    0
+   ],
+   "winCondition": "Balloon",
+   "archetype": "Air",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4692,
+    "low": 0.4127,
+    "high": 0.5264,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.4692,
+    "low": 0.4127,
+    "high": 0.5264,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-68",
+   "catalogName": "X-Bow · Rocket",
+   "rank": 120,
+   "line": "Archer*, ^Knight, Tesla*, ElectroSpirit, Log, Rocket, Skeletons, Xbow",
+   "lineIndex": 62,
+   "rows": [
+    "Archer",
+    "Knight",
+    "Tesla",
+    "ElectroSpirit",
+    "Log",
+    "Rocket",
+    "Skeletons",
+    "Xbow"
+   ],
+   "ids": [
+    26000001,
+    26000000,
+    27000006,
+    26000084,
+    28000011,
+    28000003,
+    26000010,
+    27000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Xbow",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4674,
+    "low": 0.4094,
+    "high": 0.5263,
+    "games": 276
+   },
+   "stage1": {
+    "winRate": 0.4674,
+    "low": 0.4094,
+    "high": 0.5263,
+    "games": 276
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0b100c2b73250c90",
+   "catalogName": "Giant · Arrows #121",
+   "rank": 121,
+   "line": "AngryBarbarians, Arrows, Bats, Giant, MiniPekka, WitchMother, Zap, ZapMachine",
+   "lineIndex": 126,
+   "rows": [
+    "AngryBarbarians",
+    "Arrows",
+    "Bats",
+    "Giant",
+    "MiniPekka",
+    "WitchMother",
+    "Zap",
+    "ZapMachine"
+   ],
+   "ids": [
+    26000043,
+    28000001,
+    26000049,
+    26000003,
+    26000018,
+    26000083,
+    28000008,
+    26000033
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4658,
+    "low": 0.4094,
+    "high": 0.523,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.4658,
+    "low": 0.4094,
+    "high": 0.523,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-41",
+   "catalogName": "Golem · Arrows",
+   "rank": 122,
+   "line": "Snowball*, ^Bowler, Witch*, Arrows, Bomber, ElectroDragon, ElectroWizard, Golem",
+   "lineIndex": 47,
+   "rows": [
+    "Snowball",
+    "Bowler",
+    "Witch",
+    "Arrows",
+    "Bomber",
+    "ElectroDragon",
+    "ElectroWizard",
+    "Golem"
+   ],
+   "ids": [
+    28000017,
+    26000034,
+    26000007,
+    28000001,
+    26000013,
+    26000063,
+    26000042,
+    26000009
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4653,
+    "low": 0.4085,
+    "high": 0.523,
+    "games": 288
+   },
+   "stage1": {
+    "winRate": 0.4653,
+    "low": 0.4085,
+    "high": 0.523,
+    "games": 288
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-09",
+   "catalogName": "Goblin Drill · Poison · Hero Bowler",
+   "rank": 123,
+   "line": "^Bowler, GoblinDrill*, ^IceWizard, InfernoTower, Knight, Poison, RoyalDelivery, Tornado",
+   "lineIndex": 59,
+   "rows": [
+    "Bowler",
+    "GoblinDrill",
+    "IceWizard",
+    "InfernoTower",
+    "Knight",
+    "Poison",
+    "RoyalDelivery",
+    "Tornado"
+   ],
+   "ids": [
+    26000034,
+    27000013,
+    26000023,
+    27000003,
+    26000000,
+    28000009,
+    28000018,
+    28000012
+   ],
+   "slots": [
+    2,
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4645,
+    "low": 0.4072,
+    "high": 0.5228,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.4645,
+    "low": 0.4072,
+    "high": 0.5228,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-499978c3d56c9e3c",
+   "catalogName": "Lava Hound · Fireball #124",
+   "rank": 124,
+   "line": "BabyDragon, DartBarrell, Fireball, LavaHound, MegaMinion, Tombstone, Valkyrie, Zap",
+   "lineIndex": 89,
+   "rows": [
+    "BabyDragon",
+    "DartBarrell",
+    "Fireball",
+    "LavaHound",
+    "MegaMinion",
+    "Tombstone",
+    "Valkyrie",
+    "Zap"
+   ],
+   "ids": [
+    26000015,
+    26000057,
+    28000000,
+    26000029,
+    26000039,
+    27000009,
+    26000011,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4578,
+    "low": 0.403,
+    "high": 0.5136,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.4578,
+    "low": 0.403,
+    "high": 0.5136,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-33f835c855b2bf28",
+   "catalogName": "Giant · Graveyard #125",
+   "rank": 125,
+   "line": "Archer, Arrows, Bowler, Giant, Graveyard, Minions, Skeletons, Snowball",
+   "lineIndex": 91,
+   "rows": [
+    "Archer",
+    "Arrows",
+    "Bowler",
+    "Giant",
+    "Graveyard",
+    "Minions",
+    "Skeletons",
+    "Snowball"
+   ],
+   "ids": [
+    26000001,
+    28000001,
+    26000034,
+    26000003,
+    28000010,
+    26000005,
+    26000010,
+    28000017
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4574,
+    "low": 0.4003,
+    "high": 0.5158,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.4574,
+    "low": 0.4003,
+    "high": 0.5158,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e18ff723621c7470",
+   "rank": 126,
+   "line": "Cannon*, ^Musketeer, Skeletons*, HogRider, Fireball, IceGolemite, IceSpirits, Log",
+   "lineIndex": 35,
+   "rows": [
+    "Cannon",
+    "Musketeer",
+    "Skeletons",
+    "HogRider",
+    "Fireball",
+    "IceGolemite",
+    "IceSpirits",
+    "Log"
+   ],
+   "ids": [
+    27000000,
+    26000014,
+    26000010,
+    26000021,
+    28000000,
+    26000038,
+    26000030,
+    28000011
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4548,
+    "low": 0.4003,
+    "high": 0.5105,
+    "games": 310
+   },
+   "stage1": {
+    "winRate": 0.4548,
+    "low": 0.4003,
+    "high": 0.5105,
+    "games": 310
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-6d629c10b9181508",
+   "rank": 127,
+   "line": "Archer*, ^Knight, Tesla*, Xbow, Fireball, Skeletons, ElectroSpirit, Log",
+   "lineIndex": 66,
+   "rows": [
+    "Archer",
+    "Knight",
+    "Tesla",
+    "Xbow",
+    "Fireball",
+    "Skeletons",
+    "ElectroSpirit",
+    "Log"
+   ],
+   "ids": [
+    26000001,
+    26000000,
+    27000006,
+    27000008,
+    28000000,
+    26000010,
+    26000084,
+    28000011
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Xbow",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4526,
+    "low": 0.3947,
+    "high": 0.5117,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4526,
+    "low": 0.3947,
+    "high": 0.5117,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-c29420ef0b0ba6c8",
+   "catalogName": "Golem · Arrows #128",
+   "rank": 128,
+   "line": "AngryBarbarians, Arrows, DarkPrince, FirespiritHut, Golem, MiniSparkys, WitchMother, Zap",
+   "lineIndex": 109,
+   "rows": [
+    "AngryBarbarians",
+    "Arrows",
+    "DarkPrince",
+    "FirespiritHut",
+    "Golem",
+    "MiniSparkys",
+    "WitchMother",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    28000001,
+    26000027,
+    27000010,
+    26000009,
+    26000052,
+    26000083,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.45,
+    "low": 0.3928,
+    "high": 0.5086,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.45,
+    "low": 0.3928,
+    "high": 0.5086,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9e8d66d0317faa92",
+   "catalogName": "Mortar · Fireball #129",
+   "rank": 129,
+   "line": "BarbLog, Fireball, Goblinstein, MinionHorde, Mortar, MovingCannon, Skeletons, WitchMother",
+   "lineIndex": 142,
+   "rows": [
+    "BarbLog",
+    "Fireball",
+    "Goblinstein",
+    "MinionHorde",
+    "Mortar",
+    "MovingCannon",
+    "Skeletons",
+    "WitchMother"
+   ],
+   "ids": [
+    28000015,
+    28000000,
+    26000099,
+    26000022,
+    27000002,
+    26000054,
+    26000010,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4472,
+    "low": 0.3904,
+    "high": 0.5053,
+    "games": 284
+   },
+   "stage1": {
+    "winRate": 0.4472,
+    "low": 0.3904,
+    "high": 0.5053,
+    "games": 284
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b490c011608165d3",
+   "catalogName": "Minion Giant · Fireball #130",
+   "rank": 130,
+   "line": "BarbLog, Bats, Cannon, Fireball, MinionGiant, Skeletons, SpearGoblins, Valkyrie",
+   "lineIndex": 94,
+   "rows": [
+    "BarbLog",
+    "Bats",
+    "Cannon",
+    "Fireball",
+    "MinionGiant",
+    "Skeletons",
+    "SpearGoblins",
+    "Valkyrie"
+   ],
+   "ids": [
+    28000015,
+    26000049,
+    27000000,
+    28000000,
+    26000107,
+    26000010,
+    26000019,
+    26000011
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.446,
+    "low": 0.3887,
+    "high": 0.5048,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.446,
+    "low": 0.3887,
+    "high": 0.5048,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e40ef4647eb3e68c",
+   "catalogName": "Giant · Graveyard #131",
+   "rank": 131,
+   "line": "Arrows, Bowler, Giant, Graveyard, Minions, Musketeer, SkeletonWarriors, Snowball",
+   "lineIndex": 98,
+   "rows": [
+    "Arrows",
+    "Bowler",
+    "Giant",
+    "Graveyard",
+    "Minions",
+    "Musketeer",
+    "SkeletonWarriors",
+    "Snowball"
+   ],
+   "ids": [
+    28000001,
+    26000034,
+    26000003,
+    28000010,
+    26000005,
+    26000014,
+    26000025,
+    28000017
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.444,
+    "low": 0.3837,
+    "high": 0.506,
+    "games": 250
+   },
+   "stage1": {
+    "winRate": 0.444,
+    "low": 0.3837,
+    "high": 0.506,
+    "games": 250
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-5adf882ea4fca925",
+   "rank": 132,
+   "line": "GoblinBarrel*, ^Valkyrie, SkeletonArmy*, Wallbreakers, Princess, BlowdartGoblin, IceSpirits, Cannon",
+   "lineIndex": 68,
+   "rows": [
+    "GoblinBarrel",
+    "Valkyrie",
+    "SkeletonArmy",
+    "Wallbreakers",
+    "Princess",
+    "BlowdartGoblin",
+    "IceSpirits",
+    "Cannon"
+   ],
+   "ids": [
+    28000004,
+    26000011,
+    26000012,
+    26000058,
+    26000026,
+    26000040,
+    26000030,
+    27000000
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4424,
+    "low": 0.3852,
+    "high": 0.5012,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.4424,
+    "low": 0.3852,
+    "high": 0.5012,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-20dd3302edc164ff",
+   "catalogName": "Giant · Fireball #133",
+   "rank": 133,
+   "line": "AngryBarbarians, DarkPrince, ElectroWizard, Fireball, Giant, MegaMinion, Rage, Zap",
+   "lineIndex": 84,
+   "rows": [
+    "AngryBarbarians",
+    "DarkPrince",
+    "ElectroWizard",
+    "Fireball",
+    "Giant",
+    "MegaMinion",
+    "Rage",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    26000027,
+    26000042,
+    28000000,
+    26000003,
+    26000039,
+    28000002,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4408,
+    "low": 0.3861,
+    "high": 0.497,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.4408,
+    "low": 0.3861,
+    "high": 0.497,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-f12f051992c1ef88",
+   "catalogName": "Giant · Fireball #134",
+   "rank": 134,
+   "line": "AngryBarbarians, DarkPrince, ElectroWizard, Fireball, Giant, Rage, WitchMother, Zap",
+   "lineIndex": 110,
+   "rows": [
+    "AngryBarbarians",
+    "DarkPrince",
+    "ElectroWizard",
+    "Fireball",
+    "Giant",
+    "Rage",
+    "WitchMother",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    26000027,
+    26000042,
+    28000000,
+    26000003,
+    28000002,
+    26000083,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4401,
+    "low": 0.3836,
+    "high": 0.4983,
+    "games": 284
+   },
+   "stage1": {
+    "winRate": 0.4401,
+    "low": 0.3836,
+    "high": 0.4983,
+    "games": 284
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a1ff2f7b2d27270d",
+   "catalogName": "Mortar · Fireball #135",
+   "rank": 135,
+   "line": "BarbLog, Fireball, GoblinGang, Mortar, Rascals, SkeletonBalloon, SkeletonKing, WitchMother",
+   "lineIndex": 124,
+   "rows": [
+    "BarbLog",
+    "Fireball",
+    "GoblinGang",
+    "Mortar",
+    "Rascals",
+    "SkeletonBalloon",
+    "SkeletonKing",
+    "WitchMother"
+   ],
+   "ids": [
+    28000015,
+    28000000,
+    26000041,
+    27000002,
+    26000053,
+    26000056,
+    26000069,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4358,
+    "low": 0.3805,
+    "high": 0.4928,
+    "games": 296
+   },
+   "stage1": {
+    "winRate": 0.4358,
+    "low": 0.3805,
+    "high": 0.4928,
+    "games": 296
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-d0f0950c31782488",
+   "catalogName": "Mortar · Fireball #136",
+   "rank": 136,
+   "line": "BarbLog, Fireball, GoblinGang, Goblinstein, MinionHorde, Mortar, MovingCannon, WitchMother",
+   "lineIndex": 144,
+   "rows": [
+    "BarbLog",
+    "Fireball",
+    "GoblinGang",
+    "Goblinstein",
+    "MinionHorde",
+    "Mortar",
+    "MovingCannon",
+    "WitchMother"
+   ],
+   "ids": [
+    28000015,
+    28000000,
+    26000041,
+    26000099,
+    26000022,
+    27000002,
+    26000054,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4346,
+    "low": 0.3802,
+    "high": 0.4907,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.4346,
+    "low": 0.3802,
+    "high": 0.4907,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-ddc9784582ef59d0",
+   "catalogName": "Mortar · Zap",
+   "rank": 137,
+   "line": "Bowler, GoblinGang, Miner, MinionHorde, Mortar, Rascals, WitchMother, Zap",
+   "lineIndex": 83,
+   "rows": [
+    "Bowler",
+    "GoblinGang",
+    "Miner",
+    "MinionHorde",
+    "Mortar",
+    "Rascals",
+    "WitchMother",
+    "Zap"
+   ],
+   "ids": [
+    26000034,
+    26000041,
+    26000032,
+    26000022,
+    27000002,
+    26000053,
+    26000083,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4296,
+    "low": 0.3733,
+    "high": 0.4877,
+    "games": 284
+   },
+   "stage1": {
+    "winRate": 0.4296,
+    "low": 0.3733,
+    "high": 0.4877,
+    "games": 284
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7d521b1aeb4f1696",
+   "catalogName": "P.E.K.K.A · Lightning #138",
+   "rank": 138,
+   "line": "Assassin, BabyDragon, BarbLog, ElectroWizard, HogRider, Lightning, Pekka, Snowball",
+   "lineIndex": 140,
+   "rows": [
+    "Assassin",
+    "BabyDragon",
+    "BarbLog",
+    "ElectroWizard",
+    "HogRider",
+    "Lightning",
+    "Pekka",
+    "Snowball"
+   ],
+   "ids": [
+    26000046,
+    26000015,
+    28000015,
+    26000042,
+    26000021,
+    28000007,
+    26000004,
+    28000017
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Pekka",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4286,
+    "low": 0.3745,
+    "high": 0.4844,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.4286,
+    "low": 0.3745,
+    "high": 0.4844,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-59",
+   "catalogName": "Goblin Barrel · Rocket",
+   "rank": 139,
+   "line": "Cannon*, MightyMiner, GoblinBarrel*, IceSpirits, Log, Princess, Rocket, Skeletons",
+   "lineIndex": 52,
+   "rows": [
+    "Cannon",
+    "MightyMiner",
+    "GoblinBarrel",
+    "IceSpirits",
+    "Log",
+    "Princess",
+    "Rocket",
+    "Skeletons"
+   ],
+   "ids": [
+    27000000,
+    26000065,
+    28000004,
+    26000030,
+    28000011,
+    26000026,
+    28000003,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4226,
+    "low": 0.3689,
+    "high": 0.4782,
+    "games": 310
+   },
+   "stage1": {
+    "winRate": 0.4226,
+    "low": 0.3689,
+    "high": 0.4782,
+    "games": 310
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-33db80a3376cddbd",
+   "catalogName": "Mortar · Arrows #140",
+   "rank": 140,
+   "line": "Arrows, BarbLog, Goblins, Miner, MinionHorde, Mortar, MovingCannon, WitchMother",
+   "lineIndex": 100,
+   "rows": [
+    "Arrows",
+    "BarbLog",
+    "Goblins",
+    "Miner",
+    "MinionHorde",
+    "Mortar",
+    "MovingCannon",
+    "WitchMother"
+   ],
+   "ids": [
+    28000001,
+    28000015,
+    26000002,
+    26000032,
+    26000022,
+    27000002,
+    26000054,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Mortar",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4212,
+    "low": 0.366,
+    "high": 0.4785,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.4212,
+    "low": 0.366,
+    "high": 0.4785,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-df556ffa6b3c9998",
+   "catalogName": "Goblin Barrel · Rocket #141",
+   "rank": 141,
+   "line": "DarkPrince, GoblinBarrel, IceWizard, Log, MovingCannon, Princess, Rascals, Rocket",
+   "lineIndex": 149,
+   "rows": [
+    "DarkPrince",
+    "GoblinBarrel",
+    "IceWizard",
+    "Log",
+    "MovingCannon",
+    "Princess",
+    "Rascals",
+    "Rocket"
+   ],
+   "ids": [
+    26000027,
+    28000004,
+    26000023,
+    28000011,
+    26000054,
+    26000026,
+    26000053,
+    28000003
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4183,
+    "low": 0.3644,
+    "high": 0.4742,
+    "games": 306
+   },
+   "stage1": {
+    "winRate": 0.4183,
+    "low": 0.3644,
+    "high": 0.4742,
+    "games": 306
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-dc7b3ab992842149",
+   "catalogName": "Royal Hogs · Fireball",
+   "rank": 142,
+   "line": "BarbLog, Fireball, Ghost, Heal, Hunter, IceGolemite, RoyalHogs, ThreeMusketeers",
+   "lineIndex": 148,
+   "rows": [
+    "BarbLog",
+    "Fireball",
+    "Ghost",
+    "Heal",
+    "Hunter",
+    "IceGolemite",
+    "RoyalHogs",
+    "ThreeMusketeers"
+   ],
+   "ids": [
+    28000015,
+    28000000,
+    26000050,
+    28000016,
+    26000044,
+    26000038,
+    26000059,
+    26000028
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalHogs",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4161,
+    "low": 0.3616,
+    "high": 0.4728,
+    "games": 298
+   },
+   "stage1": {
+    "winRate": 0.4161,
+    "low": 0.3616,
+    "high": 0.4728,
+    "games": 298
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-4b3861295592b61f",
+   "catalogName": "Three Musketeers · Zap",
+   "rank": 143,
+   "line": "AngryBarbarians, Assassin, Elixir Collector, Ghost, Heal, IceGolemite, ThreeMusketeers, Zap",
+   "lineIndex": 139,
+   "rows": [
+    "AngryBarbarians",
+    "Assassin",
+    "Elixir Collector",
+    "Ghost",
+    "Heal",
+    "IceGolemite",
+    "ThreeMusketeers",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    26000046,
+    27000007,
+    26000050,
+    28000016,
+    26000038,
+    26000028,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "ThreeMusketeers",
+   "archetype": "Split push",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4142,
+    "low": 0.3575,
+    "high": 0.4734,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.4142,
+    "low": 0.3575,
+    "high": 0.4734,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7be5a54bd431f093",
+   "catalogName": "Golem · Arrows #144",
+   "rank": 144,
+   "line": "Arrows, DarkWitch, ElixirGolem, Golem, InfernoDragon, MiniPekka, Rage, Witch",
+   "lineIndex": 118,
+   "rows": [
+    "Arrows",
+    "DarkWitch",
+    "ElixirGolem",
+    "Golem",
+    "InfernoDragon",
+    "MiniPekka",
+    "Rage",
+    "Witch"
+   ],
+   "ids": [
+    28000001,
+    26000048,
+    26000067,
+    26000009,
+    26000037,
+    26000018,
+    28000002,
+    26000007
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4135,
+    "low": 0.356,
+    "high": 0.4735,
+    "games": 266
+   },
+   "stage1": {
+    "winRate": 0.4135,
+    "low": 0.356,
+    "high": 0.4735,
+    "games": 266
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-803a73afc5cf5fce",
+   "catalogName": "Hog Rider · Earthquake #145",
+   "rank": 145,
+   "line": "Firecracker*, HogRider, Valkyrie*, Log, Tesla, Skeletons, IceSpirits, Earthquake",
+   "lineIndex": 160,
+   "rows": [
+    "Firecracker",
+    "HogRider",
+    "Valkyrie",
+    "Log",
+    "Tesla",
+    "Skeletons",
+    "IceSpirits",
+    "Earthquake"
+   ],
+   "ids": [
+    26000064,
+    26000021,
+    26000011,
+    28000011,
+    27000006,
+    26000010,
+    26000030,
+    28000014
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4119,
+    "low": 0.3592,
+    "high": 0.4668,
+    "games": 318
+   },
+   "stage1": {
+    "winRate": 0.4119,
+    "low": 0.3592,
+    "high": 0.4668,
+    "games": 318
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a34900ffc9bef11f",
+   "catalogName": "Miner · Poison",
+   "rank": 146,
+   "line": "BarbLog, ElectroSpirit, GiantBuffer, LittlePrince, Miner, Poison, Skeletons*, Tesla*",
+   "lineIndex": 155,
+   "rows": [
+    "BarbLog",
+    "ElectroSpirit",
+    "GiantBuffer",
+    "LittlePrince",
+    "Miner",
+    "Poison",
+    "Skeletons",
+    "Tesla"
+   ],
+   "ids": [
+    28000015,
+    26000084,
+    26000101,
+    26000093,
+    26000032,
+    28000009,
+    26000010,
+    27000006
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1
+   ],
+   "winCondition": "Miner",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4062,
+    "low": 0.3511,
+    "high": 0.4638,
+    "games": 288
+   },
+   "stage1": {
+    "winRate": 0.4062,
+    "low": 0.3511,
+    "high": 0.4638,
+    "games": 288
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-c93faee6c772bd5d",
+   "catalogName": "Golem · Fireball",
+   "rank": 147,
+   "line": "BabyDragon, DarkWitch, Fireball, Golem, IceWizard, InfernoDragon, MiniPekka, Tornado",
+   "lineIndex": 131,
+   "rows": [
+    "BabyDragon",
+    "DarkWitch",
+    "Fireball",
+    "Golem",
+    "IceWizard",
+    "InfernoDragon",
+    "MiniPekka",
+    "Tornado"
+   ],
+   "ids": [
+    26000015,
+    26000048,
+    28000000,
+    26000009,
+    26000023,
+    26000037,
+    26000018,
+    28000012
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Golem",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4014,
+    "low": 0.347,
+    "high": 0.4583,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.4014,
+    "low": 0.347,
+    "high": 0.4583,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-cf9f707d87675f2d",
+   "catalogName": "Hog Rider · Rocket · Hero Goblins #148",
+   "rank": 148,
+   "line": "AxeMan*, ^Goblins, HogRider, IceSpirits, Log, Rocket, Tornado, Valkyrie*",
+   "lineIndex": 156,
+   "rows": [
+    "AxeMan",
+    "Goblins",
+    "HogRider",
+    "IceSpirits",
+    "Log",
+    "Rocket",
+    "Tornado",
+    "Valkyrie"
+   ],
+   "ids": [
+    26000045,
+    26000002,
+    26000021,
+    26000030,
+    28000011,
+    28000003,
+    28000012,
+    26000011
+   ],
+   "slots": [
+    1,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.4007,
+    "low": 0.347,
+    "high": 0.4568,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.4007,
+    "low": 0.347,
+    "high": 0.4568,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-f9f67aa6367c6209",
+   "catalogName": "Hog Rider · Freeze",
+   "rank": 149,
+   "line": "AxeMan, BossBandit, ElectroWizard, Freeze, Ghost, HogRider, Hunter, Snowball",
+   "lineIndex": 120,
+   "rows": [
+    "AxeMan",
+    "BossBandit",
+    "ElectroWizard",
+    "Freeze",
+    "Ghost",
+    "HogRider",
+    "Hunter",
+    "Snowball"
+   ],
+   "ids": [
+    26000045,
+    26000103,
+    26000042,
+    28000005,
+    26000050,
+    26000021,
+    26000044,
+    28000017
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3976,
+    "low": 0.3464,
+    "high": 0.4511,
+    "games": 332
+   },
+   "stage1": {
+    "winRate": 0.3976,
+    "low": 0.3464,
+    "high": 0.4511,
+    "games": 332
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-2b1a2923cb391559",
+   "catalogName": "Goblin Barrel · Witch",
+   "rank": 150,
+   "line": "Witch*, GoldenKnight, Princess*, GoblinBarrel, ElectroSpirit, HogRider, GoblinGang, Cannon",
+   "lineIndex": 173,
+   "rows": [
+    "Witch",
+    "GoldenKnight",
+    "Princess",
+    "GoblinBarrel",
+    "ElectroSpirit",
+    "HogRider",
+    "GoblinGang",
+    "Cannon"
+   ],
+   "ids": [
+    26000007,
+    26000074,
+    26000026,
+    28000004,
+    26000084,
+    26000021,
+    26000041,
+    27000000
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3976,
+    "low": 0.3394,
+    "high": 0.4589,
+    "games": 254
+   },
+   "stage1": {
+    "winRate": 0.3976,
+    "low": 0.3394,
+    "high": 0.4589,
+    "games": 254
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-b9aa0d7f7b54396d",
+   "catalogName": "X-Bow · Fireball",
+   "rank": 151,
+   "line": "Archer*, IceSpirits, Tesla*, Log, Valkyrie, Fireball, Xbow, Skeletons",
+   "lineIndex": 161,
+   "rows": [
+    "Archer",
+    "IceSpirits",
+    "Tesla",
+    "Log",
+    "Valkyrie",
+    "Fireball",
+    "Xbow",
+    "Skeletons"
+   ],
+   "ids": [
+    26000001,
+    26000030,
+    27000006,
+    28000011,
+    26000011,
+    28000000,
+    27000008,
+    26000010
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Xbow",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3973,
+    "low": 0.3428,
+    "high": 0.4544,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.3973,
+    "low": 0.3428,
+    "high": 0.4544,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-78",
+   "catalogName": "Goblin Barrel · Giant Snowball",
+   "rank": 152,
+   "line": "GoblinBarrel*, GoldenKnight, Snowball*, DarkPrince, Princess, Rascals, Skeletons, Wallbreakers",
+   "lineIndex": 70,
+   "rows": [
+    "GoblinBarrel",
+    "GoldenKnight",
+    "Snowball",
+    "DarkPrince",
+    "Princess",
+    "Rascals",
+    "Skeletons",
+    "Wallbreakers"
+   ],
+   "ids": [
+    28000004,
+    26000074,
+    28000017,
+    26000027,
+    26000026,
+    26000053,
+    26000010,
+    26000058
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3971,
+    "low": 0.3407,
+    "high": 0.4563,
+    "games": 272
+   },
+   "stage1": {
+    "winRate": 0.3971,
+    "low": 0.3407,
+    "high": 0.4563,
+    "games": 272
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7141c96e853e0536",
+   "catalogName": "Goblin Drill · Poison #153",
+   "rank": 153,
+   "line": "Cannon, FireSpirits, GoblinDrill, Poison, Skeletons, Snowball, SpearGoblins, Valkyrie",
+   "lineIndex": 146,
+   "rows": [
+    "Cannon",
+    "FireSpirits",
+    "GoblinDrill",
+    "Poison",
+    "Skeletons",
+    "Snowball",
+    "SpearGoblins",
+    "Valkyrie"
+   ],
+   "ids": [
+    27000000,
+    26000031,
+    27000013,
+    28000009,
+    26000010,
+    28000017,
+    26000019,
+    26000011
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3947,
+    "low": 0.3414,
+    "high": 0.4507,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.3947,
+    "low": 0.3414,
+    "high": 0.4507,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-66",
+   "catalogName": "Goblin Barrel · Rocket · Hero Knight #77",
+   "rank": 154,
+   "line": "Princess*, ^Knight, Tesla*, ElectroSpirit, GoblinBarrel, Log, Rocket, Skeletons",
+   "lineIndex": 76,
+   "rows": [
+    "Princess",
+    "Knight",
+    "Tesla",
+    "ElectroSpirit",
+    "GoblinBarrel",
+    "Log",
+    "Rocket",
+    "Skeletons"
+   ],
+   "ids": [
+    26000026,
+    26000000,
+    27000006,
+    26000084,
+    28000004,
+    28000011,
+    28000003,
+    26000010
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3936,
+    "low": 0.3384,
+    "high": 0.4517,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.3936,
+    "low": 0.3384,
+    "high": 0.4517,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-e7a90f12782a0759",
+   "catalogName": "Miner · Poison #155",
+   "rank": 155,
+   "line": "BarbLog, Bats, Berserker, Cannon, GiantBuffer, LittlePrince, Miner, Poison",
+   "lineIndex": 96,
+   "rows": [
+    "BarbLog",
+    "Bats",
+    "Berserker",
+    "Cannon",
+    "GiantBuffer",
+    "LittlePrince",
+    "Miner",
+    "Poison"
+   ],
+   "ids": [
+    28000015,
+    26000049,
+    26000102,
+    27000000,
+    26000101,
+    26000093,
+    26000032,
+    28000009
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Miner",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3889,
+    "low": 0.3327,
+    "high": 0.4482,
+    "games": 270
+   },
+   "stage1": {
+    "winRate": 0.3889,
+    "low": 0.3327,
+    "high": 0.4482,
+    "games": 270
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-707d8139bd8a0864",
+   "catalogName": "Hog Rider · Arrows",
+   "rank": 156,
+   "line": "Arrows, Firecracker, GoblinGang, HogRider, MightyMiner, Minions, RoyalRecruits, Wallbreakers",
+   "lineIndex": 134,
+   "rows": [
+    "Arrows",
+    "Firecracker",
+    "GoblinGang",
+    "HogRider",
+    "MightyMiner",
+    "Minions",
+    "RoyalRecruits",
+    "Wallbreakers"
+   ],
+   "ids": [
+    28000001,
+    26000064,
+    26000041,
+    26000021,
+    26000065,
+    26000005,
+    26000047,
+    26000058
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3878,
+    "low": 0.3338,
+    "high": 0.4446,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.3878,
+    "low": 0.3338,
+    "high": 0.4446,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a2493ea1f7a79393",
+   "catalogName": "Goblin Barrel · The Log",
+   "rank": 157,
+   "line": "Knight*, Cannon, BlowdartGoblin, GoblinBarrel, Princess, IceSpirits, Log, GoblinGang",
+   "lineIndex": 181,
+   "rows": [
+    "Knight",
+    "Cannon",
+    "BlowdartGoblin",
+    "GoblinBarrel",
+    "Princess",
+    "IceSpirits",
+    "Log",
+    "GoblinGang"
+   ],
+   "ids": [
+    26000000,
+    27000000,
+    26000040,
+    28000004,
+    26000026,
+    26000030,
+    28000011,
+    26000041
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3872,
+    "low": 0.3361,
+    "high": 0.4409,
+    "games": 328
+   },
+   "stage1": {
+    "winRate": 0.3872,
+    "low": 0.3361,
+    "high": 0.4409,
+    "games": 328
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a902ecc783967e2a",
+   "catalogName": "Hog Rider · Freeze #158",
+   "rank": 158,
+   "line": "AngryBarbarians, BarbLog, BossBandit, Freeze, HogRider, Hunter, Wizard, Zap",
+   "lineIndex": 138,
+   "rows": [
+    "AngryBarbarians",
+    "BarbLog",
+    "BossBandit",
+    "Freeze",
+    "HogRider",
+    "Hunter",
+    "Wizard",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    28000015,
+    26000103,
+    28000005,
+    26000021,
+    26000044,
+    26000017,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3831,
+    "low": 0.3306,
+    "high": 0.4385,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.3831,
+    "low": 0.3306,
+    "high": 0.4385,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-44d03c3856315368",
+   "catalogName": "Hog Rider · Fireball #159",
+   "rank": 159,
+   "line": "Cannon, Fireball, HogRider, IceSpirits, Knight, Log, Musketeer, Skeletons",
+   "lineIndex": 107,
+   "rows": [
+    "Cannon",
+    "Fireball",
+    "HogRider",
+    "IceSpirits",
+    "Knight",
+    "Log",
+    "Musketeer",
+    "Skeletons"
+   ],
+   "ids": [
+    27000000,
+    28000000,
+    26000021,
+    26000030,
+    26000000,
+    28000011,
+    26000014,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.379,
+    "low": 0.3271,
+    "high": 0.4338,
+    "games": 314
+   },
+   "stage1": {
+    "winRate": 0.379,
+    "low": 0.3271,
+    "high": 0.4338,
+    "games": 314
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-ad2ab3c2da99d628",
+   "catalogName": "Ram Rider · Fireball",
+   "rank": 160,
+   "line": "Wallbreakers*, ^DarkPrince, BlowdartGoblin*, Tesla, Fireball, RamRider, Snowball, IceSpirits",
+   "lineIndex": 171,
+   "rows": [
+    "Wallbreakers",
+    "DarkPrince",
+    "BlowdartGoblin",
+    "Tesla",
+    "Fireball",
+    "RamRider",
+    "Snowball",
+    "IceSpirits"
+   ],
+   "ids": [
+    26000058,
+    26000027,
+    26000040,
+    27000006,
+    28000000,
+    26000051,
+    28000017,
+    26000030
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RamRider",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.375,
+    "low": 0.3211,
+    "high": 0.4322,
+    "games": 288
+   },
+   "stage1": {
+    "winRate": 0.375,
+    "low": 0.3211,
+    "high": 0.4322,
+    "games": 288
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a265c4b4bbee1ca4",
+   "catalogName": "Goblin Drill · Poison #161",
+   "rank": 161,
+   "line": "Bowler, Firecracker, GoblinDrill, InfernoTower, Knight, Poison, RoyalDelivery, Tornado",
+   "lineIndex": 112,
+   "rows": [
+    "Bowler",
+    "Firecracker",
+    "GoblinDrill",
+    "InfernoTower",
+    "Knight",
+    "Poison",
+    "RoyalDelivery",
+    "Tornado"
+   ],
+   "ids": [
+    26000034,
+    26000064,
+    27000013,
+    27000003,
+    26000000,
+    28000009,
+    28000018,
+    28000012
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3611,
+    "low": 0.3078,
+    "high": 0.4181,
+    "games": 288
+   },
+   "stage1": {
+    "winRate": 0.3611,
+    "low": 0.3078,
+    "high": 0.4181,
+    "games": 288
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0d4e588a50281e73",
+   "catalogName": "Goblin Barrel · Rocket #162",
+   "rank": 162,
+   "line": "Valkyrie*, GoblinGang, GoblinBarrel*, Log, Rocket, IceSpirits, InfernoTower, Princess",
+   "lineIndex": 170,
+   "rows": [
+    "Valkyrie",
+    "GoblinGang",
+    "GoblinBarrel",
+    "Log",
+    "Rocket",
+    "IceSpirits",
+    "InfernoTower",
+    "Princess"
+   ],
+   "ids": [
+    26000011,
+    26000041,
+    28000004,
+    28000011,
+    28000003,
+    26000030,
+    27000003,
+    26000026
+   ],
+   "slots": [
+    1,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3605,
+    "low": 0.3078,
+    "high": 0.4169,
+    "games": 294
+   },
+   "stage1": {
+    "winRate": 0.3605,
+    "low": 0.3078,
+    "high": 0.4169,
+    "games": 294
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1c5e22710aacd9d4",
+   "catalogName": "Skeleton Barrel · Fireball #163",
+   "rank": 163,
+   "line": "BarbLog, BlowdartGoblin, DarkPrince, Fireball, GoblinHut, Rascals, SkeletonBalloon, Wallbreakers",
+   "lineIndex": 113,
+   "rows": [
+    "BarbLog",
+    "BlowdartGoblin",
+    "DarkPrince",
+    "Fireball",
+    "GoblinHut",
+    "Rascals",
+    "SkeletonBalloon",
+    "Wallbreakers"
+   ],
+   "ids": [
+    28000015,
+    26000040,
+    26000027,
+    28000000,
+    27000001,
+    26000053,
+    26000056,
+    26000058
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "SkeletonBalloon",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3601,
+    "low": 0.3067,
+    "high": 0.4173,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.3601,
+    "low": 0.3067,
+    "high": 0.4173,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-2ab95ab0ee521c05",
+   "catalogName": "Royal Hogs · Barbarian Barrel",
+   "rank": 164,
+   "line": "BarbLog, Cannon, FirespiritHut, IceWizard, Rascals, RoyalHogs, Skeletons, WitchMother",
+   "lineIndex": 123,
+   "rows": [
+    "BarbLog",
+    "Cannon",
+    "FirespiritHut",
+    "IceWizard",
+    "Rascals",
+    "RoyalHogs",
+    "Skeletons",
+    "WitchMother"
+   ],
+   "ids": [
+    28000015,
+    27000000,
+    27000010,
+    26000023,
+    26000053,
+    26000059,
+    26000010,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalHogs",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3601,
+    "low": 0.3067,
+    "high": 0.4173,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.3601,
+    "low": 0.3067,
+    "high": 0.4173,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-df513faca7fad62a",
+   "catalogName": "Graveyard · Poison #165",
+   "rank": 165,
+   "line": "BarbLog, Bats, Cannon, Graveyard, IceWizard, Knight, Poison, Skeletons",
+   "lineIndex": 145,
+   "rows": [
+    "BarbLog",
+    "Bats",
+    "Cannon",
+    "Graveyard",
+    "IceWizard",
+    "Knight",
+    "Poison",
+    "Skeletons"
+   ],
+   "ids": [
+    28000015,
+    26000049,
+    27000000,
+    28000010,
+    26000023,
+    26000000,
+    28000009,
+    26000010
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Graveyard",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3596,
+    "low": 0.3067,
+    "high": 0.4161,
+    "games": 292
+   },
+   "stage1": {
+    "winRate": 0.3596,
+    "low": 0.3067,
+    "high": 0.4161,
+    "games": 292
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-793cf64d98ac6754",
+   "catalogName": "Royal Hogs · Fireball #166",
+   "rank": 166,
+   "line": "ElectroSpirit, Fireball, GoldenKnight, Hunter, Log, RoyalHogs, Skeletons, ThreeMusketeers",
+   "lineIndex": 103,
+   "rows": [
+    "ElectroSpirit",
+    "Fireball",
+    "GoldenKnight",
+    "Hunter",
+    "Log",
+    "RoyalHogs",
+    "Skeletons",
+    "ThreeMusketeers"
+   ],
+   "ids": [
+    26000084,
+    28000000,
+    26000074,
+    26000044,
+    28000011,
+    26000059,
+    26000010,
+    26000028
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "RoyalHogs",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3566,
+    "low": 0.3034,
+    "high": 0.4137,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.3566,
+    "low": 0.3034,
+    "high": 0.4137,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-71",
+   "catalogName": "Miner · Rocket",
+   "rank": 167,
+   "line": "Skeletons*, ^DarkPrince, Tesla*, ElectroSpirit, Log, Miner, Rocket, RoyalDelivery",
+   "lineIndex": 71,
+   "rows": [
+    "Skeletons",
+    "DarkPrince",
+    "Tesla",
+    "ElectroSpirit",
+    "Log",
+    "Miner",
+    "Rocket",
+    "RoyalDelivery"
+   ],
+   "ids": [
+    26000010,
+    26000027,
+    27000006,
+    26000084,
+    28000011,
+    26000032,
+    28000003,
+    28000018
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Miner",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3546,
+    "low": 0.3011,
+    "high": 0.4121,
+    "games": 282
+   },
+   "stage1": {
+    "winRate": 0.3546,
+    "low": 0.3011,
+    "high": 0.4121,
+    "games": 282
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-25",
+   "catalogName": "X-Bow · Rocket · Hero Ice Wizard",
+   "rank": 168,
+   "line": "Knight*, ^IceWizard, Tesla*, Log, Rocket, Skeletons, Tornado, Xbow",
+   "lineIndex": 74,
+   "rows": [
+    "Knight",
+    "IceWizard",
+    "Tesla",
+    "Log",
+    "Rocket",
+    "Skeletons",
+    "Tornado",
+    "Xbow"
+   ],
+   "ids": [
+    26000000,
+    26000023,
+    27000006,
+    28000011,
+    28000003,
+    26000010,
+    28000012,
+    27000008
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Xbow",
+   "archetype": "Siege",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3525,
+    "low": 0.2987,
+    "high": 0.4103,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.3525,
+    "low": 0.2987,
+    "high": 0.4103,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-cdf29f4f8e8ae13b",
+   "catalogName": "Elite Barbarians · Freeze",
+   "rank": 169,
+   "line": "AngryBarbarians*, Arrows, Freeze, MinionHorde*, Rage, Ronin, SkeletonArmy, ^Wizard",
+   "lineIndex": 154,
+   "rows": [
+    "AngryBarbarians",
+    "Arrows",
+    "Freeze",
+    "MinionHorde",
+    "Rage",
+    "Ronin",
+    "SkeletonArmy",
+    "Wizard"
+   ],
+   "ids": [
+    26000043,
+    28000001,
+    28000005,
+    26000022,
+    28000002,
+    26000106,
+    26000012,
+    26000017
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    2
+   ],
+   "winCondition": "AngryBarbarians",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3504,
+    "low": 0.2963,
+    "high": 0.4086,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.3504,
+    "low": 0.2963,
+    "high": 0.4086,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-de7d3126bb42829e",
+   "catalogName": "Minion Giant · Fireball #170",
+   "rank": 170,
+   "line": "Bats, Fireball, Log, MinionGiant, Skeletons, Tesla, Valkyrie, WitchMother",
+   "lineIndex": 90,
+   "rows": [
+    "Bats",
+    "Fireball",
+    "Log",
+    "MinionGiant",
+    "Skeletons",
+    "Tesla",
+    "Valkyrie",
+    "WitchMother"
+   ],
+   "ids": [
+    26000049,
+    28000000,
+    28000011,
+    26000107,
+    26000010,
+    27000006,
+    26000011,
+    26000083
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3477,
+    "low": 0.2962,
+    "high": 0.403,
+    "games": 302
+   },
+   "stage1": {
+    "winRate": 0.3477,
+    "low": 0.2962,
+    "high": 0.403,
+    "games": 302
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-ed9f9583cf2231ee",
+   "catalogName": "Giant · Arrows #171",
+   "rank": 171,
+   "line": "AngryBarbarians, Arrows, Elixir Collector, Giant, Heal, MiniPekka, Rage, Witch",
+   "lineIndex": 116,
+   "rows": [
+    "AngryBarbarians",
+    "Arrows",
+    "Elixir Collector",
+    "Giant",
+    "Heal",
+    "MiniPekka",
+    "Rage",
+    "Witch"
+   ],
+   "ids": [
+    26000043,
+    28000001,
+    27000007,
+    26000003,
+    28000016,
+    26000018,
+    28000002,
+    26000007
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Giant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3467,
+    "low": 0.2928,
+    "high": 0.4048,
+    "games": 274
+   },
+   "stage1": {
+    "winRate": 0.3467,
+    "low": 0.2928,
+    "high": 0.4048,
+    "games": 274
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-73",
+   "catalogName": "Hog Rider · Rocket · Hero Goblins",
+   "rank": 172,
+   "line": "Valkyrie*, ^Goblins, IceSpirits*, HogRider, Log, Rocket, AxeMan, Tornado",
+   "lineIndex": 77,
+   "rows": [
+    "Valkyrie",
+    "Goblins",
+    "IceSpirits",
+    "HogRider",
+    "Log",
+    "Rocket",
+    "AxeMan",
+    "Tornado"
+   ],
+   "ids": [
+    26000011,
+    26000002,
+    26000030,
+    26000021,
+    28000011,
+    28000003,
+    26000045,
+    28000012
+   ],
+   "slots": [
+    1,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3453,
+    "low": 0.2919,
+    "high": 0.403,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.3453,
+    "low": 0.2919,
+    "high": 0.403,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-63e8d29761fd8227",
+   "catalogName": "Mega Knight · Graveyard",
+   "rank": 173,
+   "line": "Skeletons*, MegaKnight, Graveyard, IceSpirits, IceGolemite, Cannon, SpearGoblins, Snowball",
+   "lineIndex": 169,
+   "rows": [
+    "Skeletons",
+    "MegaKnight",
+    "Graveyard",
+    "IceSpirits",
+    "IceGolemite",
+    "Cannon",
+    "SpearGoblins",
+    "Snowball"
+   ],
+   "ids": [
+    26000010,
+    26000055,
+    28000010,
+    26000030,
+    26000038,
+    27000000,
+    26000019,
+    28000017
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MegaKnight",
+   "archetype": "Bridge spam",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3438,
+    "low": 0.2938,
+    "high": 0.3974,
+    "games": 320
+   },
+   "stage1": {
+    "winRate": 0.3438,
+    "low": 0.2938,
+    "high": 0.3974,
+    "games": 320
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-9221f6772eb76e1b",
+   "catalogName": "Cannon · Zap",
+   "rank": 174,
+   "line": "Cannon*, Zap, Barbarians, SpearGoblins, Goblins, Skeletons, Knight, BabyDragon",
+   "lineIndex": 164,
+   "rows": [
+    "Cannon",
+    "Zap",
+    "Barbarians",
+    "SpearGoblins",
+    "Goblins",
+    "Skeletons",
+    "Knight",
+    "BabyDragon"
+   ],
+   "ids": [
+    27000000,
+    28000008,
+    26000008,
+    26000019,
+    26000002,
+    26000010,
+    26000000,
+    26000015
+   ],
+   "slots": [
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "Cannon",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3409,
+    "low": 0.2902,
+    "high": 0.3955,
+    "games": 308
+   },
+   "stage1": {
+    "winRate": 0.3409,
+    "low": 0.2902,
+    "high": 0.3955,
+    "games": 308
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0c468725220d84b3",
+   "catalogName": "Lava Hound · Poison",
+   "rank": 175,
+   "line": "Bats, GoblinHut, IceGolemite, LavaHound, MinionGiant, Poison, SpearGoblins, Zap",
+   "lineIndex": 105,
+   "rows": [
+    "Bats",
+    "GoblinHut",
+    "IceGolemite",
+    "LavaHound",
+    "MinionGiant",
+    "Poison",
+    "SpearGoblins",
+    "Zap"
+   ],
+   "ids": [
+    26000049,
+    27000001,
+    26000038,
+    26000029,
+    26000107,
+    28000009,
+    26000019,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "LavaHound",
+   "archetype": "Air beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3403,
+    "low": 0.288,
+    "high": 0.3968,
+    "games": 288
+   },
+   "stage1": {
+    "winRate": 0.3403,
+    "low": 0.288,
+    "high": 0.3968,
+    "games": 288
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-456949725b686af1",
+   "catalogName": "Hog Rider · Fireball #176",
+   "rank": 176,
+   "line": "HogRider, IceSpirits, Cannon, Fireball, Musketeer, Skeletons, BarbLog, IceGolemite",
+   "lineIndex": 172,
+   "rows": [
+    "HogRider",
+    "IceSpirits",
+    "Cannon",
+    "Fireball",
+    "Musketeer",
+    "Skeletons",
+    "BarbLog",
+    "IceGolemite"
+   ],
+   "ids": [
+    26000021,
+    26000030,
+    27000000,
+    28000000,
+    26000014,
+    26000010,
+    28000015,
+    26000038
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3389,
+    "low": 0.2875,
+    "high": 0.3944,
+    "games": 298
+   },
+   "stage1": {
+    "winRate": 0.3389,
+    "low": 0.2875,
+    "high": 0.3944,
+    "games": 298
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-7832d1e601fb8a97",
+   "catalogName": "Skeleton Barrel · Vines",
+   "rank": 177,
+   "line": "BlowdartGoblin, BombTower, Ghost, Goblins, Rascals, SkeletonBalloon, Vines, Wallbreakers",
+   "lineIndex": 147,
+   "rows": [
+    "BlowdartGoblin",
+    "BombTower",
+    "Ghost",
+    "Goblins",
+    "Rascals",
+    "SkeletonBalloon",
+    "Vines",
+    "Wallbreakers"
+   ],
+   "ids": [
+    26000040,
+    27000004,
+    26000050,
+    26000002,
+    26000053,
+    26000056,
+    28000026,
+    26000058
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "SkeletonBalloon",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3364,
+    "low": 0.2872,
+    "high": 0.3895,
+    "games": 324
+   },
+   "stage1": {
+    "winRate": 0.3364,
+    "low": 0.2872,
+    "high": 0.3895,
+    "games": 324
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-6da81c26f8386e38",
+   "catalogName": "Goblin Barrel · Fireball",
+   "rank": 178,
+   "line": "Princess, ^Knight, Tesla*, IceSpirits, GoblinBarrel, Fireball, GoblinGang, Log",
+   "lineIndex": 175,
+   "rows": [
+    "Princess",
+    "Knight",
+    "Tesla",
+    "IceSpirits",
+    "GoblinBarrel",
+    "Fireball",
+    "GoblinGang",
+    "Log"
+   ],
+   "ids": [
+    26000026,
+    26000000,
+    27000006,
+    26000030,
+    28000004,
+    28000000,
+    26000041,
+    28000011
+   ],
+   "slots": [
+    0,
+    2,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3286,
+    "low": 0.2762,
+    "high": 0.3856,
+    "games": 280
+   },
+   "stage1": {
+    "winRate": 0.3286,
+    "low": 0.2762,
+    "high": 0.3856,
+    "games": 280
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-0be7507829eeae7b",
+   "catalogName": "Goblin Drill · Poison #179",
+   "rank": 179,
+   "line": "Bomber, FireSpirits, GoblinDrill, Knight, Poison, Skeletons, Snowball, Tesla",
+   "lineIndex": 108,
+   "rows": [
+    "Bomber",
+    "FireSpirits",
+    "GoblinDrill",
+    "Knight",
+    "Poison",
+    "Skeletons",
+    "Snowball",
+    "Tesla"
+   ],
+   "ids": [
+    26000013,
+    26000031,
+    27000013,
+    26000000,
+    28000009,
+    26000010,
+    28000017,
+    27000006
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinDrill",
+   "archetype": "Control",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3121,
+    "low": 0.2621,
+    "high": 0.3668,
+    "games": 298
+   },
+   "stage1": {
+    "winRate": 0.3121,
+    "low": 0.2621,
+    "high": 0.3668,
+    "games": 298
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-01ce31bd4b0923d0",
+   "catalogName": "Goblin Barrel · Rocket #180",
+   "rank": 180,
+   "line": "Cannon, GoblinBarrel, Hunter, IceSpirits, Log, MightyMiner, Princess, Rocket",
+   "lineIndex": 129,
+   "rows": [
+    "Cannon",
+    "GoblinBarrel",
+    "Hunter",
+    "IceSpirits",
+    "Log",
+    "MightyMiner",
+    "Princess",
+    "Rocket"
+   ],
+   "ids": [
+    27000000,
+    28000004,
+    26000044,
+    26000030,
+    28000011,
+    26000065,
+    26000026,
+    28000003
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.3115,
+    "low": 0.2583,
+    "high": 0.3702,
+    "games": 260
+   },
+   "stage1": {
+    "winRate": 0.3115,
+    "low": 0.2583,
+    "high": 0.3702,
+    "games": 260
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-66786008a8681190",
+   "catalogName": "Hog Rider · Freeze · Hero Ice Golem",
+   "rank": 181,
+   "line": "AngryBarbarians, Bomber*, Freeze, HogRider, ^IceGolemite, Minions, Tesla, Zap",
+   "lineIndex": 122,
+   "rows": [
+    "AngryBarbarians",
+    "Bomber",
+    "Freeze",
+    "HogRider",
+    "IceGolemite",
+    "Minions",
+    "Tesla",
+    "Zap"
+   ],
+   "ids": [
+    26000043,
+    26000013,
+    28000005,
+    26000021,
+    26000038,
+    26000005,
+    27000006,
+    28000008
+   ],
+   "slots": [
+    0,
+    1,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "HogRider",
+   "archetype": "Cycle",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.2948,
+    "low": 0.2434,
+    "high": 0.352,
+    "games": 268
+   },
+   "stage1": {
+    "winRate": 0.2948,
+    "low": 0.2434,
+    "high": 0.352,
+    "games": 268
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-28ec4c8739f2b27c",
+   "catalogName": "Goblin Barrel · Rocket #182",
+   "rank": 182,
+   "line": "GoblinBarrel, IceSpirits, Log, MightyMiner, Princess, Rocket, Skeletons, Tesla",
+   "lineIndex": 114,
+   "rows": [
+    "GoblinBarrel",
+    "IceSpirits",
+    "Log",
+    "MightyMiner",
+    "Princess",
+    "Rocket",
+    "Skeletons",
+    "Tesla"
+   ],
+   "ids": [
+    28000004,
+    26000030,
+    28000011,
+    26000065,
+    26000026,
+    28000003,
+    26000010,
+    27000006
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.2483,
+    "low": 0.2017,
+    "high": 0.3014,
+    "games": 286
+   },
+   "stage1": {
+    "winRate": 0.2483,
+    "low": 0.2017,
+    "high": 0.3014,
+    "games": 286
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-1e1458787cf38c02",
+   "catalogName": "Goblin Barrel · Rocket #183",
+   "rank": 183,
+   "line": "Archer, Berserker, ElectroSpirit, GoblinBarrel, Princess, Rocket, Skeletons, Tesla",
+   "lineIndex": 132,
+   "rows": [
+    "Archer",
+    "Berserker",
+    "ElectroSpirit",
+    "GoblinBarrel",
+    "Princess",
+    "Rocket",
+    "Skeletons",
+    "Tesla"
+   ],
+   "ids": [
+    26000001,
+    26000102,
+    26000084,
+    28000004,
+    26000026,
+    28000003,
+    26000010,
+    27000006
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "GoblinBarrel",
+   "archetype": "Bait",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.2171,
+    "low": 0.1744,
+    "high": 0.2668,
+    "games": 304
+   },
+   "stage1": {
+    "winRate": 0.2171,
+    "low": 0.1744,
+    "high": 0.2668,
+    "games": 304
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  },
+  {
+   "catalogKey": "meta-a1df93473be2d708",
+   "catalogName": "Minion Giant · Arrows",
+   "rank": 184,
+   "line": "Arrows, Bomber, Earthquake, Knight, Log, MinionGiant, Mirror, Zap",
+   "lineIndex": 127,
+   "rows": [
+    "Arrows",
+    "Bomber",
+    "Earthquake",
+    "Knight",
+    "Log",
+    "MinionGiant",
+    "Mirror",
+    "Zap"
+   ],
+   "ids": [
+    28000001,
+    26000013,
+    28000014,
+    26000000,
+    28000011,
+    26000107,
+    28000006,
+    28000008
+   ],
+   "slots": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "winCondition": "MinionGiant",
+   "archetype": "Beatdown",
+   "sweep": {
+    "basis": "all184",
+    "winRate": 0.1978,
+    "low": 0.1553,
+    "high": 0.2487,
+    "games": 278
+   },
+   "stage1": {
+    "winRate": 0.1978,
+    "low": 0.1553,
+    "high": 0.2487,
+    "games": 278
+   },
+   "playable": true,
+   "reason": null,
+   "notes": []
+  }
+ ]
+}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ComponentType, type LazyExoticComponent } from "react"
+import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType, type LazyExoticComponent } from "react"
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
@@ -155,14 +155,6 @@ function Shell() {
   const Page = ready[page] ?? pages[page]
   const current = ALL.find((i) => i.key === page)
   void SYSTEM
-  const status = useMemo(() => {
-    if (!app) return { tone: "idle" as Tone, text: "Preview: app not connected" }
-    if (!state) return { tone: "idle" as Tone, text: "Connecting" }
-    if (state.running) return { tone: "good" as Tone, text: "Playing", pulse: true }
-    if (state.analyzing) return { tone: "info" as Tone, text: "Watching", pulse: true }
-    if (state.model_problem) return { tone: "warn" as Tone, text: "Not ready" }
-    return { tone: "good" as Tone, text: "Ready" }
-  }, [app, state])
 
   return (
     <div className="flex h-svh flex-col overflow-hidden">
@@ -215,13 +207,6 @@ function Shell() {
             <span className="font-medium">{current?.name}</span>
           </div>
           <div className="ml-auto flex items-center gap-2">
-            <button type="button" onClick={() => go("play")}
-              className="hidden h-8 items-center gap-2 rounded-full border px-3 text-[12.5px] text-foreground hover:bg-accent lg:inline-flex"
-              aria-label={`Status: ${status.text}`}>
-              <Dot tone={status.tone} pulse={status.pulse} />
-              <span>{status.text}</span>
-              {state?.model && <span className="max-w-48 truncate text-muted-foreground">· {state.model}</span>}
-            </button>
             <Button variant="outline" size="sm" aria-label="Search navigation" className="h-8 gap-2 text-muted-foreground" onClick={() => setPalette(true)}>
               <Search /> <span className="hidden md:inline">Search</span>
               <kbd className="hidden rounded border bg-muted px-1.5 text-[10.5px] font-medium md:inline">Ctrl K</kbd>
@@ -283,34 +268,44 @@ function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go
 /** Three lights under the main pages: the AI model, the emulator, the game. From the pushed state only. */
 function StatusList() {
   const { state, app } = useApp()
-  const rows: { name: string; tone: Tone; text: string; pulse?: boolean }[] = !app ? [
-    { name: "AI model", tone: "idle", text: "–" }, { name: "Emulator", tone: "idle", text: "–" }, { name: "Game", tone: "idle", text: "–" },
-  ] : [
-    { name: "AI model", tone: state?.model && !state.model_problem ? "good" : "warn", text: state?.model ? (state.model_problem ? "Not ready" : "Ready") : "None" },
-    { name: "Emulator", tone: state?.device ? "good" : "warn", text: state?.device ? `${state.device.emulator} #${state.device.index}` : "Not chosen" },
-    { name: "Game", tone: state?.running ? "good" : state?.analyzing ? "info" : "idle", pulse: Boolean(state?.running || state?.analyzing),
-      text: state?.running ? "Playing" : state?.analyzing ? "Watching" : "Waiting" },
+  const device = state?.device
+  const rows: { name: string; tone: Tone; text: string; pulse?: boolean }[] = [
+    { name: "AI model", tone: !state?.model ? "idle" : state.model_problem ? "warn" : "good",
+      text: !state?.model ? "Waiting" : state.model_problem ? "Needs setup" : "Ready" },
+    { name: device?.name || "Emulator", tone: device?.adb_ready ? "good" : device?.running === false ? "warn" : "idle",
+      text: device?.adb_ready ? "Connected" : device?.running === false ? "Stopped" : device ? "Selected" : "Not selected" },
+    { name: "Game", tone: state?.running || device?.game_open ? "good" : state?.analyzing ? "info" : "idle",
+      text: state?.running ? "Playing" : state?.analyzing ? "Watching" : device?.game_open ? "Open" : "Waiting",
+      pulse: Boolean(state?.running || state?.analyzing) },
   ]
   return (
-    <SidebarGroup className="py-1 group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel className="h-7 text-[12px] font-medium text-muted-foreground">Status</SidebarGroupLabel>
+    <SidebarGroup className="mt-2 py-1 group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel className="h-7 px-2 text-[10px] font-semibold uppercase tracking-[.13em] text-muted-foreground">Status</SidebarGroupLabel>
       <SidebarGroupContent>
-        <ul className="space-y-0.5 px-2" aria-label="Status">
-          {rows.map((r) => <li key={r.name} className="flex h-7 items-center gap-2.5 text-[13px]">
-            <Dot tone={r.tone} pulse={r.pulse} /><span>{r.name}</span>
-            <span className="ml-auto max-w-[55%] truncate text-muted-foreground" title={r.text}>{r.text}</span>
-          </li>)}
-        </ul>
+        <dl className="mx-1 divide-y rounded-xl border border-sidebar-border bg-card/60 px-2.5" aria-label="Status">
+          {rows.map((r) => <div key={r.name} className="grid min-h-8 grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-[12px]">
+            <dt className="flex min-w-0 items-center gap-2"><Dot tone={app ? r.tone : "idle"} pulse={r.pulse} /><span className="break-words [overflow-wrap:anywhere]">{r.name}</span></dt>
+            <dd className="text-end font-medium text-muted-foreground">{app ? r.text : "–"}</dd>
+          </div>)}
+        </dl>
       </SidebarGroupContent>
     </SidebarGroup>
   )
 }
-
 /** Tells the app (and ui_perf.py) when a page has been drawn. */
 function Shown({ page, children }: { page: string; children: React.ReactNode }) {
   useEffect(() => {
-    const id = requestAnimationFrame(() => { call("page_shown", page).catch(() => {}) })
-    return () => cancelAnimationFrame(id)
+    let frame = 0
+    const drawn = () => {
+      if (!document.querySelector("#main h1")) return
+      observer.disconnect()
+      frame = requestAnimationFrame(() => { call("page_shown", page).catch(() => {}) })
+    }
+    const observer = new MutationObserver(drawn)
+    const main = document.querySelector("#main")
+    if (main) observer.observe(main, { childList: true, subtree: true })
+    drawn()
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
   }, [page])
   return <>{children}</>
 }

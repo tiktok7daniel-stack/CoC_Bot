@@ -619,6 +619,18 @@ class RoyaleModelManager(GlassCard):
         self.phone_feed = phone_feed
         self.native_feed = phone_feed and model.key == "native"
         self.feed_context = context if phone_feed else None
+        from royale.live_session import SESSION
+        from royale.memory_runtime import RUNTIME
+        if phone_feed:
+            generation = SESSION.begin(context, model.name, self.auto_mode.currentData(),
+                                       self.deck.currentData() or (), record_only=not self._auto_pending)
+            self.player.input_guard = lambda: SESSION.input_reason(generation)
+            RUNTIME.start(context)
+        else:
+            SESSION.stop("Recording preview; live input disabled")
+            RUNTIME.stop()
+            self.player.input_guard = None
+        self.player.action_sink = self._action_record
         if phone_feed:
             self.live.reset(model=model.name, deck=self.deck.currentText(), device=str(context[1]))
         else:
@@ -695,20 +707,40 @@ class RoyaleModelManager(GlassCard):
             frame = event["frame"]
             if frame in self._answered:
                 return self._answered[frame]
+            from royale.live_session import SESSION
+            from royale.memory_runtime import RUNTIME
+            SESSION.annotate(event)
+            sample = RUNTIME.sample()
+            if sample:
+                from royale.game_state import HUB, from_memory_sample
+                state = from_memory_sample(sample, frame)
+                HUB.publish(state)
+                if self.session_log is not None:
+                    self.session_log._append("memory_states.jsonl", json.dumps(state))
             played = None
             if self.player.enabled:
-                self.player.observe(event)
+                if self._phone_times.get(frame) is not None:
+                    self.player.observe(event, self._phone_times[frame])
                 played = self.player.offer(event, self._phone_times.get(frame))
             self._answered[frame] = played
             if len(self._answered) > 256:
                 del self._answered[next(iter(self._answered))]
             return played
 
+    def _action_record(self, move):
+        from royale.live_session import SESSION
+        SESSION.action(move)
+        if self.session_log is not None:
+            self.session_log._append("actions.jsonl", json.dumps(move, default=str))
+
     def offer_phone_frame(self, sample, serial, info=None):
         if (not self.phone_feed or not serial or not sample or self.stopping
                 or self.worker.state() != QProcess.Running):
             return
         if self.feed_context != self.live_context() or (self._phone_serial and self._phone_serial != serial):
+            from royale.live_session import SESSION
+            SESSION.stop("Selected device or capture identity changed")
+            self.player.halted = True
             if threading.current_thread() is threading.main_thread():
                 self.stop_analysis()
             else:
@@ -724,6 +756,13 @@ class RoyaleModelManager(GlassCard):
         elif self.worker.bytesToWrite():
             return
         seq, rgb, received = sample
+        from royale.live_session import SESSION
+        from royale.android_phone import viewport_bounds
+        bounds = viewport_bounds(info, rgb.shape[1], rgb.shape[0]) if info else None
+        if not SESSION.capture(seq, received, rgb, self.feed_context,
+                               (info or {}).get("source", "selected device feed"), bounds):
+            self.player.cancel_pending(SESSION.reason)
+            return
         last_seq, last_time = self._phone_sent
         h, w = rgb.shape[:2]
         if self.autoplay is not None and self.autoplay.running:
@@ -1316,6 +1355,11 @@ class RoyaleModelManager(GlassCard):
         self.status.setText(tr("rm_estop_done"))
 
     def stop_analysis(self):
+        from royale.live_session import SESSION
+        from royale.memory_runtime import RUNTIME
+        SESSION.stop()
+        RUNTIME.stop()
+        self.player.cancel_pending("Stopped")
         self.stop_autoplay()
         self.training_cancelled.emit()
         if self.stopping or self.worker.state() == QProcess.NotRunning:

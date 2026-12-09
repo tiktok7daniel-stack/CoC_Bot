@@ -28,6 +28,11 @@ class Bridge(QObject):
         self.ready_at = None
         self._last_push = None
         self.notices = []
+        self._emulator_snapshot = ("", ())
+        self._saving_emulator = False
+        from royale.screen_record import ScreenRecorder
+        self.recorder = ScreenRecorder()
+        self.m.store.loaded.connect(self._restore_play_deck)
         self.shown = {}                                # page -> perf_counter when the page said it is drawn
         self._done.connect(self.answered)
         self.actions = {f.__name__: f for f in (
@@ -54,6 +59,13 @@ class Bridge(QObject):
             args = []
         if name in self.actions:
             self.answered.emit(rid, self._wrap(lambda: self.actions[name](*args)))
+        elif name == "setup_check":
+            account = self.m.store.account or ""
+            preview = len(args) == 2 and args[1] is True
+            threading.Thread(target=lambda: self._done.emit(rid, self._wrap(lambda: self._check_setup(account, preview))),
+                             daemon=True, name="cf-web-setup").start()
+        elif name == "select_emulator":
+            self._select_emulator(rid, *args)
         elif name in api.CALLS:
             threading.Thread(target=lambda: self._done.emit(rid, self._wrap(lambda: api.CALLS[name](*args))),
                              daemon=True, name=f"cf-web-{name}").start()
@@ -93,12 +105,33 @@ class Bridge(QObject):
         try:
             from ..components.emulator_picker import configured, remembered
             row = remembered(m.store.APP, m.store.account) or configured(m.store.APP, m.store.account)
-            device = {"emulator": row.get("emulator"), "index": row.get("index")} if row else None
+            if row:
+                account, copies = self._emulator_snapshot
+                seen = next((copy for copy in copies if copy["emulator"] == row["emulator"]
+                             and str(copy["index"]) == str(row["index"])), None) if account == m.store.account else None
+                device = {"emulator": row["emulator"], "index": row["index"],
+                          "name": seen["name"] if seen else row.get("name"),
+                          "title": seen["title"] if seen else row.get("title"),
+                          "running": seen["running"] if seen else None,
+                          "adb_ready": seen["adb"] == "device" if seen else None,
+                          "game_open": seen["game_open"] if seen else None}
         except Exception:
             device = None
         online = getattr(self.w.api, "online", None)
         inf = list(getattr(m, "inference_ms", ()) or ())
+        from royale.live_session import SESSION
+        from royale.memory_runtime import capabilities
+        session = SESSION.snapshot()
+        if session['active'] and not session['record_only'] and session['frame'] and session['frame']['age_ms'] > 650:
+            m.player.cancel_pending("Capture lost or stale")
+        session['recording'] = {"running": self.recorder.running, "reason": self.recorder.reason,
+                                "folder": self.recorder.folder}
+        from royale import deck_library
+        active = deck_library.active()
+        if active:
+            active["playable"] = self.deck_signature(active["cards"]) == self.deck_signature(m.deck.currentData() or ())
         return {
+            "active_deck": active,
             "app": True,
             "models": [{"index": i, "name": m.engine.itemData(i).name, "key": m.engine.itemData(i).key}
                        for i in range(m.engine.count()) if m.engine.itemData(i) is not None],
@@ -108,14 +141,15 @@ class Bridge(QObject):
                       for i in range(m.deck.count())],
             "deck_index": m.deck.currentIndex(),
             "modes": [{"index": i, "name": m.auto_mode.itemText(i), "key": m.auto_mode.itemData(i)}
-                      for i in range(m.auto_mode.count())],
+                      for i in range(m.auto_mode.count())
+                      if not model or model.key != "native" or m.auto_mode.itemData(i) == "training"],
             "account": m.store.account, "language": m.store.APP.get("crownlab_language", "en"),
             "notices": self.notices,
-            "can_record": bool(device and model and m.preferred_input(model) == "live"
-                               and not running and not m.analyzing),
+            "can_record": bool(device and not running and not m.analyzing and not self.recorder.running),
+            "session": session, "memory_backend": capabilities(),
             "mode_index": m.auto_mode.currentIndex(), "matches": m.auto_matches.value(),
-            "running": running, "analyzing": bool(m.analyzing),
-            "can_start": bool(m.auto_button.isEnabled()) and not running,
+            "running": running, "analyzing": bool(m.analyzing or self.recorder.running),
+            "can_start": bool(m.auto_button.isEnabled()) and not running and not self.recorder.running,
             "can_watch": bool(m.start.isEnabled()) and not m.analyzing,
             "start_reason": m.start_reason.text(), "status": m.auto_status.text() or m.status.text(),
             "fps": m.inference_fps, "decision": m.decision.text() or m.last_proposal or "",
@@ -142,6 +176,7 @@ class Bridge(QObject):
         return self.w.toggle_fullscreen()
 
     def win_close(self):
+        self.recorder.stop()
         from PySide6.QtCore import QTimer
         QTimer.singleShot(0, self.w.close)               # after this answer has gone back to the page
         return {"ok": True}
@@ -201,15 +236,27 @@ class Bridge(QObject):
         return self.state()
 
     def start_play(self, cards=None, mode=None):
+        if self.recorder.running:
+            return {"error": "Stop recording before starting control."}
         if cards is not None and self.deck_signature(cards) != self.deck_signature(self.m.deck.currentData() or ()):
             return {"error": "Select a model that supports the exact forms in this deck."}
+        model = self.m.engine.value()
+        if model is None:
+            return {"error": "Select an AI model first."}
         if mode is not None:
+            if model.key == "native" and mode != "training":
+                return {"error": "Native Brain supports Training Camp only."}
             index = self.m.auto_mode.findData(mode)
             if index < 0:
                 return {"error": "This mode is unavailable."}
             self.m.auto_mode.setCurrentIndex(index)
         if not self.m.auto_button.isEnabled():
             return {"error": self.m.start_reason.text() or "Start is not possible now"}
+        if (model.mode != "crforge" and self.m.configured_transport() not in ("usb", "wifi")
+                and not self.state()["device"]):
+            return {"error": "Choose an emulator in Setup & settings first.", "code": "needs_device"}
+        if self._saving_emulator:
+            return {"error": "Wait for the emulator selection to be saved."}
         self.m.auto_button.click()
         return {"ok": True}
 
@@ -220,25 +267,79 @@ class Bridge(QObject):
         return {"ok": True}
 
     def stop(self):
+        self.recorder.stop()
         self.m.play_stop.click()
         if self.m.analyzing:
             self.m.stop.click()
         return {"ok": True}
 
     def emergency_stop(self):
+        self.recorder.stop()
         self.m.emergency_stop()
         return {"ok": True}
 
     def pick_device(self):
-        self.m.pick_device()
+        self.w.show_web()
+        self.w.view.page().runJavaScript("window.cfGo && window.cfGo('setup')")
         return self.state()
 
+    def _check_setup(self, account, preview=False):
+        result = api.setup_check(account, preview=preview)
+        self._emulator_snapshot = (account, tuple(result["devices"]))
+        return result
+
+    def _select_emulator(self, rid, emulator=None, index=None, *extra):
+        from copy import deepcopy
+        from ..components.emulator_picker import remember, usable
+        from settings import set_emulator_link
+        m, status = self.m, self.state()
+        store = m.store
+        account, rows = self._emulator_snapshot
+        row = next((copy for copy in rows if copy["emulator"] == emulator
+                    and str(copy["index"]) == str(index)), None)
+        error = ""
+        if self._saving_emulator or status["running"] or status["analyzing"] or m._auto_pending:
+            error = "Stop the current session before changing the emulator."
+        elif extra or not store.account or account != store.account or not row:
+            error = "Refresh the emulator list for the current account and try again."
+        elif not usable(row):
+            error = "This running copy needs an ADB connection and Clash Royale."
+        if error:
+            self.answered.emit(rid, json.dumps({"data": {"error": error}}))
+            return
+
+        self._saving_emulator = True
+        keys = ("royale_emulator", "royale_live_source", "royale_emulator_links", "emulator_links")
+        previous = {key: deepcopy(store.APP[key]) for key in keys if key in store.APP}
+        store.APP["royale_emulator"] = row["emulator"]
+        store.APP["royale_live_source"] = "emulator"
+        set_emulator_link(store.APP, account, row["index"], royale=True)
+        store.changed()
+
+        def saved(ok):
+            self._saving_emulator = False
+            if ok:
+                remember(account=account, choice=row)
+                if store.account == account:
+                    m._chosen = row
+                    m.sync_configured_source()
+                    m.refresh_controls()
+                self.push()
+            else:
+                for key in keys:
+                    store.APP.pop(key, None)
+                store.APP.update(previous)
+                store.changed()
+            self.answered.emit(rid, json.dumps({"data": {"ok": ok, **({} if ok else {"error": "Could not save the emulator selection."})}}))
+
+        store.save(silent=True, done=saved)
+
     def record_screen(self):
-        """Use the existing read-only live session, which saves observation logs under Royale sessions."""
+        """Capture the selected device without a model or any input driver."""
         m = self.m
-        model = m.engine.value()
-        if not self.state()["can_record"] or not m.start_selected_live(model.key):
-            return {"error": m.status.text() or "Live observation is unavailable."}
+        if not self.state()["can_record"] or not m.live_context():
+            return {"error": "Select a connected device and stop the current session first."}
+        self.recorder.start(m.store.APP, m.store.account, m.live_context(), m.deck.currentData() or ())
         return {"ok": True}
 
     def open_game_deck(self, cards):
@@ -287,22 +388,40 @@ class Bridge(QObject):
                 return d
         raise KeyError(f"no deck '{deck_id}'")
 
+    def _restore_play_deck(self):
+        from royale import deck_library
+        active = deck_library.active()
+        if not active or not active.get("model"):
+            return
+        engine = self.m.engine
+        index = next((i for i in range(engine.count()) if getattr(engine.itemData(i), "key", None) == active["model"]), -1)
+        if index >= 0:
+            engine.setCurrentIndex(index)
+            self._match_deck(active["cards"])
+
+    def _match_deck(self, cards):
+        deck = self.m.deck
+        wanted = self.deck_signature(cards)
+        for i in range(deck.count()):
+            if self.deck_signature(deck.itemData(i) or ()) == wanted:
+                deck.setCurrentIndex(i)
+                return True
+        return False
+
     def use_deck(self, deck_id):
         """The deck's first model and the deck itself in Play (same rule as the Qt Deck Library)."""
+        from royale import deck_library
         d = self._deck(deck_id)
         m = self.m
-        wanted = self.deck_signature(d["cards"])
-        model_set = deck_set = False
+        model_set = False
         for i in range(m.engine.count()):
             if m.engine.itemData(i).name in d["models"]:
                 m.engine.setCurrentIndex(i)
                 model_set = True
                 break
-        for i in range(m.deck.count()):
-            if self.deck_signature(m.deck.itemData(i) or ()) == wanted:
-                m.deck.setCurrentIndex(i)
-                deck_set = True
-                break
+        deck_set = self._match_deck(d["cards"])
+        deck_library.select(d, m.engine.value().key if deck_set and m.engine.value() else None)
+        self.push()
         return {"model_set": model_set, "deck_set": deck_set,
                 "note": "" if deck_set else "This deck is not in Play's deck list (no model plays it yet)."}
 
@@ -380,8 +499,9 @@ class Bridge(QObject):
 
     def page_shown(self, page):
         self.shown[str(page)] = time.perf_counter()
-        if not self._first_shown:                       # the first page is drawn: the launcher's loading screen closes
+        if not self._first_shown:
             self._first_shown = True
+            self.w.finish_startup()
             import startup_status
             startup_status.ready()
         return {"ok": True}
