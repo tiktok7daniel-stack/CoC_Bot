@@ -1,6 +1,7 @@
-import { useState } from "react"
+import { useMemo, useState } from "react"
+import { motion } from "motion/react"
 import { toast } from "sonner"
-import { ChevronDown, CircleDot, Copy, ExternalLink, Handshake, Medal, MonitorSmartphone, Pencil, Play as PlayIcon, Shield, Square, Swords, Ticket, Trophy, Users, Zap } from "lucide-react"
+import { ArrowRight, Check, ChevronDown, CircleDot, Copy, ExternalLink, Handshake, Medal, Pencil, Play as PlayIcon, Shield, Square, Swords, Ticket, Trophy, Users, Zap } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { CardArt, Dot, Empty, ErrorState, Loading, Panel } from "@/components/cf/kit"
 import { useApp } from "@/lib/app-state"
@@ -9,6 +10,7 @@ import { ACTIVE, DRAFT, editDeck, readDeckValue, type SelectedDeck } from "@/lib
 import { usePlayLanguage } from "@/lib/play-language"
 import { useCall } from "@/lib/use-call"
 import type { DeckPicture } from "@/lib/types"
+import type { BestDeck } from "@/components/cf/best-decks"
 import type { PageKey } from "@/lib/nav"
 
 const modes = [
@@ -48,6 +50,8 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
   const deck = active ?? backend
   const cards = deck?.cards ?? []
   const { data, error, loading } = useCall<Pics>("deck_pictures", cards)
+  const best = useCall<{ decks: BestDeck[] }>("best_decks", "1v1")
+  const ranked = useMemo(() => cards.length === 8 ? best.data?.decks.find((d) => signature(d.cards) === signature(cards)) : undefined, [best.data, cards])
   const mode = modes.find(([key]) => key === chosen) ?? (state?.modes[state.mode_index]?.key === "ladder" ? modes[2] : modes[8])
   const [key, en, ar, descEn, descAr, Icon] = mode
   const busy = Boolean(state?.running || state?.analyzing)
@@ -70,22 +74,26 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
 
   return (
     <div dir={rtl ? "rtl" : "ltr"} className="crown-deck-workspace space-y-5">
-      <h1 className="text-2xl font-semibold">{t("Play", "اللعب")}</h1>
-      <Panel className="gap-3 border-s-4 border-s-primary">
+      <h1 className="text-[22px] font-semibold tracking-[-0.01em]">{t("Play", "اللعب")}</h1>
+      <Panel className="crown-play-bar gap-3" >
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <h2 className="font-semibold">{t(en, ar)}{deck && <span className="text-muted-foreground"> · <bdi>{deck.name}</bdi></span>}</h2>
-            <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-              <Dot tone={state?.device ? "good" : "warn"} />
-              {state?.device ? <><bdi>{state.device.emulator} #{state.device.index}</bdi>{busy ? t("Session active", "الجلسة شغالة") : t("Device selected", "الجهاز متحدد")}</> : t("No emulator selected", "مفيش محاكي متحدد")}
-              {!state?.device && <Button variant="link" size="sm" disabled={!app || busy} onClick={async () => { await act("pick_device"); refresh() }}><MonitorSmartphone />{t("Open setup", "افتح الإعداد")}</Button>}
-              {isConfirmed && <span>{t("Deck confirmed", "الديك متأكد")}</span>}
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="rounded-lg bg-primary/10 p-2 text-primary" aria-hidden><Icon className="size-5" /></span>
+            <div className="min-w-0">
+              <h2 className="truncate text-[16px] font-semibold">{t(en, ar)}{deck && <span className="font-medium text-muted-foreground"> · <bdi>{deck.name}</bdi></span>}</h2>
+              <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">
+                <Dot tone={state?.device ? "good" : app ? "bad" : "idle"} pulse={busy} />
+                {state?.device ? <><bdi>{state.device.emulator} #{state.device.index}</bdi><span>{busy ? t("Session active", "الجلسة شغالة") : t("Device selected", "الجهاز متحدد")}</span></>
+                  : <span>{t("No emulator chosen", "مفيش محاكي متحدد")}</span>}
+                {!state?.device && <button type="button" className="crown-link" disabled={busy} onClick={() => go("setup")}>{t("Open setup", "افتح الإعداد")}<ArrowRight className="size-3.5" /></button>}
+                {isConfirmed && <span className="crown-chip" data-tone="good"><Check className="size-3" />{t("Deck confirmed", "الديك متأكد")}</span>}
+              </div>
             </div>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {busy ? <Button variant="outline" onClick={() => act("stop")}><Square />{t("Stop", "إيقاف")}</Button> : <>
-              <Button variant="outline" disabled={!state?.can_record} title={t("Save a live observation log", "احفظ سجل مراقبة مباشر")} onClick={() => act("record_screen")}><CircleDot />{t("Just record", "سجّل بس")}</Button>
-              <Button disabled={!state?.can_start || !supported || !runtimeDeck} onClick={start}><PlayIcon />{t("Start", "ابدأ")}</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {busy ? <Button size="lg" variant="outline" onClick={() => act("stop")}><Square />{t("Stop", "إيقاف")}</Button> : <>
+              <Button variant="ghost" disabled={!state?.can_record} title={t("Save a live observation log", "احفظ سجل مراقبة مباشر")} onClick={() => act("record_screen")}><CircleDot />{t("Just record", "سجّل بس")}</Button>
+              <Button size="lg" className="crown-cta min-w-36" disabled={!state?.can_start || !supported || !runtimeDeck} onClick={start}><PlayIcon className="fill-current" />{t("Start", "ابدأ")}</Button>
             </>}
           </div>
         </div>
@@ -97,26 +105,39 @@ export default function Play({ go }: { go: (p: PageKey) => void }) {
         </p>
       </Panel>
 
-      <Panel className="gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div><h2 className="font-semibold">{deck ? <bdi>{deck.name}</bdi> : t("Deck", "الديك")}</h2>
-            {deck && !loading && data?.average_elixir != null && <span className="text-sm text-muted-foreground">{data.average_elixir} {t("average elixir", "متوسط الإكسير")}</span>}</div>
-          <Button variant="outline" size="sm" onClick={() => go("decks")}>{t("Change deck", "غيّر الديك")}</Button>
+      <h2 className="crown-eyebrow">{t("Deck", "الديك")}</h2>
+      <Panel className="crown-play-deck gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {ranked && <span className="crown-rank" title={t("Rank in the simulator tests", "الترتيب في اختبارات المحاكي")}>{t("Sim", "محاكي")} #{ranked.rank}</span>}
+            <div className="min-w-0">
+              <div className="truncate text-[17px] font-semibold">{deck ? <bdi>{deck.name}</bdi> : t("No deck chosen", "مفيش ديك متختار")}</div>
+              {deck && <div className="flex flex-wrap items-baseline gap-x-3 text-[13.5px] text-muted-foreground">
+                {ranked?.archetype && <span>{ranked.archetype}</span>}
+                {ranked?.tests && <span><b className="text-[15px] font-semibold text-foreground tabular">{Math.round(ranked.tests.winRate * 100)}%</b> {t("in tests", "في الاختبارات")}</span>}
+                {!loading && data?.average_elixir != null && <span><b className="text-[15px] font-semibold text-foreground tabular">{data.average_elixir}</b> {t("elixir", "إكسير")}</span>}
+              </div>}
+            </div>
+          </div>
+          <Button variant="outline" onClick={() => go("decks")}>{t("Change", "غيّر")}</Button>
         </div>
         {deck ? error ? <ErrorState error={error} /> : loading || !data ? <Loading rows={2} /> :
           <div className="crown-deck-grid" dir="ltr">
             {Array.from({ length: 8 }, (_, index) => {
               const card = data.pictures[index]
-              return <div key={index} className="crown-slot" data-form={card?.variant ?? "base"}>
-                {card ? <CardArt key={card.card} file={card.file} name={card.name} cost={card.cost} variant={card.variant} exact={card.exact}
-                  verified={card.verified} art={card.art} fluid size={172} showName gameCost /> : <span aria-label={t("Empty", "فاضي")}>+</span>}
-              </div>
+              return <motion.div key={index} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.02, duration: 0.16, ease: [0.22, 1, 0.36, 1] }} className="min-w-0">
+                <div className="crown-slot crown-play-slot" data-form={card?.variant ?? "base"}>
+                  {card ? <CardArt key={card.card} file={card.file} name={card.name} cost={card.cost} variant={card.variant} exact={card.exact}
+                    verified={card.verified} art={card.art} fluid size={172} gameCost className="mx-auto" /> : <span aria-label={t("Empty", "فاضي")}>+</span>}
+                </div>
+                {card && <p className="mt-1.5 truncate text-center text-[13px] font-medium" title={card.name}>{card.name}</p>}
+              </motion.div>
             })}
           </div> : <Empty title={app ? t("Choose a deck", "اختار ديك") : t("Play runs inside Crownlab", "اللعب متاح جوه Crownlab")}>
             {t("Pick a saved deck in Decks.", "اختار ديك محفوظ من صفحة الديكات.")}
           </Empty>}
-        <div className="border-t pt-3">
-          <p className="mb-2 text-sm text-muted-foreground">{isConfirmed ? t("You confirmed this deck for this device.", "أكّدت الديك للجهاز ده.") : t("Set the deck in the game and confirm it here.", "ركّب الديك في اللعبة وأكّده هنا.")}</p>
+        <div className="crown-play-confirm">
+          <p className="mb-2 flex items-center gap-2 text-[13.5px] text-muted-foreground"><Dot tone={isConfirmed ? "good" : "idle"} />{isConfirmed ? t("You confirmed this deck for this device.", "أكّدت الديك للجهاز ده.") : t("Set the deck in the game and confirm it here.", "ركّب الديك في اللعبة وأكّده هنا.")}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" disabled={loading || !data?.copy_url} onClick={async () => {
               if (app ? await act("copy", data?.copy_url) : await navigator.clipboard.writeText(data!.copy_url!).then(() => true, () => false)) toast.success(t("Deck link copied", "رابط الديك اتنسخ"))

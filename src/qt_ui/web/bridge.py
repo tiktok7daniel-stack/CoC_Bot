@@ -38,7 +38,7 @@ class Bridge(QObject):
             self.open_workbench, self.copy, self.set_theme, self.perf, self.page_shown, self.page_ready,
             self.toast, self.win_state, self.win_min, self.win_max, self.win_fullscreen, self.win_close,
             self.win_move, self.win_resize, self.crforge_open, self.crforge_place, self.crforge_command,
-            self.crforge_close, self.crforge_status)}
+            self.crforge_close, self.crforge_status, self.update_apply)}
         self._first_shown = False
         self.timer = QTimer(self)
         self.timer.setInterval(1000)
@@ -145,6 +145,17 @@ class Bridge(QObject):
         from PySide6.QtCore import QTimer
         QTimer.singleShot(0, self.w.close)               # after this answer has gone back to the page
         return {"ok": True}
+
+    def update_apply(self):
+        """Hand the update to its own process (royale.updater), then close: it opens Crownlab again when done."""
+        from PySide6.QtCore import QTimer
+        from royale import updater
+        if self.m.autoplay is not None and getattr(self.m.autoplay, "running", False):
+            return {"error": "Stop the session first."}
+        out = updater.start()
+        if out.get("ok"):
+            QTimer.singleShot(400, self.w.close)         # after this answer has gone back to the page
+        return out
 
     def win_move(self):
         return {"ok": self.w.start_move()}

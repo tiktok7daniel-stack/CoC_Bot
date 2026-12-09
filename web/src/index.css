@@ -102,11 +102,11 @@
     --chart-4: #7c3aed;
     --chart-5: #c62828;
     --radius: 0.625rem;
-    --sidebar: #ffffff;
+    --sidebar: #f1f4f6;
     --sidebar-foreground: #1b2433;
     --sidebar-primary: #13803f;
     --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #eef3ef;
+    --sidebar-accent: #ffffff;
     --sidebar-accent-foreground: #0e1522;
     --sidebar-border: #e2e6ec;
     --sidebar-ring: #13803f;
@@ -184,9 +184,11 @@
     outline-offset: 2px;
   }
   .tabular { font-variant-numeric: tabular-nums; }
-  ::-webkit-scrollbar { width: 10px; height: 10px; }
-  ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 35%, transparent); border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
-  ::-webkit-scrollbar-track { background: transparent; }
+  /* light, rounded scrollbars that darken a little only under the pointer */
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-thumb { background: color-mix(in oklab, var(--muted-foreground) 20%, transparent); border-radius: 999px; border: 3px solid transparent; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in oklab, var(--muted-foreground) 36%, transparent); }
+  ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -397,3 +399,167 @@ button.crown-slot[aria-pressed="true"], button.crown-slot:focus-visible {
   background: color-mix(in srgb, #f6be45 20%, var(--card));
   box-shadow: 0 6px 14px -10px rgb(214 143 18 / .8);
 }
+
+/* ---------------------------------------------------------------- Crownlab 8.0 shell: brand, navigation, status */
+.crown-brand { display: flex; width: 100%; align-items: center; gap: .7rem; border-radius: .8rem; padding: .3rem .35rem; text-align: left; }
+.crown-brand:hover { background: color-mix(in srgb, var(--sidebar-accent) 60%, transparent); }
+.crown-brand:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-nav-active {
+  position: absolute; inset: 0; border-radius: .6rem;
+  background: var(--sidebar-accent);
+  box-shadow: inset 0 0 0 1px var(--sidebar-border), 0 1px 2px rgb(15 25 40 / .05);
+}
+.crown-nav-badge {
+  border: 1px solid var(--border); border-radius: 999px; padding: 0 .45rem; font-size: 11px; line-height: 1.15rem;
+  font-weight: 600; color: var(--foreground); background: var(--card);
+}
+
+/* ---------------------------------------------------------------- shared pieces */
+.crown-chip {
+  display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .15rem .6rem;
+  font-size: 12.5px; font-weight: 500; white-space: nowrap; color: var(--muted-foreground); background: var(--muted);
+}
+.crown-chip[data-tone="good"] { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.crown-chip[data-tone="warn"] { color: var(--warning); background: color-mix(in srgb, var(--warning) 13%, transparent); }
+.crown-chip[data-tone="info"] { color: var(--info); background: color-mix(in srgb, var(--info) 12%, transparent); }
+.crown-switch { display: inline-flex; align-items: center; gap: .55rem; font-size: 13.5px; color: var(--foreground); }
+.crown-switch > span {
+  position: relative; width: 2.1rem; height: 1.2rem; border-radius: 999px; background: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+  transition: background-color .18s;
+}
+.crown-switch > span::after {
+  content: ""; position: absolute; top: .15rem; left: .15rem; width: .9rem; height: .9rem; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.crown-switch[aria-checked="true"] > span { background: var(--primary); }
+.crown-switch[aria-checked="true"] > span::after { transform: translateX(.9rem); }
+.crown-switch:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; border-radius: .4rem; }
+
+/* ---------------------------------------------------------------- Setup */
+.crown-setup-hero { background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card) 55%); }
+.crown-cta { box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--primary) 80%, transparent); }
+.crown-progress { position: relative; height: .5rem; flex: 1; max-width: 36rem; overflow: hidden; border-radius: 999px; background: var(--muted); }
+.crown-progress > span {
+  position: absolute; inset: 0 auto 0 0; border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary), color-mix(in srgb, var(--primary) 70%, #6fd3ff));
+}
+.crown-step {
+  display: flex; width: 100%; align-items: flex-start; gap: .75rem; border: 1px solid transparent; border-radius: .9rem;
+  padding: .7rem .8rem; text-align: left; transition: background-color .15s, border-color .15s;
+}
+.crown-step:hover { background: color-mix(in srgb, var(--accent) 65%, transparent); }
+.crown-step[aria-current="step"] { border-color: var(--border); background: var(--card); box-shadow: 0 1px 2px rgb(0 0 0 / .05); }
+.crown-step:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-step-mark {
+  display: grid; flex: none; width: 1.7rem; height: 1.7rem; place-items: center; border: 1.5px solid var(--border);
+  border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--muted-foreground); background: var(--card);
+  transition: background-color .2s, border-color .2s, color .2s;
+}
+.crown-step[data-state="pass"] .crown-step-mark { border-color: var(--primary); color: var(--primary-foreground); background: var(--primary); }
+.crown-step[data-state="fail"] .crown-step-mark { border-color: var(--destructive); color: #fff; background: var(--destructive); }
+.crown-step[data-state="todo"] .crown-step-mark { border-color: var(--warning); color: var(--warning); }
+.crown-step[data-state="busy"] .crown-step-mark { border-color: var(--info); color: var(--info); }
+.crown-step-panel { border: 1px solid var(--border); border-radius: 1.1rem; padding: 1.6rem 1.75rem; background: var(--card); min-height: 22rem; }
+.crown-state { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .1rem .6rem; font-weight: 500; background: var(--muted); }
+.crown-state::before { content: ""; width: .4rem; height: .4rem; border-radius: 999px; background: currentColor; }
+.crown-state[data-state="pass"] { color: var(--success); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.crown-state[data-state="todo"] { color: var(--warning); background: color-mix(in srgb, var(--warning) 12%, transparent); }
+.crown-state[data-state="fail"] { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 11%, transparent); }
+.crown-state[data-state="busy"] { color: var(--info); background: color-mix(in srgb, var(--info) 11%, transparent); }
+.crown-copy {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .6rem; border: 1px solid var(--border); border-radius: .9rem;
+  padding: .75rem .9rem; background: var(--card);
+}
+.crown-copy[data-chosen="true"] { border-color: color-mix(in srgb, var(--info) 45%, var(--border)); background: color-mix(in srgb, var(--info) 6%, var(--card)); }
+.crown-note { background: color-mix(in srgb, var(--evo) 6%, var(--card)); }
+
+/* ---------------------------------------------------------------- Match history */
+.crown-list { overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); }
+.crown-match { display: flex; align-items: center; gap: .9rem; padding: .7rem 1rem; }
+.crown-match + .crown-match { border-top: 1px solid var(--border); }
+.crown-result {
+  display: grid; flex: none; width: 3.4rem; place-items: center; border-radius: .55rem; padding: .3rem 0;
+  font-size: 12.5px; font-weight: 600; color: var(--muted-foreground); background: var(--muted);
+}
+.crown-match[data-result="win"] .crown-result { color: var(--success); background: color-mix(in srgb, var(--success) 13%, transparent); }
+.crown-match[data-result="loss"] .crown-result { color: var(--destructive); background: color-mix(in srgb, var(--destructive) 11%, transparent); }
+.crown-timeline { position: relative; display: grid; gap: 1.1rem; padding-left: 1.4rem; }
+.crown-timeline::before { content: ""; position: absolute; top: .4rem; bottom: .4rem; left: .32rem; width: 2px; background: var(--border); }
+.crown-timeline > li { position: relative; }
+.crown-timeline-dot { position: absolute; top: .3rem; left: -1.36rem; width: .7rem; height: .7rem; border-radius: 999px; background: var(--muted-foreground); box-shadow: 0 0 0 3px var(--background); }
+.crown-timeline-dot[data-result="win"] { background: var(--success); }
+.crown-timeline-dot[data-result="loss"] { background: var(--destructive); }
+.crown-empty {
+  display: flex; flex-direction: column; align-items: center; border: 1px dashed var(--border); border-radius: 1.1rem;
+  padding: 4.5rem 1.5rem; text-align: center; background: var(--card);
+}
+.crown-empty-icon { display: grid; width: 3.6rem; height: 3.6rem; place-items: center; border-radius: 1rem; color: var(--primary); background: var(--muted); }
+
+/* ---------------------------------------------------------------- Cards picker and carrying a card */
+.crown-search {
+  display: flex; min-width: 12rem; flex: 0 1 16rem; align-items: center; gap: .5rem; height: 2.25rem; border-radius: .7rem;
+  padding: 0 .75rem; color: var(--muted-foreground); background: var(--muted); transition: box-shadow .15s, background-color .15s;
+}
+.crown-search:focus-within { background: var(--card); box-shadow: 0 0 0 2px var(--ring); }
+.crown-search input { min-width: 0; flex: 1; border: 0; outline: 0; font-size: 14px; color: var(--foreground); background: transparent; }
+.crown-pill {
+  height: 2rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 .85rem; font-size: 13.5px; font-weight: 500;
+  color: var(--foreground); background: var(--card); transition: background-color .15s, color .15s, border-color .15s;
+}
+.crown-pill:hover { background: var(--accent); }
+.crown-pill[aria-pressed="true"] { border-color: color-mix(in srgb, var(--primary) 40%, transparent); color: var(--primary); background: color-mix(in srgb, var(--primary) 11%, var(--card)); }
+.crown-pill:focus-visible, .crown-select:focus-visible { outline: 2px solid var(--ring); outline-offset: 1px; }
+.crown-select { height: 2rem; border: 1px solid var(--border); border-radius: 999px; padding: 0 .6rem; font-size: 13.5px; background: var(--card); }
+.crown-card-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: .8rem .55rem;
+  max-height: 34rem; overflow-y: auto; margin: 0 -.35rem; padding: .35rem;
+}
+.crown-card-tile { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-drag: none; }
+.crown-card-tile img, .crown-slot img { -webkit-user-drag: none; user-select: none; }
+.crown-card-tile:hover { transform: translateY(-2px); }
+.crown-card-tile[data-lifted="true"], .crown-slot[data-lifted="true"] > * { opacity: .28; transform: scale(.94); transition: opacity .12s, transform .12s; }
+button.crown-slot { touch-action: none; cursor: grab; transition: transform .16s cubic-bezier(.22, 1, .36, 1), box-shadow .16s, border-color .16s; }
+button.crown-slot[data-empty="true"] { cursor: pointer; }
+.crown-slot[data-over="true"] {
+  transform: scale(1.045); border-color: var(--info);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--info) 55%, transparent), 0 10px 24px -12px color-mix(in srgb, var(--info) 70%, transparent);
+}
+.crown-carried {
+  position: fixed; top: 0; left: 0; z-index: 80; pointer-events: none; transform-origin: 50% 40%;
+  filter: drop-shadow(0 18px 22px rgb(10 20 40 / .32)) drop-shadow(0 4px 6px rgb(10 20 40 / .2));
+}
+html.crown-carrying, html.crown-carrying * { cursor: grabbing !important; user-select: none !important; }
+.crown-cards-panel[data-hot="true"] { outline: 2px dashed color-mix(in srgb, var(--destructive) 45%, transparent); outline-offset: -6px; }
+
+/* ---------------------------------------------------------------- Play */
+.crown-play-bar { background: linear-gradient(110deg, color-mix(in srgb, var(--primary) 6%, var(--card)), var(--card) 50%); }
+.crown-mode-icon {
+  display: grid; flex: none; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: .8rem; color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--primary) 80%, #6fd3ff), var(--primary));
+  box-shadow: 0 6px 14px -8px color-mix(in srgb, var(--primary) 90%, transparent), inset 0 1px 0 rgb(255 255 255 / .25);
+}
+.crown-mode-icon[data-small] { width: 2.1rem; height: 2.1rem; border-radius: .65rem; box-shadow: inset 0 1px 0 rgb(255 255 255 / .25); }
+.crown-mode-icon[data-live="true"] { animation: crown-breathe 2.2s ease-in-out infinite; }
+@keyframes crown-breathe { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 18%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .crown-mode-icon[data-live="true"] { animation: none; } }
+.crown-link { display: inline-flex; align-items: center; gap: .25rem; font-weight: 500; color: var(--primary); }
+.crown-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.crown-link:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; border-radius: .25rem; }
+.crown-eyebrow { margin-bottom: -.6rem; font-size: 13px; font-weight: 600; color: var(--muted-foreground); }
+.crown-rank {
+  display: grid; flex: none; place-items: center; border-radius: .75rem; padding: .45rem .7rem; font-size: 14px; font-weight: 700;
+  font-variant-numeric: tabular-nums; color: var(--info); background: color-mix(in srgb, var(--info) 11%, var(--card));
+}
+.crown-play-slot { cursor: default; }
+.crown-play-slot[data-form="base"] { border-color: transparent; background: transparent; }
+.crown-play-confirm { border-radius: .9rem; padding: .8rem 1rem; background: var(--muted); }
+
+/* Update button in the sidebar footer: soft violet, like a quiet notice */
+.crown-update {
+  display: inline-flex; align-items: center; gap: .35rem; height: 1.75rem; padding: 0 .65rem; border-radius: .5rem;
+  font-size: 12px; font-weight: 600; color: #5b4bc4; background: color-mix(in srgb, #6d5ce8 13%, transparent);
+  transition: background-color .12s;
+}
+.crown-update:hover:not(:disabled) { background: color-mix(in srgb, #6d5ce8 20%, transparent); }
+.crown-update:disabled { opacity: .7; }
+.dark .crown-update { color: #b4a9ff; background: color-mix(in srgb, #8b7dff 16%, transparent); }

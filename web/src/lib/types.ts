@@ -36,6 +36,7 @@ export type HistoryRow = {
   id: string; started_text: string; model: string | null; deck: string | null; device: string; mode: string
   duration_s: number | null; plays_proposed: number; result: string; crowns_for: number | null; crowns_against: number | null
   errors: Record<string, number>; inference_ms_p50: number | null; inference_ms_p95: number | null
+  started?: number | null; ended?: number | null; battles?: { result: string; seconds?: number | null }[]
 }
 export type Totals = { sessions: number; with_result: number; wins: number; losses: number; draws: number; win_rate: number | null; crowns_for: number; crowns_against: number; plays: number }
 export type EvidenceItem = { area: string; label: string; what: string; result: string; source: string }

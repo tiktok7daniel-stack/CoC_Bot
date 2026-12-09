@@ -41,7 +41,13 @@
 ## UI rules (web face)
 - One design system: tokens only in `web/src/index.css` (light + dark); shadcn/ui components in
   `web/src/components/ui`, product components in `web/src/components/cf/kit.tsx`. No second component library.
-- Icons: Lucide only (SVG, no emoji). Type: Inter (bundled). Motion: short enter fades only, `reducedMotion="user"`.
+- Icons: Lucide only (SVG, no emoji). Type: Inter (bundled). Motion (`motion/react`): fast (≤0.16 s or stiff springs),
+  only where it shows what changed (card drag, slot layout, nav pill, setup steps); `reducedMotion="user"`.
+- Nav: Play, Decks, Match history, Setup & settings, then Status and the Lab group. Don't redesign parts DANIEL
+  already approved (e.g. the Change mode panel on Play) when asked to polish something else.
+- Setup checks `royale/setup_check.py` only read (adb getprop/wm/pm/pidof/screencap): never tap or change settings.
+- In-app update: `royale/updater.py` + `scripts/apply_update.py` (committed work of PACKAGE.json's source branch,
+  old app kept as `app.previous`, log `~/.CoC_Bot/crownlab_update.log`); a requirements change needs a full rebuild.
 - No made-up data: every number comes from `qt_ui/web/api.py` or the pushed state; unmeasured values show "–".
   Actions that need the app say so on the test server, never a fake success.
 - Every data view has loading, empty and error states. Display pictures never replace vision/training assets.

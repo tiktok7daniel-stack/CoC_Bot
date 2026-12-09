@@ -575,10 +575,22 @@ def job_list():
     return jobs.JOBS.list()
 
 
+def setup_check(account=""):
+    """The Setup page's device checks on every emulator copy here (read-only: royale.setup_check)."""
+    from royale import setup_check as S
+    return S.run(str(account or ""))
+
+
+def update_status():
+    """Whether the installed Crownlab folder has a newer build waiting in its source folder (royale.updater)."""
+    from royale import updater
+    return updater.status()
+
+
 # what the bridges may call: name -> function (actions that need the window are added by bridge.Bridge)
 CALLS = {f.__name__: f for f in (info, cards, card, decks, deck_choices, deck_details, player_scan, deck_favorite, deck_delete, deck_import, deck_save,
                                   builder_cards, deck_check, deck_pictures, assets, models, training, simulation, knowledge, history, replays,
                                   make_case, history_export, performance, device_scan, dashboard,
                                   game_state, vision_runs, vision_replay, readiness, components, game_version_check,
-                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, job_start, job_poll, job_command,
+                                  sim_options, sim_checkpoints, crforge_replays, best_decks, crforge_engine, setup_check, update_status, job_start, job_poll, job_command,
                                   job_stop, job_list)}

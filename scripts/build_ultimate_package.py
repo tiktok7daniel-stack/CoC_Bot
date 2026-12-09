@@ -212,7 +212,7 @@ def main(argv=None):
             if f.is_file() and f.suffix in (".log", ".json", ".txt", ".md"):
                 shutil.copy2(f, rep / f.name)
 
-    info = {"name": "Crownlab", "commit": commit, "branch": branch,
+    info = {"name": "Crownlab", "commit": commit, "branch": branch, "source": str(ROOT),   # for in-app updates
             "version": run(sys.executable, "-c", "import re,sys;print(re.search(r'VERSION = \"([^\"]+)\"', "
                                                  "open(sys.argv[1]).read()).group(1))", str(ROOT / "src/version.py")),
             "built": time.strftime("%Y-%m-%d %H:%M:%S"), "seconds": round(time.time() - started, 1),

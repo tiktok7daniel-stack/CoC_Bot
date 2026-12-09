@@ -33,6 +33,40 @@ test("deck builder swaps fixed slots, changes actual card art and restores a dra
   await expect(slots.nth(2)).toHaveAttribute("data-form", "hero")
 })
 
+test("a card is carried from Cards into a slot and back out by pointer drag", async ({ page }) => {
+  await page.setViewportSize({ width: 1400, height: 1400 })
+  await page.goto("/#/decks")
+  const slots = page.locator("button.crown-slot")
+  await expect(slots).toHaveCount(8)
+  await page.getByRole("textbox", { name: "Search cards" }).fill("Valkyrie")
+  const valk = page.getByRole("button", { name: "Valkyrie", exact: true })
+  await page.locator("main").evaluate((node) => node.scrollTo(0, 0))
+  await slots.nth(0).scrollIntoViewIfNeeded()
+  const from = (await valk.boundingBox())!, to = (await slots.nth(5).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 3)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 20, from.y + 20, { steps: 4 })
+  await expect(page.locator(".crown-carried")).toHaveCount(1)
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 12 })
+  await expect(slots.nth(5)).toHaveAttribute("data-over", "true")
+  await expect(page.getByText(/Drop it in the slot 6 slot/)).toBeVisible()
+  await page.screenshot({ path: "../../intel-results/v800/screens/flow-carry-mid.png", clip: { x: 0, y: 0, width: 1400, height: 800 } })
+  await page.mouse.up()
+  await expect(slots.nth(5)).toHaveAccessibleName(/Valkyrie/)
+  await expect(page.locator(".crown-carried")).toHaveCount(0)
+  // a short press is still a click: nothing is carried
+  await slots.nth(5).click()
+  await expect(slots.nth(5)).toHaveAttribute("aria-pressed", "true")
+  // carried out of the deck onto Cards
+  const box = (await slots.nth(5).boundingBox())!, cards = (await page.locator(".crown-card-grid").boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(cards.x + cards.width / 2, cards.y + 40, { steps: 12 })
+  await page.mouse.up()
+  await expect(slots.nth(5)).toHaveAttribute("data-empty", "true")
+  await page.screenshot({ path: "../../intel-results/v800/screens/flow-carry.png" })
+})
+
 test("Play opens first and selecting a mode collapses the grid without starting a session", async ({ page }) => {
   await page.goto("/")
   await expect(page.locator("main h1")).toHaveText("Play")

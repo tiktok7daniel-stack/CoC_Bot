@@ -41,8 +41,8 @@ export function Section({ title, description, actions, children, className }: { 
   )
 }
 
-export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <Card className={cn("gap-0 p-5 shadow-none ring-1 ring-border", className)}>{children}</Card>
+export function Panel({ className, children, ...rest }: { className?: string; children: ReactNode } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "children">) {
+  return <Card className={cn("gap-0 p-5 shadow-none ring-1 ring-border", className)} {...rest}>{children}</Card>
 }
 
 // ----------------------------------------------------------------------------------------------- numbers
@@ -200,7 +200,7 @@ export function CardArt({ file, name, cost, variant = "base", exact = true, veri
         {url && !broken ? (
           <img src={url} alt={noArt ? `${name}: no ${FORM_WORD[variant]} art` : `${name}${variant !== "base" ? ` (${FORM_WORD[variant]})` : ""}`}
             width={size} height={h} loading="lazy" decoding="async" onError={() => setBroken(true)}
-            className={cn("size-full object-contain drop-shadow-sm", noArt && "opacity-30 grayscale", capture && "rounded-[10%]")} />
+            className={cn("size-full object-contain", noArt && "opacity-30 grayscale", capture && "rounded-[10%]")} />
         ) : (
           <div className="flex size-full flex-col items-center justify-center gap-1 rounded-lg bg-muted p-1 text-center text-[10px] leading-tight text-muted-foreground">
             <ImageOff className="size-4" aria-hidden />{small ? null : <span>No art</span>}

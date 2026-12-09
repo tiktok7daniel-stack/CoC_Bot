@@ -2,9 +2,10 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type Compone
 import type { PageKey, PageProps } from "@/lib/nav"
 import { MotionConfig, motion } from "motion/react"
 import {
-  Bot, Cpu, History, Layers, LayoutDashboard, MonitorSmartphone, Moon, Play, Radar, Search, Settings, Sparkles,
+  Bot, Cpu, Download, FlaskConical, History, Layers, LayoutDashboard, Moon, Play, Radar, Search, SlidersHorizontal, Sparkles,
   Sun,
 } from "lucide-react"
+import { CrownlabMark } from "@/components/cf/brand"
 import { Toaster } from "@/components/ui/sonner"
 import { toast } from "sonner"
 import { usePlayLanguage } from "@/lib/play-language"
@@ -32,6 +33,8 @@ const load: Record<PageKey, () => Promise<{ default: ComponentType<PageProps> }>
   firstlight: () => import("@/pages/firstlight"),
   crforge: () => import("@/pages/crforge"),
   history: () => import("@/pages/records"),
+  matches: () => import("@/pages/matches"),
+  setup: () => import("@/pages/setup"),
   device: () => import("@/pages/device"),
   settings: () => import("@/pages/settings"),
 }
@@ -42,27 +45,31 @@ for (const [k, f] of Object.entries(load) as [PageKey, (typeof load)[PageKey]][]
 export type { PageKey }
 
 type NavItem = { key: PageKey; name: string; icon: ComponentType<{ className?: string }> }
+/** The four things a player does, in order; then the lab (engines, models, analysis). */
+export const MAIN: NavItem[] = [
+  { key: "play", name: "Play", icon: Play },
+  { key: "decks", name: "Decks", icon: Layers },
+  { key: "matches", name: "Match history", icon: History },
+  { key: "setup", name: "Setup & settings", icon: SlidersHorizontal },
+]
 export const NAV: { group: string; items: NavItem[] }[] = [
-  { group: "Play", items: [
-    { key: "play", name: "Play", icon: Play },
-    { key: "decks", name: "Decks", icon: Layers },
-    { key: "dashboard", name: "Home", icon: LayoutDashboard },
-    { key: "live", name: "Live", icon: Radar },
-    { key: "models", name: "AI Models", icon: Bot },
-  ] },
-  { group: "Engines", items: [
+  { group: "Lab", items: [
+    { key: "dashboard", name: "Overview", icon: LayoutDashboard },
+    { key: "live", name: "Live view", icon: Radar },
+    { key: "models", name: "AI models", icon: Bot },
     { key: "firstlight", name: "FirstLight", icon: Sparkles },
     { key: "crforge", name: "CRForge", icon: Cpu },
-  ] },
-  { group: "Records", items: [
-    { key: "history", name: "Replays & History", icon: History },
+    { key: "history", name: "Replay analysis", icon: FlaskConical },
   ] },
 ]
-const SYSTEM: NavItem[] = [
-  { key: "device", name: "Device", icon: MonitorSmartphone },
-  { key: "settings", name: "Settings", icon: Settings },
+/** Pages reached from Setup & settings (their own addresses still work). */
+const INNER: NavItem[] = [
+  { key: "device", name: "Device", icon: SlidersHorizontal },
+  { key: "settings", name: "Settings", icon: SlidersHorizontal },
 ]
-const ALL = [...NAV.flatMap((g) => g.items), ...SYSTEM]
+const SYSTEM: NavItem[] = []
+const ALL = [...MAIN, ...NAV.flatMap((g) => g.items), ...INNER]
+const SECTION: Partial<Record<PageKey, PageKey>> = { device: "setup", settings: "setup" }
 
 /** Old addresses of pages that moved (Crownlab 8.0) still lead somewhere. */
 const MOVED: Record<string, PageKey> = { training: "firstlight", simulation: "crforge", replays: "history", knowledge: "history", performance: "history" }
@@ -147,6 +154,7 @@ function Shell() {
 
   const Page = ready[page] ?? pages[page]
   const current = ALL.find((i) => i.key === page)
+  void SYSTEM
   const status = useMemo(() => {
     if (!app) return { tone: "idle" as Tone, text: "Preview: app not connected" }
     if (!state) return { tone: "idle" as Tone, text: "Connecting" }
@@ -161,13 +169,28 @@ function Shell() {
     <TitleBar />
     <SidebarProvider className="min-h-0 flex-1 [&_[data-slot=sidebar-container]]:top-9 [&_[data-slot=sidebar-container]]:h-[calc(100svh-2.25rem)]" style={{ "--sidebar-width": "clamp(10rem, 19vw, 15.5rem)" } as React.CSSProperties}>
       <Sidebar collapsible="icon" className="border-r border-sidebar-border">
-        <SidebarHeader className="px-3 pt-3 pb-1">
-          <div className="px-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground group-data-[collapsible=icon]:hidden">Clash Royale AI</div>
+        <SidebarHeader className="px-3 pt-4 pb-2">
+          <button type="button" onClick={() => go("play")} className="crown-brand" aria-label="Crownlab: go to Play">
+            <CrownlabMark className="size-9 shrink-0 drop-shadow-sm" />
+            <span className="min-w-0 text-left group-data-[collapsible=icon]:hidden">
+              <span className="block truncate text-[15px] font-semibold leading-tight tracking-[-0.01em]">Crownlab</span>
+              <span className="block truncate text-[12px] text-muted-foreground">Clash Royale AI</span>
+            </span>
+          </button>
         </SidebarHeader>
         <SidebarContent className="px-1">
+          <SidebarGroup className="py-1">
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {MAIN.map((it) => <NavButton key={it.key} it={it} active={(SECTION[page] ?? page) === it.key} go={go}
+                  badge={it.key === "setup" && app && !state?.device ? "Start" : undefined} />)}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+          <StatusList />
           {NAV.map((g) => (
             <SidebarGroup key={g.group} className="py-1">
-              <SidebarGroupLabel className="h-7 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{g.group}</SidebarGroupLabel>
+              <SidebarGroupLabel className="h-7 text-[12px] font-medium text-muted-foreground">{g.group}</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
                   {g.items.map((it) => <NavButton key={it.key} it={it} active={page === it.key} go={go} />)}
@@ -177,12 +200,9 @@ function Shell() {
           ))}
         </SidebarContent>
         <SidebarFooter className="px-2 pb-3">
-          <SidebarMenu>
-            {SYSTEM.map((it) => <NavButton key={it.key} it={it} active={page === it.key} go={go} />)}
-          </SidebarMenu>
-          <div className="mt-1 flex items-center justify-between px-2 text-[11.5px] text-muted-foreground group-data-[collapsible=icon]:hidden">
-            <span className="tabular">{version ? `v${version}` : ""}</span>
-            <span>Screen-only AI</span>
+          <div className="mt-1 flex items-center justify-between gap-2 px-2 text-[11.5px] text-muted-foreground group-data-[collapsible=icon]:hidden">
+            <span className="tabular" title="Reads the screen and taps through ADB: no game memory, nothing injected">{version ? `v${version}` : ""}</span>
+            <UpdateButton />
           </div>
         </SidebarFooter>
       </Sidebar>
@@ -214,7 +234,7 @@ function Shell() {
         <main className="min-h-0 flex-1 overflow-y-auto" id="main">
           {/* enter-only: the new page never waits for the old one to fade out */}
             <motion.div key={page} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: 0.12, ease: [0.22, 1, 0.36, 1] }}
               className="mx-auto w-full max-w-[1400px] px-3 py-5 sm:px-6 lg:px-8">
               <Suspense fallback={<Loading rows={6} />}>
                 <Shown page={page}><Page go={go} /></Shown>
@@ -228,7 +248,7 @@ function Shell() {
         <CommandInput placeholder="Go to a page…" />
         <CommandList>
           <CommandEmpty>No page found.</CommandEmpty>
-          {[...NAV, { group: "System", items: SYSTEM }].map((g) => (
+          {[{ group: "Crownlab", items: MAIN }, ...NAV, { group: "Setup & settings", items: INNER }].map((g) => (
             <CommandGroup key={g.group} heading={g.group}>
               {g.items.map((it) => (
                 <CommandItem key={it.key} onSelect={() => { setPalette(false); go(it.key) }}>
@@ -245,16 +265,44 @@ function Shell() {
   )
 }
 
-function NavButton({ it, active, go }: { it: NavItem; active: boolean; go: (p: PageKey) => void }) {
+function NavButton({ it, active, go, badge }: { it: NavItem; active: boolean; go: (p: PageKey) => void; badge?: string }) {
   const { setOpenMobile } = useSidebar()
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem className="relative">
+      {active && <motion.span layoutId="crown-nav-active" className="crown-nav-active" transition={{ type: "spring", stiffness: 760, damping: 48, mass: 0.6 }} />}
       <SidebarMenuButton isActive={active} tooltip={it.name} onClick={() => { go(it.key); setOpenMobile(false) }}
-        className="h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-sidebar-accent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
+        className="relative h-9 gap-3 rounded-lg text-[13.5px] data-[active=true]:bg-transparent data-[active=true]:font-medium data-[active=true]:text-sidebar-accent-foreground [&>svg]:size-[18px] data-[active=true]:[&>svg]:text-primary">
         <it.icon />
-        <span>{it.name}</span>
+        <span className="flex-1 truncate">{it.name}</span>
+        {badge && <span className="crown-nav-badge">{badge}</span>}
       </SidebarMenuButton>
     </SidebarMenuItem>
+  )
+}
+
+/** Three lights under the main pages: the AI model, the emulator, the game. From the pushed state only. */
+function StatusList() {
+  const { state, app } = useApp()
+  const rows: { name: string; tone: Tone; text: string; pulse?: boolean }[] = !app ? [
+    { name: "AI model", tone: "idle", text: "–" }, { name: "Emulator", tone: "idle", text: "–" }, { name: "Game", tone: "idle", text: "–" },
+  ] : [
+    { name: "AI model", tone: state?.model && !state.model_problem ? "good" : "warn", text: state?.model ? (state.model_problem ? "Not ready" : "Ready") : "None" },
+    { name: "Emulator", tone: state?.device ? "good" : "warn", text: state?.device ? `${state.device.emulator} #${state.device.index}` : "Not chosen" },
+    { name: "Game", tone: state?.running ? "good" : state?.analyzing ? "info" : "idle", pulse: Boolean(state?.running || state?.analyzing),
+      text: state?.running ? "Playing" : state?.analyzing ? "Watching" : "Waiting" },
+  ]
+  return (
+    <SidebarGroup className="py-1 group-data-[collapsible=icon]:hidden">
+      <SidebarGroupLabel className="h-7 text-[12px] font-medium text-muted-foreground">Status</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <ul className="space-y-0.5 px-2" aria-label="Status">
+          {rows.map((r) => <li key={r.name} className="flex h-7 items-center gap-2.5 text-[13px]">
+            <Dot tone={r.tone} pulse={r.pulse} /><span>{r.name}</span>
+            <span className="ml-auto max-w-[55%] truncate text-muted-foreground" title={r.text}>{r.text}</span>
+          </li>)}
+        </ul>
+      </SidebarGroupContent>
+    </SidebarGroup>
   )
 }
 
@@ -265,4 +313,37 @@ function Shown({ page, children }: { page: string; children: React.ReactNode }) 
     return () => cancelAnimationFrame(id)
   }, [page])
   return <>{children}</>
+}
+
+type UpdateInfo = { packaged: boolean; available: boolean; count?: number; changes?: string[]; new_version?: string; rebuild?: boolean; why?: string }
+
+/** Update from the folder this copy was built from (royale.updater): checked on start and every 10 minutes. */
+function UpdateButton() {
+  const { app } = useApp()
+  const [info, setInfo] = useState<UpdateInfo | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!app) return
+    const check = () => call<UpdateInfo>("update_status").then(setInfo).catch(() => {})
+    check()
+    const id = window.setInterval(check, 600_000)
+    return () => window.clearInterval(id)
+  }, [app])
+  if (!info?.packaged || !(info.available || info.rebuild)) return <span>Screen-only AI</span>
+  const apply = () => {
+    if (!info.available) { toast.warning(info.why ?? "This update needs a full rebuild."); return }
+    setBusy(true)
+    call<{ ok?: boolean; error?: string }>("update_apply").then((r) => {
+      if (r?.ok) toast.message("Updating: Crownlab will open again in a few seconds.", { duration: Infinity })
+      else { toast.error(r?.error ?? "Could not start the update."); setBusy(false) }
+    }).catch((e) => { toast.error(String(e)); setBusy(false) })
+  }
+  const head = `${info.count} new ${info.count === 1 ? "change" : "changes"}${info.new_version ? ` · v${info.new_version}` : ""}`
+  const title = info.available ? [head, ...(info.changes ?? []).slice(0, 6)].join(String.fromCharCode(10)) : info.why
+  return (
+    <motion.button type="button" className="crown-update" onClick={apply} disabled={busy} title={title}
+      initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18 }}>
+      <Download className="size-3.5" />{busy ? "Updating…" : "Update"}
+    </motion.button>
+  )
 }

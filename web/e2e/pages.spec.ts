@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 import fs from "node:fs"
 
-const PAGES = ["dashboard", "play", "live", "decks", "cards", "models", "firstlight", "crforge", "history", "device", "settings"]
+const PAGES = ["dashboard", "play", "live", "decks", "cards", "models", "firstlight", "crforge", "history", "matches", "setup", "device", "settings"]
 const OUT = "../../intel-results/v800/screens"
 fs.mkdirSync(OUT, { recursive: true })
 

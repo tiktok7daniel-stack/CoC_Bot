@@ -24,6 +24,7 @@ ap.add_argument("--window", action="store_true")
 ap.add_argument("--crforge", action="store_true", help="CRForge's own window inside the CRForge section")
 ap.add_argument("--only", action="store_true", help="skip the page-by-page screenshots")
 ap.add_argument("--decks", action="store_true", help="the Decks page: editor, card picker, best decks")
+ap.add_argument("--setup", action="store_true", help="Play, Setup (its read-only checks run by themselves) and Match history")
 ap.add_argument("--size", default="1440x900")
 a = ap.parse_args()
 a.out = os.path.abspath(a.out)
@@ -211,6 +212,32 @@ if a.decks:
     shot("decks-best", 2.0)
     out["broken_pictures"] = js("[...document.querySelectorAll('main img')].filter(i => i.complete && i.naturalWidth === 0).map(i => i.alt).slice(0, 10)")
     out["minion_giant_picture"] = js("[...document.querySelectorAll('main img')].find(i => i.alt.startsWith('Minion Giant'))?.src.split('/').pop()")
+
+def nav(name, title=None):
+    for _ in range(3):
+        js("[...document.querySelectorAll('[data-sidebar=menu-button]')].find(b => b.innerText.trim().split('\\n')[0] === %r)?.click()" % name)
+        if pump(10, lambda: js("document.querySelector('main h1')?.innerText", 2) == (title or name)):
+            return True
+    return False
+
+
+if a.setup:
+    # only navigation and reading: Start, Watch and Choose emulator are never pressed
+    nav("Play")
+    busy_gone()
+    shot("play", 1.5)
+    nav("Setup & settings")
+    started = time.time()
+    pump(120, lambda: js("!!document.querySelector('[aria-label=\"Checks passed\"]') && !document.querySelector('.crown-step[data-state=busy]') && /Checked/.test(document.querySelector('main')?.innerText || '')", 3))
+    pump(1.5)
+    out["setup_s"] = round(time.time() - started, 1)
+    out["setup"] = js("[...document.querySelectorAll('.crown-step')].map(b => b.dataset.state + ': ' + b.innerText.replace(/\\n+/g, ' | ')).join(' || ')")
+    shot("setup", 1.0)
+    js("[...document.querySelectorAll('.crown-step')][1]?.click()")
+    shot("setup-device", 1.0)
+    nav("Match history")
+    busy_gone()
+    shot("matches", 1.2)
 
 if a.crforge:
     emb = w.crforge

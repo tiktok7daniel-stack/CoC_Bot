@@ -2,6 +2,17 @@
 
 Newest first. Versions before 6.10.0: `git log` and the AI-Knowledge-Base handoff notes.
 
+## 8.0.0-dev Crownlab look, setup and update (2026-12-09)
+- Sidebar like a product: Crownlab logo, Play / Decks / Match history / Setup & settings, live Status, Lab group,
+  light grey sidebar and light scrollbars; version and Update button in the footer.
+- Setup & settings: 8 read-only checks (all LDPlayer, MuMu and BlueStacks copies, the copy chosen for play, Android,
+  screen, Clash Royale installed/open, screen reading, deck, readiness) — `royale/setup_check.py`.
+- Match history page (matches, sessions, activity; filters; CSV/JSON).
+- Decks: cards are carried by pointer (lift, tilt, spring into the slot, drop on Cards to remove).
+- Play: status bar with Start, deck slots, the original Change mode panel kept.
+- In-app Update: `royale/updater.py` + `scripts/apply_update.py`.
+- Tests: `tests/test_setup_check.py`, `tests/test_updater.py`, e2e drag flow.
+
 ## 8.0.0-dev Crownlab decks update (2026-12-09, `local/ultimate-7.1-ui`, local only)
 
 - Deck page (with DANIEL's ChatGPT edits: player cards, deck workspace, Arabic/English play language): Evo / Hero /
