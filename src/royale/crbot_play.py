@@ -1,4 +1,4 @@
-"""
+﻿"""
 CR-Bot plays the match: turn its Live proposals into real card plays on the linked MuMu copy / Android phone.
 
 Until 6.9.60 CR-Bot only proposed moves ("control_disabled"). This is the gate between a proposal and a tap. A play is
@@ -171,7 +171,7 @@ class CrBotPlayer:
         self._state(chosen["move"], "cancelled", why)
         if tap and not self.halted and self.enabled:
             self._tap(chosen["card_at"], "let go")
-        return f"CANCEL · {chosen['card']} · {why}"
+        return f"CANCEL Â· {chosen['card']} Â· {why}"
 
     def _age(self):
         """Deployments the game did not confirm in time are shown as such."""
@@ -295,7 +295,7 @@ class CrBotPlayer:
             if result in ("no proposal", "playing is off"):
                 return None
             self.last_reason = result
-            return f"SKIP · {result}"
+            return f"SKIP Â· {result}"
         card_at, target, name, geometry = result
         self._input_received = frame[0]
         dry = self.dry_run or not geometry.profile.verified
@@ -303,7 +303,7 @@ class CrBotPlayer:
             return self._staged(event, card_at, target, name, geometry)
         move = {"t": time.time(), "card": name, "card_at": card_at, "target": target, "tile": None, "slot": self._slot,
                 "dry": dry, "confirmed": None}
-        where = f"{name} → ({target[0]:.2f}, {target[1]:.2f}) · card ({card_at[0]:.2f}, {card_at[1]:.2f})"
+        where = f"{name} â†’ ({target[0]:.2f}, {target[1]:.2f}) Â· card ({card_at[0]:.2f}, {card_at[1]:.2f})"
         if dry:
             self.last_play_t, self.last_frame = self.clock(), event.get("frame")
             self.marks.append((self.clock(), card_at, target, True))
@@ -311,7 +311,7 @@ class CrBotPlayer:
             self.moves.append(move)
             self.move = move
             why = "dry run" if self.dry_run else f"{geometry.profile.name} layout not verified yet"
-            return f"DRY · {where} · {why}"
+            return f"DRY Â· {where} Â· {why}"
         self.move, self.last_reason = move, ""
         move.update(input_epoch=self._input_epoch, received=self._input_received)
         self._state(move, "planned")
@@ -321,33 +321,33 @@ class CrBotPlayer:
                                              name="royale-play")
             self._sending.start()
         elif not self._send(card_at, target, move):
-            return f"SKIP · {self.last_reason}"
+            return f"SKIP Â· {self.last_reason}"
         self.last_play_t, self.last_frame = self.clock(), event.get("frame")
         self.marks.append((self.clock(), card_at, target, False))
         self.plays += 1
-        return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
+        return f"PLAYED Â· {where} Â· {geometry.profile.name} Â· #{self.plays}"
 
     def _staged(self, event, card_at, target, name, geometry):
         """A proposal that passed every rule, while playing one decision at a time."""
-        where = f"{name} → ({target[0]:.2f}, {target[1]:.2f})"
+        where = f"{name} â†’ ({target[0]:.2f}, {target[1]:.2f})"
         chosen = self.selected
         if chosen is not None and chosen["slot"] == self._slot and card_key(chosen["card"]) == card_key(name):
             move, self.selected = chosen["move"], None    # the same card again: its newest target is tapped
             move.update(target=target)
             if not self._tap(target, "deploy", move):
                 self._state(move, "cancelled", self.last_reason)
-                return f"SKIP · {self.last_reason}"
+                return f"SKIP Â· {self.last_reason}"
             self.move = move
             self.last_play_t, self.last_frame = self.clock(), event.get("frame")
             self.marks.append((self.clock(), card_at, target, False))
             self.plays += 1
-            return f"PLAYED · {where} · {geometry.profile.name} · #{self.plays}"
+            return f"PLAYED Â· {where} Â· {geometry.profile.name} Â· #{self.plays}"
         switched = ""
         if chosen is not None:                            # another card: tapping it moves the selection there
             self._state(chosen["move"], "cancelled", f"switched to {name}")
-            self.selected, switched = None, f" · instead of {chosen['card']}"
+            self.selected, switched = None, f" Â· instead of {chosen['card']}"
         if not self._tap(card_at, "select"):
-            return f"SKIP · {self.last_reason}"
+            return f"SKIP Â· {self.last_reason}"
         move = {"t": time.time(), "card": name, "card_at": card_at, "target": target, "tile": None, "slot": self._slot,
                 "dry": False, "confirmed": None}
         self._state(move, "planned")
@@ -355,7 +355,7 @@ class CrBotPlayer:
         self.move = move
         self.selected = {"card": name, "slot": self._slot, "card_at": card_at, "at": self.clock(), "move": move,
                          "waits": 0}
-        return f"{'SWITCH' if switched else 'SELECT'} · {where}{switched}"
+        return f"{'SWITCH' if switched else 'SELECT'} Â· {where}{switched}"
 
     def recent_marks(self):
         """[(card point, target, dry)] of the plays of the last MARK_SECONDS, for the Live picture."""
@@ -415,6 +415,37 @@ class AdbTaps:
         self._call("input", "tap", str(cx), str(cy), ";", "input", "tap", str(tx), str(ty))
 
 
+class IpcTaps:
+    """MuMu IPC touch injection -- same interface as AdbTaps, shell operations delegated to ADB."""
+
+    def __init__(self, ipc_client, adb_fallback):
+        self._ipc = ipc_client
+        self._adb = adb_fallback
+
+    def display_size(self):
+        return self._ipc.display_size()
+
+    def open_link(self, url):
+        return self._adb.open_link(url)
+
+    def start_game(self):
+        return self._adb.start_game()
+
+    def restart_game(self):
+        return self._adb.restart_game()
+
+    def tap(self, point):
+        from royale.mumu_touch_motion import play_tap
+        w, h = self.display_size()
+        play_tap(self._ipc, round(point[0] * (w - 1)), round(point[1] * (h - 1)))
+
+    def __call__(self, card_at, target):
+        from royale.mumu_touch_motion import play_tap
+        w, h = self.display_size()
+        play_tap(self._ipc, round(card_at[0] * (w - 1)), round(card_at[1] * (h - 1)))
+        play_tap(self._ipc, round(target[0] * (w - 1)), round(target[1] * (h - 1)))
+
+
 EMULATORS = ("mumu", "ldplayer", "bluestacks")
 
 
@@ -442,7 +473,15 @@ def device_input(transport, *, manager=None, index=None, serial="", app=None, ac
         address = adb_address(runtime.info(index))
         if not runtime.adb or not address:
             raise RuntimeError(f"MuMu copy {index} has no ADB address: start it first")
-        return AdbTaps(runtime.adb, address)
+        adb_taps = AdbTaps(runtime.adb, address)
+        try:
+            from royale.mumu_ipc_client import MuMuIpcClient
+            ipc = MuMuIpcClient.try_connect(runtime.manager.parent, index)
+            if ipc is not None:
+                return IpcTaps(ipc, adb_taps)
+        except Exception:
+            pass
+        return adb_taps
     if transport in EMULATORS and app is not None:
         adb, address, _identity = emulator_device(app, account)
         return AdbTaps(adb, address)
@@ -452,3 +491,4 @@ def device_input(transport, *, manager=None, index=None, serial="", app=None, ac
         chosen, _devices = selected_phone(adb, transport, serial)
         return AdbTaps(adb, chosen)
     raise RuntimeError(f"no input for the live source {transport}")
+
