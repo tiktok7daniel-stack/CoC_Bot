@@ -4,7 +4,7 @@ simulator sweep (Dec 4: each finalist against a shared 124-deck field, 2000 game
 Compositions come from ``assets/royale/decks/meta_decks.json`` (already in Crownlab, in the same order). The sweep's
 names, archetypes and win rates are RoyaleMind's results: they are READ from the user's own RoyaleMind install at run
 time (its showcase file, checked by SHA-256) and never copied into Crownlab's repository or package, because RoyaleMind
-has no licence. Without RoyaleMind on the PC the list still shows, with "–" for its results.
+has no licence. without RoyaleMind, Crownlab uses its own bundled showcase file (SHA-256 verified).
 """
 import hashlib
 import json
@@ -14,7 +14,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 META = ROOT / "assets/royale/decks/meta_decks.json"
 _ROYALEMIND = Path.home() / "AppData/Local/RoyaleMind"
-SHOWCASE = [_ROYALEMIND / "backend-resources/payload/live_client/data/showcase-decks.json",
+_BUNDLED_SHOWCASE = Path(__file__).resolve().parent / "royalemind/live_client/data/showcase-decks.json"
+SHOWCASE = [_BUNDLED_SHOWCASE,
+            _ROYALEMIND / "backend-resources/payload/live_client/data/showcase-decks.json",
             _ROYALEMIND / "Royalmind/backend-resources/payload/live_client/data/showcase-decks.json"]
 MODES = [{"key": "1v1", "name": "1v1 battle", "about": "RoyaleMind's simulator sweep: 1v1 battles"}]
 _lock = threading.Lock()

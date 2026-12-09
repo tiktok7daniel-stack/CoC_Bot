@@ -1,4 +1,4 @@
-﻿"""The simulation process behind the Simulation screen: battles, self-play training and replays.
+"""The simulation process behind the Simulation screen: battles, self-play training and replays.
 
     python src/royale/sim_session.py watch  --engine cpp --policy board --opponent random --deck hog --opponent-deck native
     python src/royale/sim_session.py train  --engine cpp --deck hog --run my-run [--headless]
@@ -321,7 +321,7 @@ class Session:
             skipped.update(trainer.league.unreadable)
             for rival, decks in trainer.league.skipped.items():
                 for name, why in decks.items():
-                    skipped.setdefault(f"{rival} Â· {name}", why)
+                    skipped.setdefault(f"{rival} · {name}", why)
         if skipped:                                       # told, never hidden: these battles are not played
             self.send({"event": "skipped", "count": len(skipped),
                        "rows": [f"{k}: {v}" for k, v in sorted(skipped.items())][:40]})
@@ -432,7 +432,7 @@ class Session:
                 else:
                     pairs.append((row["deck"], d))
             if skipped:
-                self.send({"event": "skipped", "count": len(skipped), "rows": [f"{rival.name} Â· {k}: {v}"
+                self.send({"event": "skipped", "count": len(skipped), "rows": [f"{rival.name} · {k}: {v}"
                                                                                for k, v in skipped.items()]})
             if not pairs:
                 rows.append({"rival": rival.name, "what": "skipped", "skipped": skipped})

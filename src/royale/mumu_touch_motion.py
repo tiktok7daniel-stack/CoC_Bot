@@ -1,4 +1,4 @@
-﻿"""Human-like touch motion for Crownlab using the ABCurves ONNX pipeline.
+"""Human-like touch motion for Crownlab using the ABCurves ONNX pipeline.
 
 Generates bounded, endpoint-pinned drag trajectories with per-session hand
 style variation. Falls back to a straight-line tap when the pipeline is
@@ -96,7 +96,7 @@ def drag_points(x0: int, y0: int, x1: int, y1: int,
     """Return timed (t, x, y) waypoints for a human-like drag.
 
     t is in [0, 1]; caller scales to real duration. Points are in pixel
-    space for a 1080Ã—1920 portrait display.
+    space for a 1080×1920 portrait display.
     """
     if rng is None:
         rng = random
@@ -120,7 +120,7 @@ def play_drag(ipc_client, x0: int, y0: int, x1: int, y1: int,
               duration_ms: float | None = None, style: HandStyle | None = None):
     """Execute a drag on a MuMuIpcClient with human-like timing.
 
-    duration_ms defaults to 220â€“380 ms (card-placement range).
+    duration_ms defaults to 220–380 ms (card-placement range).
     """
     rng = random
     if style is None:
